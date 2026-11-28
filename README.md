@@ -246,6 +246,16 @@ from that start can meet a face at once along every way, so the probes about a p
 through toward it, and such a point would otherwise be dark. A probe's ways are the middles of the
 texels of a square of 4 a side for each half of the sphere at the finest cascade, twice as many a
 side for each cascade above, laid on the half so each stands for an equal share of the sphere.
+`splitHitLight` gives the light a ray's hit takes of the store, what a point half a finest spacing
+off the hit's face along its normal (`SplitHitLift`) gathers of the probes about it, by the share
+each lets through toward it and where none lets any through by their trilinear weights alone, since
+by a room's edge the rays of every probe about the place meet the next face within their interval,
+past the place. A binding's `hitLight` adds the face's albedo
+over pi times it to the face's own light, so the store's probes carry the light's bounces from
+frame to frame with no grid of probes beside them. The probes a face's points ask for stand about
+those points on the side the face faces (`splitSeenCell`), so the eight about a place half a
+spacing off the face hold them wherever the face lies against the store's grid, where those about a
+place a whole spacing off hold none of a face on one of the grid's planes.
 `SplitStoreShape` gives the store's shape at its defaults and the uints and the float4 of light an
 engine's two buffers hold, and `ProbeLayout` picks between the dense levels, its default, and the
 split cascades. A point farther along an axis from the eye than 254 of the finest spacings, 63.5 at

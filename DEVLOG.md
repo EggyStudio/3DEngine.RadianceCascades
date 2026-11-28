@@ -10,6 +10,9 @@ names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit 
 
 Commits that day
 
+- `bf355c1` Each way of the split store whose rays may cross a box the frame changed lets what it
+  kept go, and the turned surface and the wall point at the lamp's edge read short forms in the
+  build's run.
 - `422420b` The split merge lends a way from a probe above beside the one its rays go to by how near
   the shares the two let through along it lie, and the tests run their independent parts side by
   side and keep their results from every run.

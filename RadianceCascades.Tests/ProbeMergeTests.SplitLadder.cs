@@ -34,8 +34,9 @@ public sealed partial class ProbeMergeTests
     // The split store's loop over a scene at a configuration, as MergedLoop runs a merge's. Each
     // round a store anew over the scene's field about its eye sees the scene's points, each where
     // its traced light is read from, and the bounce's cells' places, runs LadderSplitFrames frames
-    // with every hit lit by its surface's own light and the light its bounce cell took of the round
-    // before's gather, reflected, and gathers at the same points, until the first lit points' light
+    // with every hit lit by its surface's own light and what its surface reflects of the light the
+    // round before's store gives it (splitHitLight), and gathers at the scene's points, until the
+    // first lit points' light
     // changes by under a hundredth, with the first round's light, each point's light at the last,
     // the rounds it took, whether it settled within MostRounds, the gain a round and the store at
     // the last round's last frame, the probes standing in each cascade, the finest asked for and
@@ -45,24 +46,25 @@ public sealed partial class ProbeMergeTests
         LadderScene scene, Transport transport,
         (Vector3, Vector3)[] points, int lit, SplitStoreShape? shape = null)
     {
-        (Vector3, Vector3)[] all = [.. points.Select(p => (scene.Bounce!.From(p.Item1), p.Item2)), .. transport.Places];
-        var seen = SplitRun.Floats(all);
+        (Vector3, Vector3)[] gathered = [.. points.Select(p => (scene.Bounce!.From(p.Item1), p.Item2))];
+        var seen = SplitRun.Floats([.. gathered, .. transport.Places]);
         Vector4[] field = scene.Setting.FieldCascades ?? [new(Corner, Cell)];
+        // The share of its light each bounce cell's surface reflects, its albedo over pi.
+        var share = Spread(transport, [.. transport.Albedo.Select(_ => 1f)]);
         var (sums, each) = (new List<double>(), new List<float[]>());
-        float[]? bounce = null;
+        SplitRun? before = null;
         while (true)
         {
-            var store = new SplitRun(shape ?? CorridorSplitShape, all, scene.Setting.CellLight!, scene.Setting.SkyLight, scene.Bounce!.Grid)
+            var store = new SplitRun(shape ?? CorridorSplitShape, gathered, scene.Setting.CellLight!, scene.Setting.SkyLight, scene.Bounce!.Grid)
             {
                 FieldCellLight = scene.Setting.FieldCascades is not null && !scene.Setting.LightByPlace,
             };
             store.Field(scene.Eye, field, scene.Cells);
             store.Seen(seen);
-            if (bounce is not null)
-                store.Bounce(bounce);
+            if (before is not null)
+                store.LitBy(before, share);
             store.Frames(LadderSplitFrames);
-            var taken = store.Gather();
-            var light = taken[..points.Length];
+            var light = store.Gather();
             sums.Add(light[..lit].Sum());
             each.Add(light);
             if (sums.Count == MostRounds || HasSettled(sums))
@@ -70,7 +72,7 @@ public sealed partial class ProbeMergeTests
                 var asked = store.Asked();
                 return (each[0], light, sums.Count, HasSettled(sums), Gain(sums), (store.Standing(), store.Short(), asked, store.Rays / (float)Math.Max(asked, 1)));
             }
-            bounce = Spread(transport, taken[points.Length..]);
+            before = store;
         }
     }
 
@@ -89,8 +91,8 @@ public sealed partial class ProbeMergeTests
             + $"finest pool and {CorridorSplitShape.Cascades} cascades on grids fixed in the world, the finest {Number(CorridorSplitShape.Spacing, "0.00")} "
             + $"apart and each above twice as far, in {Number(CorridorSplitShape.Bytes / 1048576f, "0.0")} MB. Each round a store anew sees the scene's points and "
             + $"the places of the bounce's cells, runs {LadderSplitFrames} frames with each hit taking its surface's own light and what the "
-            + "surface reflects of the light gathered at its cell the round before, and gathers at the same points, the irradiance the dense "
-            + "passes' gather keeps. Its parts are read as the merges' are, the dense grid's by the default merge, "
+            + "surface reflects of the light the round before's store gives the hit half a finest spacing off its face, `splitHitLight`, and "
+            + "gathers at the scene's points, the irradiance the dense passes' gather keeps. Its parts are read as the merges' are, the dense grid's by the default merge, "
             + $"{MergeName(dense).Split(',')[0]}, beside them, and the store's probes standing in each cascade at the last round's last frame, "
             + "the finest asked for at that frame and the rays a frame each of those takes, a ray a seen point, at the mean."))
             file.AppendLine(line);

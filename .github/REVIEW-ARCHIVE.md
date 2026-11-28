@@ -1069,11 +1069,24 @@ where it chooses; `gatherAt` stands unchanged.
     seen open, the walk's bound 2% kept. After item 25, before the store lights its own hits. The
     engine's tests that change their scene partway are held on the grid's layout until this item's
     pin.
-27. **The store lights its own hits.** A ray's hit takes its light from the cascades' own store, the
-    finest probes about the hit, and not from an engine's probe grid, so the split carries its
-    bounces alone and a host can remove its other layouts. After item 26; a host reads the split
-    with the other bounce at zero to size it.
-## Verdicts
+
+26. **A way drops what the scene had before a change.** Each way keeps the mean of its last 256
+    rays, so light the scene had before a change stays. An engine's room seen open for 8 frames and
+    then closed for 16 reads 0.082 of the open sky at High and 0.403 at Low against a bound of
+    0.002, 0.0078 and 0.0199 closed for 400 frames, and with the evidence rule on 0.035 and 0.361.
+    The item is item 24's rule made to hold both the walk's bound and the change, by parent
+    agreement or by the frame's own ray count as item 24 left it, read on the ladder's lamp switch
+    and sun step and on a room closed after being seen open, the walk's bound 2% kept. After item
+    25, before the store lights its own hits. The engine's tests that change their scene partway are
+    held on the grid's layout until this item's pin.  Done at bf355c1 on 2026-11-28, pushed at
+    16:05, 247 tests green on the desk. keepSplitLight takes the frame's changed boxes through
+    ISplitChanges and a way whose interval's reach crosses one drops its history, going to none
+    where no ray came; the closed box given its lid reads 0.0000 at frames 1, 4, 8 and 16 at both
+    configurations against 0.890, 0.674, 0.511 and 0.456 keeping history, the lamp on, the lamp off
+    and the sun step given the box within 0.05 from frames 3, 3 and 1 against 12, 12 and 46 by
+    spreads alone, the ladder matching 422420b to every printed digit. Its run 46157966905 is green
+    on the three systems at 16:36; the check warns of a comment in the split test telling what the
+    code was, reworded in the next commit.
 
 The sky's share beside the light, at 3DEngine's second merge pass, which merged every texel again
 under a sky of 1 with every surface unlit and cost it 1.4 of 6.46 ms. The merge keeps the share in
@@ -2478,6 +2491,51 @@ on the CPU within 0.000000 over 529,564 ways of the others weighed by less than 
 RadianceCascades.Tests --filter FullyQualifiedName~A_Split_Merge_Takes_Each_Way`). The scratch
 merge reported at first as 0.107 and 0.141 left out the other probes where the one at half the cell
 does not stand, and the rule committed takes them by their share there.
+
+**Item 26, a way drops what the scene had before a change.** Counted by cascade on the module's
+open box closed by its lid after 8 frames seen open, three causes keep the sky, and none can be
+read from a way's own frames in time. The ways the lid cuts hold the open frames' rays as a share of
+all they took, 32 of 36, 48, 64 and 72 at frames 1, 4, 8 and 16 after the close, since a fresh
+probe's points send 4 rays a frame for its first 16 frames, so the floor reads 0.890 to 0.896,
+0.674 to 0.678, 0.511 to 0.518 and 0.456 to 0.458 of the open floor's there at the module's
+configuration and an engine's, at 1,024 and at 64 rays a finest probe a frame alike
+(`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~A_Room_Closed_After`). By readings not committed, the ways past the lid take no
+ray after it, 9,165 of the 11,433 holding light in the module's fourth cascade, and 12,715 of
+15,004 in an engine's fourth and all 15,415 in its fifth, so with those dropped the floor still
+read 0.261 and 0.179 at the module's and 0.000 at an engine's. The evidence rule reads the light
+alone, where an engine's change lies in the share let through, 1 to 0 with no light either side,
+and its sparse ways took 0.3 rays in the 16 frames against 1.8 held at the close, so given spreads
+an engine's floor read 0.456 as before and the module's 0.33 at 1,024 rays.
+
+The rule committed gives keepSplitLight the frame's changed boxes, `ISplitChanges` with
+`NoSplitChanges` for none, and a way whose rays may cross one (`splitWayCrosses`) lets its light
+and its count go as a probe taken that frame does, reading the frame's rays alone where some came
+and none, its w -1, where none did, which the merge and the gather leave out until a ray comes.
+The test grows each box by half the span the probe's points lie within, a finest spacing, the
+ray's lift and the width the way's texel spreads to at its interval's end, and tests the
+interval's part along the way's middle against it. A binding gives the box a build of the field
+plan holds as changed, grown by its cell, on the frame its last part lands, and for a lamp
+switched or moved its place grown along each axis by its range, the distance past which its light
+on a surface falls below what the field's cells keep, since every surface it lights sends the hits
+on it another light from that frame on, and for the sun or the sky the field's whole extent. The
+tests give the lamp's room and the sun's court, the reach of each. A scene that gives no box runs
+as before.
+
+Given the lid, the closed box reads 0.0000 of the open floor's at frames 1, 4, 8 and 16 at both
+configurations and both seeings (the command above). Given the box, the lamp switched on reads its
+parts 0.042, 0.022, 0.019 and 0.008 from its steady light at frames 1, 4, 8 and 16, switched off
+0.032, 0.044, 0.024 and 0.014, and the sun stepped 0.032, 0.044, 0.021 and 0.012, within 0.05 from
+frames 3, 3 and 1, against 0.338, 0.129, 0.058 and 0.033, 0.343, 0.128, 0.074 and 0.035, and
+0.108, 0.103, 0.100 and 0.079 given spreads alone, within 0.05 from frames 12, 12 and 46, and
+0.338, 0.292, 0.234 and 0.172, 0.341, 0.302, 0.264 and 0.198, and 0.110, 0.107, 0.105 and 0.099
+keeping each way's history, never within 0.05 over the 48 frames. The court's points' 90th part
+goes from 0.849 to 0.099 at frame 16 given the box against 0.493 given spreads and 0.654 keeping
+history, and the floor stays at most 0.008 each way (`RC_LADDER=.github/LADDER.md dotnet test
+RadianceCascades.Tests --filter FullyQualifiedName~A_Lamp_Switched`). The ladder reads every row
+as at 422420b to the digit it prints, the walk, the dark room and the lintel among them, its two
+lines naming the tree aside (`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests
+--filter FullyQualifiedName~The_Ladder`), and LADDER.md takes that run.
 
 ## Decisions
 

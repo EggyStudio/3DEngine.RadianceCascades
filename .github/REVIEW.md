@@ -249,6 +249,38 @@ pointer. One commit an engine, after item 3's first part.
     finest probes and the lintel for 2,212 second- and 83 third-cascade probes, the lintel 0.339
     against the quarter pools' 0.319, carried into the lintel's item.
 
+
+27. **The store lights its own hits.** A ray's hit takes its light from the cascades' own store, the
+    finest probes about the hit, and not from an engine's probe grid, so the split carries its
+    bounces alone and a host can remove its other layouts. After item 26; a host reads the split
+    with the other bounce at zero to size it.
+
+28. **The coarse pools hold what a dense face asks.** A cascade's pool above the finest holds the
+    square of the root of the slots over two to its level plus two, sized for a face whose points
+    ask a quarter of the probes below at each cascade up, while the lintel's room asks nearly as
+    many probes of the second cascade as of the finest, 4,516 against 4,532 at 32,768 slots. At
+    8,192 slots 2,212 probes of its second cascade and 83 of its third find no entry, and its
+    places inside gather 0.070 of the trace's light against 1.020 at 32,768 slots, where none goes
+    short, by readings not committed. The pools are sized so that no probe of the second cascade
+    asked for goes short at the default slots, read on the lintel's room and the store's memory
+    beside. After item 27.
+
+29. **The lintel's room read high by the split.** The split's first gather reads the lintel's room
+    1.103, 1.077 and 1.097 of the trace's light by the opening, between and deepest, at 8,192
+    slots and at 32,768 alike, and lit by the trace's exact bounce the room still reads 1.08 to
+    1.12, by readings not committed, so the split reads the room's direct light high on its own.
+    The grid's bounce, whose places inside the room gathered 0.070 of the trace, offset it to
+    0.110 mean and 0.143 worst, and with the store lighting its own hits the room reads 0.156 and
+    0.198 (`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
+    FullyQualifiedName~The_Ladder`). The cause is counted at the first gather at the room's points
+    before any fix, and the fix read against the dark room, the lintel and the walk. After item
+    27's second commit, before item 28.
+
+## Verdicts
+
+Verdict 3 is settled at 16:36 on 2026-11-28, the build run on `bf355c1` green on the three systems,
+the Linux job 30 minutes whole.
+
 Verdict 1 is settled at 22:56 on 2026-11-21, the build run on `2f0dc8e` green on the three systems,
 the Windows job 2 minutes with the CPU kernels built at full optimization.
 
@@ -435,7 +467,11 @@ Pushed at 13:58 as the lintel's commit; the run's step time and its trx size the
 form of the turned surface's 160 steady frames, if the step reads past 45. The run on 422420b,
 46147265869, is green with the Linux test step at 47:42, 12 minutes under the hour and past the 45
 asked, so the turned surface's short form goes in item 26's commit, sized by this run's trx, and the
-verdict settles on the run that reads 45 or less.
+verdict settles on the run that reads 45 or less. The third cut is in bf355c1, the turned surface at
+48 steady frames and the wall point's every-face store warmed 64 frames, the long forms under the
+ladder's set, the pinned suite 1,252 s against 1,450, about 41 minutes on Linux by the ratio; its
+run settles the verdict if the step reads 45 or less. Settled at 16:36 on 2026-11-28: the run on
+bf355c1, 46157966905, is green with the Linux job at 30 minutes whole, Windows 16 and macOS 10.
 
 **Verdict 3, the second cut.** Run 46133091888 keeps no trx, since the upload step ran only for a
 job failed or canceled, and in this commit it runs always so a green run's times by test are read.
@@ -457,51 +493,6 @@ the suite to about 1,345 and the Linux step to about 44 minutes, or 41 at Linux'
 Windows', with the job's limit unchanged. The walk's comment had kept 5 minutes and 108 seconds from
 an earlier tree, where it takes 11 minutes whole and 128 seconds short on a desktop.
 
-**Item 26, a way drops what the scene had before a change.** Counted by cascade on the module's
-open box closed by its lid after 8 frames seen open, three causes keep the sky, and none can be
-read from a way's own frames in time. The ways the lid cuts hold the open frames' rays as a share of
-all they took, 32 of 36, 48, 64 and 72 at frames 1, 4, 8 and 16 after the close, since a fresh
-probe's points send 4 rays a frame for its first 16 frames, so the floor reads 0.890 to 0.896,
-0.674 to 0.678, 0.511 to 0.518 and 0.456 to 0.458 of the open floor's there at the module's
-configuration and an engine's, at 1,024 and at 64 rays a finest probe a frame alike
-(`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
-FullyQualifiedName~A_Room_Closed_After`). By readings not committed, the ways past the lid take no
-ray after it, 9,165 of the 11,433 holding light in the module's fourth cascade, and 12,715 of
-15,004 in an engine's fourth and all 15,415 in its fifth, so with those dropped the floor still
-read 0.261 and 0.179 at the module's and 0.000 at an engine's. The evidence rule reads the light
-alone, where an engine's change lies in the share let through, 1 to 0 with no light either side,
-and its sparse ways took 0.3 rays in the 16 frames against 1.8 held at the close, so given spreads
-an engine's floor read 0.456 as before and the module's 0.33 at 1,024 rays.
-
-The rule committed gives keepSplitLight the frame's changed boxes, `ISplitChanges` with
-`NoSplitChanges` for none, and a way whose rays may cross one (`splitWayCrosses`) lets its light
-and its count go as a probe taken that frame does, reading the frame's rays alone where some came
-and none, its w -1, where none did, which the merge and the gather leave out until a ray comes.
-The test grows each box by half the span the probe's points lie within, a finest spacing, the
-ray's lift and the width the way's texel spreads to at its interval's end, and tests the
-interval's part along the way's middle against it. A binding gives the box a build of the field
-plan holds as changed, grown by its cell, on the frame its last part lands, and for a lamp
-switched or moved its place grown along each axis by its range, the distance past which its light
-on a surface falls below what the field's cells keep, since every surface it lights sends the hits
-on it another light from that frame on, and for the sun or the sky the field's whole extent. The
-tests give the lamp's room and the sun's court, the reach of each. A scene that gives no box runs
-as before.
-
-Given the lid, the closed box reads 0.0000 of the open floor's at frames 1, 4, 8 and 16 at both
-configurations and both seeings (the command above). Given the box, the lamp switched on reads its
-parts 0.042, 0.022, 0.019 and 0.008 from its steady light at frames 1, 4, 8 and 16, switched off
-0.032, 0.044, 0.024 and 0.014, and the sun stepped 0.032, 0.044, 0.021 and 0.012, within 0.05 from
-frames 3, 3 and 1, against 0.338, 0.129, 0.058 and 0.033, 0.343, 0.128, 0.074 and 0.035, and
-0.108, 0.103, 0.100 and 0.079 given spreads alone, within 0.05 from frames 12, 12 and 46, and
-0.338, 0.292, 0.234 and 0.172, 0.341, 0.302, 0.264 and 0.198, and 0.110, 0.107, 0.105 and 0.099
-keeping each way's history, never within 0.05 over the 48 frames. The court's points' 90th part
-goes from 0.849 to 0.099 at frame 16 given the box against 0.493 given spreads and 0.654 keeping
-history, and the floor stays at most 0.008 each way (`RC_LADDER=.github/LADDER.md dotnet test
-RadianceCascades.Tests --filter FullyQualifiedName~A_Lamp_Switched`). The ladder reads every row
-as at 422420b to the digit it prints, the walk, the dark room and the lintel among them, its two
-lines naming the tree aside (`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests
---filter FullyQualifiedName~The_Ladder`), and LADDER.md takes that run.
-
 **Verdict 3, the third cut.** By run 46147265869's trx the Linux runner's tests took 2,989
 seconds, the wall point at the lamp's edge 531 of them and the surface turned into view 395, 1.7
 and 2.1 times their 307 and 185 within the suite's run on four of a desktop's cores (taskset -c
@@ -516,3 +507,46 @@ and 1.034 of the trace against 1.088 and 1.040 under a bound of 1.125, the test 
 against 307. The suite comes to about 1,193 seconds on the four cores and the Linux step to about
 39 minutes at 1.97, the long forms under RC_LADDER and the job's limit unchanged, and the
 workflow's limit comment takes run 46147265869's 13.4, 20.3 and 47.7 minutes.
+
+**Item 27, the store lights its own hits, the first commit.** By readings not committed, with each
+hit the test kernel's march meets lit by its cell's albedo times the finest probes' light about
+it, three causes and the read's bias stand. With the other bounce at zero the split reads 0.47 to
+0.86 of the traced steady light by part, the bounce 18 to 55 percent of the trace's light. Read at
+the hit's own place, 29 percent of hits find no finest probe standing about them, and those carry
+23 to 30 percent of the trace's bounce, where half a finest spacing off along the field's normal
+99 to 100 percent find one with the bounce cells' places seen, and with those places moved onto
+their faces 93 to 100 percent at half a spacing against 29 to 55 at a whole one. With the scene's
+points alone seen, 75 to 100 percent of the trace's bounce falls at hits on faces no seen point
+lies on, lifted or not, as an engine's faces out of view do, which the second commit seeds. From a
+cold store each way keeps the mean of its early frames, so the door room's bounce reads 0.891,
+0.911, 0.924 and 0.932 of the trace's at frames 64, 128, 192 and 256. Lit by the trace's bounce
+for 128 frames, the read at hits that find a probe lies within 2 percent of the trace on the door
+room, the open box, the held-out room, the dark room and the court, 2 to 6 percent high on the
+wall under a lamp, the hall and the vestibule, and 15 percent low on the closed box, which follows
+the store's own direct read there, its first gather 0.706 and 0.681 by part at the module's
+configuration and 0.731 and 0.661 at an engine's (`RC_LADDER=.github/LADDER.md dotnet test
+RadianceCascades.Tests --filter FullyQualifiedName~The_Ladder`).
+
+The rule committed is `splitHitLight`, the irradiance a point half a finest spacing off the hit's
+face along its normal (`SplitHitLift`) takes of the finest probes about it, by the share each lets
+through toward it and where none lets any through by their trilinear weights alone, as
+`gatherSurface` takes them, which a binding's hitLight multiplies by the face's albedo over pi. In
+the closed room whose every face sends 1, every one of 24,576 hits over its faces reads 1.0000
+(`dotnet test RadianceCascades.Tests --filter FullyQualifiedName~A_Hit_On_A_Closed_Room`, 25
+seconds on a desktop), where by readings not committed 463 by the room's edges read none by the
+share alone and 21,600 read none at a whole spacing's lift. The test kernel holds the store of
+the round before as a second pair of buffers, and the ladder's split loop lights each round's hits
+by it in place of the grid gathered at the bounce cells' places.
+
+Against 422420b's rows (the ladder's command above), at the module's configuration and an
+engine's, the door room reads 0.007 and 0.006 mean against 0.012 and 0.011, the open box 0.007 and
+0.005 against 0.011 and 0.009, the held-out room 0.012 at both against 0.014 and 0.015, the closed
+box 0.379 and 0.388 against 0.380 and 0.390 and the wall under a lamp 0.101 and 0.098 against
+0.103 and 0.100, and the dark room 0.042 with no leak at both as before. The hall reads 0.074 and
+0.070 against 0.072 and 0.068 and the vestibule 0.123 and 0.121 against 0.112 and 0.110, by the
+read's high bias there, and the court 0.062 and 0.075 against 0.055 and 0.064, by its low one. The
+lintel reads 0.156 mean and 0.198 worst at both against 0.110 and 0.143, its direct light read
+1.08 to 1.12 high by the split itself at both slot counts, which the grid's dark bounce inside its
+room had offset, and the store's read follows it, item 29. The split stands at 0.104 mean at both
+configurations against 0.098 and 0.097, its worst part 0.384 and 0.411 against 0.385 and 0.412,
+and no dense merge's row moves. The walk takes no bounce and does not move.

@@ -65,13 +65,15 @@ public sealed partial class ProbeMergeTests
     // keeps them. Its rays are traced through the field Field gives about the eye and lit by the
     // light given, by the hit's place in the test's one cascade or, where FieldCellLight is set, by
     // the field's own cell, under an even sky, and, where a bounce's grid is given, by the bounce
-    // Bounce holds, read a cell back along the ray. The points gathered are given, and the points
-    // seen are given by Seen.
+    // Bounce holds, read a cell back along the ray, or by the share of the light a store before
+    // gives each hit LitBy holds. The points gathered are given, and the points seen are given by
+    // Seen.
     private class SplitRun
     {
         private readonly float[] cellLight, gathered;
         private readonly float[] setup = new float[128];
-        private float[] cells = [], seen = [];
+        private float[] cells = [], seen = [], beforeLight = new float[4];
+        private uint[] beforeUints = [0];
         private Vector3 eye;
         private uint frame;
 
@@ -113,11 +115,20 @@ public sealed partial class ProbeMergeTests
         // The light each cell of the bounce's grid lends a hit, x fastest.
         public void Bounce(float[] grid) => grid.CopyTo(cellLight, (int)setup[58]);
 
+        // Lights each hit by the share of its light each cell of the bounce's grid reflects, x
+        // fastest, of the light the store before, at the same shape, gives the hit (splitHitLight).
+        public void LitBy(SplitRun before, float[] share)
+        {
+            (beforeUints, beforeLight, setup[125]) = (before.Uints, before.Light, 1);
+            Bounce(share);
+        }
+
         // Runs a pass over threads, for a cascade where it takes one.
         public void Run(int pass, int threads, int cascade = 0)
         {
             (setup[0], setup[1], setup[2], setup[3], setup[4], setup[11]) = (pass, eye.X, eye.Y, eye.Z, frame, cascade);
-            CpuKernel.Run("split_field_cpu.slang", ((uint)(threads + 63) / 64, 1, 1), cells, setup, cellLight, seen, gathered, Uints, Light, Taken);
+            CpuKernel.Run("split_field_cpu.slang", ((uint)(threads + 63) / 64, 1, 1), cells, setup, cellLight, seen, gathered, Uints, Light, Taken,
+                beforeUints, beforeLight);
         }
 
         // Runs count frames of the store's passes at the eye.
@@ -157,6 +168,14 @@ public sealed partial class ProbeMergeTests
         {
             Run(8, (int)setup[13]);
             return Taken[..(4 * (int)setup[13])];
+        }
+
+        // The light a ray's hit at each point gathered, facing its normal, takes of the store
+        // (splitHitLight).
+        public float[] HitLights()
+        {
+            Run(9, (int)setup[13]);
+            return Enumerable.Range(0, (int)setup[13]).Select(k => Taken[4 * k]).ToArray();
         }
 
         // The probes standing in each cascade, the store's count of them.
@@ -331,9 +350,10 @@ public sealed partial class ProbeMergeTests
         // after. The whole test runs where RC_LADDER is set, as in the ladder's run
         // (RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
         // FullyQualifiedName~A_Surface_Turned_Into_View). Elsewhere, as in the build's run, each
-        // face is read against its light 48 frames on, which brings the frame the faces settle at
-        // one earlier and the points dark at the first frame a tenth fewer, in 111 seconds on four
-        // of a desktop's cores against the whole's 227 (taskset -c 0,2,4,6 dotnet test
+        // face is read against its light 48 frames on, against which the faces settle at frames 10
+        // and 11 at the module's configuration and an engine's and 31 and 49 points read dark at
+        // the first frame, where the whole reads 11 and 12 and 35 and 55, in 111 seconds on four of
+        // a desktop's cores against the whole's 227 (taskset -c 0,2,4,6 dotnet test
         // RadianceCascades.Tests --filter FullyQualifiedName~A_Surface_Turned_Into_View).
         var eye = new Vector3(0, 1.5f, 0);
         var faces = CorridorSeenFaces(0.5f, 8);

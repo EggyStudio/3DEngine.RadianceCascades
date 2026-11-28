@@ -709,6 +709,28 @@ public void gatherSurface<W : IStoreUints, L : IStoreLight, A : ISurfacePoints>(
     surfaces.keepTaken(index, taken * 3.14159265);
 }
 
+// The light a ray's hit at p on a face facing n takes of the store, the irradiance a point
+// SplitHitLift of the finest spacing off the face along n takes of the finest probes about it
+// (splitFinestLight), by the share each lets through toward it, and where none lets any through
+// by their trilinear weights alone, and none where the store does not hold that place
+// (splitHolds). A binding's hitLight adds the face's albedo over pi times it to the face's own
+// light, so the store's probes carry the light's bounces from frame to frame and the binding keeps
+// no grid of probes beside them. By a room's edge the rays of every probe about the place meet the
+// next face within their interval, past the place, so a hit there that took the probes by their
+// share alone would take none.
+public float3 splitHitLight<W : IStoreUints, L : IStoreLight>(W uints, L light, SplitFrame frame, SplitStore shape,
+    float3 p, float3 n)
+{
+    float3 q = p + n * (SplitHitLift * shape.spacing);
+    if (!splitHolds(frame, shape, q))
+        return float3(0.0);
+    float weights;
+    float3 taken = splitFinestLight(uints, light, shape, q, n, true, weights);
+    if (weights <= 0.0)
+        taken = splitFinestLight(uints, light, shape, q, n, false, weights);
+    return taken * 3.14159265;
+}
+
 // What a binding counts a point by where the light gatherSurface gives it reads dark against the
 // binding's own reference, read on its frames as gatherSurface reads the point at p facing n. Its
 // x is the sum of the weights splitFinestLight takes by the share each probe lets through toward
@@ -833,6 +855,13 @@ public static const float SplitLift = 0.25;
 // ray starts SplitLift of the finest spacing off its surface, past which the start grows with the
 // distance (splitRayOrigin).
 public static const float SplitLiftReach = 4.0;
+
+// How far off the face along its normal a ray's hit reads the store (splitHitLight), as a share of
+// the finest spacing. The probes a face's seen points ask for stand about those points on the side
+// the face faces (splitSeenCell), so the eight about a place half a spacing off the face hold them
+// wherever the face lies against the store's grid, where the eight about a place a whole spacing
+// off hold none of a face on one of the grid's planes, whose points ask for the probes on it.
+public static const float SplitHitLift = 0.5;
 
 // How many parts of one a ray's light and its share let through are added to the store's sums as,
 // each part a whole number, so light below a 2048th of one is lost to rounding and a ray's light is

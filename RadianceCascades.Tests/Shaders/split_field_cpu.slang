@@ -1,8 +1,9 @@
 // The split cascades' passes over a scene's field on the CPU, as an engine's compute kernels run
 // them, one pass a dispatch, their rays traced through the field's march (FieldHits) and lit by
 // the light each cell of the test's one cascade holds by the hit's place, or the field's own
-// cell's, and by the bounce the setup holds, so the corridor's walk and the ladder's scenes read
-// the split store beside the dense levels on the same field. One kernel holds the passes, picked
+// cell's, and by the bounce the setup holds or the bounce a store of the round before gives, so the
+// corridor's walk and the ladder's scenes read the split store beside the dense levels on the same
+// field. One kernel holds the passes, picked
 // by a value of the setup, so each target compiles every function.
 import rc_split;
 
@@ -20,7 +21,10 @@ RWStructuredBuffer<float> cells;
 // store's own of each where 0, at 57 whether a hit takes the light of the field's cell it lies in
 // rather than the light of its place, at 58 where the bounce a hit takes begins in cellLight, none
 // where 0, and from 59 the least corner of the bounce's grid, its cell and its cells along a side,
-// at 64 the count of the boxes the frame changed and from 65 each one's least and greatest corner.
+// at 64 the count of the boxes the frame changed and from 65 each one's least and greatest corner,
+// and at 125 whether the bounce's grid holds the share of its light each cell's surface reflects,
+// of the light the store of the round before gives a hit there (splitHitLight), rather than the
+// light it reflects.
 RWStructuredBuffer<float> setup;
 
 // The light of each cell of the grid the setup gives from 49, x fastest, or of each cell of the
@@ -38,6 +42,29 @@ RWStructuredBuffer<float4> light;
 
 // The light each point gathered takes.
 RWStructuredBuffer<float4> taken;
+
+// The uints and the light of the store of the round before, which a hit takes its bounce from where
+// the setup asks for it.
+RWStructuredBuffer<uint> beforeUints;
+RWStructuredBuffer<float4> beforeLight;
+
+// The frame and the store's shape as the setup holds them.
+SplitFrame setupFrame()
+{
+    SplitFrame frame;
+    frame.eye = float3(setup[1], setup[2], setup[3]);
+    frame.frame = uint(setup[4]);
+    return frame;
+}
+
+SplitStore setupShape()
+{
+    SplitStore shape;
+    shape.slots = uint(setup[5]);
+    shape.spacing = setup[6];
+    shape.cascades = uint(setup[7]);
+    return shape;
+}
 
 struct FieldCells : IProbeField
 {
@@ -88,24 +115,33 @@ struct FieldCells : IProbeField
     float3 hitLight(float3 place, float3 way, int cascade, int3 at)
     {
         if (setup[57] > 0.5)
-            return float3(cellLight[index(cascade, at)] + bounceAt(place, way));
+            return float3(cellLight[index(cascade, at)]) + bounceAt(place, way, cascade);
         int n = int(setup[53]);
         int3 q = clamp(int3(floor((place - float3(setup[49], setup[50], setup[51])) / setup[52])), int3(0), int3(n - 1));
-        return float3(cellLight[(q.z * n + q.y) * n + q.x] + bounceAt(place, way));
+        return float3(cellLight[(q.z * n + q.y) * n + q.x]) + bounceAt(place, way, cascade);
     }
 
-    // The light the round before lends a hit at place along way, the light the surface reflects of
-    // the probes in the cell of the bounce's grid a cell back along the ray, as the dense passes
-    // read it, and none where the setup holds none or that point lies outside the grid.
-    float bounceAt(float3 place, float3 way)
+    // The light the round before lends a hit at place along way, of the cell of the bounce's grid a
+    // cell back along the ray, the light the surface reflects of the probes there, as the dense
+    // passes read it, or where the setup asks for it the share the surface reflects of the light
+    // the store of the round before gives the hit (splitHitLight) facing the field's normal there,
+    // or back along the ray where the field gives none, and none where the setup holds no bounce or
+    // that point lies outside the grid.
+    float3 bounceAt(float3 place, float3 way, int cascade)
     {
         if (setup[58] < 0.5)
-            return 0.0;
+            return float3(0.0);
         int n = int(setup[63]);
         int3 q = int3(floor((place - way * setup[62] - float3(setup[59], setup[60], setup[61])) / setup[62]));
         if (any(q < 0) || any(q >= n))
-            return 0.0;
-        return cellLight[uint(setup[58]) + uint((q.z * n + q.y) * n + q.x)];
+            return float3(0.0);
+        float bounce = cellLight[uint(setup[58]) + uint((q.z * n + q.y) * n + q.x)];
+        if (setup[125] < 0.5 || bounce <= 0.0)
+            return float3(bounce);
+        float3 normal = fieldNormalIn(this, cascade, place);
+        BeforeUints uints;
+        BeforeLight light;
+        return bounce * splitHitLight(uints, light, setupFrame(), setupShape(), place, all(normal == 0.0) ? -way : normal);
     }
 };
 
@@ -166,19 +202,29 @@ struct BufferLight : IStoreLight
     void keepLight(uint index, float4 value) { light[index] = value; }
 };
 
+// The store of the round before, read alone.
+struct BeforeUints : IStoreUints
+{
+    uint load(uint index) { return beforeUints[index]; }
+    void store(uint index, uint value) {}
+    uint add(uint index, uint value) { return beforeUints[index]; }
+    uint compareExchange(uint index, uint expected, uint desired) { return beforeUints[index]; }
+};
+
+struct BeforeLight : IStoreLight
+{
+    float4 lightAt(uint index) { return beforeLight[index]; }
+    void keepLight(uint index, float4 value) {}
+};
+
 [shader("compute")]
 [numthreads(64, 1, 1)]
 void test(uint3 id : SV_DispatchThreadID)
 {
     uint index = id.x;
     uint pass = uint(setup[0]);
-    SplitFrame frame;
-    frame.eye = float3(setup[1], setup[2], setup[3]);
-    frame.frame = uint(setup[4]);
-    SplitStore shape;
-    shape.slots = uint(setup[5]);
-    shape.spacing = setup[6];
-    shape.cascades = uint(setup[7]);
+    SplitFrame frame = setupFrame();
+    SplitStore shape = setupShape();
     uint cascade = uint(setup[11]);
     SeenPoints points;
     GatheredPoints surfaces;
@@ -222,4 +268,6 @@ void test(uint3 id : SV_DispatchThreadID)
         float3 plain = splitFinestLight(store, kept, shape, p, n, false, plainWeights);
         taken[index] = float4(shared.x, plain.x, weights, plainWeights);
     }
+    else if (pass == 9u && index < uint(setup[13]))
+        taken[index] = float4(splitHitLight(store, kept, frame, shape, surfaces.placeAt(index), surfaces.normalAt(index)), 1.0);
 }
