@@ -137,6 +137,7 @@ library's functions, and the engine keeps its bindings, its threads and its atom
 | `IRayHits` | Traces a part of a ray from a seen point between a start and an end, how it ended, where, the share of light carried and the light it met, which `FieldHits` gives from the field's march | the split cascades' passes |
 | `IStoreUints` | Reads, writes, adds to and compares and exchanges the store's uints, an atomic add and an atomic compare and exchange on a GPU, in which the passes keep the table from each probe's key to its entry, each entry's key, the frames it was taken and last asked for and its cell, the free entries, their rays' sums and the count standing in each cascade | the split cascades' passes |
 | `IStoreLight` | Reads and keeps the store's light, each probe's light along each of its ways with the share let through, kept from frame to frame, and the light merged from the cascades above | the split cascades' passes |
+| `ISplitChanges` | Gives the boxes of the world whose surfaces or light changed at a frame, a build's box of the field plan grown by its cell, a lamp's place grown by its range, the field's extent for the sun or the sky, which `NoSplitChanges` gives none of | `keepSplitLight` |
 
 The split cascades keep probes only near the surfaces the eye sees, and `rc_split.slang` holds what
 an engine hands their passes, the passes that keep their store and the gather from it. Each

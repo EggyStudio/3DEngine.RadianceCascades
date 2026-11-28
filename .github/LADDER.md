@@ -1,6 +1,6 @@
 # The ladder of merges
 
-Measured on 2026-11-28 on the tree of 4527b67 with the changes committed beside it, every merge the
+Measured on 2026-11-28 on the tree of 422420b with the changes committed beside it, every merge the
 passes take by name (`IMerge`) run over 10 scenes on the CPU at 2 configurations, as `dotnet test
 RadianceCascades.Tests` writes it with `RC_LADDER` naming this file. The module's configuration is
 its tests' chain of four levels in one cascade of the field of 64 cells of 0.25. An engine's is one
@@ -233,7 +233,7 @@ world, the points it sees the corridor's faces within 16 of the eye along it.
 
 ## The cones by roughness
 
-Measured on 2026-11-28 on the tree of 4527b67 with the changes committed beside it, the cone a rough
+Measured on 2026-11-28 on the tree of 422420b with the changes committed beside it, the cone a rough
 surface reflects read from the cascades by `ConeAtProbes` (`IConeRead`) over 12 scenes, the ladder's
 and two of their own, on the CPU at 2 configurations after one gather, as `dotnet test
 RadianceCascades.Tests` writes it with `RC_LADDER` naming this file. Each point of a scene reflects

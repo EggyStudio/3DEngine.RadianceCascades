@@ -120,6 +120,33 @@ public interface IStoreLight
     void keepLight(uint index, float4 light);
 }
 
+// The boxes of the world whose surfaces or light changed at a frame, which an engine gives
+// keepSplitLight so each way whose rays may cross one lets what it kept go. A box of surfaces is a
+// build's of the field plan, the meshes that came, went or moved within its cascade grown by its
+// cell, given on the frame whose rays first meet the cascade as built, its last part's. A box of
+// light bounds every surface whose light the change alters, since the hits on each such surface
+// send another light from that frame on, so a lamp switched or moved gives its place grown along
+// each axis by its range, the distance past which its light on a surface falls below what the
+// field's cells keep, and the sun or the sky gives the field's whole extent. A way given a box
+// every frame holds that frame's rays alone.
+public interface ISplitChanges
+{
+    // The count of boxes the frame changed.
+    uint changes();
+
+    // The least and greatest corners of the box at k.
+    float3 changeLow(uint k);
+    float3 changeHigh(uint k);
+}
+
+// No box changed, as a scene that holds still gives.
+public struct NoSplitChanges : ISplitChanges
+{
+    public uint changes() { return 0u; }
+    public float3 changeLow(uint k) { return float3(0.0); }
+    public float3 changeHigh(uint k) { return float3(0.0); }
+}
+
 // The ways of a probe of the finest cascade, each cascade above having four times as many.
 public static const uint SplitBaseWays = 32u;
 
@@ -965,6 +992,40 @@ void addSeenRay<H : IRayHits, K : ISky, W : IStoreUints>(H hits, K sky, W uints,
     }
 }
 
+// Whether the rays of way of the probe of cascade at cell may cross a box of changes over the
+// cascade's interval. The probe holds the rays of points whose finest cells climb to its cell,
+// which lie within a span of its spacing along each axis, from half the finest spacing past its
+// place back, each ray starting off its surface by at most its lift there, along a way within its
+// texel, which lies within twice the angle of a disk of the texel's share of the sphere about the
+// way's middle. The box is grown by half the span, by a finest spacing for a hit lying past the
+// surface it meets, by the lift and by the width the texel spreads to at the interval's end, and
+// the part of the interval along the way's middle from the middle of the span is tested against it.
+public bool splitWayCrosses<C : ISplitChanges>(C changes, SplitFrame frame, SplitStore shape, uint cascade, int3 cell, uint way)
+{
+    float spacing = splitSpacing(shape, cascade);
+    float3 place = float3(cell) * spacing - 0.5 * (spacing - shape.spacing);
+    float3 d3 = abs(place - frame.eye);
+    float lift = SplitLift * shape.spacing * max(max(d3.x, max(d3.y, d3.z)) / (SplitLiftReach * shape.spacing), 1.0);
+    float3 dir = splitWay(cascade, way);
+    float start = cascade == 0u ? 0.0 : splitIntervalEnd(shape, cascade - 1u);
+    float end = splitIntervalEnd(shape, cascade);
+    float spread = sin(min(4.0 / sqrt(float(splitWays(cascade))), 1.570796327));
+    float margin = 0.5 * (spacing + shape.spacing) + shape.spacing + lift + end * spread;
+    for (uint k = 0u; k < changes.changes(); k++)
+    {
+        float3 low = changes.changeLow(k) - margin;
+        float3 high = changes.changeHigh(k) + margin;
+        float3 inverse = 1.0 / select(abs(dir) > 1e-6, dir, float3(1e-6));
+        float3 a = (low - place) * inverse;
+        float3 b = (high - place) * inverse;
+        float near = max(max(min(a.x, b.x), min(a.y, b.y)), max(min(a.z, b.z), start));
+        float far = min(min(max(a.x, b.x), max(a.y, b.y)), min(max(a.z, b.z), end));
+        if (near <= far)
+            return true;
+    }
+    return false;
+}
+
 // Keeps each way's light from the frame's sums, a thread a way of every probe's own light after
 // traceSeenRays, and empties the sums. A way its rays reached takes the mean of its kept light
 // over the rays it is the mean of and of the frame's rays, its light and the share let through,
@@ -997,6 +1058,21 @@ public void keepSplitLight<W : IStoreUints, L : IStoreLight>(W uints, L light, S
 public void keepSplitLight<W : IStoreUints, L : IStoreLight>(W uints, L light, SplitFrame frame, SplitStore shape, uint index,
     float spread)
 {
+    NoSplitChanges none;
+    keepSplitLight(uints, light, frame, shape, index, spread, none);
+}
+
+// The same with the boxes the frame changed given. A way whose rays may cross one
+// (splitWayCrosses) lets its light and its count go as a probe taken this frame does, so it reads
+// the frame's rays alone where some came and none, its w -1, where none did, which the merge and
+// the gather leave out until a ray comes. A way's kept light is the mean of all its rays up to
+// SplitKeptRays, so without it a way that took most of its rays before a change keeps their share
+// of the light before, a way a change cuts off from its rays keeps that light whole, and a change
+// of the share let through moves no light of its frames, so a rule read from a way's own frames
+// cannot tell it in time, and the scene that changed names where.
+public void keepSplitLight<W : IStoreUints, L : IStoreLight, C : ISplitChanges>(W uints, L light, SplitFrame frame, SplitStore shape,
+    uint index, float spread, C changes)
+{
     if (index >= splitLightFirst(shape, shape.cascades))
         return;
     uint cascade = 0u;
@@ -1013,7 +1089,9 @@ public void keepSplitLight<W : IStoreUints, L : IStoreLight>(W uints, L light, S
                 uints.store(sums + k, 0u);
         return;
     }
-    bool fresh = uints.load(at + 2u) == frame.frame;
+    bool fresh = uints.load(at + 2u) == frame.frame || changes.changes() > 0u
+        && splitWayCrosses(changes, frame, shape, cascade, splitCellOf(frame, shape, uints.load(at)),
+            (index - splitLightFirst(shape, cascade)) % splitWays(cascade));
     float4 kept = fresh ? float4(0.0, 0.0, 0.0, -1.0) : light.lightAt(index);
     uint packed = fresh ? 0u : uints.load(sums + 5u);
     float squares = asfloat(packed & 0xFFFFFF00u);

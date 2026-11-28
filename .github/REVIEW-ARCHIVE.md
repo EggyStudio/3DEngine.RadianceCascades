@@ -1049,6 +1049,32 @@ nor its hits say what lies between the surface and the probes' height. It costs 
 1,000 to 1,600 steps a point at 16 texels a side, which the README states, and a binding calls it
 where it chooses; `gatherAt` stands unchanged.
 
+25. **The lintel's carry-over out of the merge.** The merge's other seven parents fill ways where
+    the probe's own parent holds no ray with light from other points' rays that pass under the
+    lintel, the share reaching cascades 3 and 4 at 1.4 and 2.4 times the trace's. The merge leaves
+    those ways out and weighs the others by how well their own through agrees with the own parent's,
+    the rule in the merge's CPU test. By the readings of 2026-11-28 the lintel goes from 0.334 and
+    0.407 to 0.107 and 0.141 at both configurations, the walk holds at 0.006 and 0.008, the dark
+    room is unchanged and the split's mean goes 0.124 to 0.098. One commit with Verdict 3's second
+    cut and the trx uploaded always.  Done at 422420b on 2026-11-28, pushed at 13:58, 246 tests
+    green on the desk, the lintel 0.110 and 0.143 at both configurations, the split rows 0.098 and
+    0.385 and 0.097 and 0.412, the walk's step 0.006 and 0.008 at worst, the dark room as before.
+    Its run 46147265869 is green on the three systems at 14:46. 26. **A way drops what the scene had
+    before a change.** Each way keeps the mean of its last 256 rays, so light the scene had before a
+    change stays. An engine's room seen open for 8 frames and then closed for 16 reads 0.082 of the
+    open sky at High and 0.403 at Low against a bound of 0.002, 0.0078 and 0.0199 closed for 400
+    frames, and with the evidence rule on 0.035 and 0.361. The item is item 24's rule made to hold
+    both the walk's bound and the change, by parent agreement or by the frame's own ray count as
+    item 24 left it, read on the ladder's lamp switch and sun step and on a room closed after being
+    seen open, the walk's bound 2% kept. After item 25, before the store lights its own hits. The
+    engine's tests that change their scene partway are held on the grid's layout until this item's
+    pin.
+27. **The store lights its own hits.** A ray's hit takes its light from the cascades' own store, the
+    finest probes about the hit, and not from an engine's probe grid, so the split carries its
+    bounces alone and a host can remove its other layouts. After item 26; a host reads the split
+    with the other bounce at zero to size it.
+## Verdicts
+
 The sky's share beside the light, at 3DEngine's second merge pass, which merged every texel again
 under a sky of 1 with every surface unlit and cost it 1.4 of 6.46 ms. The merge keeps the share in
 the same pass: a ray that takes the sky brings the share it carries there (`lastCascadeSkyShare`),
@@ -2424,6 +2450,34 @@ bring to add to its sum, the sum kept as it is below it, reads the module's walk
 0.008, 0.006 and 0.006 for 2, 4 and 8 rays and an engine's at 0.064 for 2, and the switch at 16 by
 16 within 0.05 from the 11th and 20th frames for 2, the 21st and 40th for 4, and the 38th and never
 for 8, so none keeps both the walk and the switch.
+
+**The lintel's carry-over.** Counted by cascade and by the points a probe's rays come from, the
+room under the lintel takes its excess from the merge's other seven probes above. A probe beside
+the one at half the cell holds the rays of other points, the floor's beneath the lintel among them,
+which pass under it where the read points' rays meet its face, and where the one at half the cell
+held no ray along a way, the probe's points' rays stopping short of it, the others filled that way
+with the light past the edge by all of their share. By readings not committed, the shares of the
+read points' rays reaching the fourth and fifth cascades by the opening were 0.283 and 0.131
+against the trace's 0.201 and 0.054, 1.4 and 2.4 times, and a gather after one round read the parts
+1.400, 1.628 and 1.418, the same within 0.04 with the pools short 114 second-cascade probes in
+place of 2,212, so the pools' asks cost the read points little. Each other lends each of the four
+ways only where the one at half the cell holds rays along it, by one less the distance between the
+shares the two let through along it over their own intervals, and by its share toward it alone
+where the one at half the cell does not stand. The room under the lintel reads 0.110 from its trace
+on the mean and 0.143 at worst at both configurations against 0.334 and 0.407, the split store's
+rows 0.098 and 0.385 at the module's against 0.124 and 0.407 and 0.097 and 0.412 at an engine's
+against 0.125 and 0.415, the dark room 0.00000 and 0.042 as before, and the walk's worst step 0.006
+and 0.008 and its 99th part 0.004 as before, its worst swing 0.029 and 0.052 against 0.028 and
+0.052 (`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~The_Ladder`). The closed box with one lamp reads 0.380 against 0.383 at the
+module's, the court 0.055 against 0.058 there and 0.064 against 0.058 at an engine's. By the
+readings not committed the gather after one round reads 1.103, 1.077 and 1.097, the fourth
+cascade's share 0.083, 1.5 times the trace's, and the one at half the cell alone 0.089 there, so
+what is left lies in pooling within one coarse probe. The merge's test holds the store to the rule
+on the CPU within 0.000000 over 529,564 ways of the others weighed by less than all (`dotnet test
+RadianceCascades.Tests --filter FullyQualifiedName~A_Split_Merge_Takes_Each_Way`). The scratch
+merge reported at first as 0.107 and 0.141 left out the other probes where the one at half the cell
+does not stand, and the rule committed takes them by their share there.
 
 ## Decisions
 

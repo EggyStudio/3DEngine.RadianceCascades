@@ -44,12 +44,12 @@ public sealed partial class ProbeMergeTests
     // faces given takes the least pool of the walk's cascades, which holds a point's probes and
     // runs in an eighth of the time.
     private static (float Own, float Weights, float Traced) CorridorApartRead(Configuration configuration,
-        ConcurrentDictionary<Vector4, float[]> cascades, Vector3 eye, (Vector3 Place, Vector3 Normal) point, float[]? seen = null)
+        ConcurrentDictionary<Vector4, float[]> cascades, Vector3 eye, (Vector3 Place, Vector3 Normal) point, float[]? seen = null, int warm = CorridorSplitWarm)
     {
         var shape = seen is null ? CorridorSplitShape : CorridorSplitShape with { Slots = 1 << 2 * (CorridorSplitShape.Cascades - 1) };
         var store = new SplitCorridor(configuration, [point], cascades, shape: shape);
         store.At(eye, seen);
-        store.Frames(CorridorSplitWarm);
+        store.Frames(warm);
         var taken = store.Lights();
         return (taken[0], taken[2], CorridorTraced(configuration, point.Place, point.Normal, CorridorLight, 1).Mean);
     }
@@ -63,7 +63,15 @@ public sealed partial class ProbeMergeTests
         // point's own rays alone they hold none but its rays, which go to the nearest probe it sees
         // (splitSeenCell), so they read within a twentieth of the trace, the cascades' intervals,
         // ways and merge giving the point its light. The four reads run side by side, since each
-        // runs on about one thread and the build's systems have four.
+        // runs on about one thread and the build's systems have four. The whole test runs where
+        // RC_LADDER is set, as in the ladder's run (RC_LADDER=.github/LADDER.md dotnet test
+        // RadianceCascades.Tests --filter FullyQualifiedName~The_Corridors_Wall_Point). Elsewhere,
+        // as in the build's run, the store fed by every face is warmed CorridorShortWarm frames in
+        // place of CorridorSplitWarm, which reads 1.066 and 1.034 of the trace at the module's
+        // configuration and an engine's against the whole's 1.088 and 1.040, and the test takes 93
+        // seconds on four of a desktop's cores (taskset -c 0,2,4,6 dotnet test
+        // RadianceCascades.Tests --filter FullyQualifiedName~The_Corridors_Wall_Point) where the
+        // whole took 307 within the suite's run on them.
         var failed = new List<string>();
         var cascades = new ConcurrentDictionary<Vector4, float[]>();
         var eye = new Vector3(CorridorApartEye, 1.5f, 0);
@@ -72,7 +80,9 @@ public sealed partial class ProbeMergeTests
         var alone = new[] { place.X, place.Y, place.Z, 1, normal.X, normal.Y, normal.Z, 0 };
         var configurations = Enum.GetValues<Configuration>();
         var reads = new (float Own, float Weights, float Traced)[2 * configurations.Length];
-        Parallel.For(0, reads.Length, j => reads[j] = CorridorApartRead(configurations[j / 2], cascades, eye, point, j % 2 == 0 ? null : alone));
+        var warmEvery = string.IsNullOrEmpty(Environment.GetEnvironmentVariable("RC_LADDER")) ? CorridorShortWarm : CorridorSplitWarm;
+        Parallel.For(0, reads.Length, j => reads[j] = j % 2 == 0 ? CorridorApartRead(configurations[j / 2], cascades, eye, point, warm: warmEvery)
+            : CorridorApartRead(configurations[j / 2], cascades, eye, point, alone));
         for (int c = 0; c < configurations.Length; c++)
         {
             var (configuration, every, own) = (configurations[c], reads[2 * c], reads[2 * c + 1]);

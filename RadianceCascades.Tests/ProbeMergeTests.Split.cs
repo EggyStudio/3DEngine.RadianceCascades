@@ -70,7 +70,7 @@ public sealed partial class ProbeMergeTests
     private class SplitRun
     {
         private readonly float[] cellLight, gathered;
-        private readonly float[] setup = new float[64];
+        private readonly float[] setup = new float[128];
         private float[] cells = [], seen = [];
         private Vector3 eye;
         private uint frame;
@@ -137,6 +137,7 @@ public sealed partial class ProbeMergeTests
                 var sums = Uints.Length - SplitStoreShape.SumUints * Shape.OwnLights;
                 Rays = Enumerable.Range(0, Shape.CascadeLights(0)).Sum(i => (int)(Uints[sums + SplitStoreShape.SumUints * i + 4] & 0xFFFFF));
                 Run(5, Shape.OwnLights);
+                setup[64] = 0;
                 for (int c = Shape.Cascades - 1; c >= 0; c--)
                     Run(6, Shape.CascadeLights(c), c);
             }
@@ -202,6 +203,16 @@ public sealed partial class ProbeMergeTests
         // The light each cell of the test's one cascade sends from the next frame, as the light
         // given at the start lays it.
         public void Lit(float[] light) => light.CopyTo(cellLight, 0);
+
+        // The boxes the next frame changed, which its ways whose rays may cross one let go
+        // (keepSplitLight with changes), at most ten.
+        public void Changed(params (Vector3 Low, Vector3 High)[] boxes)
+        {
+            setup[64] = boxes.Length;
+            for (int k = 0; k < boxes.Length; k++)
+                (setup[65 + 6 * k], setup[66 + 6 * k], setup[67 + 6 * k], setup[68 + 6 * k], setup[69 + 6 * k], setup[70 + 6 * k])
+                    = (boxes[k].Low.X, boxes[k].Low.Y, boxes[k].Low.Z, boxes[k].High.X, boxes[k].High.Y, boxes[k].High.Z);
+        }
     }
 
     // The split store over the corridor's field at a configuration. At places the eye, the field
@@ -317,7 +328,13 @@ public sealed partial class ProbeMergeTests
         // tenth of that light at the 95th part within those frames, where at one ray a point always
         // they are still past it 24 frames on, and fewer of them read dark at the first frame,
         // under a fifth of it. The rays a frame are 4 a seen point while its probe is fresh and one
-        // after.
+        // after. The whole test runs where RC_LADDER is set, as in the ladder's run
+        // (RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
+        // FullyQualifiedName~A_Surface_Turned_Into_View). Elsewhere, as in the build's run, each
+        // face is read against its light 48 frames on, which brings the frame the faces settle at
+        // one earlier and the points dark at the first frame a tenth fewer, in 111 seconds on four
+        // of a desktop's cores against the whole's 227 (taskset -c 0,2,4,6 dotnet test
+        // RadianceCascades.Tests --filter FullyQualifiedName~A_Surface_Turned_Into_View).
         var eye = new Vector3(0, 1.5f, 0);
         var faces = CorridorSeenFaces(0.5f, 8);
         var newly = Enumerable.Range(0, faces.Length / 8).Select(i =>
@@ -325,6 +342,7 @@ public sealed partial class ProbeMergeTests
             var n = new Vector3(faces[8 * i + 4], faces[8 * i + 5], faces[8 * i + 6]);
             return (new Vector3(faces[8 * i], faces[8 * i + 1], faces[8 * i + 2]) + n * 0.001f, n);
         }).ToArray();
+        var steadyFrames = string.IsNullOrEmpty(Environment.GetEnvironmentVariable("RC_LADDER")) ? 48 : 160;
         var jobs = Enum.GetValues<Configuration>().SelectMany(c => new[] { (Configuration: c, Fresh: true), (Configuration: c, Fresh: false) }).ToArray();
         var read = new (int? Settle, int Dark, double[] Means, int Far, int Seen, int FreshRays, int Rays)[jobs.Length];
         Parallel.For(0, jobs.Length, j =>
@@ -341,7 +359,7 @@ public sealed partial class ProbeMergeTests
                 rays.Add(store.Rays);
                 reads.Add(store.Gather());
             }
-            store.Frames(160);
+            store.Frames(steadyFrames);
             var steady = store.Gather();
             double[] Off(float[] light) => [.. Enumerable.Range(0, newly.Length)
                 .Select(i => Math.Abs(Math.Log(Math.Max(light[i], 1e-4) / Math.Max(steady[i], 1e-4)))).Order()];
