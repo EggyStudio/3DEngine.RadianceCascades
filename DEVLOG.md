@@ -10,6 +10,9 @@ names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit 
 
 Commits that day
 
+- `7993fd4` A ray's hit on the split probes takes the light the store gives it half a finest spacing
+  off its face, and the ladder's split loop lights each round's hits by the store of the round
+  before in place of the grid.
 - `bf355c1` Each way of the split store whose rays may cross a box the frame changed lets what it
   kept go, and the turned surface and the wall point at the lamp's edge read short forms in the
   build's run.

@@ -123,6 +123,15 @@ public sealed partial class ProbeMergeTests
             Bounce(share);
         }
 
+        // Lights each hit by the share of its light each cell of the bounce's grid reflects of the
+        // light the store itself gives the hit, each hit asking for the probe it reads
+        // (askHitProbe), so the store carries the light's bounces from frame to frame.
+        public void LitByItself(float[] share)
+        {
+            setup[126] = 1;
+            Bounce(share);
+        }
+
         // Runs a pass over threads, for a cascade where it takes one.
         public void Run(int pass, int threads, int cascade = 0)
         {
@@ -143,6 +152,7 @@ public sealed partial class ProbeMergeTests
                 for (int c = 0; c + 1 < Shape.Cascades; c++)
                     Run(3, Shape.PoolProbes(c), c);
                 Run(4, seen.Length / 8);
+                Run(10, Shape.CascadeLights(0));
                 // The frame's rays in the low 20 bits of each finest way's count (SplitCountBits),
                 // the sums last in the store's uints.
                 var sums = Uints.Length - SplitStoreShape.SumUints * Shape.OwnLights;
@@ -208,7 +218,7 @@ public sealed partial class ProbeMergeTests
         public int SeenCount => seen.Length / 8;
 
         // The rays the finest cascade's probes took at the last frame, each ray of a seen point
-        // whose probe stands adding one part to its probe of the finest.
+        // whose probe stands and of a seeded probe adding one part to its probe of the finest.
         public int Rays { get; private set; }
 
         // The frames within which a probe is fresh, the store's own unless given, 0 for one ray a

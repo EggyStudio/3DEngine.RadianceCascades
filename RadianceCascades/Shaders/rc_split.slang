@@ -89,7 +89,8 @@ public struct FieldHits<F : IProbeField> : IRayHits
 
 // The store's uints, which an engine keeps in a buffer of its own and changes atomically. The
 // passes lay out in them the table from each probe's key to its entry, each entry's key, the frames
-// it was taken and last asked for and its cell, each cascade's free entries, the sums of light, of
+// it was taken and last asked for, its cell and the seed a ray's hit gave it, each cascade's free
+// entries, the sums of light, of
 // the share let through and of the count its rays add, and the count of probes standing in each
 // cascade, which an engine may read as a dispatch's argument.
 public interface IStoreUints
@@ -164,7 +165,8 @@ public static const uint SplitCounts = 32u;
 public static const uint SplitAgeBins = 32u;
 
 // The uints of an entry of a pool, its key, the frame it was last asked for, the frame it was
-// taken, one unused, its cell along x, y and z, and one more unused.
+// taken, the place of the seed a ray's hit gave it (askHitProbe), 0 where it holds none, its cell
+// along x, y and z, and the seed's normal.
 public static const uint SplitEntryUints = 8u;
 
 // How many slots of the table a key's search passes along from its own before it gives up, which
@@ -504,8 +506,8 @@ uint splitKeptBins<W : IStoreUints>(W uints, SplitFrame frame, SplitStore shape,
 // longest ago going first, a thread an entry of every pool after clearSplitTable, and frees its
 // entry onto its cascade's free list where it is not, or where the table holds its key already or
 // is full about it. A probe stays while the eye moves and turns, so the eye finds the probes it
-// left still standing as it comes back, until its pool presses. A pool cleared to 0 frees every
-// entry.
+// left still standing as it comes back, until its pool presses. A freed entry lets its seed go
+// (askHitProbe). A pool cleared to 0 frees every entry.
 public void keepSplitProbes<W : IStoreUints>(W uints, SplitFrame frame, SplitStore shape, uint entry)
 {
     if (entry >= splitEntries(shape))
@@ -531,6 +533,7 @@ public void keepSplitProbes<W : IStoreUints>(W uints, SplitFrame frame, SplitSto
         }
     }
     uints.store(at, 0u);
+    uints.store(at + 3u, 0u);
     uint free = uints.add(4u * cascade, 1u);
     uints.store(splitFreeAt(shape) + splitPoolFirst(shape, cascade) + free, entry);
 }
@@ -547,18 +550,21 @@ public void askSeenProbes<P : IVisiblePoints, H : IRayHits, W : IStoreUints>(P p
     askSplitProbe(uints, frame, shape, splitKey(0u, splitSeenCell(hits, shape, p, origin)));
 }
 
-// Asks for the probe of the cascade above nearest each probe of cascade asked for in the frame, a
-// thread an entry of cascade's pool, after askSeenProbes for the finest cascade and after this
-// pass of the cascade below for each above, so each probe asked for has its nearest probe above
-// asked for in turn. A probe of the cascade above stands at every other probe's place along each
-// axis, the nearest of a probe between two the one past it.
+// Asks for the probe of the cascade above nearest each probe of cascade asked for in the frame or,
+// by a ray's hit, for the frame after (askHitProbe), a thread an entry of cascade's pool, after
+// askSeenProbes for the finest cascade and after this pass of the cascade below for each above, so
+// each probe asked for has its nearest probe above asked for in turn. The hits of askSeenProbes'
+// own sight tests ask for the frame after before this pass runs, so a seeded probe they reach
+// holds the frame after here at every frame and would otherwise never have its probe above. A
+// probe of the cascade above stands at every other probe's place along each axis, the nearest of a
+// probe between two the one past it.
 public void askCascadeProbes<W : IStoreUints>(W uints, SplitFrame frame, SplitStore shape, uint cascade, uint index)
 {
     if (cascade + 1u >= shape.cascades || index >= splitPoolProbes(shape, cascade))
         return;
     uint at = splitPoolAt(shape) + SplitEntryUints * (splitPoolFirst(shape, cascade) + index);
     uint key = uints.load(at);
-    if (key == 0u || uints.load(at + 1u) != frame.frame)
+    if (key == 0u || uints.load(at + 1u) - frame.frame > 1u)
         return;
     askSplitProbe(uints, frame, shape, splitKey(cascade + 1u, (splitCellOf(frame, shape, key) + 1) >> 1));
 }
@@ -729,6 +735,77 @@ public float3 splitHitLight<W : IStoreUints, L : IStoreLight>(W uints, L light, 
     if (weights <= 0.0)
         taken = splitFinestLight(uints, light, shape, q, n, false, weights);
     return taken * 3.14159265;
+}
+
+// The seed a ray's hit gives a probe of the finest cascade (askHitProbe), the hit's place as a
+// share of the finest spacing off the probe's place, within two of those spacings along each axis,
+// in ten bits an axis below a mark, so a seed is never 0, and its face's normal on the octahedron
+// in sixteen bits an axis.
+uint splitSeedPlace(SplitStore shape, int3 cell, float3 p)
+{
+    uint3 q = uint3(clamp((p / shape.spacing - float3(cell) + 2.0) * 256.0, 0.0, 1023.0));
+    return 0x40000000u | (q.x << 20) | (q.y << 10) | q.z;
+}
+
+float3 splitSeedPlaceOf(SplitStore shape, int3 cell, uint seed)
+{
+    float3 q = float3(uint3(seed >> 20, seed >> 10, seed) & 1023u) + 0.5;
+    return (float3(cell) + q / 256.0 - 2.0) * shape.spacing;
+}
+
+uint splitSeedNormal(float3 n)
+{
+    uint2 q = uint2(saturate(octahedron(n)) * 65535.0 + 0.5);
+    return (q.x << 16) | q.y;
+}
+
+float3 splitSeedNormalOf(uint packed)
+{
+    return fromOctahedron(float2(uint2(packed >> 16, packed & 65535u)) / 65535.0);
+}
+
+// Asks for the frame after the probe of the finest cascade a ray's hit at p on a face facing n
+// reads its light from (splitHitLight), so a face no seen point lies on, as one out of the eye's
+// view, holds probes for its hits. Where none of the eight probes about the place SplitHitLift of
+// the finest spacing off the face stands, the nearest of them to that place on the side the face
+// faces is taken and keeps the hit's place and normal as its seed, the first hit to reach it giving
+// the seed, and its rays start from there (traceSeedRays). Where that probe stands and holds a seed
+// it is asked for the frame after, so it stands while hits ask for it, and where it stands as a
+// seen point's alone it is left as it is. A binding's hitLight calls it beside splitHitLight, with
+// the face's normal. A probe asked for the frame after is kept at that frame and asks for its
+// probes above as a seen point's does (askCascadeProbes), and one taken at the frame is read as
+// none until the frame after, as any probe taken is.
+public void askHitProbe<W : IStoreUints>(W uints, SplitFrame frame, SplitStore shape, float3 p, float3 n)
+{
+    float spacing = shape.spacing;
+    float3 q = p + n * (SplitHitLift * spacing);
+    if (!splitHolds(frame, shape, q))
+        return;
+    int3 base = int3(floor(q / spacing));
+    int3 nearest = base;
+    float least = 1e30;
+    bool standing = false;
+    for (int corner = 0; corner < 8; corner++)
+    {
+        int3 cell = base + int3(corner & 1, (corner >> 1) & 1, corner >> 2);
+        standing = standing || findSplitProbe(uints, shape, splitKey(0u, cell)) != SplitNone;
+        float3 place = float3(cell) * spacing;
+        float distance = length(place - q);
+        if (dot(place - p, n) >= 0.0 && distance < least)
+        {
+            nearest = cell;
+            least = distance;
+        }
+    }
+    uint key = splitKey(0u, nearest);
+    uint entry = standing ? findSplitProbe(uints, shape, key) : askSplitProbe(uints, frame, shape, key);
+    if (entry == SplitNone)
+        return;
+    uint at = splitPoolAt(shape) + SplitEntryUints * entry;
+    if (!standing && uints.compareExchange(at + 3u, 0u, splitSeedPlace(shape, nearest, p)) == 0u)
+        uints.store(at + 7u, splitSeedNormal(n));
+    if (uints.load(at + 3u) != 0u)
+        uints.store(at + 1u, frame.frame + 1u);
 }
 
 // What a binding counts a point by where the light gatherSurface gives it reads dark against the
@@ -1019,6 +1096,42 @@ void addSeenRay<H : IRayHits, K : ISky, W : IStoreUints>(H hits, K sky, W uints,
             return;
         cell = (cell + 1) >> 1;
     }
+}
+
+// The rays a probe of the finest cascade holding a seed sends a frame (traceSeedRays), one along
+// each of its ways, so a seeded probe's ways take their rays as fast as those of a probe its seen
+// points ask for at a few points a way.
+public static const uint SplitSeedRays = SplitBaseWays;
+
+// Sends a ray of a probe of the finest cascade's pool from the seed a ray's hit gave it
+// (askHitProbe), a thread a light of the finest pool (SplitStoreShape.CascadeLights), the entry at
+// index over SplitSeedRays and the ray at the rest, after askCascadeProbes and beside
+// traceSeenRays, while the entry is asked for the frame or, by a hit of the frame, for the frame
+// after. A thread a ray keeps a seeded probe's rays apart on a device, where a loop of them in one
+// thread would hold its group for all the marches. The rays start where a seen point's at the
+// seed's place facing its normal would (splitRayOrigin), step along the sequence of splitRayWay
+// from the entry's own offset, SplitSeedRays steps a frame, so they lie evenly over the half of
+// the sphere the seed's face faces, and add their parts to the probe and to those it leads up to
+// as a seen point's do (addSeenRay). A face out of the eye's view so holds the light its hits
+// read, and the hits of the seeded probes' own rays ask in turn, so the seeds reach a bounce
+// further each frame over the faces the light reaches.
+public void traceSeedRays<H : IRayHits, K : ISky, W : IStoreUints>(H hits, K sky, W uints, SplitFrame frame, SplitStore shape,
+    uint index)
+{
+    if (index >= splitPoolProbes(shape, 0u) * SplitSeedRays)
+        return;
+    uint entry = splitPoolFirst(shape, 0u) + index / SplitSeedRays;
+    uint at = splitPoolAt(shape) + SplitEntryUints * entry;
+    uint seed = uints.load(at + 3u);
+    if (uints.load(at) == 0u || seed == 0u || uints.load(at + 1u) - frame.frame > 1u)
+        return;
+    int3 cell = int3(asint(uints.load(at + 4u)), asint(uints.load(at + 5u)), asint(uints.load(at + 6u)));
+    float3 p = splitSeedPlaceOf(shape, cell, seed);
+    float3 n = splitSeedNormalOf(uints.load(at + 7u));
+    if (!splitHolds(frame, shape, p))
+        return;
+    float3 origin = splitRayOrigin(frame, shape, p, n);
+    addSeenRay(hits, sky, uints, shape, origin, splitRayWay(n, entry, frame.frame * SplitSeedRays + index % SplitSeedRays), cell);
 }
 
 // Whether the rays of way of the probe of cascade at cell may cross a box of changes over the

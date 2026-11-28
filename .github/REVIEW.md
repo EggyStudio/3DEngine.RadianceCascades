@@ -253,18 +253,14 @@ pointer. One commit an engine, after item 3's first part.
 27. **The store lights its own hits.** A ray's hit takes its light from the cascades' own store, the
     finest probes about the hit, and not from an engine's probe grid, so the split carries its
     bounces alone and a host can remove its other layouts. After item 26; a host reads the split
-    with the other bounce at zero to size it.
-
-28. **The coarse pools hold what a dense face asks.** A cascade's pool above the finest holds the
-    square of the root of the slots over two to its level plus two, sized for a face whose points
-    ask a quarter of the probes below at each cascade up, while the lintel's room asks nearly as
-    many probes of the second cascade as of the finest, 4,516 against 4,532 at 32,768 slots. At
-    8,192 slots 2,212 probes of its second cascade and 83 of its third find no entry, and its
-    places inside gather 0.070 of the trace's light against 1.020 at 32,768 slots, where none goes
-    short, by readings not committed. The pools are sized so that no probe of the second cascade
-    asked for goes short at the default slots, read on the lintel's room and the store's memory
-    beside. After item 27.
-
+    with the other bounce at zero to size it.  First commit 7993fd4 on 2026-11-28, pushed at 19:10,
+    248 tests green on the desk. splitHitLight reads the finest probes half a spacing off the hit's
+    face by share with trilinear weights behind, the ladder's loop lit by the store before, the door
+    0.007 and 0.006 against 0.012 and 0.011, the open box 0.007 and 0.005, the dark room 0.042 with
+    no leak, the walk unchanged, the lintel 0.156 and 0.198 by its own high direct read (item 29),
+    the vestibule and court a hundredth higher, the whole 0.104. The seeded probes for hits that
+    find none are its second commit. Its run 46174367793 is green on the three systems, Linux in 36
+    minutes.
 29. **The lintel's room read high by the split.** The split's first gather reads the lintel's room
     1.103, 1.077 and 1.097 of the trace's light by the opening, between and deepest, at 8,192
     slots and at 32,768 alike, and lit by the trace's exact bounce the room still reads 1.08 to
@@ -275,7 +271,29 @@ pointer. One commit an engine, after item 3's first part.
     FullyQualifiedName~The_Ladder`). The cause is counted at the first gather at the room's points
     before any fix, and the fix read against the dark room, the lintel and the walk. After item
     27's second commit, before item 28.
-
+30. **The gather weighs a corner by the point's own sight of it.** Read on 2026-11-28 in a host's
+    three views, where the dark specks the split has and the grid does not come mostly from the
+    gather's share refusing the probes that see the point, 290 of 560, 1,089 of 1,752 and 888 of
+    2,178. At such a point the corners ahead of its plane read a share of 0 toward it, their own
+    rays along that way meeting the surface the point lies on within the finest interval, while the
+    corners whose way no ray reached read as letting all through, most of them behind the plane,
+    taking 94% of the weight with a median light of 0. splitFinestLight weighs each corner by the
+    point's own sight of the probe, the march from the point as the seen cell reads it, in place of
+    the probe's share toward the point, and falls to the trilinear weights where it sees none. A
+    host's scratch of it reads the specks 889, 1,288 and 2,478 against 944, 2,230 and 2,748, the
+    gather 14.2 ms against 13.5 at 1080p. Read on the ladder, the walk, the dark room and the
+    lintel, and the specks' count in a host's views; the half of the specks that stays is the
+    host's, its points and normals from a depth at half size. After item 27's second commit, before
+    29, since it is asked and seen.
+28. **The coarse pools hold what a dense face asks.** A cascade's pool above the finest holds the
+    square of the root of the slots over two to its level plus two, sized for a face whose points
+    ask a quarter of the probes below at each cascade up, while the lintel's room asks nearly as
+    many probes of the second cascade as of the finest, 4,516 against 4,532 at 32,768 slots. At
+    8,192 slots 2,212 probes of its second cascade and 83 of its third find no entry, and its places
+    inside gather 0.070 of the trace's light against 1.020 at 32,768 slots, where none goes short,
+    by readings not committed. The pools are sized so that no probe of the second cascade asked for
+    goes short at the default slots, read on the lintel's room and the store's memory beside. After
+    item 29, since the order runs 27, 30, 29 and then 28.
 ## Verdicts
 
 Verdict 3 is settled at 16:36 on 2026-11-28, the build run on `bf355c1` green on the three systems,
@@ -550,3 +568,45 @@ lintel reads 0.156 mean and 0.198 worst at both against 0.110 and 0.143, its dir
 room had offset, and the store's read follows it, item 29. The split stands at 0.104 mean at both
 configurations against 0.098 and 0.097, its worst part 0.384 and 0.411 against 0.385 and 0.412,
 and no dense merge's row moves. The walk takes no bounce and does not move.
+
+**Item 27, the store lights its own hits, the second commit.** A ray's hit that finds no finest
+probe standing about its place half a spacing off its face asks for the nearest of the eight on the
+side the face faces (`askHitProbe`), the first hit to reach it keeping its place and normal in the
+entry's two free uints as the probe's seed. A probe holding a seed sends `SplitSeedRays`, 32, rays a
+frame from it while hits ask for it, one along each of its ways, a thread a light of the finest pool
+(`traceSeedRays`), and a probe freed lets its seed go. By readings not committed, at 16 rays a seed
+the self-lit store over the door room read 0.032 mean at frame 512 and 0.019 at frame 1,024, and at
+64 rays 0.018 at frame 512, so the store's rise follows the rays its ways take, each way's history
+the mean of up to 256 rays. One ray a way a frame lays a seeded probe's rays about as fast as a seen
+probe takes its own at a few points a way, at half the rays of 64. With the places its bounce reads
+seen beside its points, so that hits seldom seed, the door room read 0.039 mean at frame 512,
+against 0.032 with its points alone and the seeds carrying the faces out of view.
+
+The suite's test of a closed room 2 a side seen at its floor alone found one fault before the
+commit. The sight tests of `askSeenProbes` meet faces whose hits ask for a seeded probe for the
+frame after before `askCascadeProbes` runs, so such a probe held the frame after at that pass at
+every frame and its probe above was never asked. By readings not committed, 32 hits on one wall read
+0.65 of the room's light at every frame from 8 to 128, all from one seeded probe whose ways past
+their interval merged to nothing. `askCascadeProbes` asks for a probe asked for the frame or the
+frame after, as `traceSeedRays` reads it, and every one of the room's 1,536 hits reads 1.0000 after
+32 frames, where with no hit asking 1,152 of the 1,280 on its walls and ceiling read none (`dotnet
+test RadianceCascades.Tests --filter FullyQualifiedName~A_Closed_Room_Seen_At_Its_Floor_Alone`, 21
+seconds on a desktop).
+
+The store lit by itself over each of the ladder's scenes, seen at its lit points alone by 4 by 4
+points each, reads at frame 512 the door room 0.028 and 0.026 mean at the module's configuration and
+an engine's, the open box 0.015 and 0.012, the held-out room 0.049 and 0.052, the dark room 0.064
+and 0.065 with no leak, the wall under a lamp 0.085 and 0.086, the hall 0.053 and 0.047, the
+vestibule 0.073 at both, the court 0.161 and 0.179, the closed box 0.484 and 0.464, and the lintel
+0.200 and 0.201 with its deepest part 1.302 and 1.303 of the trace (`RC_LADDER=.github/LADDER.md
+dotnet test RadianceCascades.Tests --filter FullyQualifiedName~The_Split_Store_Lit_By_Itself`, 37
+minutes on a desktop). The door room, the open box, the held-out room and the dark room still rise
+toward the trace at frame 512 by each way's history. The hall, the vestibule and the lintel climb
+past it as the frames go, each bounce taking the read's high bias again, the lintel's from its own
+direct read (item 29), and the closed box and the court stay low by the store's own low read there.
+These rows read the same to the third place before and after the change to `askCascadeProbes`. No
+pool goes short but the second and third cascades' over the lintel's room and the court, item 28.
+
+The ladder's rounds light their hits by the store of the round before, which asks for no probe, so
+no entry holds a seed, `traceSeedRays` sends no ray and `askCascadeProbes` asks as before, and its
+rows stand as committed at 7993fd4. The walk takes no bounce and does not move.

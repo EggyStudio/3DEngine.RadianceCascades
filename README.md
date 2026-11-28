@@ -135,7 +135,7 @@ library's functions, and the engine keeps its bindings, its threads and its atom
 | `IConeRead` | Brings the mean light of the cone a rough surface reflects toward the eye from the levels about it, one read behind one name, which `ConeAtProbes` is the first of | `readCone` |
 | `IVisiblePoints` | Reads, beyond `ISurfacePoints`, whether a pixel sees a surface, false where its depth is the far plane's, by which a seen point asks the split cascades' store for its probes | the split cascades' passes |
 | `IRayHits` | Traces a part of a ray from a seen point between a start and an end, how it ended, where, the share of light carried and the light it met, which `FieldHits` gives from the field's march | the split cascades' passes |
-| `IStoreUints` | Reads, writes, adds to and compares and exchanges the store's uints, an atomic add and an atomic compare and exchange on a GPU, in which the passes keep the table from each probe's key to its entry, each entry's key, the frames it was taken and last asked for and its cell, the free entries, their rays' sums and the count standing in each cascade | the split cascades' passes |
+| `IStoreUints` | Reads, writes, adds to and compares and exchanges the store's uints, an atomic add and an atomic compare and exchange on a GPU, in which the passes keep the table from each probe's key to its entry, each entry's key, the frames it was taken and last asked for, its cell and the seed a ray's hit gave it, the free entries, their rays' sums and the count standing in each cascade | the split cascades' passes |
 | `IStoreLight` | Reads and keeps the store's light, each probe's light along each of its ways with the share let through, kept from frame to frame, and the light merged from the cascades above | the split cascades' passes |
 | `ISplitChanges` | Gives the boxes of the world whose surfaces or light changed at a frame, a build's box of the field plan grown by its cell, a lamp's place grown by its range, the field's extent for the sun or the sky, which `NoSplitChanges` gives none of | `keepSplitLight` |
 
@@ -171,7 +171,8 @@ nearest of the eight about it that it sees from where its rays start, or the nea
 sees none (`splitSeenCell`), a thread a point. The nearest of all stands behind the face a point
 lies on for half the points of a face, and past a wall thinner than its spacing, where the gather
 would not read the point's own rays. `askCascadeProbes` asks for the nearest probe of the cascade
-above for each probe of a cascade asked for in the frame, once for each cascade but the coarsest.
+above for each probe of a cascade asked for in the frame, or by a ray's hit for the frame after
+(`askHitProbe`), once for each cascade but the coarsest.
 `traceSeenRays` sends each seen point one ray a frame, a thread a point, its way stepping along a
 low-discrepancy sequence of the plane from an offset of the point's own, one step a frame, laid on
 the half of the sphere its normal faces so each step stands for an equal share of it. It starts off
@@ -188,7 +189,12 @@ world, and none past it. A point whose probe of the finest cascade was taken wit
 `SplitFreshFrames`, 16, sends `SplitFreshRays`, 4, rays a frame rather than one, each a quarter of
 the sequence's steps past the last, which lays a frame's four on a lattice over the square, so a
 surface coming into view fills its probes' ways within those frames rather than over the many frames
-one ray a point takes to reach them. `keepSplitLight` keeps each way's light from those sums, a
+one ray a point takes to reach them. `traceSeedRays` sends each probe of the finest cascade that
+holds a seed and is asked for the frame `SplitSeedRays`, 32, rays a frame, one along each of its
+ways, a thread a light of the finest pool (`SplitStoreShape.CascadeLights`), from where a seen
+point's rays at the seed's place facing its normal would start, their parts added as a seen
+point's are.
+`keepSplitLight` keeps each way's light from those sums, a
 thread a way, the mean of what it held over the rays it is the mean of and of the frame's rays,
 those counted up to `SplitKeptRays`, 256, past which each ray moves it by a 256th, so a way settles
 as its rays come, and empties the sums, the count of rays its light is the mean of kept above the
@@ -255,7 +261,14 @@ over pi times it to the face's own light, so the store's probes carry the light'
 frame to frame with no grid of probes beside them. The probes a face's points ask for stand about
 those points on the side the face faces (`splitSeenCell`), so the eight about a place half a
 spacing off the face hold them wherever the face lies against the store's grid, where those about a
-place a whole spacing off hold none of a face on one of the grid's planes.
+place a whole spacing off hold none of a face on one of the grid's planes. A binding's `hitLight`
+calls `askHitProbe` beside `splitHitLight`, which asks for the frame after the probe the hit reads
+its light from where none of the eight about its place stands, the nearest of them on the side the
+face faces, the first hit to reach it giving it a seed, the hit's place and normal kept in its
+entry. A face out of the eye's view so holds probes for the hits that read it, traced from their
+seeds (`traceSeedRays`), and the hits of the seeded probes' own rays ask in turn, so the seeds reach
+a bounce further each frame. A seeded probe stands while hits ask for it and goes as any probe does
+once none do.
 `SplitStoreShape` gives the store's shape at its defaults and the uints and the float4 of light an
 engine's two buffers hold, and `ProbeLayout` picks between the dense levels, its default, and the
 split cascades. A point farther along an axis from the eye than 254 of the finest spacings, 63.5 at

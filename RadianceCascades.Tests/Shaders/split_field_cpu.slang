@@ -24,7 +24,8 @@ RWStructuredBuffer<float> cells;
 // at 64 the count of the boxes the frame changed and from 65 each one's least and greatest corner,
 // and at 125 whether the bounce's grid holds the share of its light each cell's surface reflects,
 // of the light the store of the round before gives a hit there (splitHitLight), rather than the
-// light it reflects.
+// light it reflects, and at 126 whether it holds that share of the light the store itself gives the
+// hit, each hit asking for the probe it reads (askHitProbe).
 RWStructuredBuffer<float> setup;
 
 // The light of each cell of the grid the setup gives from 49, x fastest, or of each cell of the
@@ -125,8 +126,9 @@ struct FieldCells : IProbeField
     // cell back along the ray, the light the surface reflects of the probes there, as the dense
     // passes read it, or where the setup asks for it the share the surface reflects of the light
     // the store of the round before gives the hit (splitHitLight) facing the field's normal there,
-    // or back along the ray where the field gives none, and none where the setup holds no bounce or
-    // that point lies outside the grid.
+    // or back along the ray where the field gives none, or the share it reflects of the light the
+    // store itself gives the hit, which asks for the probe it reads (askHitProbe), and none where
+    // the setup holds no bounce or that point lies outside the grid.
     float3 bounceAt(float3 place, float3 way, int cascade)
     {
         if (setup[58] < 0.5)
@@ -136,12 +138,20 @@ struct FieldCells : IProbeField
         if (any(q < 0) || any(q >= n))
             return float3(0.0);
         float bounce = cellLight[uint(setup[58]) + uint((q.z * n + q.y) * n + q.x)];
-        if (setup[125] < 0.5 || bounce <= 0.0)
+        if (setup[125] < 0.5 && setup[126] < 0.5 || bounce <= 0.0)
             return float3(bounce);
         float3 normal = fieldNormalIn(this, cascade, place);
+        normal = all(normal == 0.0) ? -way : normal;
+        if (setup[126] > 0.5)
+        {
+            PlainUints own;
+            BufferLight kept;
+            askHitProbe(own, setupFrame(), setupShape(), place, normal);
+            return bounce * splitHitLight(own, kept, setupFrame(), setupShape(), place, normal);
+        }
         BeforeUints uints;
         BeforeLight light;
-        return bounce * splitHitLight(uints, light, setupFrame(), setupShape(), place, all(normal == 0.0) ? -way : normal);
+        return bounce * splitHitLight(uints, light, setupFrame(), setupShape(), place, normal);
     }
 };
 
@@ -270,4 +280,6 @@ void test(uint3 id : SV_DispatchThreadID)
     }
     else if (pass == 9u && index < uint(setup[13]))
         taken[index] = float4(splitHitLight(store, kept, frame, shape, surfaces.placeAt(index), surfaces.normalAt(index)), 1.0);
+    else if (pass == 10u)
+        traceSeedRays(hits, sky, store, frame, shape, index);
 }
