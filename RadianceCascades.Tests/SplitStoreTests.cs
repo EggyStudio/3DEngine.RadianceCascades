@@ -797,10 +797,10 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
         // Half the corridor's faces seen at the first frame and all of them four frames on, and
         // each finest probe's own and merged light set along every way, a fifth of each reached by
         // no ray, the reading at each face's point a tenth of a unit off it gives the weights the
-        // gather takes by the share each probe lets through toward the point and by the trilinear
-        // weights alone, the share of the first lent by probes behind the point's plane whose way
-        // toward it no ray reached and the frames since its youngest probe was taken, as the rule
-        // read on the CPU gives them.
+        // gather takes by how much of each probe the point sees and by the trilinear weights
+        // alone, the share of the first lent by probes behind the point's plane and the frames
+        // since its youngest probe was taken, as the rule read on the CPU gives them from the
+        // kernel's own sight of each probe (splitProbeSight).
         var faces = CorridorFaces();
         var eye = new Vector3(0, 1.5f, 0);
         var store = new Store(Shape, CorridorLitBoxes);
@@ -823,20 +823,14 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
         var standing = probes.ToDictionary(CellOf, p => p.Entry);
         var taken = store.Keys().Values.ToDictionary(k => k.Entry, k => k.Taken);
         var ways = store.Run(8, eye, 5, [], 160);
-        var (spacing, slack) = (Shape.Spacing, 0.125f * Shape.Spacing);
-        // The eight cells about each point and the way toward the point from each, by the kernel's
-        // own reading of a way.
+        var spacing = Shape.Spacing;
+        // The eight cells about each point and how much of the probe at each the point sees.
         var cells = points.SelectMany(p =>
         {
             var low = new Vector3(MathF.Floor(p.Place.X / spacing), MathF.Floor(p.Place.Y / spacing), MathF.Floor(p.Place.Z / spacing));
             return Enumerable.Range(0, 8).Select(k => low + new Vector3(k & 1, k >> 1 & 1, k >> 2));
         }).ToArray();
-        var towards = cells.Select((cell, k) =>
-        {
-            var toward = points[k / 8].Place - cell * spacing;
-            return (Vector3.Zero, toward / toward.Length());
-        });
-        var wayOf = store.Run(15, eye, 5, Floats(towards), cells.Length);
+        var sights = store.Run(17, eye, 5, Floats(points), cells.Length);
         var (worst, behindSome, cut, ages) = (0f, 0, 0, new HashSet<float>());
         for (int i = 0; i < points.Length; i++)
         {
@@ -853,14 +847,14 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
                 var lerps = new Vector3((k & 1) == 1 ? f.X : 1 - f.X, (k >> 1 & 1) == 1 ? f.Y : 1 - f.Y, (k >> 2) == 1 ? f.Z : 1 - f.Z);
                 var weight = lerps.X * lerps.Y * lerps.Z;
                 var from = cell * spacing;
-                var own = (p - from).Length() <= slack ? 1f : store.Light[4 * LightAt(0, entry, (int)wayOf[4 * (8 * i + k)]) + 3];
+                var sight = sights[4 * (8 * i + k)];
                 var facing = Enumerable.Range(0, SplitStoreShape.BaseWays).Any(w => store.Light[4 * (Shape.OwnLights + LightAt(0, entry, w)) + 3] >= 0
                     && Vector3.Dot(n, new Vector3(ways[4 * w], ways[4 * w + 1], ways[4 * w + 2])) > 0);
                 if (weight <= 0 || !facing)
                     continue;
                 y += weight;
-                x += weight * (own < 0 ? 1 : own);
-                behind += Vector3.Dot(from - p, n) < 0 && own < 0 ? weight : 0;
+                x += weight * sight;
+                behind += Vector3.Dot(from - p, n) < 0 ? weight * sight : 0;
             }
             var z = x > 0 ? behind / x : 0;
             worst = MathF.Max(worst, MathF.Max(MathF.Abs(read[4 * i] - x), MathF.Max(MathF.Abs(read[4 * i + 1] - y), MathF.Abs(read[4 * i + 2] - z))));
@@ -868,8 +862,8 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
             (behindSome, cut) = (behindSome + (z > 0 ? 1 : 0), cut + (x < y ? 1 : 0));
             ages.Add(youngest);
         }
-        var said = $"over {points.Length} points, {behindSome} lent some of their weight by probes behind their plane whose way toward them no ray reached, "
-            + $"{cut} whose probes let less than all through toward them, their youngest probes {string.Join(" and ", ages.Order())} frames old, "
+        var said = $"over {points.Length} points, {behindSome} lent some of their weight by probes behind their plane they see, "
+            + $"{cut} that see less than all of their probes, their youngest probes {string.Join(" and ", ages.Order())} frames old, "
             + $"the reading lies within {worst:0.000000} of its rule";
         output.WriteLine(said);
         Assert.True(worst < 1e-5f && behindSome > 0 && cut > 0 && ages.Contains(0) && ages.Contains(4), said);

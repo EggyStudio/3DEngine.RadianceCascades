@@ -171,9 +171,9 @@ public sealed partial class ProbeMergeTests
             return Enumerable.Range(0, (int)setup[13]).Select(k => Taken[4 * k]).ToArray();
         }
 
-        // Each point's light from the probes about it, each by the share it lets through toward the
-        // point, and from those standing by their trilinear weights alone, and the weights of each,
-        // four floats a point.
+        // Each point's light from the probes about it, each by how much of it the point sees, and
+        // from those standing by their trilinear weights alone, and the weights of each, four
+        // floats a point.
         public float[] Lights()
         {
             Run(8, (int)setup[13]);
@@ -360,9 +360,9 @@ public sealed partial class ProbeMergeTests
         // after. The whole test runs where RC_LADDER is set, as in the ladder's run
         // (RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
         // FullyQualifiedName~A_Surface_Turned_Into_View). Elsewhere, as in the build's run, each
-        // face is read against its light 48 frames on, against which the faces settle at frames 10
-        // and 11 at the module's configuration and an engine's and 31 and 49 points read dark at
-        // the first frame, where the whole reads 11 and 12 and 35 and 55, in 111 seconds on four of
+        // face is read against its light 48 frames on, against which the faces settle at frames 9
+        // and 11 at the module's configuration and an engine's and 4 and 21 points read dark at the
+        // first frame, where the whole reads 10 and 11 and 5 and 20, in 111 seconds on four of
         // a desktop's cores against the whole's 227 (taskset -c 0,2,4,6 dotnet test
         // RadianceCascades.Tests --filter FullyQualifiedName~A_Surface_Turned_Into_View).
         var eye = new Vector3(0, 1.5f, 0);

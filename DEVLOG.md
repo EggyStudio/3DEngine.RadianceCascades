@@ -10,6 +10,9 @@ names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit 
 
 Commits that day
 
+- `085f889` A ray's hit that finds no split probe standing about it seeds the nearest on its face's
+  side, which sends one ray along each of its ways a frame from the seed while hits ask for it, so
+  faces out of the eye's view hold the light their hits read.
 - `7993fd4` A ray's hit on the split probes takes the light the store gives it half a finest spacing
   off its face, and the ladder's split loop lights each round's hits by the store of the round
   before in place of the grid.

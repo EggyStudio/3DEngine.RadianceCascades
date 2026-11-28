@@ -265,18 +265,17 @@ void test(uint3 id : SV_DispatchThreadID)
     else if (pass == 6u)
         mergeSplitCascade(store, kept, sky, frame, shape, cascade, index);
     else if (pass == 7u && index < uint(setup[13]))
-        gatherSurface(store, kept, frame, shape, surfaces, index);
+        gatherSurface(hits, store, kept, frame, shape, surfaces, index);
     else if (pass == 8u && index < uint(setup[13]))
     {
-        // Each point's light from the probes about it, each by the share it lets through toward
-        // the point, and from those standing by their trilinear weights alone, and the weights of
-        // each.
+        // Each point's light from the probes about it, each by how much of it the point sees, and
+        // from those standing by their trilinear weights alone, and the weights of each.
         float3 p = surfaces.placeAt(index);
-        float weights, plainWeights;
+        float weights, behind, plainWeights;
         float3 n = surfaces.normalAt(index);
-        float3 shared = splitFinestLight(store, kept, shape, p, n, true, weights);
+        float3 seen = splitSeenLight(hits, store, kept, frame, shape, p, n, weights, behind);
         float3 plain = splitFinestLight(store, kept, shape, p, n, false, plainWeights);
-        taken[index] = float4(shared.x, plain.x, weights, plainWeights);
+        taken[index] = float4(seen.x, plain.x, weights, plainWeights);
     }
     else if (pass == 9u && index < uint(setup[13]))
         taken[index] = float4(splitHitLight(store, kept, frame, shape, surfaces.placeAt(index), surfaces.normalAt(index)), 1.0);

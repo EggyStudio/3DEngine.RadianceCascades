@@ -130,7 +130,7 @@ void test(uint3 id : SV_DispatchThreadID)
     else if (pass == 3u)
         askCascadeProbes(store, frame, shape, uint(setup[11]), index);
     else if (pass == 4u && index < uint(setup[12]))
-        gatherSurface(store, kept, frame, shape, seen, index);
+        gatherSurface(hits, store, kept, frame, shape, seen, index);
     else if (pass == 5u && index == 0u)
     {
         // The layout, which the tests hold the library's sizes to.
@@ -180,7 +180,16 @@ void test(uint3 id : SV_DispatchThreadID)
         taken[index] = float4(float(splitWayOf(uint(setup[11]), seen.normalAt(index))), 0.0, 0.0, 0.0);
     }
     else if (pass == 16u && index < uint(setup[12]))
-        taken[index] = splitGatherCause(store, kept, frame, shape, seen.placeAt(index), seen.normalAt(index));
+        taken[index] = splitGatherCause(hits, store, kept, frame, shape, seen.placeAt(index), seen.normalAt(index));
+    else if (pass == 17u && index < 8u * uint(setup[12]))
+    {
+        // How much of each of the eight probes about each point the point sees from where its rays
+        // start, a thread a point and a corner, which the tests read the gather's weights by.
+        float3 p = seen.placeAt(index / 8u), n = seen.normalAt(index / 8u);
+        uint corner = index % 8u;
+        float3 place = float3(int3(floor(p / shape.spacing)) + int3(corner & 1u, (corner >> 1u) & 1u, corner >> 2u)) * shape.spacing;
+        taken[index] = float4(splitProbeSight(hits, p, splitRayOrigin(frame, shape, p, n), place, SeeingSlack * shape.spacing), 0.0, 0.0, 0.0);
+    }
     else if (pass == 12u && index < splitWays(uint(setup[11])))
         taken[index] = float4(float(splitWayOf(uint(setup[11]), splitWay(uint(setup[11]), index))), 0.0, 0.0, 0.0);
     else if (pass == 13u && index < uint(setup[12]))

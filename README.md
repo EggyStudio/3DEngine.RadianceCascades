@@ -239,19 +239,23 @@ alone lend a way the light of points past a wall thinner than their spacing. A w
 merges to none and is left out of the ways below and of the gather, since letting all its light
 through would let the sky into a closed room. `gatherSurface` over the store's buffers gathers a
 point's light from the finest probes about it alone, each standing probe weighed by its trilinear
-weight and by the share its own rays let through along the way toward the point over its interval,
-as `keepSplitLight` keeps it, and by all of it where no ray reached that way, since a probe before a
-face holds none along the ways into the face, among them those toward the face's own points, over
-those standing that hold a way facing the point. Neither the gather nor the merge marches the field,
-each reading the sight of a probe from the rays it holds. The cascades above feed the merge and are
-never gathered from, so a fixed point's light is read from the same probes and the same chain above
-them wherever the eye stands. A point toward which none of the finest probes about it let any
-through takes them by their trilinear weights alone, which stand since it asks for one of them and
-hold its own rays. Over a field whose cells are coarse beside the lift of the rays' start, the march
-from that start can meet a face at once along every way, so the probes about a point let none
-through toward it, and such a point would otherwise be dark. A probe's ways are the middles of the
-texels of a square of 4 a side for each half of the sphere at the finest cascade, twice as many a
-side for each cascade above, laid on the half so each stands for an equal share of the sphere.
+weight and by how much of it the point sees, the march toward it from where the point's rays start
+as `splitSeenCell` reads it, over those standing that hold a way facing the point, and by the
+trilinear weights alone where it sees none, so a binding passes it the hits its other passes take.
+The share a probe's own rays let through along the way toward the point refuses the probes before
+the face whose rays along that way meet the face within their interval, which see the point, and
+lets all through along a way no ray reached, as none reaches a probe behind the face toward it, so
+a point weighed by that share takes its light from past its face. A ray's hit (`splitHitLight`)
+takes the probes by that share, since a march within a hit's own march does not recur, and the
+merge marches no field, reading the sight of a probe from the rays it holds. The cascades above feed
+the merge and are never gathered from, so a fixed point's light is read from the same probes and the
+same chain above them wherever the eye stands. A point that sees none of the finest probes about it
+takes them by their trilinear weights alone, which stand since it asks for one of them and hold its
+own rays. Over a field whose cells are coarse beside the lift of the rays' start, the march from
+that start can meet a face at once along every way, so a point sees none of the probes about it, and
+such a point would otherwise be dark. A probe's ways are the middles of
+the texels of a square of 4 a side for each half of the sphere at the finest cascade, twice as many
+a side for each cascade above, laid on the half so each stands for an equal share of the sphere.
 `splitHitLight` gives the light a ray's hit takes of the store, what a point half a finest spacing
 off the hit's face along its normal (`SplitHitLift`) gathers of the probes about it, by the share
 each lets through toward it and where none lets any through by their trilinear weights alone, since
@@ -287,15 +291,15 @@ of it since a probe of the sixth cascade holds 32,768 ways (`dotnet test Radianc
 --filter FullyQualifiedName~SplitStoreTests`).
 
 A binding that finds points reading dark against its own reference reads each with
-`splitGatherCause` on its frames, a thread a point, which gives the sums of the weights
-`gatherSurface` takes by the share each probe lets through toward the point and by the trilinear
-weights alone, the share of the first lent by probes behind the point's plane whose way toward it no
-ray reached, and the frames since the youngest of the probes about it was taken. A dark point whose
-sums are both 0 gathers nothing, none of the probes standing about it holding a way its rays reached
-that faces it, one whose first sum alone is 0 takes the trilinear weights, one whose youngest probe
-is a few frames old takes the light of probes that hold few rays, and one whose share from behind
-its plane is half or more takes most of its light from past the face it lies on (`dotnet test
-RadianceCascades.Tests --filter FullyQualifiedName~A_Split_Gathers_Cause`).
+`splitGatherCause` on its frames and its hits, a thread a point, which gives the sums of the weights
+`gatherSurface` takes by how much of each probe the point sees and by the trilinear weights alone,
+the share of the first lent by probes behind the point's plane, and the frames since the youngest of
+the probes about it was taken. A dark point whose sums are both 0 gathers nothing, none of the
+probes standing about it holding a way its rays reached that faces it, one whose first sum alone is
+0 takes the trilinear weights, one whose youngest probe is a few frames old takes the light of
+probes that hold few rays, and one whose share from behind its plane is half or more takes most of
+its light from probes on the face it lies on or past it (`dotnet test RadianceCascades.Tests
+--filter FullyQualifiedName~A_Split_Gathers_Cause`).
 
 On the CPU over the inside faces of a corridor from an eye in it, a store of 4 cascades from a
 spacing of 0.5 holds 1,164, 348, 78 and 28 probes by cascade where a dense grid of the finest over

@@ -572,8 +572,8 @@ public void askCascadeProbes<W : IStoreUints>(W uints, SplitFrame frame, SplitSt
 // The share of its own rays the probe at entry of cascade, standing at from, lets through along the
 // way toward place over its own interval, as keepSplitLight keeps it, so a probe whose rays toward
 // the place are blocked within that interval lends it no weight, all of it where the place lies
-// within slack of the probe, and none where no ray reached that way, which the gather reads as all
-// of it and the merge as none.
+// within slack of the probe, and none where no ray reached that way, which a hit's read
+// (splitHitLight) takes as all of it and the merge as none.
 public float splitShareToward<L : IStoreLight>(L light, SplitStore shape, uint entry, uint cascade, float3 from, float3 place,
     float slack, float none)
 {
@@ -641,13 +641,32 @@ public int3 splitSeenCell<H : IRayHits>(H hits, SplitStore shape, float3 p, floa
     return best;
 }
 
+// The light the point facing n takes of the finest probe at entry, its merged light along its ways
+// weighed by the cosine of each way off n over their sum, a way merged to none (mergeSplitCascade)
+// left out and the cosines taken over those kept, with that sum in facing, 0 where it holds no way
+// facing n.
+float3 splitProbeLight<L : IStoreLight>(L light, SplitStore shape, uint entry, float3 n, out float facing)
+{
+    float3 taken = float3(0.0);
+    facing = 0.0;
+    for (uint way = 0u; way < SplitBaseWays; way++)
+    {
+        float4 merged = light.lightAt(splitLightAt(shape, entry, way, true));
+        float cosine = max(dot(n, splitWay(0u, way)), 0.0);
+        if (merged.w >= 0.0)
+        {
+            taken += merged.xyz * cosine;
+            facing += cosine;
+        }
+    }
+    return facing > 0.0 ? taken / facing : float3(0.0);
+}
+
 // The light the point at p facing n takes from the finest probes about it, each standing probe by
-// its merged light along its ways weighed by the cosine of each way off n over their sum, a way
-// merged to none (mergeSplitCascade) left out and the cosines taken over those kept, and by its
-// trilinear weight times the share its own rays let through along the way toward p
-// (splitShareToward, all of it within SeeingSlack of the spacing) where byShare is true and alone
-// where it is false, over the sum of those weights of the probes standing that hold a way facing
-// n, with the sum in weights, 0 where none of the eight does.
+// its light toward n (splitProbeLight) and by its trilinear weight times the share its own rays let
+// through along the way toward p (splitShareToward, all of it within SeeingSlack of the spacing)
+// where byShare is true and alone where it is false, over the sum of those weights of the probes
+// standing that hold a way facing n, with the sum in weights, 0 where none of the eight does.
 public float3 splitFinestLight<W : IStoreUints, L : IStoreLight>(W uints, L light, SplitStore shape, float3 p, float3 n,
     bool byShare, out float weights)
 {
@@ -667,39 +686,75 @@ public float3 splitFinestLight<W : IStoreUints, L : IStoreLight>(W uints, L ligh
             continue;
         if (byShare)
             weight *= splitShareToward(light, shape, entry, 0u, float3(base + offset) * spacing, p, SeeingSlack * spacing, 1.0);
-        if (weight <= 0.0)
+        float facing;
+        float3 taken = splitProbeLight(light, shape, entry, n, facing);
+        if (weight <= 0.0 || facing <= 0.0)
             continue;
-        float3 taken = float3(0.0);
-        float facing = 0.0;
-        for (uint way = 0u; way < SplitBaseWays; way++)
-        {
-            float4 merged = light.lightAt(splitLightAt(shape, entry, way, true));
-            float cosine = max(dot(n, splitWay(0u, way)), 0.0);
-            if (merged.w >= 0.0)
-            {
-                taken += merged.xyz * cosine;
-                facing += cosine;
-            }
-        }
-        if (facing <= 0.0)
-            continue;
-        sum += taken / facing * weight;
+        sum += taken * weight;
         weights += weight;
     }
     return weights > 0.0 ? sum / weights : float3(0.0);
 }
 
+// The light the seen point at p facing n takes from the finest probes about it, each standing
+// probe by its light toward n (splitProbeLight) and by its trilinear weight times how much of it
+// the point sees (splitProbeSight), the march toward it from where the point's rays start
+// (splitRayOrigin) as the point's probe is picked by (splitSeenCell), over the sum of those
+// weights of the probes standing that hold a way facing n, with the sum in weights and of those
+// behind the point's plane in behind, 0 where the point sees none of the eight. The share a
+// probe's own rays let through toward the point (splitShareToward) refuses the probes before the
+// face whose rays along that way meet the face the point lies on within their interval, which see
+// the point, and lets all through where no ray reached the way, as it reaches none of the ways of
+// a probe behind the face toward it, so a point weighed by it takes its light from past the face
+// and reads dark where those probes hold none.
+public float3 splitSeenLight<H : IRayHits, W : IStoreUints, L : IStoreLight>(H hits, W uints, L light, SplitFrame frame,
+    SplitStore shape, float3 p, float3 n, out float weights, out float behind)
+{
+    float spacing = shape.spacing;
+    float slack = SeeingSlack * spacing;
+    float3 origin = splitRayOrigin(frame, shape, p, n);
+    float3 q = p / spacing;
+    int3 base = int3(floor(q));
+    float3 f = q - float3(base);
+    float3 sum = float3(0.0);
+    weights = 0.0;
+    behind = 0.0;
+    for (int corner = 0; corner < 8; corner++)
+    {
+        int3 offset = int3(corner & 1, (corner >> 1) & 1, corner >> 2);
+        float3 lerps = lerp(1.0 - f, f, float3(offset));
+        float weight = lerps.x * lerps.y * lerps.z;
+        uint entry = findSplitProbe(uints, shape, splitKey(0u, base + offset));
+        if (weight <= 0.0 || entry == SplitNone)
+            continue;
+        float facing;
+        float3 taken = splitProbeLight(light, shape, entry, n, facing);
+        if (facing <= 0.0)
+            continue;
+        float3 place = float3(base + offset) * spacing;
+        weight *= splitProbeSight(hits, p, origin, place, slack);
+        if (weight <= 0.0)
+            continue;
+        sum += taken * weight;
+        weights += weight;
+        behind += dot(place - p, n) < 0.0 ? weight : 0.0;
+    }
+    return weights > 0.0 ? sum / weights : float3(0.0);
+}
+
 // Gathers the light the point at index takes from the store's finest probes, a thread a point,
-// from the probes standing about the point, each by the share its own rays let through toward the
-// point (splitFinestLight), and where those let none through from those standing by their
-// trilinear weights alone, which stand since the point asks for one of them and hold its own rays.
-// Over a field whose cells are coarse beside the lift of the rays' start off the face, the march
-// from that start can meet a face at once along every way, so the probes about a point let none
-// through toward it, and a point that took none would be dark. A point the store does not hold
-// (splitHolds) takes none. The light kept is pi times the cosine-weighted mean, the irradiance, as
-// the dense passes' gather keeps it, so a binding reads the same light whichever layout it takes.
-public void gatherSurface<W : IStoreUints, L : IStoreLight, A : ISurfacePoints>(W uints, L light, SplitFrame frame,
-    SplitStore shape, A surfaces, uint index)
+// from the probes standing about the point, each by how much of it the point sees from where its
+// rays start (splitSeenLight), and where it sees none from those standing by their trilinear
+// weights alone, which stand since the point asks for one of them and hold its own rays. Over a
+// field whose cells are coarse beside the lift of the rays' start off the face, the march from that
+// start can meet a face at once along every way, so the point sees none of the probes about it,
+// and a point that took none would be dark. A point the store does not hold (splitHolds) takes
+// none. The light kept is pi times the cosine-weighted mean, the irradiance, as the dense passes'
+// gather keeps it, so a binding reads the same light whichever layout it takes. A binding passes
+// the hits its other passes take, which the gather marches toward each of the eight probes about
+// a point that holds a way facing it.
+public void gatherSurface<H : IRayHits, W : IStoreUints, L : IStoreLight, A : ISurfacePoints>(H hits, W uints, L light,
+    SplitFrame frame, SplitStore shape, A surfaces, uint index)
 {
     float3 p = surfaces.placeAt(index);
     if (!splitHolds(frame, shape, p))
@@ -708,8 +763,8 @@ public void gatherSurface<W : IStoreUints, L : IStoreLight, A : ISurfacePoints>(
         return;
     }
     float3 n = surfaces.normalAt(index);
-    float weights;
-    float3 taken = splitFinestLight(uints, light, shape, p, n, true, weights);
+    float weights, behind;
+    float3 taken = splitSeenLight(hits, uints, light, frame, shape, p, n, weights, behind);
     if (weights <= 0.0)
         taken = splitFinestLight(uints, light, shape, p, n, false, weights);
     surfaces.keepTaken(index, taken * 3.14159265);
@@ -809,31 +864,27 @@ public void askHitProbe<W : IStoreUints>(W uints, SplitFrame frame, SplitStore s
 }
 
 // What a binding counts a point by where the light gatherSurface gives it reads dark against the
-// binding's own reference, read on its frames as gatherSurface reads the point at p facing n. Its
-// x is the sum of the weights splitFinestLight takes by the share each probe lets through toward
-// the point and its y the sum by the trilinear weights alone, which gatherSurface falls back to
-// where x is 0, so a point whose x and y are both 0 gathers no light, none of the probes standing
-// about it holding a way its rays reached that faces it. Its z is the share of x lent by probes
-// behind the point's plane whose way toward the point no ray reached, which the gather reads as
-// letting all of it through, so a point whose z is half or more takes most of its light from past
-// the face it lies on. Its w is the frames since the youngest of the probes standing about the
-// point was taken, -1 where none of the eight stands, so a point whose w is a few frames takes the
-// light of probes that hold few rays. A point the store does not hold (splitHolds) reads 0, 0, 0
-// and -1.
-public float4 splitGatherCause<W : IStoreUints, L : IStoreLight>(W uints, L light, SplitFrame frame, SplitStore shape,
-    float3 p, float3 n)
+// binding's own reference, read on its frames as gatherSurface reads the point at p facing n with
+// the hits it passes. Its x is the sum of the weights splitSeenLight takes by how much of each
+// probe the point sees and its y the sum by the trilinear weights alone, which gatherSurface falls
+// back to where x is 0, so a point whose x and y are both 0 gathers no light, none of the probes
+// standing about it holding a way its rays reached that faces it. Its z is the share of x lent by
+// probes behind the point's plane, so a point whose z is half or more takes most of its light from
+// probes on the face it lies on or past it. Its w is the frames since the youngest of the probes
+// standing about the point was taken, -1 where none of the eight stands, so a point whose w is a
+// few frames takes the light of probes that hold few rays. A point the store does not hold
+// (splitHolds) reads 0, 0, 0 and -1.
+public float4 splitGatherCause<H : IRayHits, W : IStoreUints, L : IStoreLight>(H hits, W uints, L light, SplitFrame frame,
+    SplitStore shape, float3 p, float3 n)
 {
     if (!splitHolds(frame, shape, p))
         return float4(0.0, 0.0, 0.0, -1.0);
-    float weights, plainWeights;
-    splitFinestLight(uints, light, shape, p, n, true, weights);
+    float weights, behind, plainWeights;
+    splitSeenLight(hits, uints, light, frame, shape, p, n, weights, behind);
     splitFinestLight(uints, light, shape, p, n, false, plainWeights);
     float spacing = shape.spacing;
-    float slack = SeeingSlack * spacing;
-    float3 q = p / spacing;
-    int3 base = int3(floor(q));
-    float3 f = q - float3(base);
-    float behind = 0.0, youngest = -1.0;
+    int3 base = int3(floor(p / spacing));
+    float youngest = -1.0;
     for (int corner = 0; corner < 8; corner++)
     {
         int3 offset = int3(corner & 1, (corner >> 1) & 1, corner >> 2);
@@ -842,17 +893,6 @@ public float4 splitGatherCause<W : IStoreUints, L : IStoreLight>(W uints, L ligh
             continue;
         float age = float(frame.frame - uints.load(splitPoolAt(shape) + SplitEntryUints * entry + 2u));
         youngest = youngest < 0.0 ? age : min(youngest, age);
-        float3 lerps = lerp(1.0 - f, f, float3(offset));
-        float weight = lerps.x * lerps.y * lerps.z;
-        float3 from = float3(base + offset) * spacing;
-        if (weight <= 0.0 || dot(from - p, n) >= 0.0 || splitShareToward(light, shape, entry, 0u, from, p, slack, -1.0) >= 0.0)
-            continue;
-        for (uint way = 0u; way < SplitBaseWays; way++)
-            if (light.lightAt(splitLightAt(shape, entry, way, true)).w >= 0.0 && dot(n, splitWay(0u, way)) > 0.0)
-            {
-                behind += weight;
-                break;
-            }
     }
     return float4(weights, plainWeights, weights > 0.0 ? behind / weights : 0.0, youngest);
 }

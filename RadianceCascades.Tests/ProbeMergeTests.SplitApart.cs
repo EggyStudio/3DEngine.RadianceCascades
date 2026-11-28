@@ -38,11 +38,11 @@ public sealed partial class ProbeMergeTests
         return ((float)(sum / (side * side)), sum > 0 ? (float)(open / sum) : 0);
     }
 
-    // The point's light from the finest probes about it, each by the share it lets through toward
-    // the point, after the warm frames with the eye still, the store fed by every face the eye sees
-    // or by the faces given, the weights of those probes and its light traced. A store fed by the
-    // faces given takes the least pool of the walk's cascades, which holds a point's probes and
-    // runs in an eighth of the time.
+    // The point's light from the finest probes about it, each by how much of it the point sees,
+    // after the warm frames with the eye still, the store fed by every face the eye sees or by the
+    // faces given, the weights of those probes and its light traced. A store fed by the faces given
+    // takes the least pool of the walk's cascades, which holds a point's probes and runs in an
+    // eighth of the time.
     private static (float Own, float Weights, float Traced) CorridorApartRead(Configuration configuration,
         ConcurrentDictionary<Vector4, float[]> cascades, Vector3 eye, (Vector3 Place, Vector3 Normal) point, float[]? seen = null, int warm = CorridorSplitWarm)
     {
