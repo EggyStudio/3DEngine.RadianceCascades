@@ -74,6 +74,8 @@ float4 handed<P : IVisiblePoints, H : IRayHits, W : IStoreUints, L : IStoreLight
     OneSky sky;
     traceSeenRays(seen, hits, sky, store, frame, shape, index);
     askHitProbe(store, frame, shape, place, seen.normalAt(index));
+    countSeedAsks(store, frame, shape, index);
+    takeSeedAsks(store, frame, shape, index);
     traceSeedRays(hits, sky, store, frame, shape, index);
     keepSplitLight(store, kept, frame, shape, index);
     mergeSplitCascade(store, kept, sky, frame, shape, 0u, index);

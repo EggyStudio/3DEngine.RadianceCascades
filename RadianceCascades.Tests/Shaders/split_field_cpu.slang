@@ -12,20 +12,22 @@ import rc_split;
 RWStructuredBuffer<float> cells;
 
 // The pass at 0, the eye from 1, the frame's count at 4, the store's slots, spacing and cascades
-// from 5, the cascade a pass of the cascades runs on at 11, the counts of seen points and of points
-// gathered at 12 and 13, the field's cells along a side at 14 and the count of its cascades at 15,
-// each one's least corner and cell from 16, four floats each, the sky's light at 48, the least
-// corner, the cell and the cells along a side of the grid cellLight holds from 49, the cap of steps
-// a ray's part takes at 54, none where 0, at 55 one more than the frames within which a probe is
-// fresh and at 56 one more than the spreads past which a way's frames disagree with its light, the
-// store's own of each where 0, at 57 whether a hit takes the light of the field's cell it lies in
-// rather than the light of its place, at 58 where the bounce a hit takes begins in cellLight, none
-// where 0, and from 59 the least corner of the bounce's grid, its cell and its cells along a side,
-// at 64 the count of the boxes the frame changed and from 65 each one's least and greatest corner,
-// and at 125 whether the bounce's grid holds the share of its light each cell's surface reflects,
-// of the light the store of the round before gives a hit there (splitHitLight), rather than the
-// light it reflects, and at 126 whether it holds that share of the light the store itself gives the
-// hit, each hit asking for the probe it reads (askHitProbe).
+// from 5, at 8 the order a pass's threads run in, their own where 0, the last first where 1 and
+// those of odd index before those of even where 2, and at 9 the threads a pass runs, the cascade a
+// pass of the cascades runs on at 11, the counts of seen points and of points gathered at 12 and
+// 13, the field's cells along a side at 14 and the count of its cascades at 15, each one's least
+// corner and cell from 16, four floats each, the sky's light at 48, the least corner, the cell and
+// the cells along a side of the grid cellLight holds from 49, the cap of steps a ray's part takes
+// at 54, none where 0, at 55 one more than the frames within which a probe is fresh and at 56 one
+// more than the spreads past which a way's frames disagree with its light, the store's own of each
+// where 0, at 57 whether a hit takes the light of the field's cell it lies in rather than the light
+// of its place, at 58 where the bounce a hit takes begins in cellLight, none where 0, and from 59
+// the least corner of the bounce's grid, its cell and its cells along a side, at 64 the count of
+// the boxes the frame changed and from 65 each one's least and greatest corner, and at 125 whether
+// the bounce's grid holds the share of its light each cell's surface reflects, of the light the
+// store of the round before gives a hit there (splitHitLight), rather than the light it reflects,
+// and at 126 whether it holds that share of the light the store itself gives the hit, each hit
+// asking for the probe it reads (askHitProbe).
 RWStructuredBuffer<float> setup;
 
 // The light of each cell of the grid the setup gives from 49, x fastest, or of each cell of the
@@ -127,9 +129,9 @@ struct FieldCells : IProbeField
     // passes read it, or where the setup asks for it the share the surface reflects of the light
     // the store of the round before gives the hit (splitHitLight) facing the field's normal there,
     // or back along the ray where the field gives none, or the share it reflects of the light the
-    // store itself gives the hit, which asks for the probe it reads (askHitProbe) but on a seeded
-    // probe's own ray (traceSeedRays), and none where the setup holds no bounce or that point lies
-    // outside the grid.
+    // store itself gives the hit, which asks for the probe it reads (askHitProbe) on the rays of
+    // traceSeenRays alone, and none where the setup holds no bounce or that point lies outside the
+    // grid.
     float3 bounceAt(float3 place, float3 way, int cascade)
     {
         if (setup[58] < 0.5)
@@ -147,7 +149,7 @@ struct FieldCells : IProbeField
         {
             PlainUints own;
             BufferLight kept;
-            if (uint(setup[0]) != 10u)
+            if (uint(setup[0]) == 4u)
                 askHitProbe(own, setupFrame(), setupShape(), place, normal);
             return bounce * splitHitLight(own, kept, setupFrame(), setupShape(), place, normal);
         }
@@ -233,7 +235,11 @@ struct BeforeLight : IStoreLight
 [numthreads(64, 1, 1)]
 void test(uint3 id : SV_DispatchThreadID)
 {
-    uint index = id.x;
+    // The order the setup asks for, so a test reads whether the store's passes give the same in
+    // any order of their threads, as a device's dispatch may run them.
+    uint threads = uint(setup[9]);
+    uint index = setup[8] < 0.5 ? id.x : setup[8] < 1.5 ? threads - 1u - id.x
+        : id.x < threads / 2u ? 2u * id.x + 1u : 2u * (id.x - threads / 2u);
     uint pass = uint(setup[0]);
     SplitFrame frame = setupFrame();
     SplitStore shape = setupShape();
@@ -283,4 +289,8 @@ void test(uint3 id : SV_DispatchThreadID)
         taken[index] = float4(splitHitLight(store, kept, frame, shape, surfaces.placeAt(index), surfaces.normalAt(index)), 1.0);
     else if (pass == 10u)
         traceSeedRays(hits, sky, store, frame, shape, index);
+    else if (pass == 11u)
+        countSeedAsks(store, frame, shape, index);
+    else if (pass == 12u)
+        takeSeedAsks(store, frame, shape, index);
 }

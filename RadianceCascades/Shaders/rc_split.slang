@@ -155,6 +155,20 @@ public static const uint SplitBaseWays = 32u;
 // the thread that took the slot this frame has yet to give it one.
 public static const uint SplitNone = 0xFFFFFFFFu;
 
+// The entry of a table's slot whose key a ray's hit asked for as a seed that takes no entry at the
+// frame, since a seed asked for about it goes before it (countSeedAsks), which a probe short of
+// an entry is not.
+public static const uint SplitLeft = 0xFFFFFFFEu;
+
+// The uints of the ask each slot of the table keeps beside it for a seed the hits ask for at a
+// frame (askHitProbe), the place and normal of one of those hits in four parts, each with that
+// hit's mark above it.
+public static const uint SplitAskUints = 4u;
+
+// The bins the seeds asked for at a frame are counted in by their order (splitSeedOrder), so the
+// finest pool takes the first of them whatever order the threads reach it in (takeSeedAsks).
+public static const uint SplitSeedBins = 256u;
+
 // The uints ahead of the ages' counts, four for each of at most eight cascades, its free entries'
 // count, the count of those taken this frame, the count of its probes standing and the count of
 // those taken the frame before.
@@ -251,11 +265,24 @@ public uint splitTableAt(SplitStore shape)
     return SplitCounts + 2u * SplitAgeBins * (shape.cascades + 1u);
 }
 
+// The first uint of the asks, SplitAskUints for each slot of the table in the slots' order.
+public uint splitAsksAt(SplitStore shape)
+{
+    return splitTableAt(shape) + 2u * splitTableSlots(shape);
+}
+
+// The first uint of the counts of the seeds asked for at a frame by their order, SplitSeedBins,
+// and past them the count of seeds the finest pool takes at the frame (countSeedAsks).
+public uint splitSeedBinsAt(SplitStore shape)
+{
+    return splitAsksAt(shape) + SplitAskUints * splitTableSlots(shape);
+}
+
 // The first uint of the pools, each entry SplitEntryUints. The light an entry keeps from the
 // probe that held it before is read as none from the frame it is taken.
 public uint splitPoolAt(SplitStore shape)
 {
-    return splitTableAt(shape) + 2u * splitTableSlots(shape);
+    return splitSeedBinsAt(shape) + SplitSeedBins + 1u;
 }
 
 // The first uint of the free lists, each cascade's free entries from its pool's first.
@@ -397,10 +424,17 @@ uint splitMix(uint h)
 // The slot of the table a key's search passes at its kth step.
 uint splitSlotAt(SplitStore shape, uint key, uint k)
 {
-    return splitTableAt(shape) + 2u * ((splitMix(key) + k) & (splitTableSlots(shape) - 1u));
+    return splitTableAt(shape) + 2u * splitSlotIndex(shape, key, k);
 }
 
-// The entry of the probe of key, or SplitNone where the store holds none this frame.
+// The index of the slot of the table a key's search passes at its kth step.
+uint splitSlotIndex(SplitStore shape, uint key, uint k)
+{
+    return (splitMix(key) + k) & (splitTableSlots(shape) - 1u);
+}
+
+// The entry of the probe of key, or SplitNone where the store holds none this frame, a seed asked
+// for and left to another (SplitLeft) holding none.
 public uint findSplitProbe<W : IStoreUints>(W uints, SplitStore shape, uint key)
 {
     for (uint k = 0u; k < SplitSearch; k++)
@@ -408,7 +442,10 @@ public uint findSplitProbe<W : IStoreUints>(W uints, SplitStore shape, uint key)
         uint slot = splitSlotAt(shape, key, k);
         uint held = uints.load(slot);
         if (held == key)
-            return uints.load(slot + 1u);
+        {
+            uint entry = uints.load(slot + 1u);
+            return entry < SplitLeft ? entry : SplitNone;
+        }
         if (held == 0u)
             return SplitNone;
     }
@@ -422,7 +459,49 @@ public uint findSplitProbe<W : IStoreUints>(W uints, SplitStore shape, uint key)
 // its slot this frame and has yet to give it one, which marks it asked for itself.
 public uint askSplitProbe<W : IStoreUints>(W uints, SplitFrame frame, SplitStore shape, uint key)
 {
-    return takeSplitProbe(uints, frame, shape, key, false);
+    for (uint k = 0u; k < SplitSearch; k++)
+    {
+        uint slot = splitSlotAt(shape, key, k);
+        uint held = uints.compareExchange(slot, 0u, key);
+        if (held == 0u)
+        {
+            uint cascade = splitCascadeOfKey(key);
+            uint taken = uints.add(4u * cascade + 1u, 1u);
+            if (taken >= uints.load(4u * cascade))
+                return SplitNone;
+            uint entry = uints.load(splitFreeAt(shape) + splitPoolFirst(shape, cascade) + taken);
+            splitTakeEntry(uints, frame, shape, key, entry, frame.frame, 0u, 0u);
+            uints.store(slot + 1u, entry);
+            return entry;
+        }
+        if (held == key)
+        {
+            uint entry = uints.load(slot + 1u);
+            if (entry >= SplitLeft)
+                return SplitNone;
+            uints.store(splitPoolAt(shape) + SplitEntryUints * entry + 1u, frame.frame);
+            return entry;
+        }
+    }
+    return SplitNone;
+}
+
+// Writes into entry the probe of key taken at the frame, asked for at asked, and the seed's place
+// and normal it holds, 0 for none, and counts it standing.
+void splitTakeEntry<W : IStoreUints>(W uints, SplitFrame frame, SplitStore shape, uint key, uint entry, uint asked, uint seed,
+    uint normal)
+{
+    uint at = splitPoolAt(shape) + SplitEntryUints * entry;
+    int3 cell = splitCellOf(frame, shape, key);
+    uints.store(at, key);
+    uints.store(at + 1u, asked);
+    uints.store(at + 2u, frame.frame);
+    uints.store(at + 3u, seed);
+    uints.store(at + 4u, asuint(cell.x));
+    uints.store(at + 5u, asuint(cell.y));
+    uints.store(at + 6u, asuint(cell.z));
+    uints.store(at + 7u, normal);
+    uints.add(4u * splitCascadeOfKey(key) + 2u, 1u);
 }
 
 // The entries the pool of cascade keeps free at a frame for the probes the frame takes, twice
@@ -434,59 +513,31 @@ uint splitRoom(SplitStore shape, uint cascade, uint taken)
     return clamp(2u * taken, pool / 16u, pool / 2u);
 }
 
-// Asks for the probe of key as askSplitProbe does, and where seed is set and the probe is not
-// standing, takes no entry where its pool would shed it at the next frame, the entries the frame
-// has taken with it and the room they leave the next frame (splitRoom) more than the entries left
-// free, giving SplitNone without counting it as taken. A seed taken past that would go before the
-// seen points' probes at the next frame (splitKeptBins), and the room its take adds would shed the
-// other seeds taken with it, so the seeds would be taken and shed by turns and none keep its light.
-uint takeSplitProbe<W : IStoreUints>(W uints, SplitFrame frame, SplitStore shape, uint key, bool seed)
+// Lowers the uint at index to value where it holds more, by compare and exchange, so the least of
+// the values a pass's threads give it stands whatever order they reach it in.
+void splitLower<W : IStoreUints>(W uints, uint index, uint value)
 {
-    for (uint k = 0u; k < SplitSearch; k++)
+    uint held = uints.load(index);
+    while (value < held)
     {
-        uint slot = splitSlotAt(shape, key, k);
-        uint held = uints.compareExchange(slot, 0u, key);
-        if (held == 0u)
-        {
-            uint cascade = splitCascadeOfKey(key);
-            uint next = uints.load(4u * cascade + 1u) + 1u;
-            if (seed && next + splitRoom(shape, cascade, next) > uints.load(4u * cascade))
-                return SplitNone;
-            uint taken = uints.add(4u * cascade + 1u, 1u);
-            if (taken >= uints.load(4u * cascade))
-                return SplitNone;
-            uint entry = uints.load(splitFreeAt(shape) + splitPoolFirst(shape, cascade) + taken);
-            uint at = splitPoolAt(shape) + SplitEntryUints * entry;
-            int3 cell = splitCellOf(frame, shape, key);
-            uints.store(at, key);
-            uints.store(at + 1u, frame.frame);
-            uints.store(at + 2u, frame.frame);
-            uints.store(at + 4u, asuint(cell.x));
-            uints.store(at + 5u, asuint(cell.y));
-            uints.store(at + 6u, asuint(cell.z));
-            uints.add(4u * cascade + 2u, 1u);
-            uints.store(slot + 1u, entry);
-            return entry;
-        }
-        if (held == key)
-        {
-            uint entry = uints.load(slot + 1u);
-            if (entry != SplitNone)
-                uints.store(splitPoolAt(shape) + SplitEntryUints * entry + 1u, frame.frame);
-            return entry;
-        }
+        uint was = uints.compareExchange(index, held, value);
+        if (was == held)
+            return;
+        held = was;
     }
-    return SplitNone;
 }
 
 // Empties the table and the counts at a frame's start, a thread a slot of the table, ahead of
 // keepSplitProbes, each cascade's count of probes taken kept as the frame before's. Counts each
 // entry of every pool whose probe reads back (splitReadsBack) in its cascade's bin of how many
 // frames ago it was last asked for (splitAgeBin), or in the seeds' bin where it holds a seed, into
-// the frame's half of the ages' counts, and empties the other half for the frame after. The table
-// has a slot for every entry.
+// the frame's half of the ages' counts, and empties the other half for the frame after, the asks
+// and the counts of the seeds by their order. The table has a slot for every entry and for every
+// bin of the seeds' counts.
 public void clearSplitTable<W : IStoreUints>(W uints, SplitFrame frame, SplitStore shape, uint index)
 {
+    if (index < SplitSeedBins)
+        uints.store(splitSeedBinsAt(shape) + index, 0u);
     if (index < SplitCounts && index % 4u != 3u)
     {
         if (index % 4u == 1u)
@@ -507,6 +558,8 @@ public void clearSplitTable<W : IStoreUints>(W uints, SplitFrame frame, SplitSto
         return;
     uints.store(splitTableAt(shape) + 2u * index, 0u);
     uints.store(splitTableAt(shape) + 2u * index + 1u, SplitNone);
+    for (uint k = 0u; k < SplitAskUints; k++)
+        uints.store(splitAsksAt(shape) + SplitAskUints * index + k, SplitNone);
 }
 
 // The count of the ages' bins from the first whose probes of cascade are kept at a frame, of the
@@ -869,18 +922,23 @@ float3 splitSeedNormalOf(uint packed)
 // reads its light from (splitHitLight), so a face no seen point lies on, as one out of the eye's
 // view, holds probes for its hits. Where none of the eight probes about the place SplitHitLift of
 // the finest spacing off the face stands, the nearest of them to that place on the side the face
-// faces is taken and keeps the hit's place and normal as its seed, the first hit to reach it giving
-// the seed, and its rays start from there (traceSeedRays). Where that probe stands and holds a seed
-// it is asked for the frame after, so it stands while hits ask for it, and where it stands as a
-// seen point's alone it is left as it is. A seed takes an entry only where its pool would keep it
-// at the next frame (takeSplitProbe). A binding's hitLight calls it beside splitHitLight, with the
-// face's normal, for the hits of the seen points' rays and not for those of a seeded probe's own
-// (traceSeedRays), so the seeds stand one step off the seen faces and go once no seen point's hit
-// asks for them. Seeds asked for by their own rays' hits would keep one another standing with no
-// seen face near and spread a face further each frame until they filled the pool. A probe asked for
-// the frame after is kept at that frame and asks for its probes above as a seen point's does
-// (askCascadeProbes), and one taken at the frame is read as none until the frame after, as any
-// probe taken is.
+// faces is asked for as a seed, which keeps the place and normal of one of the hits asking for it
+// and starts its rays from there (traceSeedRays). Each hit lowers the four uints of the ask its
+// key's slot of the table keeps to its mark (splitSeedMark) above a part of its place and normal,
+// so the parts that stand are those of the hit of the least mark whatever order the threads reach
+// the slot in. The finest pool takes the seeds after every hit has asked (takeSeedAsks), so no hit
+// finds a seed asked for at the frame standing and which seeds the hits ask for is the same in any
+// order. Where that probe stands and holds a seed it is asked for the frame after, so it stands
+// while hits ask for it, and where it stands as a seen point's alone it is left as it is. A
+// binding's hitLight calls it beside splitHitLight, with the face's normal, for the hits of the
+// rays traceSeenRays traces alone, and not for those of a seeded probe's own (traceSeedRays) or of
+// a pass that takes probes, so the seeds stand one step off the seen faces and go once no seen
+// point's hit asks for them. Seeds asked for by their own rays' hits would keep one another
+// standing with no seen face near and spread a face further each frame until they filled the pool,
+// and a hit of a pass that takes probes would find them standing by the order the threads reach the
+// table. A probe asked for the frame after is kept at that frame and asks for its probes above as a
+// seen point's does (askCascadeProbes), and one taken at the frame is read as none until the frame
+// after, as any probe taken is.
 public void askHitProbe<W : IStoreUints>(W uints, SplitFrame frame, SplitStore shape, float3 p, float3 n)
 {
     float spacing = shape.spacing;
@@ -904,14 +962,159 @@ public void askHitProbe<W : IStoreUints>(W uints, SplitFrame frame, SplitStore s
         }
     }
     uint key = splitKey(0u, nearest);
-    uint entry = standing ? findSplitProbe(uints, shape, key) : takeSplitProbe(uints, frame, shape, key, true);
-    if (entry == SplitNone)
+    if (standing)
+    {
+        uint entry = findSplitProbe(uints, shape, key);
+        if (entry == SplitNone)
+            return;
+        uint at = splitPoolAt(shape) + SplitEntryUints * entry;
+        if (uints.load(at + 3u) != 0u)
+            uints.store(at + 1u, frame.frame + 1u);
         return;
-    uint at = splitPoolAt(shape) + SplitEntryUints * entry;
-    if (!standing && uints.compareExchange(at + 3u, 0u, splitSeedPlace(shape, nearest, p)) == 0u)
-        uints.store(at + 7u, splitSeedNormal(n));
-    if (uints.load(at + 3u) != 0u)
-        uints.store(at + 1u, frame.frame + 1u);
+    }
+    for (uint k = 0u; k < SplitSearch; k++)
+    {
+        uint slot = splitSlotIndex(shape, key, k);
+        uint held = uints.compareExchange(splitTableAt(shape) + 2u * slot, 0u, key);
+        if (held == 0u || held == key)
+        {
+            uint place = splitSeedPlace(shape, nearest, p);
+            uint normal = splitSeedNormal(n);
+            uint mark = splitSeedMark(place, normal) << 16;
+            uint at = splitAsksAt(shape) + SplitAskUints * slot;
+            splitLower(uints, at, mark | ((place >> 15) & 0x7FFFu));
+            splitLower(uints, at + 1u, mark | (place & 0x7FFFu));
+            splitLower(uints, at + 2u, mark | (normal >> 16));
+            splitLower(uints, at + 3u, mark | (normal & 0xFFFFu));
+            return;
+        }
+    }
+}
+
+// The mark of a hit's ask for a seed (askHitProbe), a mix of its place and normal under 65,535,
+// so no uint of an ask reaches SplitNone, which marks it empty.
+uint splitSeedMark(uint place, uint normal)
+{
+    return splitMix(place ^ splitMix(normal)) % 65535u;
+}
+
+// The order of the seed of the probe at cell among those asked for at a frame, a mix of its cell
+// about the eye's, so a scene seen from the same place about it orders its seeds the same wherever
+// in the world it lies. A seed's rays are drawn by it (traceSeedRays) as a seen point's are by the
+// point's index, and not by its entry, which the order the threads freed and took entries gives.
+uint splitSeedOrder(SplitFrame frame, SplitStore shape, int3 cell)
+{
+    return splitMix(splitKey(0u, cell - splitNearestCell(shape, 0u, frame.eye)));
+}
+
+// The seeds the finest pool takes at a frame past the probes the seen points took, the most whose
+// takes with theirs and the room they leave the next frame (splitRoom) leave no more than the
+// entries free, none where theirs leave none. A seed taken past that would go before the seen
+// points' probes at the next frame (splitKeptBins), and the room its take adds would shed the other
+// seeds taken with it, so the seeds would be taken and shed by turns and none keep its light.
+uint splitSeedsTaken<W : IStoreUints>(W uints, SplitStore shape)
+{
+    uint free = uints.load(0u);
+    uint low = uints.load(1u);
+    if (low + splitRoom(shape, 0u, low) > free)
+        return 0u;
+    uint taken = low;
+    uint high = free + 1u;
+    while (high - low > 1u)
+    {
+        uint middle = (low + high) / 2u;
+        if (middle + splitRoom(shape, 0u, middle) <= free)
+            low = middle;
+        else
+            high = middle;
+    }
+    return low - taken;
+}
+
+// The slot of the table holding the ask for the seed of key, SplitNone where none asked for it.
+uint splitAskOf<W : IStoreUints>(W uints, SplitStore shape, uint key)
+{
+    for (uint k = 0u; k < SplitSearch; k++)
+    {
+        uint slot = splitSlotIndex(shape, key, k);
+        uint held = uints.load(splitTableAt(shape) + 2u * slot);
+        if (held == key)
+            return uints.load(splitAsksAt(shape) + SplitAskUints * slot) != SplitNone ? slot : SplitNone;
+        if (held == 0u)
+            return SplitNone;
+    }
+    return SplitNone;
+}
+
+// Reads the ask for a seed the slot of the table at index keeps, a thread a slot after
+// traceSeenRays and before takeSeedAsks, and leaves it to another (SplitLeft) where its four parts
+// do not read back one hit's place and normal by their mark, or where a seed asked for at the frame
+// within a cell of its own along each axis comes before it by their order (splitSeedOrder), and
+// counts it in its order's bin where not. A hit asks for one seed of the eight probes about it and
+// none once one of them stands, so two seeds within a cell of one another may be asked for by hits
+// that would have asked for one alone had the threads met in turn, and the first by their order
+// goes before the other. The hits ask for the other again at the frames after where none of their
+// eight then stands. The thread of the first slot keeps the count of seeds the finest pool takes at
+// the frame (splitSeedsTaken).
+public void countSeedAsks<W : IStoreUints>(W uints, SplitFrame frame, SplitStore shape, uint index)
+{
+    if (index == 0u)
+        uints.store(splitSeedBinsAt(shape) + SplitSeedBins, splitSeedsTaken(uints, shape));
+    if (index >= splitTableSlots(shape))
+        return;
+    uint key = uints.load(splitTableAt(shape) + 2u * index);
+    uint at = splitAsksAt(shape) + SplitAskUints * index;
+    uint lowest = uints.load(at);
+    if (key == 0u || lowest == SplitNone)
+        return;
+    uint place = 0x40000000u | ((lowest & 0x7FFFu) << 15) | (uints.load(at + 1u) & 0x7FFFu);
+    uint normal = (uints.load(at + 2u) << 16) | (uints.load(at + 3u) & 0xFFFFu);
+    int3 cell = splitCellOf(frame, shape, key);
+    uint order = splitSeedOrder(frame, shape, cell);
+    bool leads = splitSeedMark(place, normal) == lowest >> 16;
+    for (int k = 0; k < 27 && leads; k++)
+    {
+        int3 near = cell + int3(k % 3, (k / 3) % 3, k / 9) - 1;
+        leads = k == 13 || splitAskOf(uints, shape, splitKey(0u, near)) == SplitNone || splitSeedOrder(frame, shape, near) > order;
+    }
+    if (!leads)
+    {
+        uints.store(splitTableAt(shape) + 2u * index + 1u, SplitLeft);
+        return;
+    }
+    uints.store(at + 1u, place);
+    uints.store(at + 2u, normal);
+    uints.store(at + 3u, order / (0xFFFFFFFFu / SplitSeedBins + 1u));
+    uints.add(splitSeedBinsAt(shape) + uints.load(at + 3u), 1u);
+}
+
+// Takes an entry of the finest pool for the seed the slot of the table at index asks for, a thread
+// a slot after countSeedAsks and before traceSeedRays, where the seeds counted in its order's bin
+// and those before it are no more than the pool takes at the frame, so the pool takes the first
+// seeds by their order whatever order the threads reach it in. The seed is asked for the frame
+// after and keeps its hit's place and normal. A seed it does not take holds its slot of the table
+// for the frame with no entry, as a probe its pool is short of does.
+public void takeSeedAsks<W : IStoreUints>(W uints, SplitFrame frame, SplitStore shape, uint index)
+{
+    if (index >= splitTableSlots(shape))
+        return;
+    uint slot = splitTableAt(shape) + 2u * index;
+    uint key = uints.load(slot);
+    uint at = splitAsksAt(shape) + SplitAskUints * index;
+    if (key == 0u || uints.load(at) == SplitNone || uints.load(slot + 1u) != SplitNone)
+        return;
+    uint bins = splitSeedBinsAt(shape);
+    uint held = 0u;
+    for (uint bin = 0u; bin <= uints.load(at + 3u); bin++)
+        held += uints.load(bins + bin);
+    if (held > uints.load(bins + SplitSeedBins))
+        return;
+    uint taken = uints.add(1u, 1u);
+    if (taken >= uints.load(0u))
+        return;
+    uint entry = uints.load(splitFreeAt(shape) + taken);
+    splitTakeEntry(uints, frame, shape, key, entry, frame.frame + 1u, uints.load(at + 1u), uints.load(at + 2u));
+    uints.store(slot + 1u, entry);
 }
 
 // What a binding counts a point by where the light gatherSurface gives it reads dark against the
@@ -1196,18 +1399,18 @@ public static const uint SplitSeedRays = SplitBaseWays;
 
 // Sends a ray of a probe of the finest cascade's pool from the seed a ray's hit gave it
 // (askHitProbe), a thread a light of the finest pool (SplitStoreShape.CascadeLights), the entry at
-// index over SplitSeedRays and the ray at the rest, after askCascadeProbes and beside
-// traceSeenRays, for every entry holding a seed, asked for at the frame or not. A seed stands one
-// step off the seen faces and a seen point's ray meets its face in some frames alone, so a seed
-// traced only while a hit asks for it would hold the rays of those frames alone and read its ways
-// short of their light. A thread a ray keeps a seeded probe's rays apart on a device, where a loop
-// of them in one thread would hold its group for all the marches. The rays start where a seen
-// point's at the seed's place facing its normal would (splitRayOrigin), step along the sequence of
-// splitRayWay from the entry's own offset, SplitSeedRays steps a frame, so they lie evenly over the
-// half of the sphere the seed's face faces, and add their parts to the probe and to those it leads
-// up to as a seen point's do (addSeenRay). A face out of the eye's view so holds the light its hits
-// read. A binding's hitLight asks for no probe at the hits of these rays (askHitProbe), so the
-// seeds stand one step off the seen faces.
+// index over SplitSeedRays and the ray at the rest, after takeSeedAsks, for every entry holding a
+// seed, asked for at the frame or not. A seed stands one step off the seen faces and a seen point's
+// ray meets its face in some frames alone, so a seed traced only while a hit asks for it would hold
+// the rays of those frames alone and read its ways short of their light. A thread a ray keeps a
+// seeded probe's rays apart on a device, where a loop of them in one thread would hold its group
+// for all the marches. The rays start where a seen point's at the seed's place facing its normal
+// would (splitRayOrigin), step along the sequence of splitRayWay from the offset of the seed's
+// order (splitSeedOrder), SplitSeedRays steps a frame, so they lie evenly over the half of the
+// sphere the seed's face faces, and add their parts to the probe and to those it leads up to as a
+// seen point's do (addSeenRay). A face out of the eye's view so holds the light its hits read. A
+// binding's hitLight asks for no probe at the hits of these rays (askHitProbe), so the seeds stand
+// one step off the seen faces.
 public void traceSeedRays<H : IRayHits, K : ISky, W : IStoreUints>(H hits, K sky, W uints, SplitFrame frame, SplitStore shape,
     uint index)
 {
@@ -1224,7 +1427,8 @@ public void traceSeedRays<H : IRayHits, K : ISky, W : IStoreUints>(H hits, K sky
     if (!splitHolds(frame, shape, p))
         return;
     float3 origin = splitRayOrigin(frame, shape, p, n);
-    addSeenRay(hits, sky, uints, shape, origin, splitRayWay(n, entry, frame.frame * SplitSeedRays + index % SplitSeedRays), cell);
+    uint draw = splitSeedOrder(frame, shape, cell);
+    addSeenRay(hits, sky, uints, shape, origin, splitRayWay(n, draw, frame.frame * SplitSeedRays + index % SplitSeedRays), cell);
 }
 
 // Whether the rays of way of the probe of cascade at cell may cross a box of changes over the

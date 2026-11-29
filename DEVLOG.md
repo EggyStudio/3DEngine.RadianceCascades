@@ -10,6 +10,9 @@ names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit 
 
 Commits that day
 
+- `d99169e` The hits of a seeded probe's own rays ask for no probe, so the seeds stand one step off
+  the seen faces, trace at every frame they stand and go before the seen points' probes where the
+  finest pool presses.
 - `b19afae` The split merge weighs the eight probes above about each probe by the trilinear weight
   of its place among theirs, which centers the light each cascade lends on the probe's own rays.
 - `e1f3e50` The split gather weighs each probe about a point by how much of it the point sees from

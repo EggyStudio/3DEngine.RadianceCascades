@@ -74,7 +74,12 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
         public float AgreeSpread { get; init; }
 
         // The first uint of the sums.
-        public int SumsAt => (int)Run(5, Vector3.Zero, 0, [], 1)[7];
+        public int SumsAt => Layout()[7];
+
+        // The layout the library gives the store, its uints, its float4 of light, its entries and
+        // its table's slots, then where its table, its pools, its free lists and its sums begin,
+        // then where the ages' counts of each parity begin, each passed as a uint's bits.
+        public int[] Layout() => [.. Run(5, Vector3.Zero, 0, [], 1)[..12].Select(BitConverter.SingleToInt32Bits)];
 
         // Each entry's probe standing, its place and its cascade.
         public List<(int Entry, Vector3 Place, int Cascade)> Probes(Vector3 eye, uint frame)
@@ -87,7 +92,7 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
         // Each entry's key and the frame it was taken, by key.
         public Dictionary<uint, (int Entry, uint Taken)> Keys()
         {
-            var pool = (int)Run(5, Vector3.Zero, 0, [], 1)[5];
+            var pool = Layout()[5];
             const int stride = SplitStoreShape.EntryUints;
             return Enumerable.Range(0, shape.Entries).Where(e => Uints[pool + stride * e] != 0)
                 .ToDictionary(e => Uints[pool + stride * e], e => (e, Uints[pool + stride * e + 2]));
@@ -123,11 +128,12 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
     {
         foreach (var shape in new[] { Shape, new SplitStoreShape(), Shape with { Cascades = 1, Slots = 64 } })
         {
-            var layout = new Store(shape).Run(5, Vector3.Zero, 0, [], 1);
-            Assert.Equal(shape.Uints, (int)layout[0]);
-            Assert.Equal(shape.Lights, (int)layout[1]);
-            Assert.Equal(shape.Entries, (int)layout[2]);
-            Assert.Equal(32 + SplitStoreShape.AgeBins * (shape.Cascades + 1), (int)layout[9]);
+            var layout = new Store(shape).Layout();
+            Assert.Equal(shape.Uints, layout[0]);
+            Assert.Equal(shape.Lights, layout[1]);
+            Assert.Equal(shape.Entries, layout[2]);
+            Assert.Equal(shape.TableSlots, layout[3]);
+            Assert.Equal(32 + SplitStoreShape.AgeBins * (shape.Cascades + 1), layout[9]);
         }
         var defaults = new SplitStoreShape();
         output.WriteLine($"the default shape, {defaults.Slots} slots to its finest pool, its spacing {defaults.Spacing} and {defaults.Cascades} cascades, "

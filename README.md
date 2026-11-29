@@ -160,15 +160,17 @@ and compiles to SPIR-V, WGSL, HLSL and Metal (`dotnet test RadianceCascades.Test
 FullyQualifiedName~SlangTests`).
 
 Each frame an engine runs the store's passes in order, a dispatch each. `clearSplitTable` empties
-the table, a thread a slot, and counts each probe of every cascade by how many frames ago a point
+the table and the asks for seeds kept beside it, a thread a slot (`SplitStoreShape.TableSlots`),
+and counts each probe of every cascade by how many frames ago a point
 last asked for it, the finest cascade's probes holding a seed apart. `keepSplitProbes` puts back in
 it each probe asked for within the frames its cascade's pool has room for, a thread an entry, and
 frees the others, so a probe no point asks for stands until its pool presses, those asked for
 longest ago going first, and the eye finds the probes it left still standing as it comes back. Each
 pool keeps room for twice the probes taken in it the frame before and for a sixteenth of its
 entries, and keeps every probe asked for the frame before. The finest pool keeps its seeds in the
-room its seen points' probes leave, so where it presses the seeds go first, and a hit takes an entry
-for a seed only where the pool would keep it at the next frame, since seeds taken past that would be
+room its seen points' probes leave, so where it presses the seeds go first, and takes an entry for a
+seed only where the pool would keep it at the next frame (`takeSeedAsks`), since seeds taken past
+that would be
 shed there and the room their takes add would shed the rest, so the seeds would be taken and shed by
 turns. `askSeenProbes` asks for the probe of the finest cascade each seen point adds its rays to,
 the nearest of the eight about it that it sees from where its rays start, or the nearest of all
@@ -194,10 +196,21 @@ point whose probe of the finest cascade was taken within the last `SplitFreshFra
 `SplitFreshRays`, 4, rays a frame rather than one, each a quarter of the sequence's steps past the
 last, which lays a frame's four on a lattice over the square, so a surface coming into view fills
 its probes' ways within those frames rather than over the many frames one ray a point takes to reach
-them. `traceSeedRays` sends each probe of the finest cascade that holds a seed `SplitSeedRays`, 32,
-rays a frame while it stands, one along each of its ways, a thread a light of the finest pool
-(`SplitStoreShape.CascadeLights`), from where a seen point's rays at the seed's place facing its
-normal would start, their parts added as a seen point's are. A seed is traced at every frame and not
+them. A hit of a seen point's ray asks for a seed as it is traced (`askHitProbe`), lowering the ask
+its probe's slot of the table keeps to the hit of the least mark, a mix of its place and normal,
+so the seed keeps that hit's place and normal whatever order the threads reach the slot in.
+`countSeedAsks` reads each slot's ask, a thread a slot, leaves it to another where a seed asked for
+within a cell of it along each axis comes before it by their order, a mix of its cell about the
+eye's (`splitSeedOrder`), and counts the rest by their order in `SplitStoreShape.SeedBins` bins,
+256. `takeSeedAsks` takes an entry of the finest pool for each, a thread a slot, where the asks
+counted in its bin and those before it are no more than the pool takes at the frame, so a frame
+takes the same seeds in any order a device runs the threads in, and a scene seen from the same
+place about the eye takes the same seeds wherever in the world it lies. `traceSeedRays` sends each
+probe of the finest cascade that holds a seed `SplitSeedRays`, 32, rays a frame while it stands, a
+thread a light of the finest pool (`SplitStoreShape.CascadeLights`), from where a seen point's rays
+at the seed's place facing its normal would start, their ways stepping along the sequence from an
+offset of the seed's order as a seen point's step from one of its index, their parts added as a
+seen point's are. A seed is traced at every frame and not
 at those alone a hit asks for it, since a seen point's rays meet its face in some frames alone.
 `keepSplitLight` keeps each way's light from those sums, a
 thread a way, the mean of what it held over the rays it is the mean of and of the frame's rays,
@@ -278,8 +291,9 @@ spacing off the face hold them wherever the face lies against the store's grid, 
 place a whole spacing off hold none of a face on one of the grid's planes. A binding's `hitLight`
 calls `askHitProbe` beside `splitHitLight` for the hits of the seen points' rays, which asks for the
 frame after the probe the hit reads its light from where none of the eight about its place stands,
-the nearest of them on the side the face faces, the first hit to reach it giving it a seed, the
-hit's place and normal kept in its entry. A face out of the eye's view so holds probes for the hits
+the nearest of them on the side the face faces, as a seed, which keeps the place and normal of the
+hit of the least mark among those asking for it once the finest pool takes it (`takeSeedAsks`). A
+face out of the eye's view so holds probes for the hits
 that read it, traced from their seeds (`traceSeedRays`). The hits of a seeded probe's own rays ask
 for none, so the seeds stand one step off the seen faces, where seeds asked for by their own rays'
 hits would keep one another standing with no seen face near and spread a face further each frame
@@ -297,7 +311,7 @@ probes a surface's points ask for of a cascade above run past its edges and acro
 where a quarter of the pool below, as the probes of a surface at twice the spacing are, leaves the
 coarse pools short, and a pool too small for the probes asked of it in a frame leaves some probes of
 the cascade below without the probe above, which then take no light from past their own interval.
-`SplitStoreShape.Bytes` gives the store's memory, 4 bytes a uint and 16 a float4 of light, 232.8 MB
+`SplitStoreShape.Bytes` gives the store's memory, 4 bytes a uint and 16 a float4 of light, 233.8 MB
 at the default shape of 16,384 slots to the finest pool and 6 cascades, the coarse pools taking most
 of it since a probe of the sixth cascade holds 32,768 ways (`dotnet test RadianceCascades.Tests
 --filter FullyQualifiedName~SplitStoreTests`).
@@ -335,7 +349,7 @@ hundredth off it, the brightest at the sky's 1 (`dotnet test RadianceCascades.Te
 FullyQualifiedName~SplitStoreTests`).
 
 Walked along the corridor as the dense levels are, 4 frames at each quarter step after 256 at the
-first eye, in a store of 8,192 slots to the finest pool and 6 cascades, 140.7 MB, a fixed point's
+first eye, in a store of 8,192 slots to the finest pool and 6 cascades, 141.2 MB, a fixed point's
 light on the split probes steps 0.008 of its mean at worst and 0.004 at the 99th part at an engine's
 configuration, against the dense levels' 3.558 and 1.299, and 0.006 and 0.004 at the module's, the
 rays' noise alone moving it between readings with the eye still 0.007 and 0.005 at an engine's and

@@ -16,12 +16,39 @@ public sealed partial class ProbeMergeTests
         // A closed room 2 a side inside, each surface sending a light of 1 under a black sky and
         // reflecting a ten-thousandth of what the store gives its hits, so every hit asks for the
         // probe it reads, seen at points every quarter unit over its floor alone from the room's
-        // middle. After 32 frames a hit at each point every eighth of a unit over its six faces
-        // takes 1 of the store over pi, the walls and the ceiling from the probes their hits
-        // seeded and the probes above those, which askCascadeProbes asks for although the sight
-        // tests' hits ask for the seeded probes for the frame after. Where the hits ask for none,
+        // middle. After 64 frames a hit at each point every eighth of a unit over its six faces
+        // takes 1 of the store over pi, the walls and the ceiling from the probes their hits seeded
+        // and the probes above those, which askCascadeProbes asks for although the hits of the seen
+        // points' rays ask for the seeded probes for the frame after. Where the hits ask for none,
         // reflecting nothing, the floor's probes alone stand, and most hits on the walls and the
         // ceiling take none.
+        var (seen, hits, cells) = ClosedRoom();
+        float[] Read(float reflects)
+        {
+            var store = new SplitRun(CorridorSplitShape, hits, CellLightBy(_ => 1f), 0, new(Corner, Cell));
+            store.Field(new(0, 1, 0), [new(Corner, Cell)], cells);
+            store.Seen(seen);
+            store.LitByItself([.. Enumerable.Repeat(reflects, Size * Size * Size)]);
+            store.Frames(64);
+            return [.. store.HitLights().Select(t => t / MathF.PI)];
+        }
+        var seeded = Read(1e-4f);
+        var unseeded = Read(0);
+        // The floor's hits are the first of each six, the walls' and the ceiling's the rest.
+        var away = Enumerable.Range(0, hits.Length).Where(k => k % 6 != 0).ToArray();
+        var line = $"the closed room's {hits.Length} hits from {seen.Length / 8} points seen on its floor read {seeded.Min():0.0000} to "
+            + $"{seeded.Max():0.0000} with the hits asking, and {away.Count(k => unseeded[k] == 0)} of the {away.Length} on its walls and ceiling "
+            + "none with the hits asking for nothing";
+        output.WriteLine(line);
+        Assert.True(seeded.All(q => Math.Abs(q - 1) <= 0.005f), line);
+        Assert.True(away.Count(k => unseeded[k] == 0) > away.Length / 2, line);
+    }
+
+    // The closed room of the tests of the seeds, 2 a side inside and lit by every surface, its
+    // points seen every quarter unit over its floor alone, its hits every eighth over its six
+    // faces, the floor's first of each six, and the field of its walls.
+    private static (float[] Seen, (Vector3, Vector3)[] Hits, float[] Cells) ClosedRoom()
+    {
         const float w = Wall;
         (Vector3, Vector3)[] boxes =
         [
@@ -48,28 +75,38 @@ public sealed partial class ProbeMergeTests
                 }
             return faces;
         }
-        var seen = SplitRun.Floats([.. Faces(0.25f, true)]);
-        var hits = Faces(0.125f, false).ToArray();
-        var cells = FieldCascade(triangles, Corner, Cell);
-        float[] Read(float reflects)
+        return (SplitRun.Floats([.. Faces(0.25f, true)]), [.. Faces(0.125f, false)], FieldCascade(triangles, Corner, Cell));
+    }
+
+    [CpuKernelFact]
+    public void The_Split_Store_Lit_By_Itself_Reads_The_Same_Light_Whatever_Order_Its_Passes_Threads_Run_In()
+    {
+        // The closed room seen at its floor alone, each surface reflecting half of what the store
+        // gives its hits, so the hits seed probes over the walls and the ceiling and the light
+        // bounces between them, read after 32 frames with each pass's threads run in their own
+        // order, the last first, and those of odd index before those of even. A device's dispatch
+        // runs a pass's threads in no fixed order and an engine reads a frame against the one
+        // before and one run against another, so each hit's light, each point's gathered light
+        // and the probes standing in each cascade are the same to the bit in each order.
+        var (seen, hits, cells) = ClosedRoom();
+        (float[] Hits, float[] Gathered, int[] Standing) Read(int order)
         {
-            var store = new SplitRun(CorridorSplitShape, hits, CellLightBy(_ => 1f), 0, new(Corner, Cell));
+            var store = new SplitRun(CorridorSplitShape, hits, CellLightBy(_ => 1f), 0, new(Corner, Cell)) { Order = order };
             store.Field(new(0, 1, 0), [new(Corner, Cell)], cells);
             store.Seen(seen);
-            store.LitByItself([.. Enumerable.Repeat(reflects, Size * Size * Size)]);
+            store.LitByItself([.. Enumerable.Repeat(0.5f, Size * Size * Size)]);
             store.Frames(32);
-            return [.. store.HitLights().Select(t => t / MathF.PI)];
+            return (store.HitLights(), store.Gather(), store.Standing());
         }
-        var seeded = Read(1e-4f);
-        var unseeded = Read(0);
-        // The floor's hits are the first of each six, the walls' and the ceiling's the rest.
-        var away = Enumerable.Range(0, hits.Length).Where(k => k % 6 != 0).ToArray();
-        var line = $"the closed room's {hits.Length} hits from {seen.Length / 8} points seen on its floor read {seeded.Min():0.0000} to "
-            + $"{seeded.Max():0.0000} with the hits asking, and {away.Count(k => unseeded[k] == 0)} of the {away.Length} on its walls and ceiling "
-            + "none with the hits asking for nothing";
+        var own = Read(0);
+        var reads = new[] { 1, 2 }.Select(Read).ToArray();
+        static int Apart(float[] a, float[] b) => a.Zip(b).Count(q => BitConverter.SingleToInt32Bits(q.First) != BitConverter.SingleToInt32Bits(q.Second));
+        var line = string.Join("; ", reads.Select((r, k) => $"order {k + 1} reads {Apart(own.Hits, r.Hits)} of {hits.Length} hits and "
+            + $"{Apart(own.Gathered, r.Gathered)} points gathered apart from the threads' own, standing {string.Join(", ", r.Standing)} "
+            + $"against {string.Join(", ", own.Standing)}"));
         output.WriteLine(line);
-        Assert.True(seeded.All(q => Math.Abs(q - 1) <= 0.005f), line);
-        Assert.True(away.Count(k => unseeded[k] == 0) > away.Length / 2, line);
+        Assert.True(reads.All(r => Apart(own.Hits, r.Hits) == 0 && Apart(own.Gathered, r.Gathered) == 0
+            && r.Standing.SequenceEqual(own.Standing)), line);
     }
 
     // The frames the store lit by itself runs over a ladder's scene, and those it gathers after.

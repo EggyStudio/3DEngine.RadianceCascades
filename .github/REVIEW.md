@@ -249,18 +249,54 @@ pointer. One commit an engine, after item 3's first part.
     finest probes and the lintel for 2,212 second- and 83 third-cascade probes, the lintel 0.339
     against the quarter pools' 0.319, carried into the lintel's item.
 
-32. **A seed's own hits seed no probe.** Found on 2026-11-29 in a host pinned to e1f3e50 with its
-    hits lit by the store alone. A seeded probe's rays hit faces that ask for seeds in turn, so the
-    seeds reach over every face the light reaches and after one view the pool's 16,384 slots hold
-    seeds and the view's own probes churn; the host's second view then reads 0.444 of the reference
-    with 126,008 dark pixels against 0.931 and 2,675 for the view alone, 0.823 and 66,221 with the
-    seeds cut, and a pool four times the size only delays it (0.911 and 26,877). The rule is the
-    pool's, a hit from a seeded probe's ray asks for no seed, so the seeds stand one step off the
-    seen faces and no further, and when the pool presses the seeds go before the probes the view
-    asked for, the keeping's bins counting them apart. Read on the ladder's store lit by itself, the
-    walk, the dark room and the lintel, and the seeds' count and share of the pool at a host's
-    views. One commit, ahead of item 28, since item 27 is not done without it and a host's pin waits
-    on it.
+33. **The seeds take their entries in a fixed order.** Found on 2026-11-29 in a host built against
+    d99169e, where with the seeds in, pass 4's hits asking and pass 9's rays tracing, three sameness
+    tests fail that pass with the seeds out, the field read run after run 6,895 pixels apart, a room
+    far from the origin 41 and 51 pixels apart against 16 at two of its places, and the frame drawn
+    in halves against the whole 3.32 apart against 0. The seeds' entries go by the order the threads
+    reach the pool, so which seeds stand differs between runs and between a frame's halves, and the
+    light with them. The direction asks for stable placement before everything else, so the pool
+    admits seeds in an order fixed by their keys, a sort or a prefix count over the frame's asks,
+    never by thread order, and the three tests hold with the seeds in; the cost of the order read on
+    the CPU kernel and in the host. Before item 34 and before item 28, since the host's pin to
+    d99169e waits on it.
+
+34. **The store's bounce read against the grid's full bounce at four places.** Found on 2026-11-29
+    in the same host at the pin to d99169e, where with the store lighting its own hits four tests
+    fail that pass with the grid's full bounce at the same pin, the floor behind the penumbra's wall
+    at 0.00028, over a fiftieth of its peak, where the grid leaves it dark, the wick's reference at
+    2.4 percent of its pixels off against a bound of 2, the grazing floor at 0.129 against 0.06, and
+    the corridor walk at High swinging 1.159 against 1.07 where the grid's bounce swings 1.014; the
+    door's settled wall reads 1.17 of the reference with its bottom right part at 2.66. The floor
+    behind the wall is a leak and goes first. The hit's light read half a spacing off the hit
+    (`splitHitLift`) or a seed standing past the wall lights a point the wall hides, and the ladder
+    gets a scene of a lit floor behind a thin wall under a lamp. The other three are read for their
+    cause after it, the swing on the walk against the store's history. No bound moves. After item
+    33, before item 28. The host read the leak at the pin on 2026-11-29. The floor behind the wall
+    takes 0.00023 against a path-traced 0.00002, 0.00007 with the hits' bounce at zero, and it comes
+    through the hits on the wall's back face reading the finest probes on the lattice plane at x
+    1.25, which lies on that face; leaving those probes out of a hit's read gives 0.00008, probes
+    under a quarter spacing off the hit's face left out 0.00007, except with the lattice plane
+    inside the wall, where 0.00035 to 0.00013 stays; neither the seeds nor the trilinear fallback
+    moves it. A second leak stands under either bounce, the floor from 1.8 to 2.0 lit at 0.0072 to
+    0.0116 where the reference holds it in the lamp's umbra at 0 to 0.0004, so the gather itself
+    reads light past the wall there, read with the first. The door's part at 2.66 is the hits
+    reading seeded probes, 0.90 and the wall 0.80 with none read, 1.56 and 1.04 with the seeds
+    behind the reading hit's face left out, the part noisy to about 0.5.
+
+35. **Every way of a probe above holds a ray within a bounded count of frames.** Found on 2026-11-29
+    under item 33, by readings not committed. The closed room seen at its floor alone reads its hits
+    0.9922 of their light at frame 32 against a bound of a 200th, through one way of a second-
+    cascade probe still holding no ray, which a finest way letting light through takes as none from
+    above. Over 24 draw offsets the bound at frame 32 misses for 4 draws under the entry-ordered
+    draw and 8 under the order-fixed one, and every draw of the 48 holds by frame 64, so the test
+    held at d99169e by its draw alone. A probe above fills its ways from the rays of the probes
+    below that happen to fall in them, with no bound on the frames a way waits. The fix bounds it, a
+    probe above tracing a ray of its own into each way that no ray below has reached within a set
+    count of frames, or the rays below drawn so that each way above is reached within that count,
+    the count read on the ladder and the cost on the CPU kernel. Item 33 reads the closed room at 64
+    frames with this cause named; the test goes back to 32 frames under this item. After item 34,
+    before item 28.
 
 28. **The coarse pools hold what a dense face asks.** A cascade's pool above the finest holds the
     square of the root of the slots over two to its level plus two, sized for a face whose points
@@ -517,117 +553,86 @@ against 307. The suite comes to about 1,193 seconds on the four cores and the Li
 39 minutes at 1.97, the long forms under RC_LADDER and the job's limit unchanged, and the
 workflow's limit comment takes run 46147265869's 13.4, 20.3 and 47.7 minutes.
 
-Item 32, a seed's own hits seed no probe, in the commit carrying this line. The count is taken on
-the CPU kernel by readings not committed. The corridor read at 2,048 slots for 64 frames in one view
-and then in a second keeps 1,406 of the 1,452 probes of the finest cascade the second view asks from
-its second frame to its 64th, with 1,302 to 1,090 probes asked with no entry a frame, where the
-second view read alone keeps every one, 13 asked with no entry, and the seeds hold 642 entries,
-0.313 of the pool. The ladder's room under the lintel at 8,192 slots and 64 points holds 7,479 seeds
-at frame 128, 0.913 of the pool, the second cascade going short by 1,420 and the third by 186.
+Item 33, the seeds take their entries in a fixed order, in the commit carrying this line. A hit of a
+seen point's ray asks for a seed by lowering four uints its probe's slot of the table keeps beside
+it (`askHitProbe`), each the hit's mark, a mix of its place and normal, above a part of them, so the
+seed keeps the place and normal of the hit of the least mark whatever order the threads reach the
+slot in, and no hit takes an entry. Two passes follow the seen points' rays, a thread a slot of the
+table (`SplitStoreShape.TableSlots`). `countSeedAsks` leaves an ask to another where a seed asked
+for within a cell of it along each axis comes before it by their order, a mix of its cell about the
+eye's (`splitSeedOrder`), and counts the rest in 256 bins by the order (`SplitStoreShape.SeedBins`).
+`takeSeedAsks` takes an entry for each whose bin and the bins before it hold no more than the seeds
+the pool takes at the frame, the most whose takes with the seen points' and the room they leave the
+next frame leave no more than the entries free, as at d99169e. A seed's rays step from an offset of
+its order and not of its entry, since the entries come off the free list in the order the threads
+freed and took them, and the order holds under a move of the scene and the eye together. The CPU
+binding's hits ask in the pass of the seen points' rays alone, as an engine's do, since a hit asking
+in a pass that takes probes would find seeds standing by the order the threads reach the table.
 
-The cause is the seeds' own asks. The hits of a seeded probe's own rays asked for seeds in turn
-(`traceSeedRays`), so the seeds kept one another standing with no seen face near and spread a face
-further each frame over the faces the light reaches until they held what the seen points' probes
-left, and a larger pool fills later. A seed is asked for the frame after (`askHitProbe`), so it read
-a frame newer than a seen point's probe asked at the same frame, and where the pool pressed the seen
-points' probes went first.
+The store holds 4 uints of ask a slot of the table and 257 more, 233.8 MB at the default shape
+against 232.8 (`dotnet test RadianceCascades.Tests --filter FullyQualifiedName~SplitStoreTests`).
+The layout's test reads the library's sizes as a uint's bits, since the default shape's uints pass 2
+to the 24th and an odd count read through a float came back one short.
 
-The fix has four parts. A binding's hitLight lights the hits of a seeded probe's own rays and asks
-for no probe at them, the CPU binding's tenth pass and an engine's ninth, so the seeds stand one
-step off the seen faces and go once no seen point's hit asks for them. The ages' counts take
-`SplitAgeBins` bins past the cascades' for the finest cascade's probes holding a seed, 64 uints more
-in the store (`SplitStoreShape.Uints`), a pool keeps its seeds by those bins in the room its seen
-points' probes leave and none where they leave none, so where it presses the seeds go first, and
-`askSeenProbes` lets go the seed of a probe a seen point asks for. A seed takes an entry only where
-its pool keeps it at the next frame, the entries the frame has taken with it and the room they leave
-the next frame no more than those free (`takeSplitProbe`), and a seed so turned away holds its slot
-of the table for the frame and counts as asked with no entry. A seed traces its rays at every frame
-it stands and not at those alone a hit asks for it, since a seen point's rays meet a seed's face in
-some frames alone.
+A new test runs each pass's threads last first and those of odd index before those of even over the
+closed room seen at its floor, each surface reflecting half of what the store gives its hits, and
+reads every hit's light, every point's gathered light and the probes standing in each cascade the
+same to the bit after 32 frames, 135, 77, 20, 8, 8 and 8 in each order (`dotnet test
+RadianceCascades.Tests --filter FullyQualifiedName~Whatever_Order`). At d99169e the same test, its
+threads ordered alone, reads all 1,536 hits and all 1,536 points apart in both orders, with 133 and
+134 probes of the finest cascade standing against 134, by readings not committed. The three tests of
+a host that read a frame against another are read once its binding follows.
 
-Each part is read alone, by readings not committed. Without the cap the seeds' bins shed and take
-the lintel's seeds by turns at 8,192 slots, the room the pool keeps following the takes and growing
-with them, and the room reads 0.352 from the trace on the mean and 0.407 at worst at frame 128. A
-cap by the room of the frame before leaves the corridor's second view read alone with no seed from
-its second frame, 406 taken and none by turns, and counted with the room its own takes add the seeds
-come to 468. The seeds' bins and the cap with the seeds asking one another read the lintel's room
-0.064 and 0.104 at 8,192 slots with 7,407 seeds, and 0.091 and 0.140 at 2,048 with 3,968 seeds
-turned away at frame 128. With the seeds tracing only while a hit asks for them, the closed room
-seen at its floor alone reads its hits 0.8291 to 1.0000 of its light after 32 frames against a bound
-of a 200th, and the store lit by itself reads at frames 128, 256 and 512 at the module's
-configuration 0.059, 0.037 and 0.021 from the trace on the mean in the room with a door, 0.130,
-0.106 and 0.089 in the lit room beside the dark one, 0.035, 0.020 and 0.010 in the open box, 0.046,
-0.022 and 0.012 in the long hall, 0.034, 0.054 and 0.069 under the lintel and 0.144, 0.119 and 0.100
-in the court.
+The cost on the CPU kernel, by readings not committed, under the lintel at 8,192 slots over 64
+frames after 16, is 31.3 ms for `countSeedAsks` and 30.6 ms for `takeSeedAsks` in 191 s for all the
+passes, against 193.9 s at d99169e, the finest cascade standing 2,448 probes against 2,483.
 
-The seeds at 8,192 slots at frame 128 hold under the fix and at b19afae 1,363 entries, 0.166 of the
-pool, against 1,713 and 0.209 in the room with a door, 2,052 and 0.250 at both in the lamp's closed
-box, 1,138 and 0.139 against 1,161 and 0.142 in the lit room beside the dark one, 2,572 and 0.314
-against 7,479 and 0.913 under the lintel, 1,786 and 0.218 against 1,864 and 0.228 in the open box,
-864 and 0.105 against 918 and 0.112 in the long hall, 1,537 and 0.188 against 2,373 and 0.290 in the
-vestibule, 3,412 and 0.417 against 3,497 and 0.427 in the court, 1,257 and 0.153 against 1,294 and
-0.158 at the wall under a lamp and 1,324 and 0.162 against 1,349 and 0.165 in the held out room, and
-no scene goes short at any cascade, where the lintel went short by 1,420 and 186 and the court by 67
-and 80, all by readings not committed. A seed's rays ask for none, so the seeds' count is the same
-with or without each tracing at every frame, and they take 32 rays a frame each (`SplitSeedRays`),
-82,304 under the lintel.
+The closed room seen at its floor alone reads at 64 frames, the cause named in item 35. With the
+draw by order its hits read 0.9922 at frame 32 against a bound of a 200th, through one way of a
+second-cascade probe still holding no ray, which a finest way letting light through takes as none
+from above. The 26-cell thinning, the asks taken at the seen points' hits alone and another mark
+change nothing there, and over 24 draw offsets the bound at frame 32 misses for 4 draws by entry and
+8 by order, every draw of the 48 within it by frame 64, all by readings not committed. At 64 frames
+the room reads its hits 1.0000 to 1.0000 with the hits asking, and 1,152 of its 1,280 hits on its
+walls and ceiling none with the hits asking for nothing, as at d99169e (`dotnet test
+RadianceCascades.Tests --filter FullyQualifiedName~A_Closed_Room_Seen_At_Its_Floor`).
 
-The lintel's room at 1,024, 2,048, 4,096 and 8,192 slots reads under the fix 0.260, 0.125, 0.033 and
-0.039 from the trace on the mean and 0.363, 0.148, 0.056 and 0.057 at worst at frame 128, the seeds
-holding 896, 1,856, 2,572 and 2,572 entries and 420, 14, 0 and 0 turned away, and without the cap
-0.389, 0.230, 0.072 and 0.034 on the mean with the seeds tracing only while asked, by readings not
-committed. The seeds asking one another read nearer at 2,048 slots and farther at 8,192, as above,
-since there they reach the deep room past the first step off the seen faces and here they fill the
-pool.
+The store lit by itself reads at frames 128, 256 and 512 at the module's configuration 0.047, 0.027
+and 0.015 from the trace on the mean in the room with a door against 0.048, 0.029 and 0.016 at
+d99169e, 0.455, 0.442 and 0.433 against 0.465, 0.451 and 0.440 in the lamp's closed box, 0.109,
+0.090 and 0.076 against 0.103, 0.086 and 0.073 in the lit room beside the dark one, 0.039, 0.059 and
+0.075 against 0.039, 0.058 and 0.073 under the lintel, its worst part 0.056, 0.078 and 0.099 against
+0.057, 0.077 and 0.097, 0.022, 0.011 and 0.005 as before in the open box, 0.022, 0.012 and 0.016
+against 0.018, 0.013 and 0.016 in the long hall, 0.024, 0.028 and 0.032 against 0.021, 0.024 and
+0.032 in the vestibule, 0.185, 0.174 and 0.166 against 0.176, 0.166 and 0.157 in the court, 0.081,
+0.064 and 0.051 against 0.076, 0.062 and 0.051 at the wall under a lamp and 0.076, 0.059 and 0.045
+against 0.076, 0.060 and 0.046 in the held out room, the leak 0 in each and no probe asked with no
+entry. At an engine's configuration the court reads 0.201, 0.191 and 0.187 against 0.197, 0.187 and
+0.181, its worst part 0.221, 0.213 and 0.211 against 0.207, 0.198 and 0.193, the lamp's closed box
+0.446, 0.433 and 0.424 against 0.454, 0.440 and 0.427, the lit room 0.109, 0.090 and 0.076 against
+0.103, 0.086 and 0.072, the long hall 0.024, 0.010 and 0.014 against 0.019, 0.012 and 0.015 and the
+lintel 0.040, 0.059 and 0.075 against 0.040, 0.058 and 0.073, the rest within 0.005 of d99169e on
+the mean (`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~The_Split_Store_Lit_By_Itself`). The court and the lit room read farther by under
+a hundredth on the mean and the lamp's closed box nearer, the seeds kept by the least mark and drawn
+by their order in place of the last thread's and their entry's, a difference whose cause is not
+counted.
 
-The corridor at 2,048 slots keeps every probe of the finest cascade its second view asks from the
-second view's second frame, 5,199 of its 5,932 pixels dark at its first frame against 5,410 and none
-from its second as at b19afae, with 1,405, 952, 45 and 9 seeds turned away at its first, second,
-eighth and 64th frames, and read alone keeps them from its first with 1,021, 372, 47 and 15, the
-seeds holding 458 to 468 entries, 0.224 to 0.229 of the pool, by readings not committed. At 4,096
-and 8,192 slots no probe goes short past the first frame after the turn. The seeds' count and share
-at a host's views are read once its binding follows.
+The ladder's rows are as they were, its date and commit and the store's 141.2 MB aside
+(`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~The_Ladder`). The whole walk reads 0.050 and 0.036 over the walk, 0.006 and 0.003
+between steps and 0.005 and 0.004 with the eye still at an engine's configuration and 0.026 and
+0.014, 0.004 and 0.003 and 0.004 and 0.003 at the module's, as at d99169e
+(`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~On_The_Split_Probes`). The dark room's points take none of the lit room's light,
+the lit room reading 0.951 of its trace (`dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~No_Light_Passes_A_Wall`). The wall point at the lamp's edge fed by every face
+reads 1.098 and 1.051 of its trace in the whole form and fed by its own rays 0.981 and 0.962, as at
+d99169e (`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~The_Corridors_Wall_Point`).
 
-The store lit by itself reads at frames 128, 256 and 512 at the module's configuration under the fix
-0.048, 0.029 and 0.016 from the trace on the mean in the room with a door against 0.045, 0.026 and
-0.014 at b19afae, 0.465, 0.451 and 0.440 against 0.470, 0.457 and 0.447 in the lamp's closed box,
-0.103, 0.086 and 0.073 against 0.095, 0.077 and 0.064 in the lit room beside the dark one, 0.039,
-0.058 and 0.073 against 0.068, 0.081 and 0.090 under the lintel, its worst part 0.057, 0.077 and
-0.097 against 0.105, 0.120 and 0.134, 0.022, 0.011 and 0.005 as before in the open box, 0.018, 0.013
-and 0.016 against 0.015, 0.020 and 0.029 in the long hall, 0.021, 0.024 and 0.032 against 0.021,
-0.025 and 0.035 in the vestibule, 0.176, 0.166 and 0.157 against 0.157, 0.149 and 0.143 in the
-court, 0.076, 0.062 and 0.051 against 0.074, 0.060 and 0.049 at the wall under a lamp and 0.076,
-0.060 and 0.046 against 0.076, 0.059 and 0.046 in the held out room, the leak 0 in each and no probe
-asked with no entry. At an engine's configuration the lintel reads 0.040, 0.058 and 0.073 against
-0.068, 0.081 and 0.090, the long hall 0.019, 0.012 and 0.015 against 0.014, 0.019 and 0.028, the lit
-room 0.103, 0.086 and 0.072 against 0.095, 0.078 and 0.064 and the court 0.197, 0.187 and 0.181
-against 0.180, 0.172 and 0.165, the rest within 0.003 of b19afae (`RC_LADDER=.github/LADDER.md
-dotnet test RadianceCascades.Tests --filter FullyQualifiedName~The_Split_Store_Lit_By_Itself`). The
-long hall holds near the trace over the frames, where at b19afae it moves away from it, the lintel
-moves away from it as at b19afae from nearer, and the court and the lit room read farther, the court
-nearer with the seeds tracing only while asked, a difference whose cause is not counted.
-
-The closed room seen at its floor alone reads its hits 1.0000 to 1.0000 with the hits asking, and
-1,152 of its 1,280 hits on its walls and ceiling none with the hits asking for nothing, as at
-b19afae (`dotnet test RadianceCascades.Tests --filter
-FullyQualifiedName~A_Closed_Room_Seen_At_Its_Floor`). The ladder's rows are as they were, its split
-rows lighting no seed (`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
-FullyQualifiedName~The_Ladder`). The short walk reads 0.018 and 0.012 over the walk, 0.016 and 0.008
-between steps and 0.014 and 0.011 with the eye still at an engine's configuration and 0.050 and
-0.027, 0.014 and 0.007 and 0.010 and 0.009 at the module's, and the whole walk 0.050 and 0.036,
-0.006 and 0.003 and 0.005 and 0.004 at an engine's and 0.026 and 0.014, 0.004 and 0.003 and 0.004
-and 0.003 at the module's, as at b19afae (`RC_LADDER=.github/LADDER.md dotnet test
-RadianceCascades.Tests --filter FullyQualifiedName~On_The_Split_Probes`). The dark room's points
-take none of the lit room's light, the lit room reading 0.951 of its trace (`dotnet test
-RadianceCascades.Tests --filter FullyQualifiedName~No_Light_Passes_A_Wall`). The wall point at the
-lamp's edge fed by every face reads 1.069 and 1.036 of its trace in the short form and 1.098 and
-1.051 in the whole form, and fed by its own rays 0.981 and 0.962, as at b19afae (`dotnet test
-RadianceCascades.Tests --filter FullyQualifiedName~The_Corridors_Wall_Point`, the whole form under
-RC_LADDER). The sun's step comes within 0.05 from frame 3 and the lamp's switch on and off from
-frames 2 and 1, the lid drops the sky to 0.0000 at every frame read, and the turned surface's points
-come within a tenth at the 95th part at frame 9, their mean distance 0.221, 0.087 and 0.014 at
-frames 1, 4 and 16, all as at b19afae (`dotnet test RadianceCascades.Tests`).
-
-An engine's binding follows with its ninth pass's hits lit and asking for none, the store's layout
-holding 64 uints more of ages before the table, 256 bytes, and the tracing of every standing seed
-waits on the reviewing session's word should a host's view cost it too many rays.
+An engine's binding follows with `countSeedAsks` and `takeSeedAsks` dispatched over the table's
+slots after the seen points' rays and before the seeds' own, its hits asking in that pass alone and
+the store's layout holding the asks after the table and the seeds' counts before the pools, 1.0 MB
+at the default shape. A frame drawn in halves runs the two passes once, after the seen points' rays
+of both halves.

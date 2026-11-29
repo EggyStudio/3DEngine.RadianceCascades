@@ -96,6 +96,10 @@ public sealed partial class ProbeMergeTests
         public float[] Taken { get; }
         public bool FieldCellLight { init => setup[57] = value ? 1 : 0; }
 
+        // The order each pass's threads run in, their own where 0, the last first where 1 and those
+        // of odd index before those of even where 2, as a device's dispatch may run them.
+        public int Order { init => setup[8] = value; }
+
         // Places and normals as the kernel takes them, two float4 a point, 1 in the first's w.
         public static float[] Floats((Vector3 Place, Vector3 Normal)[] points) =>
             points.SelectMany(p => new[] { p.Place.X, p.Place.Y, p.Place.Z, 1f, p.Normal.X, p.Normal.Y, p.Normal.Z, 0f }).ToArray();
@@ -136,6 +140,7 @@ public sealed partial class ProbeMergeTests
         public void Run(int pass, int threads, int cascade = 0)
         {
             (setup[0], setup[1], setup[2], setup[3], setup[4], setup[11]) = (pass, eye.X, eye.Y, eye.Z, frame, cascade);
+            setup[9] = (threads + 63) / 64 * 64;
             CpuKernel.Run("split_field_cpu.slang", ((uint)(threads + 63) / 64, 1, 1), cells, setup, cellLight, seen, gathered, Uints, Light, Taken,
                 beforeUints, beforeLight);
         }
@@ -152,6 +157,8 @@ public sealed partial class ProbeMergeTests
                 for (int c = 0; c + 1 < Shape.Cascades; c++)
                     Run(3, Shape.PoolProbes(c), c);
                 Run(4, seen.Length / 8);
+                Run(11, 4 * Shape.Slots);
+                Run(12, 4 * Shape.Slots);
                 Run(10, Shape.CascadeLights(0));
                 // The frame's rays in the low 20 bits of each finest way's count (SplitCountBits),
                 // the sums last in the store's uints.
@@ -192,11 +199,12 @@ public sealed partial class ProbeMergeTests
         public int[] Standing() => [.. Enumerable.Range(0, Shape.Cascades).Select(c => (int)Uints[4 * c + 2])];
 
         // The probes of the finest cascade the seen points asked for at the last frame, read from
-        // the pool's entries, which begin past the counts, the ages' counts of both parities and
-        // the table, as splitPoolAt lays them.
+        // the pool's entries, which begin past the counts, the ages' counts of both parities, the
+        // table, its asks and the seeds' counts, as splitPoolAt lays them.
         public int Asked()
         {
-            var pool = 32 + 2 * SplitStoreShape.AgeBins * (Shape.Cascades + 1) + 2 * 4 * Shape.Slots;
+            var pool = 32 + 2 * SplitStoreShape.AgeBins * (Shape.Cascades + 1) + (2 + SplitStoreShape.AskUints) * 4 * Shape.Slots
+                + SplitStoreShape.SeedBins + 1;
             return Enumerable.Range(0, Shape.PoolProbes(0)).Count(e => Uints[pool + SplitStoreShape.EntryUints * e] != 0
                 && Uints[pool + SplitStoreShape.EntryUints * e + 1] == frame);
         }

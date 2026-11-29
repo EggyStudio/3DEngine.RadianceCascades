@@ -133,10 +133,12 @@ void test(uint3 id : SV_DispatchThreadID)
         gatherSurface(hits, store, kept, frame, shape, seen, index);
     else if (pass == 5u && index == 0u)
     {
-        // The layout, which the tests hold the library's sizes to.
-        taken[0] = float4(float(splitUints(shape)), float(splitLights(shape)), float(splitEntries(shape)), float(splitTableSlots(shape)));
-        taken[1] = float4(float(splitTableAt(shape)), float(splitPoolAt(shape)), float(splitFreeAt(shape)), float(splitSumsAt(shape)));
-        taken[2] = float4(float(splitAgesAt(shape, 0u)), float(splitAgesAt(shape, 1u)), 0.0, 0.0);
+        // The layout, which the tests hold the library's sizes to, each uint's bits in a float,
+        // since a float holds a whole number exactly only up to 2 to the 24th and the default
+        // shape's uints run past it.
+        taken[0] = asfloat(uint4(splitUints(shape), splitLights(shape), splitEntries(shape), splitTableSlots(shape)));
+        taken[1] = asfloat(uint4(splitTableAt(shape), splitPoolAt(shape), splitFreeAt(shape), splitSumsAt(shape)));
+        taken[2] = asfloat(uint4(splitAgesAt(shape, 0u), splitAgesAt(shape, 1u), 0u, 0u));
     }
     else if (pass == 6u && index < uint(setup[12]))
     {

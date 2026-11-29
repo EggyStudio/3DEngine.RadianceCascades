@@ -73,6 +73,19 @@ public sealed record SplitStoreShape
     /// </summary>
     public const int SumUints = 6;
 
+    /// <summary>
+    /// The uints of the ask each slot of the table keeps beside it for a seed the hits ask for at
+    /// a frame, as the Slang <c>SplitAskUints</c>.
+    /// </summary>
+    public const int AskUints = 4;
+
+    /// <summary>
+    /// The bins the seeds asked for at a frame are counted in by their order, as the Slang
+    /// <c>SplitSeedBins</c>, so the finest pool takes the first of them whatever order a device
+    /// runs the threads in.
+    /// </summary>
+    public const int SeedBins = 256;
+
     // The uints ahead of the ages' counts, as the Slang SplitCounts.
     private const int Counts = 32;
 
@@ -116,12 +129,20 @@ public sealed record SplitStoreShape
     public int OwnLights => Enumerable.Range(0, Checked().Cascades).Sum(CascadeLights);
 
     /// <summary>
-    /// The uints the store lays out, its counts, the ages' counts of both parities, its table, its
-    /// pools, its free lists and the sums the seen points' rays add to each way,
+    /// The slots of the table, four for each of the finest pool's entries, which an engine
+    /// dispatches <c>clearSplitTable</c>, <c>countSeedAsks</c> and <c>takeSeedAsks</c> over, a
+    /// thread each.
+    /// </summary>
+    public int TableSlots => 4 * Checked().Slots;
+
+    /// <summary>
+    /// The uints the store lays out, its counts, the ages' counts of both parities, its table, the
+    /// asks beside it, <see cref="AskUints"/> a slot, the counts of the seeds asked for by their
+    /// order, its pools, its free lists and the sums the seen points' rays add to each way,
     /// <see cref="SumUints"/> a way, which the engine's buffer of uints holds.
     /// </summary>
-    public int Uints => Counts + 2 * AgeBins * (Checked().Cascades + 1) + 2 * 4 * Slots + (EntryUints + 1) * Entries
-        + SumUints * OwnLights;
+    public int Uints => Counts + 2 * AgeBins * (Checked().Cascades + 1) + (2 + AskUints) * TableSlots + SeedBins + 1
+        + (EntryUints + 1) * Entries + SumUints * OwnLights;
 
     /// <summary>
     /// The float4 of light the store lays out, its probes' own light and the light merged from
