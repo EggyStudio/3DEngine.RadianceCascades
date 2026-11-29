@@ -10,6 +10,9 @@ names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit 
 
 Commits that day
 
+- `6f01782` The finest pool takes its seeds by a count over the table in an order fixed by each
+  seed's cell about the eye, each keeping the hit of the least mark among those asking for it, so
+  the split store reads the same light whatever order its threads run in.
 - `d99169e` The hits of a seeded probe's own rays ask for no probe, so the seeds stand one step off
   the seen faces, trace at every frame they stand and go before the seen points' probes where the
   finest pool presses.

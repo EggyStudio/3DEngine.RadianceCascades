@@ -168,7 +168,7 @@ void test(uint3 id : SV_DispatchThreadID)
     else if (pass == 10u)
         keepSplitLight(store, kept, frame, shape, index, setup[17]);
     else if (pass == 14u)
-        mergeSplitCascade(store, kept, sky, frame, shape, uint(setup[11]), index);
+        mergeSplitCascade(hits, store, kept, sky, frame, shape, uint(setup[11]), index);
     else if (pass == 11u && index < uint(setup[12]))
     {
         // The first point's ray at the frame of the thread's count, and the finest way it falls in.
@@ -191,6 +191,12 @@ void test(uint3 id : SV_DispatchThreadID)
         uint corner = index % 8u;
         float3 place = float3(int3(floor(p / shape.spacing)) + int3(corner & 1u, (corner >> 1u) & 1u, corner >> 2u)) * shape.spacing;
         taken[index] = float4(splitProbeSight(hits, p, splitRayOrigin(frame, shape, p, n), place, SeeingSlack * shape.spacing), 0.0, 0.0, 0.0);
+    }
+    else if (pass == 18u && index < splitWays(uint(setup[11])))
+    {
+        // Each way of the cascade at 11 and the end of its interval, which the tests read the
+        // merge's march across a gap by.
+        taken[index] = float4(splitWay(uint(setup[11]), index), splitIntervalEnd(shape, uint(setup[11])));
     }
     else if (pass == 12u && index < splitWays(uint(setup[11])))
         taken[index] = float4(float(splitWayOf(uint(setup[11]), splitWay(uint(setup[11]), index))), 0.0, 0.0, 0.0);

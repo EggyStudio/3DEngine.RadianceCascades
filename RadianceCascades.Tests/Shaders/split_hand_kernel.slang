@@ -78,7 +78,7 @@ float4 handed<P : IVisiblePoints, H : IRayHits, W : IStoreUints, L : IStoreLight
     takeSeedAsks(store, frame, shape, index);
     traceSeedRays(hits, sky, store, frame, shape, index);
     keepSplitLight(store, kept, frame, shape, index);
-    mergeSplitCascade(store, kept, sky, frame, shape, 0u, index);
+    mergeSplitCascade(hits, store, kept, sky, frame, shape, 0u, index);
     gatherSurface(hits, store, kept, frame, shape, seen, index);
     return float4(place - frame.eye, float(shape.slots + shape.cascades));
 }

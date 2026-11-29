@@ -4,8 +4,9 @@ using Xunit;
 namespace RadianceCascades.Tests;
 
 /// <summary>
-/// A wall under a lamp, read on the wall in six parts as a pixel's depth points lie on it, and the
-/// floor of a slot that no probe of the finest level about it sees.
+/// A wall under a lamp, read on the wall in six parts as a pixel's depth points lie on it, a floor
+/// behind a thin wall beside a lamp, read in the wall's shadow and past it, and the floor of a slot
+/// that no probe of the finest level about it sees.
 /// </summary>
 public sealed partial class ProbeMergeTests
 {
@@ -35,6 +36,39 @@ public sealed partial class ProbeMergeTests
             ("top right", LampWallPart(2.375f, -2.875f)), ("bottom left", LampWallPart(0.375f, 1.125f)),
             ("bottom middle", LampWallPart(0.375f, -0.875f)), ("bottom right", LampWallPart(0.375f, -2.875f)),
         ]);
+
+    // A floor 15 a side under a black sky, a lamp a unit cube on its middle, and a wall a quarter
+    // of a unit thick, half a unit high and 2 long, half a unit off the lamp's face at +x. The lamp
+    // sends 5 from every face and every other face sends nothing. Its light is given to every cell
+    // within a cell of its cube, its inside among them, as at the wall under a lamp. The floor
+    // behind the wall sees none of the lamp up to 2 along x, where the line from the lamp's top
+    // past the wall's top meets it, so the shadow takes only what the lit floor, the lamp and the
+    // wall reflect, and a merge that read a probe above holding the rays of the wall's top would
+    // lend it the lamp's light.
+    private static readonly (Vector3 Low, Vector3 High)[] ShadowBoxes =
+    [
+        (new(-7.5f, -1, -7.5f), new(7.5f, 0, 7.5f)),
+        (new(-0.5f, 0, -0.5f), new(0.5f, 1, 0.5f)),
+        (new(1, 0, -1), new(1.25f, 0.5f, 1)),
+    ];
+
+    private static float ShadowLight(Vector3 p) => MathF.Abs(p.X) < 0.75f && MathF.Abs(p.Z) < 0.75f && p.Y is > 0 and < 1.25f ? 5 : 0;
+
+    // The floor behind the wall read a thousandth of a unit above it in three rows a quarter of a
+    // unit apart across z, the shadow's middle from 1.3 along x and its edge from 1.7, a tenth
+    // apart, the floor past the shadow from 2.25, half a unit apart, and the wall's back face at
+    // two heights, all seen from an eye above the floor past the wall, about which an engine's
+    // field stands. The shadow's parts and the wall's back take of the lamp's light only what the
+    // floor past the shadow sends back, and are read as a leak, since a ratio against so little
+    // light says nothing a reader can use.
+    private static LadderScene FloorBehindAThinWall() => BoxScene("a floor behind a thin wall beside a lamp", ShadowBoxes, ShadowLight, 0,
+        new(new(-3.5f, 0.5f, -3.5f), 1, 8, 4, 8, NearTexels, 2),
+        [
+            ("the shadow's middle", Grid(new(1.3f, 0.001f, -0.25f), Vector3.UnitX * 0.1f, 4, Vector3.UnitZ * 0.25f, 3, Vector3.UnitY)),
+            ("the shadow's edge", Grid(new(1.7f, 0.001f, -0.25f), Vector3.UnitX * 0.1f, 3, Vector3.UnitZ * 0.25f, 3, Vector3.UnitY)),
+            ("the floor past it", Grid(new(2.25f, 0.001f, -0.25f), Vector3.UnitX * 0.5f, 3, Vector3.UnitZ * 0.25f, 3, Vector3.UnitY)),
+            ("the wall's back", Grid(new(1.251f, 0.125f, -0.5f), Vector3.UnitY * 0.25f, 2, Vector3.UnitZ * 0.5f, 3, Vector3.UnitX)),
+        ], center: new(4.5f, 2.5f, 2.5f), shaded: ["the shadow's middle", "the shadow's edge", "the wall's back"]);
 
     [CpuKernelFact]
     public void A_Wall_Under_A_Lamp_Reads_Over_Its_Trace_From_Where_Its_Probes_Stand_And_The_Loop_Gains_As_The_Trace_Does()

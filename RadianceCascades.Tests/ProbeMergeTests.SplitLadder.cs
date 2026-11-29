@@ -17,16 +17,17 @@ public sealed partial class ProbeMergeTests
     // How the ladder's tables name the split store's merge.
     private const string SplitMergeName = "the split store's, `mergeSplitCascade`";
 
-    // The split store's reading of a scene at a configuration, each part's light over the light
+    // The split store's reading of a scene at a configuration, each part read against the light
     // traced there after one gather (First) and at the steady state of the bounce (Ratios), as a
     // merge's LadderRow reads it, the rounds its loop took and whether it settled within
     // MostRounds, the gain a round, the leak at the steady state and the store at the last round's
     // last frame, the probes standing in each cascade, the finest asked for and the rays a frame
     // each of those takes at the mean.
-    private sealed record SplitRow(Configuration Configuration, LadderScene Scene, float[] First, float[] Ratios, int Rounds, bool Settles, float Gain,
-        float Leak, (int[] Standing, int[] Short, int Asked, float Rays) Store)
+    private sealed record SplitRow(Configuration Configuration, LadderScene Scene, PartRead[] First, PartRead[] Ratios, int Rounds, bool Settles,
+        float Gain, float Leak, (int[] Standing, int[] Short, int Asked, float Rays) Store)
     {
-        public float[] Distances => Ratios.Select(r => MathF.Abs(MathF.Log(r))).ToArray();
+        public float[] Distances => Ratios.Where(r => !r.Dim).Select(r => MathF.Abs(MathF.Log(r.Value))).ToArray();
+        public bool Leaks => Scene.Dark is not null || Ratios.Any(r => r.Dim);
         public float Mean => Distances.Average();
         public float Worst => Distances.Max();
     }
@@ -115,13 +116,13 @@ public sealed partial class ProbeMergeTests
         file.AppendLine("| Configuration | Scene | Each part's ratio after one gather | Each part's ratio at the steady state | Rounds | Gain a round "
             + "| Mean distance | Worst part | Leak | The dense grid's mean and worst | Probes standing by cascade | Asked with no entry by cascade | The finest asked | Rays a probe |");
         file.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
-        string Each(SplitRow r, float[] ratios) => string.Join(", ", r.Scene.Parts.Select((part, p) => $"{part.Name} {Number(ratios[p], "0.000")}"));
+        string Each(SplitRow r, PartRead[] reads) => string.Join(", ", r.Scene.Parts.Select((part, p) => $"{part.Name} {reads[p].Said}"));
         foreach (var r in split)
         {
             var d = rows.Single(x => x.Configuration == r.Configuration && x.Scene == r.Scene && x.Merge == dense);
             file.AppendLine($"| {ConfigurationName(r.Configuration)} | {r.Scene.Name} | {Each(r, r.First)} | {Each(r, r.Ratios)} | "
                 + $"{(r.Settles ? r.Rounds.ToString(CultureInfo.InvariantCulture) : $"{r.Rounds}, unsettled")} | {Number(r.Gain, "0.000")} | "
-                + $"{Number(r.Mean, "0.000")} | {Number(r.Worst, "0.000")} | {(r.Scene.Dark is null ? "" : Number(r.Leak, "0.00000"))} | "
+                + $"{Number(r.Mean, "0.000")} | {Number(r.Worst, "0.000")} | {(r.Leaks ? Number(r.Leak, "0.00000") : "")} | "
                 + $"{Number(d.Mean, "0.000")} and {Number(d.Worst, "0.000")} | {string.Join(", ", r.Store.Standing)} | {string.Join(", ", r.Store.Short)} | {r.Store.Asked} | "
                 + $"{Number(r.Store.Rays, "0.0")} |");
         }

@@ -271,7 +271,7 @@ void test(uint3 id : SV_DispatchThreadID)
     else if (pass == 5u)
         keepSplitLight(store, kept, frame, shape, index);
     else if (pass == 6u)
-        mergeSplitCascade(store, kept, sky, frame, shape, cascade, index);
+        mergeSplitCascade(hits, store, kept, sky, frame, shape, cascade, index);
     else if (pass == 7u && index < uint(setup[13]))
         gatherSurface(hits, store, kept, frame, shape, surfaces, index);
     else if (pass == 8u && index < uint(setup[13]))

@@ -316,21 +316,22 @@ public sealed partial class ProbeMergeTests
         // they hold stay as the eye walks, and at the module's configuration, whose field holds
         // still, a point moves between steps of the eye by about the rays' noise. At an engine's
         // configuration the field's cascades snap about the eye and the rays' hits move with them,
-        // but a probe's sight of a point is read from the rays it holds rather than marched through
-        // the field, so a point there moves between steps by about the rays' noise too. The test
-        // holds each at its reading, the step under the dense levels' 3.558 and 1.299, and the
-        // merge's eight probes, each beside the one a probe's rays go to lending a way by how near
-        // its share let through lies to that one's, keep the step while the ladder's room under the
-        // lintel takes little of the light past the lintel's edge (RC_LADDER=.github/LADDER.md
-        // dotnet test RadianceCascades.Tests --filter FullyQualifiedName~The_Ladder). The whole
-        // walk runs where RC_LADDER is set, as in the ladder's run, in 11 minutes on a desktop
-        // (RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
-        // FullyQualifiedName~On_The_Split_Probes). Elsewhere, as in the build's run, the walk warms
-        // 64 frames, reads 4 times with the eye still and walks the first 2 units at an engine's
-        // configuration, in 128 seconds (the same without RC_LADDER), since the build's slowest
-        // system takes several times what a desktop takes and an engine's field is built anew at
-        // each eye. The two configurations run side by side, since each runs on about one thread
-        // and the build's systems have four.
+        // a probe's sight of a point is read from the rays it holds, and the merge's march across
+        // the gap to each probe above passes a surface met near the gap's start, which a coarser
+        // cascade of the field meets where a finer one does not, so a point there moves between
+        // steps by about the rays' noise too. The test holds each at its reading, the step under
+        // the dense levels' 3.558 and 1.299, and the merge's eight probes, each beside the one a
+        // probe's rays go to lending a way by how near its share let through lies to that one's,
+        // keep the step while the ladder's room under the lintel takes little of the light past the
+        // lintel's edge (RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
+        // FullyQualifiedName~The_Ladder). The whole walk runs where RC_LADDER is set, as in the
+        // ladder's run, in 11 minutes on a desktop (RC_LADDER=.github/LADDER.md dotnet test
+        // RadianceCascades.Tests --filter FullyQualifiedName~On_The_Split_Probes). Elsewhere, as in
+        // the build's run, the walk warms 64 frames, reads 4 times with the eye still and walks the
+        // first 2 units at an engine's configuration, in 128 seconds (the same without RC_LADDER),
+        // since the build's slowest system takes several times what a desktop takes and an engine's
+        // field is built anew at each eye. The two configurations run side by side, since each runs
+        // on about one thread and the build's systems have four.
         var whole = !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("RC_LADDER"));
         var bounds = whole
             ? new[] { (Configuration.Engine, 0.012f, 0.008f, 0.016f, 0.009f), (Configuration.Module, 0.011f, 0.006f, 0.01f, 0.007f) }

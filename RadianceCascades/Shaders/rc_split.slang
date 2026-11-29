@@ -684,6 +684,28 @@ public float splitShareToward<L : IStoreLight>(L light, SplitStore shape, uint e
     return through < 0.0 ? none : through;
 }
 
+// How much of the gap from origin to place the field's march passes, all of it where the march
+// meets no surface or meets one within half of slack of either end, none where it meets one farther
+// than slack from both, and a share rising evenly between. The merge marches the gap from where a
+// probe's interval ends along a way, where its own points' rays along that way end, so a surface at
+// the origin is weighed by the share those rays let through. A cascade of the field coarser than
+// the one before meets a march within a tenth of its cell of a surface, and a gap starting near the
+// edge of a floor and a wall, met at once there and not in the finer one, would take the probe
+// above in or out of the merge as the field's cascades snap about the eye.
+public float splitGapSight<H : IRayHits>(H hits, float3 origin, float3 place, float slack)
+{
+    float3 toward = place - origin;
+    float distance = length(toward);
+    if (distance <= slack)
+        return 1.0;
+    ProbeRay ray = hits.along(origin, toward / distance, 0.0, distance);
+    if (ray.ended == RayPast || ray.ended == RayLeft)
+        return 1.0;
+    if (ray.ended != RayMet)
+        return 0.0;
+    return max(saturate(2.0 * (slack - ray.t) / slack), saturate(2.0 * (ray.t - distance + slack) / slack));
+}
+
 // How much of the probe at place a point at p whose rays start at origin sees, all of it where its
 // march toward the place meets no surface short of it by more than half of slack, none where it
 // meets one short of it by slack or more, and a share rising evenly between. A probe of the finest
@@ -1606,9 +1628,19 @@ public void keepSplitLight<W : IStoreUints, L : IStoreLight, C : ISplitChanges>(
 // see. The one at half the cell holds no ray along a way the probe's points' rays did not reach
 // past their interval, and lets through about as much as another does where the two see the same,
 // so the others lend their light where the probe's own points' rays would take it, and a probe
-// between two takes the light of both where they see the same.
-float4 splitAboveLight<W : IStoreUints, L : IStoreLight>(W uints, L light, SplitFrame frame, SplitStore shape, uint key,
-    uint entry, uint cascade, uint way)
+// between two takes the light of both where they see the same. Each probe above but the one at half
+// the cell is weighed too, where it lends light, by how much of the gap the field's march passes
+// from where the probe's interval ends along the way to where that one's starts along it
+// (splitGapSight), the stretch its light would cross to reach the probe's rays. A probe above
+// over a wall thinner than its spacing holds the rays of the points on the wall's top, which start
+// past the wall and see the light the floor behind it does not, and its rays and the probe's own
+// both meet a surface within their interval, so the shares they let through agree and the share
+// toward it lets it through, and the floor behind the wall took the light past the wall's top. The
+// one at half the cell holds the next parts of the probe's own points' rays, which crossed that
+// gap themselves, and a probe on a wall's plane would put either end of its gap inside the wall
+// along the ways beside it, where a march meets the wall at once.
+float4 splitAboveLight<H : IRayHits, W : IStoreUints, L : IStoreLight>(H hits, W uints, L light, SplitFrame frame,
+    SplitStore shape, uint key, uint entry, uint cascade, uint way)
 {
     uint side = 4u << cascade;
     uint above = 2u * side;
@@ -1633,6 +1665,8 @@ float4 splitAboveLight<W : IStoreUints, L : IStoreLight>(W uints, L light, Split
         uint upper = findSplitProbe(uints, shape, splitKey(cascade + 1u, place));
         float weight = upper == SplitNone ? 0.0 : lean.x * lean.y * lean.z * (corner == 0u ? 1.0
             : splitShareToward(light, shape, entry, cascade, float3(cell) * spacing, float3(place) * 2.0 * spacing, SeeingSlack * spacing, 0.0));
+        float4 lent = float4(0.0);
+        float lentWeights = 0.0;
         for (uint k = 0u; weight > 0.0 && k < 4u; k++)
         {
             uint toward = first + (k & 1u) + (k >> 1u) * above;
@@ -1641,10 +1675,21 @@ float4 splitAboveLight<W : IStoreUints, L : IStoreLight>(W uints, L light, Split
                 : saturate(1.0 - abs(light.lightAt(splitLightAt(shape, upper, toward, false)).w - mine[k]));
             if (merged.w >= 0.0 && agree > 0.0)
             {
-                sum += merged * weight * agree;
-                weights += weight * agree;
+                lent += merged * weight * agree;
+                lentWeights += weight * agree;
             }
         }
+        // The march runs last, where the probe above lends light, since it costs more than the
+        // reads before it.
+        if (corner != 0u && lentWeights > 0.0)
+        {
+            float3 end = float3(cell) * spacing + splitWay(cascade, way) * splitIntervalEnd(shape, cascade);
+            float sight = splitGapSight(hits, end, end + float3(place) * 2.0 * spacing - float3(cell) * spacing, SeeingSlack * spacing);
+            lent *= sight;
+            lentWeights *= sight;
+        }
+        sum += lent;
+        weights += lentWeights;
     }
     return weights > 0.0 ? sum / weights : float4(0.0, 0.0, 0.0, -1.0);
 }
@@ -1655,9 +1700,11 @@ float4 splitAboveLight<W : IStoreUints, L : IStoreLight>(W uints, L light, Split
 // along the way above the coarsest, with the share let through to the sky in w. A way no ray
 // reached merges to none, its w -1, which the ways below and the gather leave out, so a way no ray
 // tells of is not read as letting the sky through, and a way letting some through with none merged
-// above it takes none from above.
-public void mergeSplitCascade<W : IStoreUints, L : IStoreLight, K : ISky>(W uints, L light, K sky, SplitFrame frame,
-    SplitStore shape, uint cascade, uint index)
+// above it takes none from above. Each probe above is read through the field's march across the gap
+// between the two intervals along the way (hits), so a binding passes the merge the hits its other
+// passes take.
+public void mergeSplitCascade<H : IRayHits, W : IStoreUints, L : IStoreLight, K : ISky>(H hits, W uints, L light, K sky,
+    SplitFrame frame, SplitStore shape, uint cascade, uint index)
 {
     if (cascade >= shape.cascades || index >= splitPoolProbes(shape, cascade) * splitWays(cascade))
         return;
@@ -1669,7 +1716,7 @@ public void mergeSplitCascade<W : IStoreUints, L : IStoreLight, K : ISky>(W uint
     if (key == 0u)
         return;
     float4 own = light.lightAt(splitLightAt(shape, entry, way, false));
-    float4 above = cascade + 1u < shape.cascades ? splitAboveLight(uints, light, frame, shape, key, entry, cascade, way)
+    float4 above = cascade + 1u < shape.cascades ? splitAboveLight(hits, uints, light, frame, shape, key, entry, cascade, way)
         : float4(sky.skyAlong(splitWay(cascade, way)), 1.0);
     float4 merged = float4(0.0, 0.0, 0.0, -1.0);
     if (own.w >= 0.0)

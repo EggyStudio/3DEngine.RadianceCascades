@@ -18,7 +18,9 @@ public sealed partial class ProbeMergeTests
     // beside a lit one whose light is the leak through the wall between them. AtEngine builds the
     // scene again at an engine's configuration, its field, setting and levels, Bounce is how its
     // surfaces pass light between them round after round, whatever the configuration, and Eye is
-    // where the split store sees its points from, the place an engine's field is about.
+    // where the split store sees its points from, the place an engine's field is about. Shaded
+    // names the parts read as a leak in every column, those that take of a lamp's light only what
+    // the lit surfaces about them send back.
     private sealed record LadderScene(string Name, float[] Cells, Setting Setting, Level[] Levels, Vector3 Place,
         (string Name, (Vector3, Vector3)[] Points)[] Parts, Func<Vector3, Vector3, float> Traced, bool HeldOut = false,
         (Vector3, Vector3)[]? Dark = null)
@@ -26,6 +28,7 @@ public sealed partial class ProbeMergeTests
         public Func<LadderScene>? AtEngine { get; init; }
         public Bounce? Bounce { get; init; }
         public Vector3 Eye { get; init; } = new(0, 2, 0);
+        public string[] Shaded { get; init; } = [];
     }
 
     // The configurations the ladder reads every merge at, the module's chain of the closed room's
@@ -37,17 +40,60 @@ public sealed partial class ProbeMergeTests
         Engine,
     }
 
-    // A merge's reading of a scene at a configuration, each part's light over the light traced
+    // A part read against its trace in one column, its light over the light traced to it, or where
+    // the scene names it shaded or that traced light on the mean is under DimShare of the scene's
+    // lit light, its light on the mean as a share of the lit light with the trace's own share
+    // beside it, as the dark room's leak is read. A ratio against a trace near none says nothing a
+    // reader can use, and its distance would stand for the whole ladder's mean.
+    private readonly record struct PartRead(float Value, bool Dim, float Traced)
+    {
+        public string Said => Dim ? $"{Invariant(Value, "0.00000")} of the lit light, traced {Invariant(Traced, "0.00000")}" : Invariant(Value, "0.000");
+    }
+
+    // The share of a scene's lit light under which a part's traced light is read as a leak.
+    private const float DimShare = 1 / 50f;
+
+    // Each part of a scene read against its trace, light and traced each point's, the parts' points
+    // first, and the scene's lit light, the light traced on the mean over the points of the parts
+    // not dim, a part dim where the scene names it shaded or its own on the mean is under DimShare
+    // of the lit light of the parts left, taken again until no other falls under it. The brightest
+    // part not shaded never falls, since it lies at or above the mean of those left.
+    private static (PartRead[] Parts, float Lit) ReadParts(LadderScene scene, float[] light, float[] traced)
+    {
+        var counts = scene.Parts.Select(part => part.Points.Length).ToArray();
+        var (read, trace) = (ByPart(scene, light), ByPart(scene, traced));
+        var dim = scene.Parts.Select(part => scene.Shaded.Contains(part.Name)).ToArray();
+        while (true)
+        {
+            var bright = Enumerable.Range(0, counts.Length).Where(p => !dim[p]).ToArray();
+            var lit = bright.Sum(p => trace[p]) / bright.Sum(p => counts[p]);
+            var fell = bright.Where(p => trace[p] / counts[p] < DimShare * lit).ToArray();
+            if (fell.Length == 0)
+                return ([.. Enumerable.Range(0, counts.Length).Select(p => dim[p]
+                    ? new PartRead(read[p] / counts[p] / lit, true, trace[p] / counts[p] / lit)
+                    : new PartRead(read[p] / trace[p], false, 1))], lit);
+            foreach (var p in fell)
+                dim[p] = true;
+        }
+    }
+
+    // A scene's leak at the steady state, the most of the dark room's light on the mean and each
+    // dim part's, each as a share of the scene's lit light.
+    private static float LeakOf(LadderScene scene, PartRead[] steady, float lit, float[] light, int count) =>
+        MathF.Max(scene.Dark is null ? 0 : light[count..].Average() / lit, steady.Where(r => r.Dim).Select(r => r.Value).DefaultIfEmpty(0).Max());
+
+    // A merge's reading of a scene at a configuration, each part read against the light traced
     // there after one gather (First) and at the steady state of the bounce (Ratios), the rounds its
     // loop took and whether it settled within MostRounds, the gain a round, the leak at the steady
     // state, and a texel's steps past its ray's end, the per-probe stage's among them, and its
-    // reads of the probes above on the mean.
-    private sealed record LadderRow(Configuration Configuration, LadderScene Scene, Merge Merge, float[] First, float[] Ratios, int Rounds, bool Settles,
-        float Gain, float Leak, float Steps, float Reads)
+    // reads of the probes above on the mean. A dim part has no distance.
+    private sealed record LadderRow(Configuration Configuration, LadderScene Scene, Merge Merge, PartRead[] First, PartRead[] Ratios, int Rounds,
+        bool Settles, float Gain, float Leak, float Steps, float Reads)
     {
         // Each part's light each round, summed over its points.
         public List<float[]> EachRound { get; init; } = [];
-        public float[] Distances => Ratios.Select(r => MathF.Abs(MathF.Log(r))).ToArray();
+        public float[] Distances => Ratios.Where(r => !r.Dim).Select(r => MathF.Abs(MathF.Log(r.Value))).ToArray();
+        public bool Leaks => Scene.Dark is not null || Ratios.Any(r => r.Dim);
         public float Mean => Distances.Average();
         public float Worst => Distances.Max();
         public float Cost => Steps + Reads;
@@ -142,7 +188,7 @@ public sealed partial class ProbeMergeTests
     // every surface of albedo Albedo but where albedo gives another.
     private static LadderScene BoxScene(string name, (Vector3 Low, Vector3 High)[] boxes, Func<Vector3, float> lightAt, float sky, Level finest,
         (string, (Vector3, Vector3)[])[] parts, bool heldOut = false, (Vector3, Vector3)[]? dark = null, Vector3? center = null,
-        Func<Vector3, float>? albedo = null)
+        Func<Vector3, float>? albedo = null, string[]? shaded = null)
     {
         var light = CellLightBy(lightAt);
         var triangles = boxes.SelectMany((box, i) => Cuboid(box.Low, box.High, i + 1)).ToList();
@@ -153,9 +199,10 @@ public sealed partial class ProbeMergeTests
             dark)
         {
             AtEngine = () => new(name, EngineCells(triangles, about), EngineSetting(setting with { LightByPlace = true }, about), EngineLevels(about), Floor,
-                parts, (p, n) => TracedAmongBoxes(boxes, p, n, light, sky), heldOut, dark) { Bounce = bounce, Eye = about },
+                parts, (p, n) => TracedAmongBoxes(boxes, p, n, light, sky), heldOut, dark) { Bounce = bounce, Eye = about, Shaded = shaded ?? [] },
             Bounce = bounce,
             Eye = about,
+            Shaded = shaded ?? [],
         };
     }
 
@@ -181,7 +228,7 @@ public sealed partial class ProbeMergeTests
 
     private static float LampAt(Vector3 p) => MathF.Abs(p.X) < 1 && MathF.Abs(p.Z) < 1 && p.Y is > 7.75f and < 8 ? 5 : 0;
 
-    // The ladder's scenes, nine the standing is read over and one held out.
+    // The ladder's scenes, ten the standing is read over and one held out.
     private static LadderScene[] LadderScenes()
     {
         var lowFinest = new Level(new(-3.5f, 0.5f, -3.5f), 1, 8, 4, 8, NearTexels, 2);
@@ -318,7 +365,7 @@ public sealed partial class ProbeMergeTests
                 ("ceiling", lowParts[2].Item2.Where(p => !InPillar(p.Item1)).ToArray()),
                 ("pillar", Grid(new(1.25f, 0.5f, 1.75f), Vector3.UnitY, 4, Vector3.UnitZ * 0.5f, 2, -Vector3.UnitX)),
             ], heldOut: true);
-        return [door, lamp, thin, lintel, open, hall, vestibule, ArcadeCourt(), WallUnderALamp(), window];
+        return [door, lamp, thin, lintel, open, hall, vestibule, ArcadeCourt(), WallUnderALamp(), FloorBehindAThinWall(), window];
     }
 
     // A paragraph's words in lines of at most width characters.
@@ -426,11 +473,10 @@ public sealed partial class ProbeMergeTests
             var (configuration, each, scene, merge) = jobs[j];
             var (points, lit) = LadderPoints(scene);
             var reference = traced[each.Name];
-            var (tracedFirst, tracedSteady) = (ByPart(scene, reference.First), ByPart(scene, reference.Steady));
             var (reading, light, rounds, settles, gain, eachRound) = MergedLoop(scene, reference.Transport, scene.Setting with { Merge = merge }, points, lit);
-            var first = ByPart(scene, reading.Taken[..points.Length]).Select((sum, p) => sum / tracedFirst[p]).ToArray();
-            var ratios = ByPart(scene, light).Select((sum, p) => sum / tracedSteady[p]).ToArray();
-            var leak = scene.Dark is null ? 0 : light[lit..].Average() / reference.Steady[..lit].Average();
+            var first = ReadParts(scene, reading.Taken[..points.Length], reference.First).Parts;
+            var (ratios, litLight) = ReadParts(scene, light, reference.Steady);
+            var leak = LeakOf(scene, ratios, litLight, light, lit);
             rows[j] = new(configuration, each, merge, first, ratios, rounds, settles, gain, leak, reading.MergeSteps + reading.StageSteps, reading.MergeReads)
             {
                 EachRound = eachRound.Select(round => ByPart(scene, round)).ToList(),
@@ -444,18 +490,17 @@ public sealed partial class ProbeMergeTests
             var (configuration, each, scene) = built[j];
             var (points, lit) = LadderPoints(scene);
             var reference = traced[each.Name];
-            var (tracedFirst, tracedSteady) = (ByPart(scene, reference.First), ByPart(scene, reference.Steady));
             var (first, light, rounds, settles, gain, store) = SplitLoop(scene, reference.Transport, points, lit);
-            split[j] = new(configuration, each, ByPart(scene, first).Select((sum, p) => sum / tracedFirst[p]).ToArray(),
-                ByPart(scene, light).Select((sum, p) => sum / tracedSteady[p]).ToArray(), rounds, settles, gain,
-                scene.Dark is null ? 0 : light[lit..].Average() / reference.Steady[..lit].Average(), store);
+            var (ratios, litLight) = ReadParts(scene, light, reference.Steady);
+            split[j] = new(configuration, each, ReadParts(scene, first, reference.First).Parts, ratios, rounds, settles, gain,
+                LeakOf(scene, ratios, litLight, light, lit), store);
         });
         foreach (var r in split)
-            output.WriteLine($"{r.Configuration}, {r.Scene.Name}, split, {string.Join(", ", r.First.Select(q => Invariant(q, "0.000")))} after one gather, "
-                + $"{string.Join(", ", r.Ratios.Select(q => Invariant(q, "0.000")))} at the steady state in {r.Rounds} rounds, leak {Invariant(r.Leak, "0.00000")}");
+            output.WriteLine($"{r.Configuration}, {r.Scene.Name}, split, {string.Join(", ", r.First.Select(q => q.Said))} after one gather, "
+                + $"{string.Join(", ", r.Ratios.Select(q => q.Said))} at the steady state in {r.Rounds} rounds, leak {Invariant(r.Leak, "0.00000")}");
         foreach (var r in rows)
-            output.WriteLine($"{r.Configuration}, {r.Scene.Name}, {r.Merge}, {string.Join(", ", r.First.Select(q => Invariant(q, "0.000")))} after one gather, "
-                + $"{string.Join(", ", r.Ratios.Select(q => Invariant(q, "0.000")))} at the steady state in {r.Rounds} rounds, gain {Invariant(r.Gain, "0.000")}, "
+            output.WriteLine($"{r.Configuration}, {r.Scene.Name}, {r.Merge}, {string.Join(", ", r.First.Select(q => q.Said))} after one gather, "
+                + $"{string.Join(", ", r.Ratios.Select(q => q.Said))} at the steady state in {r.Rounds} rounds, gain {Invariant(r.Gain, "0.000")}, "
                 + $"leak {Invariant(r.Leak, "0.00000")}");
 
         // Each merge at each configuration over the scenes the standing is read over, at the
@@ -514,9 +559,14 @@ public sealed partial class ProbeMergeTests
         file.AppendLine();
         foreach (var line in Wrapped(
             "A part of a scene is read as the light its points take over the light traced to them, after one gather and at the steady state, "
-            + "and its distance is the steady state's ratio's logarithm taken whole, 0.105 a tenth over or under. The gain a round is the change "
-            + "a loop's last round makes over the change of the round before, the factor a bounce multiplies an error by. The leak is the light "
-            + "the dark room takes through a wall of one cell beside the lit one at the steady state, as a share of the lit room's traced light. "
+            + "and its distance is the steady state's ratio's logarithm taken whole, 0.105 a tenth over or under. A part the scene sets as shaded, "
+            + "one that takes of a lamp's light only what the lit surfaces about it send back, as the shadow and the wall's back behind the thin "
+            + $"wall beside a lamp, or one whose traced light on the mean is under {Invariant(DimShare, "0.00")} of the scene's lit light, the light "
+            + "traced on the mean over the points of its parts not so read, is read instead as its light on the mean as a share of the lit light, with the trace's own share beside it, and has no "
+            + "distance, since a ratio against a trace near none would stand for the whole ladder's mean. The gain a round is the change "
+            + "a loop's last round makes over the change of the round before, the factor a bounce multiplies an error by. The leak is the most "
+            + "at the steady state of the light the dark room takes through a wall of one cell beside the lit one and of a part read as a share, "
+            + "each as a share of the scene's lit light. "
             + "The cost is a texel's steps past its ray's end, the per-probe stage's steps among them, and its reads of the probes above, a "
             + "texel's light, its share of the sky or a reach texel, on the mean over every level's texels. A merge stands above another at a "
             + "configuration where it is nearer on the mean and no worse in its worst part, its leak and its steps and reads together, over the "
@@ -535,11 +585,11 @@ public sealed partial class ProbeMergeTests
         file.AppendLine("| Configuration | Scene | Merge | Each part's ratio after one gather | Each part's ratio at the steady state | Rounds | Gain a round "
             + "| Mean distance | Worst part | Leak | Steps a texel | Reads a texel |");
         file.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|---|");
-        string Each(LadderRow r, float[] ratios) => string.Join(", ", r.Scene.Parts.Select((part, p) => $"{part.Name} {Invariant(ratios[p], "0.000")}"));
+        string Each(LadderRow r, PartRead[] reads) => string.Join(", ", r.Scene.Parts.Select((part, p) => $"{part.Name} {reads[p].Said}"));
         foreach (var r in rows)
             file.AppendLine($"| {ConfigurationName(r.Configuration)} | {r.Scene.Name} | {MergeName(r.Merge)} | {Each(r, r.First)} | {Each(r, r.Ratios)} | "
                 + $"{(r.Settles ? r.Rounds.ToString(CultureInfo.InvariantCulture) : $"{r.Rounds}, unsettled")} | {Invariant(r.Gain, "0.000")} | "
-                + $"{Invariant(r.Mean, "0.000")} | {Invariant(r.Worst, "0.000")} | {(r.Scene.Dark is null ? "" : Invariant(r.Leak, "0.00000"))} | "
+                + $"{Invariant(r.Mean, "0.000")} | {Invariant(r.Worst, "0.000")} | {(r.Leaks ? Invariant(r.Leak, "0.00000") : "")} | "
                 + $"{Invariant(r.Steps, "0.0")} | {Invariant(r.Reads, "0.0")} |");
         file.AppendLine();
         file.AppendLine("## The traced loop");
