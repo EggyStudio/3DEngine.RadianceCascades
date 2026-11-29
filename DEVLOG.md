@@ -10,6 +10,8 @@ names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit 
 
 Commits that day
 
+- `b19afae` The split merge weighs the eight probes above about each probe by the trilinear weight
+  of its place among theirs, which centers the light each cascade lends on the probe's own rays.
 - `e1f3e50` The split gather weighs each probe about a point by how much of it the point sees from
   where its rays start, falling to the trilinear weights where it sees none.
 

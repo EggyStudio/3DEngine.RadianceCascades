@@ -161,39 +161,44 @@ FullyQualifiedName~SlangTests`).
 
 Each frame an engine runs the store's passes in order, a dispatch each. `clearSplitTable` empties
 the table, a thread a slot, and counts each probe of every cascade by how many frames ago a point
-last asked for it. `keepSplitProbes` puts back in it each probe asked for within the frames its
-cascade's pool has room for, a thread an entry, and frees the others, so a probe no point asks for
-stands until its pool presses, those asked for longest ago going first, and the eye finds the probes
-it left still standing as it comes back. Each pool keeps room for twice the probes taken in it the
-frame before and for a sixteenth of its entries, and keeps every probe asked for the frame before.
-`askSeenProbes` asks for the probe of the finest cascade each seen point adds its rays to, the
-nearest of the eight about it that it sees from where its rays start, or the nearest of all where it
-sees none (`splitSeenCell`), a thread a point. The nearest of all stands behind the face a point
-lies on for half the points of a face, and past a wall thinner than its spacing, where the gather
-would not read the point's own rays. `askCascadeProbes` asks for the nearest probe of the cascade
-above for each probe of a cascade asked for in the frame, or by a ray's hit for the frame after
-(`askHitProbe`), once for each cascade but the coarsest.
-`traceSeenRays` sends each seen point one ray a frame, a thread a point, its way stepping along a
-low-discrepancy sequence of the plane from an offset of the point's own, one step a frame, laid on
-the half of the sphere its normal faces so each step stands for an equal share of it. It starts off
-the surface along the normal by a quarter of the finest spacing for each four finest spacings the
-point lies from the eye, and by no less than a quarter of the finest spacing (`splitRayOrigin`), so
-the march from a far point's start does not meet the face it leaves where a coarse cell of the field
-holds that face. The ray is traced once, to the end of the coarsest cascade's interval, and split by
-where it ended across the cascades' intervals, the finest 1.6 of the finest spacing long and each
-above reaching four times as far past the one below, and each part is added to the probe of its
-cascade that the point's probe leads up to, at the way it falls in, as its light, the share it lets
-through and a count of one, each part before the interval it ended in with no light and all of it
-let through, and that interval's part with the light the ray met or the sky's where it left the
-world, and none past it. A point whose probe of the finest cascade was taken within the last
-`SplitFreshFrames`, 16, sends `SplitFreshRays`, 4, rays a frame rather than one, each a quarter of
-the sequence's steps past the last, which lays a frame's four on a lattice over the square, so a
-surface coming into view fills its probes' ways within those frames rather than over the many frames
-one ray a point takes to reach them. `traceSeedRays` sends each probe of the finest cascade that
-holds a seed and is asked for the frame `SplitSeedRays`, 32, rays a frame, one along each of its
-ways, a thread a light of the finest pool (`SplitStoreShape.CascadeLights`), from where a seen
-point's rays at the seed's place facing its normal would start, their parts added as a seen
-point's are.
+last asked for it, the finest cascade's probes holding a seed apart. `keepSplitProbes` puts back in
+it each probe asked for within the frames its cascade's pool has room for, a thread an entry, and
+frees the others, so a probe no point asks for stands until its pool presses, those asked for
+longest ago going first, and the eye finds the probes it left still standing as it comes back. Each
+pool keeps room for twice the probes taken in it the frame before and for a sixteenth of its
+entries, and keeps every probe asked for the frame before. The finest pool keeps its seeds in the
+room its seen points' probes leave, so where it presses the seeds go first, and a hit takes an entry
+for a seed only where the pool would keep it at the next frame, since seeds taken past that would be
+shed there and the room their takes add would shed the rest, so the seeds would be taken and shed by
+turns. `askSeenProbes` asks for the probe of the finest cascade each seen point adds its rays to,
+the nearest of the eight about it that it sees from where its rays start, or the nearest of all
+where it sees none (`splitSeenCell`), a thread a point, and lets go the seed that probe holds, so it
+is kept as the seen points' and takes their rays alone. The nearest of all stands behind the face a
+point lies on for half the points of a face, and past a wall thinner than its spacing, where the
+gather would not read the point's own rays. `askCascadeProbes` asks for the nearest probe of the
+cascade above for each probe of a cascade asked for in the frame, or by a ray's hit for the frame
+after (`askHitProbe`), once for each cascade but the coarsest. `traceSeenRays` sends each seen point
+one ray a frame, a thread a point, its way stepping along a low-discrepancy sequence of the plane
+from an offset of the point's own, one step a frame, laid on the half of the sphere its normal faces
+so each step stands for an equal share of it. It starts off the surface along the normal by a
+quarter of the finest spacing for each four finest spacings the point lies from the eye, and by no
+less than a quarter of the finest spacing (`splitRayOrigin`), so the march from a far point's start
+does not meet the face it leaves where a coarse cell of the field holds that face. The ray is traced
+once, to the end of the coarsest cascade's interval, and split by where it ended across the
+cascades' intervals, the finest 1.6 of the finest spacing long and each above reaching four times as
+far past the one below, and each part is added to the probe of its cascade that the point's probe
+leads up to, at the way it falls in, as its light, the share it lets through and a count of one,
+each part before the interval it ended in with no light and all of it let through, and that
+interval's part with the light the ray met or the sky's where it left the world, and none past it. A
+point whose probe of the finest cascade was taken within the last `SplitFreshFrames`, 16, sends
+`SplitFreshRays`, 4, rays a frame rather than one, each a quarter of the sequence's steps past the
+last, which lays a frame's four on a lattice over the square, so a surface coming into view fills
+its probes' ways within those frames rather than over the many frames one ray a point takes to reach
+them. `traceSeedRays` sends each probe of the finest cascade that holds a seed `SplitSeedRays`, 32,
+rays a frame while it stands, one along each of its ways, a thread a light of the finest pool
+(`SplitStoreShape.CascadeLights`), from where a seen point's rays at the seed's place facing its
+normal would start, their parts added as a seen point's are. A seed is traced at every frame and not
+at those alone a hit asks for it, since a seen point's rays meet its face in some frames alone.
 `keepSplitLight` keeps each way's light from those sums, a
 thread a way, the mean of what it held over the rays it is the mean of and of the frame's rays,
 those counted up to `SplitKeptRays`, 256, past which each ray moves it by a 256th, so a way settles
@@ -271,13 +276,15 @@ frame to frame with no grid of probes beside them. The probes a face's points as
 those points on the side the face faces (`splitSeenCell`), so the eight about a place half a
 spacing off the face hold them wherever the face lies against the store's grid, where those about a
 place a whole spacing off hold none of a face on one of the grid's planes. A binding's `hitLight`
-calls `askHitProbe` beside `splitHitLight`, which asks for the frame after the probe the hit reads
-its light from where none of the eight about its place stands, the nearest of them on the side the
-face faces, the first hit to reach it giving it a seed, the hit's place and normal kept in its
-entry. A face out of the eye's view so holds probes for the hits that read it, traced from their
-seeds (`traceSeedRays`), and the hits of the seeded probes' own rays ask in turn, so the seeds reach
-a bounce further each frame. A seeded probe stands while hits ask for it and goes as any probe does
-once none do.
+calls `askHitProbe` beside `splitHitLight` for the hits of the seen points' rays, which asks for the
+frame after the probe the hit reads its light from where none of the eight about its place stands,
+the nearest of them on the side the face faces, the first hit to reach it giving it a seed, the
+hit's place and normal kept in its entry. A face out of the eye's view so holds probes for the hits
+that read it, traced from their seeds (`traceSeedRays`). The hits of a seeded probe's own rays ask
+for none, so the seeds stand one step off the seen faces, where seeds asked for by their own rays'
+hits would keep one another standing with no seen face near and spread a face further each frame
+until they filled the finest pool. A seeded probe stands while the seen points' hits ask for it and
+goes before the seen points' probes where the pool presses, and as any probe does once none ask.
 `SplitStoreShape` gives the store's shape at its defaults and the uints and the float4 of light an
 engine's two buffers hold, and `ProbeLayout` picks between the dense levels, its default, and the
 split cascades. A point farther along an axis from the eye than 254 of the finest spacings, 63.5 at

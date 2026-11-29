@@ -127,8 +127,9 @@ struct FieldCells : IProbeField
     // passes read it, or where the setup asks for it the share the surface reflects of the light
     // the store of the round before gives the hit (splitHitLight) facing the field's normal there,
     // or back along the ray where the field gives none, or the share it reflects of the light the
-    // store itself gives the hit, which asks for the probe it reads (askHitProbe), and none where
-    // the setup holds no bounce or that point lies outside the grid.
+    // store itself gives the hit, which asks for the probe it reads (askHitProbe) but on a seeded
+    // probe's own ray (traceSeedRays), and none where the setup holds no bounce or that point lies
+    // outside the grid.
     float3 bounceAt(float3 place, float3 way, int cascade)
     {
         if (setup[58] < 0.5)
@@ -146,7 +147,8 @@ struct FieldCells : IProbeField
         {
             PlainUints own;
             BufferLight kept;
-            askHitProbe(own, setupFrame(), setupShape(), place, normal);
+            if (uint(setup[0]) != 10u)
+                askHitProbe(own, setupFrame(), setupShape(), place, normal);
             return bounce * splitHitLight(own, kept, setupFrame(), setupShape(), place, normal);
         }
         BeforeUints uints;

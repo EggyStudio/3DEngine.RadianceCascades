@@ -196,17 +196,18 @@ public sealed partial class ProbeMergeTests
         // the table, as splitPoolAt lays them.
         public int Asked()
         {
-            var pool = 32 + 2 * SplitStoreShape.AgeBins * Shape.Cascades + 2 * 4 * Shape.Slots;
+            var pool = 32 + 2 * SplitStoreShape.AgeBins * (Shape.Cascades + 1) + 2 * 4 * Shape.Slots;
             return Enumerable.Range(0, Shape.PoolProbes(0)).Count(e => Uints[pool + SplitStoreShape.EntryUints * e] != 0
                 && Uints[pool + SplitStoreShape.EntryUints * e + 1] == frame);
         }
 
         // The probes of each cascade asked for at the last frame that found no entry left in its
-        // pool, read from the table, each of whose slots holds a key and its entry, none for such
-        // a probe, the key's cascade one up in its top five bits as splitKey lays it.
+        // pool, or seeds their pool would shed at the next frame (takeSplitProbe), read from the
+        // table, each of whose slots holds a key and its entry, none for such a probe, the key's
+        // cascade one up in its top five bits as splitKey lays it.
         public int[] Short()
         {
-            var table = 32 + 2 * SplitStoreShape.AgeBins * Shape.Cascades;
+            var table = 32 + 2 * SplitStoreShape.AgeBins * (Shape.Cascades + 1);
             var shortOf = new int[Shape.Cascades];
             for (int s = 0; s < 4 * Shape.Slots; s++)
                 if (Uints[table + 2 * s] != 0 && Uints[table + 2 * s + 1] == uint.MaxValue)

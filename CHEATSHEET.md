@@ -180,7 +180,7 @@ void Forget();                                           // Lets every place go,
 
 record SplitStoreShape                                   // The shape of the split cascades' store, which an engine hands its passes as the Slang SplitStore and lays out its two buffers by, each setting at a default an engine may leave
 int BaseWays = 32;                                       // The ways of a probe of the finest cascade, as the Slang SplitBaseWays
-int AgeBins = 32;                                        // The bins each cascade's probes are counted in by how many frames ago each was asked for, as the Slang SplitAgeBins
+int AgeBins = 32;                                        // The bins each cascade's probes are counted in by how many frames ago each was asked for, and the finest cascade's probes holding a seed apart, as the Slang SplitAgeBins
 int EntryUints = 8;                                      // The uints of an entry of a pool, as the Slang SplitEntryUints
 int SumUints = 6;                                        // The uints of the sums of each probe's way, as the Slang SplitSumUints, its light in red, green and blue, the share let through, its count of rays and the mean of the squares of the light its frames brought, with the sum of its frames past its light in that uint's low 8 bits
 SplitStoreShape();

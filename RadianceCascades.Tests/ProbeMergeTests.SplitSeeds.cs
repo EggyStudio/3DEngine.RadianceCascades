@@ -78,12 +78,12 @@ public sealed partial class ProbeMergeTests
     // Where RC_LADDER is set, one store over each of the ladder's scenes at each configuration,
     // seen at its lit points alone, each by 4 by 4 points over its quarter of a cell as an engine's
     // pixels see it, lit by itself, each hit taking its surface's own light and what the surface
-    // reflects of the light the store gives it (splitHitLight) and asking for the probe it reads
-    // (askHitProbe), so the faces out of the eye's view hold the probes their hits seed. Each
-    // part's light over the light traced at the steady state of the bounce is read after 128, 256
-    // and 512 frames, with the leak into the dark room, which stays under 0.002 of the lit room's
-    // light (RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
-    // FullyQualifiedName~The_Split_Store_Lit_By_Itself).
+    // reflects of the light the store gives it (splitHitLight) and each hit of a seen point's ray
+    // asking for the probe it reads (askHitProbe), so the faces a step out of the eye's view hold
+    // the probes those hits seed. Each part's light over the light traced at the steady state of
+    // the bounce is read after 128, 256 and 512 frames, with the leak into the dark room, which
+    // stays under 0.002 of the lit room's light (RC_LADDER=.github/LADDER.md dotnet test
+    // RadianceCascades.Tests --filter FullyQualifiedName~The_Split_Store_Lit_By_Itself).
     [CpuKernelFact]
     public void The_Split_Store_Lit_By_Itself_Reads_The_Ladders_Scenes_Seen_At_Their_Points_Alone_Where_RC_LADDER_Is_Set()
     {

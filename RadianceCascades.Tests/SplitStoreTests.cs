@@ -127,7 +127,7 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
             Assert.Equal(shape.Uints, (int)layout[0]);
             Assert.Equal(shape.Lights, (int)layout[1]);
             Assert.Equal(shape.Entries, (int)layout[2]);
-            Assert.Equal(32 + SplitStoreShape.AgeBins * shape.Cascades, (int)layout[9]);
+            Assert.Equal(32 + SplitStoreShape.AgeBins * (shape.Cascades + 1), (int)layout[9]);
         }
         var defaults = new SplitStoreShape();
         output.WriteLine($"the default shape, {defaults.Slots} slots to its finest pool, its spacing {defaults.Spacing} and {defaults.Cascades} cascades, "

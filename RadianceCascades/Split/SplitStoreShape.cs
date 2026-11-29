@@ -25,7 +25,8 @@ namespace RadianceCascades;
 /// A probe is kept from frame to frame while the eye moves and turns, its light with it, until
 /// its pool has too little room for the probes the next frame takes, when those asked for longest
 /// ago are shed first. The store counts its probes by how many frames ago each was asked for, in
-/// <see cref="AgeBins"/> bins for each cascade, for each frame's parity.
+/// <see cref="AgeBins"/> bins for each cascade and as many for the finest cascade's probes holding
+/// a seed, for each frame's parity, so where the finest pool presses its seeds go first.
 /// </para>
 /// </remarks>
 public sealed record SplitStoreShape
@@ -54,8 +55,8 @@ public sealed record SplitStoreShape
     public const int BaseWays = 32;
 
     /// <summary>
-    /// The bins each cascade's probes are counted in by how many frames ago each was asked for, as
-    /// the Slang <c>SplitAgeBins</c>.
+    /// The bins each cascade's probes are counted in by how many frames ago each was asked for, and
+    /// the finest cascade's probes holding a seed apart, as the Slang <c>SplitAgeBins</c>.
     /// </summary>
     public const int AgeBins = 32;
 
@@ -119,7 +120,7 @@ public sealed record SplitStoreShape
     /// pools, its free lists and the sums the seen points' rays add to each way,
     /// <see cref="SumUints"/> a way, which the engine's buffer of uints holds.
     /// </summary>
-    public int Uints => Counts + 2 * AgeBins * Checked().Cascades + 2 * 4 * Slots + (EntryUints + 1) * Entries
+    public int Uints => Counts + 2 * AgeBins * (Checked().Cascades + 1) + 2 * 4 * Slots + (EntryUints + 1) * Entries
         + SumUints * OwnLights;
 
     /// <summary>
