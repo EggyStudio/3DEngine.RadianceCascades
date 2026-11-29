@@ -1315,33 +1315,41 @@ public void keepSplitLight<W : IStoreUints, L : IStoreLight, C : ISplitChanges>(
 }
 
 // The light merged above the way of cascade of the probe of key, the mean of the four ways of the
-// cascade above that its texel holds, at twice its place along each side of its half, at the probes
-// of that cascade about it, the one its rays' next parts are added to (traceSeenRays), at half its
-// cell rounded up, by all of it, and each other by the share the probe's own rays let through along
-// the way toward it (splitShareToward), none where no ray of its reached that way. Each other lends
-// each of the four ways only where the one at half the cell holds rays along it, by how near the
-// share its own rays let through along that way over its interval lies to that one's, all of it
-// where the two agree and none where one lets all through and the other none, and by the share
-// toward it alone where the one at half the cell does not stand. A way merged to
-// none is left out and the mean is taken over those kept, w holds the share let through to the sky,
-// and w is -1 where none is kept or no such probe stands. The probe at half the cell rounded up
-// alone holds the rays of the probes at the cell and the one past it along each axis, so a probe
-// between two read through it alone the rays of a patch reaching a probe past it along each axis,
-// and the probes of a surface by turns took the light from past either side, a step of the eye
-// moving a point between them stepping its light. The probes about it weighed by the share the
-// probe's own rays let through toward them take the light from both sides where the surface is open
-// and none from past a wall thinner than their spacing. The probe's own rays decide rather than
-// those of the probe above, since a probe above past such a wall holds the rays of points on the
-// wall's far side, which face away from the probe, so its way toward the probe holds no ray, and a
-// probe above behind the face of the points whose rays the probe holds lies along ways none of
-// their rays take. A probe above beside the one at half the cell holds the rays of other points,
-// which pass an edge where the probe's own points' rays meet it, as those of a floor beneath a
-// lintel pass under it where those of points higher up meet its face, so its light along such a
-// way is the light past the edge, which the probe's points do not see. The one at half the cell
-// holds no ray along a way the probe's points' rays did not reach past their interval, and lets
-// through about as much as another does where the two see the same, so the others lend their
-// light where the probe's own points' rays would take it, and a probe between two takes the light
-// of both where they see the same.
+// cascade above that its texel holds, at twice its place along each side of its half, at the eight
+// probes of that cascade about it, along each axis the one its rays' next parts are added to
+// (traceSeenRays), at half its cell rounded up, and the one past the cell's other side. Each is
+// weighed by the trilinear weight of the probe's place among theirs, three quarters along each axis
+// for the one at half the cell and a quarter for the one past, a probe's place the middle of the
+// finest cells whose rays its chain holds, and each but the one at half the cell by the share the
+// probe's own rays let through along the way toward it (splitShareToward), none where no ray of its
+// reached that way. Each other lends each of the four ways only where the one at half the cell
+// holds rays along it, by how near the share its own rays let through along that way over its
+// interval lies to that one's, all of it where the two agree and none where one lets all through
+// and the other none, and by the share toward it alone where the one at half the cell does not
+// stand. A way merged to none is left out and the mean is taken over those kept, w holds the share
+// let through to the sky, and w is -1 where none is kept or no such probe stands. The probe at half
+// the cell rounded up holds the rays of the probes below at twice its cell and one less along each
+// axis, so its rays start half a spacing of the cascade below toward minus x, y and z of the
+// probe's own at an even cell and toward plus at an odd one, and weights read from the cells alone,
+// all of it to that one at an even cell and alike to the two about an odd one, would lend each
+// cascade the light from about half its own spacing toward minus x, y and z, which the cascades
+// below add to, so a room whose opening lies that way reads high and one whose opening lies the
+// other way low. A probe read through the one at half the cell alone would take the rays of a patch
+// reaching a probe past it along each axis, and the probes of a surface by turns the light from
+// past either side, a step of the eye moving a point between them stepping its light. The probes
+// about it weighed by the share the probe's own rays let through toward them take the light from
+// both sides where the surface is open and none from past a wall thinner than their spacing. The
+// probe's own rays decide rather than those of the probe above, since a probe above past such a
+// wall holds the rays of points on the wall's far side, which face away from the probe, so its way
+// toward the probe holds no ray, and a probe above behind the face of the points whose rays the
+// probe holds lies along ways none of their rays take. A probe above beside the one at half the
+// cell holds the rays of other points, which pass an edge where the probe's own points' rays meet
+// it, as those of a floor beneath a lintel pass under it where those of points higher up meet its
+// face, so its light along such a way is the light past the edge, which the probe's points do not
+// see. The one at half the cell holds no ray along a way the probe's points' rays did not reach
+// past their interval, and lets through about as much as another does where the two see the same,
+// so the others lend their light where the probe's own points' rays would take it, and a probe
+// between two takes the light of both where they see the same.
 float4 splitAboveLight<W : IStoreUints, L : IStoreLight>(W uints, L light, SplitFrame frame, SplitStore shape, uint key,
     uint entry, uint cascade, uint way)
 {
@@ -1349,7 +1357,8 @@ float4 splitAboveLight<W : IStoreUints, L : IStoreLight>(W uints, L light, Split
     uint above = 2u * side;
     uint first = (way / (side * side)) * above * above + 2u * ((way / side) % side) * above + 2u * (way % side);
     int3 cell = splitCellOf(frame, shape, key);
-    int3 low = cell >> 1, high = (cell + 1) >> 1;
+    int3 high = (cell + 1) >> 1;
+    int3 beyond = high + 1 - 2 * (cell & 1);
     float spacing = splitSpacing(shape, cascade);
     // The share the probe at half the cell rounded up lets through along each of the four ways
     // over its own interval, -1 where no ray of its reached that way, which the others are read by.
@@ -1362,17 +1371,16 @@ float4 splitAboveLight<W : IStoreUints, L : IStoreLight>(W uints, L light, Split
     for (uint corner = 0u; corner < 8u; corner++)
     {
         int3 offset = int3(int(corner & 1u), int((corner >> 1u) & 1u), int(corner >> 2u));
-        if (any(offset > high - low))
-            continue;
-        int3 place = low + offset;
+        int3 place = high + offset * (beyond - high);
+        float3 lean = 0.75 - 0.5 * float3(offset);
         uint upper = findSplitProbe(uints, shape, splitKey(cascade + 1u, place));
-        float weight = upper == SplitNone ? 0.0 : all(place == high) ? 1.0
-            : splitShareToward(light, shape, entry, cascade, float3(cell) * spacing, float3(place) * 2.0 * spacing, SeeingSlack * spacing, 0.0);
+        float weight = upper == SplitNone ? 0.0 : lean.x * lean.y * lean.z * (corner == 0u ? 1.0
+            : splitShareToward(light, shape, entry, cascade, float3(cell) * spacing, float3(place) * 2.0 * spacing, SeeingSlack * spacing, 0.0));
         for (uint k = 0u; weight > 0.0 && k < 4u; k++)
         {
             uint toward = first + (k & 1u) + (k >> 1u) * above;
             float4 merged = light.lightAt(splitLightAt(shape, upper, toward, true));
-            float agree = all(place == high) || own == SplitNone ? 1.0 : mine[k] < 0.0 ? 0.0
+            float agree = corner == 0u || own == SplitNone ? 1.0 : mine[k] < 0.0 ? 0.0
                 : saturate(1.0 - abs(light.lightAt(splitLightAt(shape, upper, toward, false)).w - mine[k]));
             if (merged.w >= 0.0 && agree > 0.0)
             {

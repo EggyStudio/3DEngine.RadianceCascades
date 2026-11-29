@@ -67,8 +67,8 @@ public sealed partial class ProbeMergeTests
         // RC_LADDER is set, as in the ladder's run (RC_LADDER=.github/LADDER.md dotnet test
         // RadianceCascades.Tests --filter FullyQualifiedName~The_Corridors_Wall_Point). Elsewhere,
         // as in the build's run, the store fed by every face is warmed CorridorShortWarm frames in
-        // place of CorridorSplitWarm, which reads 1.066 and 1.034 of the trace at the module's
-        // configuration and an engine's against the whole's 1.088 and 1.040, and the test takes 93
+        // place of CorridorSplitWarm, which reads 1.069 and 1.036 of the trace at the module's
+        // configuration and an engine's against the whole's 1.098 and 1.051, and the test takes 93
         // seconds on four of a desktop's cores (taskset -c 0,2,4,6 dotnet test
         // RadianceCascades.Tests --filter FullyQualifiedName~The_Corridors_Wall_Point) where the
         // whole took 307 within the suite's run on them.

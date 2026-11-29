@@ -1109,6 +1109,28 @@ where it chooses; `gatherAt` stands unchanged.
     the trace with frames by the read's high bias (item 29); the ladder's rows and the walk stand as
     at 7993fd4. Its run is green on the three systems at 22:32, Linux in 31 minutes.
 
+30. **The gather weighs a corner by the point's own sight of it.** Read on 2026-11-28 in a host's
+    three views, where the dark specks the split has and the grid does not come mostly from the
+    gather's share refusing the probes that see the point, 290 of 560, 1,089 of 1,752 and 888 of
+    2,178. At such a point the corners ahead of its plane read a share of 0 toward it, their own
+    rays along that way meeting the surface the point lies on within the finest interval, while the
+    corners whose way no ray reached read as letting all through, most of them behind the plane,
+    taking 94% of the weight with a median light of 0. splitFinestLight weighs each corner by the
+    point's own sight of the probe, the march from the point as the seen cell reads it, in place of
+    the probe's share toward the point, and falls to the trilinear weights where it sees none. A
+    host's scratch of it reads the specks 889, 1,288 and 2,478 against 944, 2,230 and 2,748, the
+    gather 14.2 ms against 13.5 at 1080p. Read on the ladder, the walk, the dark room and the
+    lintel, and the specks' count in a host's views; the half of the specks that stays is the
+    host's, its points and normals from a depth at half size. After item 27's second commit, before
+    29, since it is asked and seen.  Done at e1f3e50 on 2026-11-29, pushed at 00:08, 250 tests green
+    on the desk. gatherSurface and splitGatherCause take the hits and weigh each corner by the
+    point's own sight from its ray origin, falling to trilinear, splitHitLight keeping the share;
+    the ladder's rows stand as at 085f889 but for the lamp wall's two parts moving 0.001, the walk
+    unchanged, the dark room's leak 0, the lintel 0.156 and 0.198; the turned surface's points dark
+    at the first frame 4 and 21 against 31 and 49, settling at frames 9 and 11; 3,022 of 18,985
+    points see less than all their probes against 18,519 by the share. Its run 46200387149 is green
+    on the three systems, Linux in 41 minutes.
+
 The sky's share beside the light, at 3DEngine's second merge pass, which merged every texel again
 under a sky of 1 with every surface unlit and cost it 1.4 of 6.46 ms. The merge keeps the share in
 the same pass: a ray that takes the sky brings the share it carries there (`lastCascadeSkyShare`),
@@ -2642,6 +2664,31 @@ pool goes short but the second and third cascades' over the lintel's room and th
 The ladder's rounds light their hits by the store of the round before, which asks for no probe, so
 no entry holds a seed, `traceSeedRays` sends no ray and `askCascadeProbes` asks as before, and its
 rows stand as committed at 7993fd4. The walk takes no bounce and does not move.
+
+**Item 30, the gather by the point's own sight.** `gatherSurface` weighs each standing probe about a
+point by its trilinear weight and by how much of it the point sees, `splitProbeSight` from
+`splitRayOrigin` at `SeeingSlack` of the spacing as `splitSeenCell` reads it, over the probes that
+hold a way facing the point, and by the trilinear weights alone where it sees none
+(`splitSeenLight`). It and `splitGatherCause` take the binding's `IRayHits` first, the cause's z the
+share of the weight lent by probes behind the point's plane that the point sees and its y unchanged.
+`splitHitLight` keeps the share, since a march within the hit's own march does not recur, and
+`splitFinestLight` keeps both its modes for it and for the gather's fallback. The suite holds 250
+tests green (`taskset -c 0,2,4,6 dotnet test RadianceCascades.Tests`).
+
+The ladder reads as at 085f889 but the wall under a lamp, whose bottom left and bottom middle move
+by a thousandth at either configuration, the walk's rows, the dark room's leak of 0 and the lintel's
+0.156 and 0.198 unchanged (`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~The_Ladder`). The short walk and the wall point at the lamp's edge print what
+they printed at 085f889, and the dark room on the split probes takes 0 of the lit room's light, the
+lit room 0.954 of its trace (`dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~On_The_Split_Probes`). The surface turned into view settles at frames 9 and 11 at
+the module's configuration and an engine's against 10 and 11, with 4 and 21 points dark at the first
+frame against 31 and 49, and whole at 10 and 11 against 11 and 12, with 5 and 20 dark against 35 and
+55 (`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~A_Surface_Turned_Into_View`). Over the cause test's 18,985 points 3,022 see less
+than all of their probes, against 18,519 whose probes let less than all through toward them by the
+share (`dotnet test RadianceCascades.Tests --filter FullyQualifiedName~A_Split_Gathers_Cause`). The
+store lit by itself is not rerun, and the specks' count in a host's views is the host's to read.
 
 ## Decisions
 

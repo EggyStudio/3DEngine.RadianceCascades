@@ -224,19 +224,24 @@ walk below, whose probes take 4.1 to 4.5 rays a frame over their 32 ways, meets 
 frames of one ray each past its spread often enough to start again on noise.
 `mergeSplitCascade` merges each cascade's ways from the coarsest down, a thread a way, each way's
 own light and, by the share it lets through, the mean of the four ways above that its texel holds at
-the probes of the cascade above about it, each weighed by the share the probe's own rays let through
-along the way toward it (`splitShareToward`) and by none where no ray of its reached that way, since
-a probe above that stands behind the face of the points whose rays the probe holds stands where none
-of their rays go, the one at half its cell rounded up, which its rays' next parts are added to, by
-all of it, and the sky's above the coarsest. Each of the others lends each of the four ways only
-where the one at half the cell holds rays along it, by how near the share its own rays let through
-along that way lies to that one's, since another holds the rays of other points, which pass an edge
-where the probe's own points' rays meet it, as those of a floor beneath a lintel pass under it where
-those of points higher up meet its face, and lends there the light past the edge, which the
-probe's points do not see. The one at half the cell alone gives a probe at an odd cell along an
-axis the rays of a patch a cell past it along that axis, and the eight by their trilinear weights
-alone lend a way the light of points past a wall thinner than their spacing. A way no ray reached
-merges to none and is left out of the ways below and of the gather, since letting all its light
+the eight probes of the cascade above about it, along each axis the one at half its cell rounded up,
+which its rays' next parts are added to, and the one past the cell's other side, and the sky's above
+the coarsest. Each is weighed by the trilinear weight of the probe's place among theirs, three
+quarters along each axis for the one at half the cell and a quarter for the one past, since the one
+at half the cell holds the rays of the probes at twice its cell and one less, and weights read from
+the cells alone would lend each cascade the light from about half its own spacing toward minus x, y
+and z. Each but the one at half the cell is weighed too by the share the probe's own rays let
+through along the way toward it (`splitShareToward`) and by none where no ray of its reached that
+way, since a probe above that stands behind the face of the points whose rays the probe holds stands
+where none of their rays go. Each of the others lends each of the four ways only where the one at
+half the cell holds rays along it, by how near the share its own rays let through along that way
+lies to that one's, since another holds the rays of other points, which pass an edge where the
+probe's own points' rays meet it, as those of a floor beneath a lintel pass under it where those of
+points higher up meet its face, and lends there the light past the edge, which the probe's points do
+not see. The one at half the cell alone would give a probe the rays of a patch a cell past it along
+an axis, and the eight by their trilinear weights alone would lend a way the light of points past a
+wall thinner than their spacing. A way no ray reached merges to none and is left out of the ways
+below and of the gather, since letting all its light
 through would let the sky into a closed room. `gatherSurface` over the store's buffers gathers a
 point's light from the finest probes about it alone, each standing probe weighed by its trilinear
 weight and by how much of it the point sees, the march toward it from where the point's rays start

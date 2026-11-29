@@ -6,6 +6,13 @@ kept under `.github/assets/readings` as WebP files named by their day, each on t
 says, and the notes written beside them as Markdown files named the same way. A line under Done
 names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit that closed it.
 
+## 2026-11-29
+
+Commits that day
+
+- `e1f3e50` The split gather weighs each probe about a point by how much of it the point sees from
+  where its rays start, falling to the trilinear weights where it sees none.
+
 ## 2026-11-28
 
 Commits that day

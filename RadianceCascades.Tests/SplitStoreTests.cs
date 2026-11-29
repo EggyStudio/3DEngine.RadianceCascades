@@ -648,9 +648,10 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
         var merged = new Dictionary<(int, int), Vector4[]>();
         var (missing, seen, unseen, apart) = (0, 0, 0, 0);
         // The way of each cascade that each step of the lattice of cells falls in, by the kernel's
-        // own reading of a way, a probe above standing a step from the probe below along each axis
-        // where the probe below lies between two.
-        (Vector3, Vector3)[] steps = [.. from x in new[] { -1, 0, 1 } from y in new[] { -1, 0, 1 } from z in new[] { -1, 0, 1 }
+        // own reading of a way, a probe above standing up to two steps from the probe below along
+        // each axis, one where the probe below lies between two and two past the one its rays go
+        // to where it lies under that one.
+        (Vector3, Vector3)[] steps = [.. from x in Enumerable.Range(-2, 5) from y in Enumerable.Range(-2, 5) from z in Enumerable.Range(-2, 5)
                                          select (Vector3.Zero, x == 0 && y == 0 && z == 0 ? Vector3.UnitY : Vector3.Normalize(new(x, y, z)))];
         var wayOf = Enumerable.Range(0, Shape.Cascades).Select(c => store.Run(15, Vector3.Zero, 0, Floats(steps), steps.Length, c)).ToArray();
         for (int c = Shape.Cascades - 1; c >= 0; c--)
@@ -660,25 +661,30 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
                 var (x, y, z) = CellOf(p);
                 var corners = new List<(float Weight, int Entry, bool High)>();
                 var own = -1;
-                var (low, high) = ((x >> 1, y >> 1, z >> 1), ((x + 1) >> 1, (y + 1) >> 1, (z + 1) >> 1));
+                var high = ((x + 1) >> 1, (y + 1) >> 1, (z + 1) >> 1);
+                var beyond = (high.Item1 + 1 - 2 * (x & 1), high.Item2 + 1 - 2 * (y & 1), high.Item3 + 1 - 2 * (z & 1));
+                (int, int, int) PlaceOf(int corner) => ((corner & 1) == 0 ? high.Item1 : beyond.Item1,
+                    (corner >> 1 & 1) == 0 ? high.Item2 : beyond.Item2, (corner >> 2) == 0 ? high.Item3 : beyond.Item3);
                 for (int corner = 0; c + 1 < Shape.Cascades && corner < 8; corner++)
                 {
                     var (ox, oy, oz) = (corner & 1, corner >> 1 & 1, corner >> 2);
-                    if (ox > high.Item1 - low.Item1 || oy > high.Item2 - low.Item2 || oz > high.Item3 - low.Item3)
-                        continue;
-                    var place = (low.Item1 + ox, low.Item2 + oy, low.Item3 + oz);
+                    var place = PlaceOf(corner);
                     if (!standing.TryGetValue((c + 1, place), out var above))
                     {
-                        missing += place == high ? 1 : 0;
+                        missing += corner == 0 ? 1 : 0;
                         continue;
                     }
-                    var step = (2 * ox - (x & 1) + 1) * 9 + (2 * oy - (y & 1) + 1) * 3 + 2 * oz - (z & 1) + 1;
+                    // The trilinear weight of the probe's place among those of the probes above,
+                    // three quarters along each axis for the one at half the cell and a quarter for
+                    // the one past.
+                    var lean = (ox == 0 ? 0.75f : 0.25f) * (oy == 0 ? 0.75f : 0.25f) * (oz == 0 ? 0.75f : 0.25f);
+                    own = corner == 0 ? above : own;
+                    var step = (2 * place.Item1 - x + 2) * 25 + (2 * place.Item2 - y + 2) * 5 + 2 * place.Item3 - z + 2;
                     var share = store.Light[4 * LightAt(c, p.Entry, (int)wayOf[c][4 * step]) + 3];
-                    var weight = place == high ? 1f : share < 0 ? 0f : share;
-                    (seen, unseen) = place == high ? (seen, unseen) : weight > 0 ? (seen + 1, unseen) : (seen, unseen + 1);
-                    own = place == high ? above : own;
+                    var weight = corner == 0 ? 1f : share < 0 ? 0f : share;
+                    (seen, unseen) = corner == 0 ? (seen, unseen) : weight > 0 ? (seen + 1, unseen) : (seen, unseen + 1);
                     if (weight > 0)
-                        corners.Add((weight, above, place == high));
+                        corners.Add((lean * weight, above, corner == 0));
                 }
                 var result = new Vector4[ways];
                 for (int w = 0; w < ways; w++)
@@ -752,11 +758,12 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
     {
         // Each probe's own light set along every way, a fifth of them reached by no ray, the merge
         // gives each way its own light and, by the share it lets through, the mean of the four ways
-        // above it that hold light at the probes of the cascade above about it, each weighed by the
-        // share the probe's own rays let through along the way toward it, the one at half its cell
-        // rounded up, which its rays' next parts are added to, by all of it, and each other along
-        // each way above by how near its own share let through lies to that one's, as the rule read
-        // on the CPU gives it.
+        // above it that hold light at the eight probes of the cascade above about it, along each
+        // axis the one at half its cell rounded up, which its rays' next parts are added to, and
+        // the one past the cell's other side, each by the trilinear weight of the probe's place
+        // among theirs, each but the one at half the cell by the share the probe's own rays let
+        // through along the way toward it and along each way above by how near its own share let
+        // through lies to that one's, as the rule read on the CPU gives it.
         var points = CorridorFaces();
         var eye = new Vector3(0, 1.5f, 0);
         var store = new Store(Shape, CorridorLitBoxes);

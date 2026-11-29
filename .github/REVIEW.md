@@ -260,20 +260,18 @@ pointer. One commit an engine, after item 3's first part.
     before any fix, and the fix read against the dark room, the lintel and the walk. After item 27's
     second commit, before item 28.
 
-30. **The gather weighs a corner by the point's own sight of it.** Read on 2026-11-28 in a host's
-    three views, where the dark specks the split has and the grid does not come mostly from the
-    gather's share refusing the probes that see the point, 290 of 560, 1,089 of 1,752 and 888 of
-    2,178. At such a point the corners ahead of its plane read a share of 0 toward it, their own
-    rays along that way meeting the surface the point lies on within the finest interval, while the
-    corners whose way no ray reached read as letting all through, most of them behind the plane,
-    taking 94% of the weight with a median light of 0. splitFinestLight weighs each corner by the
-    point's own sight of the probe, the march from the point as the seen cell reads it, in place of
-    the probe's share toward the point, and falls to the trilinear weights where it sees none. A
-    host's scratch of it reads the specks 889, 1,288 and 2,478 against 944, 2,230 and 2,748, the
-    gather 14.2 ms against 13.5 at 1080p. Read on the ladder, the walk, the dark room and the
-    lintel, and the specks' count in a host's views; the half of the specks that stays is the
-    host's, its points and normals from a depth at half size. After item 27's second commit, before
-    29, since it is asked and seen.
+32. **A seed's own hits seed no probe.** Found on 2026-11-29 in a host pinned to e1f3e50 with its
+    hits lit by the store alone. A seeded probe's rays hit faces that ask for seeds in turn, so the
+    seeds reach over every face the light reaches and after one view the pool's 16,384 slots hold
+    seeds and the view's own probes churn; the host's second view then reads 0.444 of the reference
+    with 126,008 dark pixels against 0.931 and 2,675 for the view alone, 0.823 and 66,221 with the
+    seeds cut, and a pool four times the size only delays it (0.911 and 26,877). The rule is the
+    pool's, a hit from a seeded probe's ray asks for no seed, so the seeds stand one step off the
+    seen faces and no further, and when the pool presses the seeds go before the probes the view
+    asked for, the keeping's bins counting them apart. Read on the ladder's store lit by itself, the
+    walk, the dark room and the lintel, and the seeds' count and share of the pool at a host's
+    views. One commit, ahead of item 28, since item 27 is not done without it and a host's pin waits
+    on it.
 
 28. **The coarse pools hold what a dense face asks.** A cascade's pool above the finest holds the
     square of the root of the slots over two to its level plus two, sized for a face whose points
@@ -284,6 +282,19 @@ pointer. One commit an engine, after item 3's first part.
     by readings not committed. The pools are sized so that no probe of the second cascade asked for
     goes short at the default slots, read on the lintel's room and the store's memory beside. After
     item 29, since the order runs 27, 30, 29 and then 28.
+
+31. **The bounce follows a change within frames.** Read on 2026-11-29 in a host pinned to e1f3e50
+    with its hits lit by the store alone. A way's bounce reads the store's own light, which lags
+    over the mean of the last 256 rays, so a lamp switched on reads 0.659, 0.319, 0.107, 0.054 and
+    0.016 of its settled light at frames 1, 4, 16, 32 and 64 keeping the mean and 0.669, 0.345,
+    0.131, 0.078 and 0.029 starting again, where a host's grid bounce read 0.331, 0.086 and 0.037 at
+    frames 1, 4 and 32, and a room closed after being seen open reads 0.042, 0.031 and 0.014 at
+    frames 16, 32 and 96 at a sparse store and 0.0063, 0.0047 and 0.0016 at a dense one, against a
+    bound of 0.002. The change's box drops the ways that cross it (item 26) but not the ways
+    elsewhere whose hits read light the change moved; the item finds the rule by which a way's kept
+    bounce follows a change within frames, read as item 26 was on the lamp switch, the sun step and
+    the closed room, the walk's bound 2% kept, with the ladder and the store lit by itself reread.
+    After item 28; a host's switch and closed-room tests are held until its pin.
 
 ## Verdicts
 
@@ -517,27 +528,104 @@ against 307. The suite comes to about 1,193 seconds on the four cores and the Li
 39 minutes at 1.97, the long forms under RC_LADDER and the job's limit unchanged, and the
 workflow's limit comment takes run 46147265869's 13.4, 20.3 and 47.7 minutes.
 
-**Item 30, the gather by the point's own sight.** `gatherSurface` weighs each standing probe about a
-point by its trilinear weight and by how much of it the point sees, `splitProbeSight` from
-`splitRayOrigin` at `SeeingSlack` of the spacing as `splitSeenCell` reads it, over the probes that
-hold a way facing the point, and by the trilinear weights alone where it sees none
-(`splitSeenLight`). It and `splitGatherCause` take the binding's `IRayHits` first, the cause's z the
-share of the weight lent by probes behind the point's plane that the point sees and its y unchanged.
-`splitHitLight` keeps the share, since a march within the hit's own march does not recur, and
-`splitFinestLight` keeps both its modes for it and for the gather's fallback. The suite holds 250
-tests green (`taskset -c 0,2,4,6 dotnet test RadianceCascades.Tests`).
+Item 29, the lintel's room read high by the split, in the commit carrying this line. The count is
+taken at the module's lintel at the first gather, each figure by the opening, between and deepest
+and by readings not committed. Against the light converged over 8,192 ways a point the trace's 64 by
+64 grid reads 0.996, 0.988 and 0.962, so up to 0.04 of the deep room's high reading is the trace's
+own. The store's ways read 1.036, 1.126 and 1.149 of the mean of the point's own rays, and 1.009,
+1.012 and 1.002 with the room's points alone seen. With the world turned about its origin they read
+0.939, 0.999 and 0.828, and the gather 1.002, 0.956 and 0.790 of the trace. The rest of the chain
+reads at the same three the gather's weights at the 32 ways' middles 1.021, 1.040 and 1.045, the
+field over the boxes 1.021, 0.965 and 0.949, the lift 1.111, 1.034 and 1.039, and each way's plain
+mean over its share of the cosine 0.917, 0.910 and 0.891.
 
-The ladder reads as at 085f889 but the wall under a lamp, whose bottom left and bottom middle move
-by a thousandth at either configuration, the walk's rows, the dark room's leak of 0 and the lintel's
-0.156 and 0.198 unchanged (`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
-FullyQualifiedName~The_Ladder`). The short walk and the wall point at the lamp's edge print what
-they printed at 085f889, and the dark room on the split probes takes 0 of the lit room's light, the
-lit room 0.954 of its trace (`dotnet test RadianceCascades.Tests --filter
-FullyQualifiedName~On_The_Split_Probes`). The surface turned into view settles at frames 9 and 11 at
-the module's configuration and an engine's against 10 and 11, with 4 and 21 points dark at the first
-frame against 31 and 49, and whole at 10 and 11 against 11 and 12, with 5 and 20 dark against 35 and
-55 (`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
-FullyQualifiedName~A_Surface_Turned_Into_View`). Over the cause test's 18,985 points 3,022 see less
-than all of their probes, against 18,519 whose probes let less than all through toward them by the
-share (`dotnet test RadianceCascades.Tests --filter FullyQualifiedName~A_Split_Gathers_Cause`). The
-store lit by itself is not rerun, and the specks' count in a host's views is the host's to read.
+The cause is the merge's weights. The probe above at half a probe's cell rounded up holds the rays
+of the probes below at twice its cell and one less along each axis, and `splitAboveLight` lent a way
+all of its light at an even cell and alike from the two about an odd cell. So it lent each cascade
+the light from about half its own spacing toward minus x, y and z, which the cascades below add to,
+`(2^k - 1) / 2` of the finest spacing at cascade k, and the room's opening lies toward minus x. The
+turned world reads the other side of the same lean.
+
+The fix weighs the eight probes above about a probe, along each axis the one at half its cell
+rounded up and the one past the cell's other side, by the trilinear weight of the probe's place
+among theirs, three quarters and a quarter along each axis, a probe's place the middle of the finest
+cells whose rays its chain holds, and each but the first by the share toward it as before. An even
+cell reads two probes above along each axis where it read one. Under the fix the store's ways read
+0.996, 1.024 and 1.030 and turned 0.945, 1.015 and 0.857, the gather 1.063, 0.980 and 0.983 of the
+trace and turned 1.008, 0.972 and 0.818, by readings not committed. The merge's test holds the
+shader to its rule on the CPU within a millionth over 179,296 ways of 1,622 probes, 5,363 probes
+above about them letting some light through and 1,446 none (`dotnet test RadianceCascades.Tests
+--filter FullyQualifiedName~SplitStoreTests`).
+
+The rays' draw is the larger finding. `splitRayWay`'s tangent frame for -n is not the turned frame
+for n, so the turned world draws other rays than the real one. With the frame made odd in n, by an
+edit not committed, the two worlds draw turned rays, and the store's ways read real and turned 1.021
+and 0.962, 1.179 and 1.028, and 0.967 and 0.851 under the merge as it stood, and 0.985 and 0.988,
+1.059 and 1.060, and 0.881 and 0.869 under the fix. Gathered off the grid they read 1.098 and 1.033,
+1.163 and 1.012, and 0.964 and 0.846 as it stood, and 1.058 and 1.062, 1.050 and 1.050, and 0.881
+and 0.872 under the fix. The probes short stand the same in either world, and a turn about the
+hierarchy's center or a move off the grid changes nothing, so what is left between the worlds is the
+draw. The draw alone moves the deepest reading by about 0.14, the fix's store reading 1.030 there
+under the library's draw against 0.881 under the odd frame, all by readings not committed. The
+library's draw stands as it is in this commit. At 8,192 slots the second cascade goes short by 2,212
+of the 4,516 probes the room asks and the third by 83, the store standing 4,532, 2,304, 625, 147, 35
+and 16 under every merge read, so which draw stands nearer the trace at the three places is read
+with item 28 once the second cascade no longer goes short, since the shortfall and the draw are
+confounded there.
+
+The kept centers are the alternative read and left out by the reviewing session's word. Each probe
+above takes as its center the mean of the centers of its children asked for in the frame, the finest
+at its place, and the merge weighs the two probes along each axis by those centers. Each entry takes
+12 uints in place of 8, the store 233.18 MB in place of 232.84 at 16,384 slots and 140.84 in place
+of 140.67 at 8,192. The store's ways read 0.984, 1.000 and 1.001 and turned 0.948, 1.021 and 0.864
+under the library's draw, and 0.973 and 0.970, 1.030 and 1.028, and 0.859 and 0.855 under the odd
+frame, gathered off the grid 1.044 and 1.043, 1.022 and 1.019, and 0.861 and 0.860, all by readings
+not committed. The fix keeps no memory, no history and no state that follows the children, and the
+kept centers' 0.03 between over it is not worth four uints an entry and a merge at 1.4 s.
+
+The cost is read on the CPU kernel at the lintel, by readings not committed. A merge of every
+cascade takes 0.803 s at the module's configuration and 0.791 at an engine's as the merge stood,
+1.035 and 1.011 under the fix and 1.373 and 1.289 under the kept centers. The 32 frames at the
+lintel take 37.6 and 33.2 s, 46.0 and 43.8, and 44.1 and 44.3, the frames' totals moving by a few
+seconds between runs, and the gather over 64 points takes under a millisecond in each.
+
+The ladder's room under the lintel reads at its first gather 1.063, 0.980 and 0.983 of the trace by
+the opening, between and deepest at the module's configuration and 1.062, 0.980 and 0.983 at an
+engine's, where both read 1.103, 1.077 and 1.097, and with the store lighting its own hits 1.075,
+1.052 and 1.092 at both against 1.124, 1.167 and 1.218, its mean distance 0.071 and its worst part
+0.088 at the module's and 0.070 and 0.088 at an engine's against 0.156 and 0.198 at both
+(`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~The_Ladder`). Over every scene the split store reads 0.072 from the trace on the
+mean at both configurations and 0.349 and 0.372 at worst, against 0.104 and 0.384 and 0.104 and
+0.411, the leak 0 and the held out room 0.012 and 0.035 and 0.013 and 0.026 against 0.012 and 0.035
+and 0.012 and 0.025. By scene at the module's the long hall falls from 0.074 to 0.045, the vestibule
+from 0.123 to 0.080, the wall under a lamp from 0.101 to 0.057, the lamp's closed box from 0.379 to
+0.342 and the open box from 0.007 to 0.003, the court holds at 0.061 against 0.062, and the room
+with a door rises from 0.007 to 0.008 and the lit room beside the dark one from 0.042 to 0.045, its
+lit floor 0.954 against 0.958 at the first gather. Every scene's probes standing and asked with no
+entry are as they were, and the dense merges' rows are unchanged.
+
+The short walk reads over the walk 0.018 of its mean at worst and 0.012 at the 99th part at an
+engine's configuration and 0.050 and 0.027 at the module's, where it read 0.026 and 0.014 and 0.042
+and 0.025, between steps 0.016 and 0.008 and 0.014 and 0.007 against 0.020 and 0.010 and 0.018 and
+0.009, and with the eye still 0.014 and 0.011 and 0.010 and 0.009 against 0.020 and 0.014 and 0.013
+and 0.011, the store standing as before (`dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~On_The_Split_Probes`). On the ladder's whole walk the store swings 0.050 of its
+mean at worst and 0.036 at the 99th part and steps 0.006 and 0.003 at an engine's configuration, and
+swings 0.026 and 0.014 and steps 0.004 and 0.003 at the module's, against 0.052 and 0.037 and 0.008
+and 0.004, and 0.029 and 0.013 and 0.006 and 0.004 (`RC_LADDER=.github/LADDER.md dotnet test
+RadianceCascades.Tests --filter FullyQualifiedName~The_Ladder`), and the walk's test holds it under
+bounds of 0.012 and 0.008 and 0.011 and 0.006, with the eye still 0.005 and 0.004 and 0.004 and
+0.003 (`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~On_The_Split_Probes`). The dark room's points take none of the lit room's light,
+the lit room reading 0.951 of its trace against 0.954 (`dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~No_Light_Passes_A_Wall`). The wall point at the lamp's edge fed by every face
+reads 1.069 and 1.036 of its trace in the short form against 1.066 and 1.034, and 1.098 and 1.051 in
+the whole form against 1.088 and 1.040 under a bound of 1.125, and fed by its own rays 0.981 and
+0.962 as before (`dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~The_Corridors_Wall_Point`, the whole form under RC_LADDER). The sun's step comes
+within 0.05 from frame 3 against 4 and the lamp's switch on and off from frames 2 and 1 as before,
+the lid drops the sky to 0.0000 at every frame read, and the turned surface's points come within a
+tenth at the 95th part at frame 9 as before, their mean distance 0.221, 0.087 and 0.014 at frames 1,
+4 and 16 against 0.228, 0.091 and 0.015 (`dotnet test RadianceCascades.Tests`).
+
