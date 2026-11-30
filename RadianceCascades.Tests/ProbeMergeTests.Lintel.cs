@@ -44,10 +44,18 @@ public sealed partial class ProbeMergeTests
 
     private static readonly Vector3 UnderLintel = new(0.5f, 1.5f, 0.5f);
 
+    // The place the room is read from, its eye, whose side of a slab a place lying across it takes.
+    private static readonly Vector3 LintelEye = new(-2, 1.5f, 0);
+
     // The cells of the field's cascades one after another, and the light a hit takes in each, the
     // lit light of the surface nearest the cell, its albedo over pi times the sky's irradiance
     // there, read against the boxes, for each cell within a cell of a surface, or none where lit
-    // is unset, over the cascades of field, LintelField where none is given.
+    // is unset, over the cascades of field, LintelField where none is given. A cell of 0.5 lying
+    // across a slab 0.5 thick lies as near either face, and a ray from the room meeting the slab
+    // stops in that cell past the face, so the cell takes the face looking toward the eye. The
+    // first face found would give the floor's slab its underside and a side wall and the lintel
+    // their outsides, and the room deep past the finer cascades would take the light those faces
+    // take from the sky, where the light traced to a point reads the cell before the face.
     private static (float[] Cells, float[] Light) LintelScene(bool lit = true, Vector4[]? field = null)
     {
         field ??= LintelField;
@@ -66,7 +74,7 @@ public sealed partial class ProbeMergeTests
                 if (MathF.Abs(one[i * 5]) > cell)
                     return;
                 var p = corner + (new Vector3(i % Size, i / Size % Size, i / (Size * Size)) + new Vector3(0.5f)) * cell;
-                var (q, n) = NearestSurface(p);
+                var (q, n) = NearestSurface(p, toward: LintelEye);
                 light[each * c + i] = LintelAlbedo / MathF.PI * Irradiance(q + n * 1e-3f, n, 16);
             });
         }
@@ -75,8 +83,9 @@ public sealed partial class ProbeMergeTests
 
     // The point of the boxes' surfaces nearest p, the lintel's room's where none are given, and the
     // way the surface faces there, the face of the box p lies in that it is nearest where it lies
-    // in one.
-    private static (Vector3 Point, Vector3 Normal) NearestSurface(Vector3 p, (Vector3 Low, Vector3 High)[]? boxes = null)
+    // in one, and of faces as near the one looking toward toward where it is given.
+    private static (Vector3 Point, Vector3 Normal) NearestSurface(Vector3 p, (Vector3 Low, Vector3 High)[]? boxes = null,
+        Vector3? toward = null)
     {
         var (outside, inside) = (float.MaxValue, float.MaxValue);
         var (point, normal, innerPoint, innerNormal) = (p, Vector3.UnitY, p, Vector3.UnitY);
@@ -86,12 +95,15 @@ public sealed partial class ProbeMergeTests
             {
                 for (int axis = 0; axis < 3; axis++)
                     foreach (var (face, sign) in new[] { (low[axis], -1f), (high[axis], 1f) })
-                        if (MathF.Abs(p[axis] - face) < inside)
+                    {
+                        var gap = MathF.Abs(p[axis] - face);
+                        if (gap < inside || gap == inside && toward is { } eye && sign * (eye[axis] - face) > 0)
                         {
-                            (inside, innerPoint, innerNormal) = (MathF.Abs(p[axis] - face), p, Vector3.Zero);
+                            (inside, innerPoint, innerNormal) = (gap, p, Vector3.Zero);
                             innerPoint[axis] = face;
                             innerNormal[axis] = sign;
                         }
+                    }
                 continue;
             }
             var nearest = Vector3.Clamp(p, low, high);
@@ -180,10 +192,10 @@ public sealed partial class ProbeMergeTests
 
     // Where the test's rule moves a probe that stands within a quarter of a meter of a surface, a
     // quarter of a meter off it along the surface's way, as the passes' kernel moves it by the
-    // field's normal.
+    // field's normal, out of the middle of a slab toward the eye as the light table takes it.
     private static Vector3 MovedOff(Vector3 p)
     {
-        var (q, n) = NearestSurface(p);
+        var (q, n) = NearestSurface(p, toward: LintelEye);
         var off = Vector3.Dot(p - q, n);
         return off < Margin ? p + n * (Margin - off) : p;
     }

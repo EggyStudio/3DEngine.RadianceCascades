@@ -257,7 +257,7 @@ public sealed partial class ProbeMergeTests
     // before its opening, each point traced from where the test's rule moves it.
     private static Bounce LintelBounce(float[] light) => new(
         (p, way) => MeetsBox(p, way, out var at, out _) ? at : float.MaxValue, p => LintelLightAt(light, p), LintelSky, _ => LintelAlbedo,
-        p => NearestSurface(p), new(-20, -1, -16, 0.5f)) { From = MovedOff };
+        p => NearestSurface(p, toward: LintelEye), new(-20, -1, -16, 0.5f)) { From = MovedOff };
 
     // The light the finest cascade of LintelField that holds p gives the cell p lies in.
     private static float LintelLightAt(float[] light, Vector3 p)

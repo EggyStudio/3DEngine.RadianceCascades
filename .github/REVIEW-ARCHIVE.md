@@ -1197,6 +1197,37 @@ where it chooses; `gatherAt` stands unchanged.
     alone, and its layout grows by 1.0 MB. Its run is green on the three systems at 15:24, Linux in
     35 minutes.
 
+28. **The coarse pools hold what a dense face asks.** A cascade's pool above the finest holds the
+    square of the root of the slots over two to its level plus two, sized for a face whose points
+    ask a quarter of the probes below at each cascade up, while the lintel's room asks nearly as
+    many probes of the second cascade as of the finest, 4,516 against 4,532 at 32,768 slots. At
+    8,192 slots 2,212 probes of its second cascade and 83 of its third find no entry, and its places
+    inside gather 0.070 of the trace's light against 1.020 at 32,768 slots, where none goes short,
+    by readings not committed. The pools are sized so that no probe of the second cascade asked for
+    goes short at the default slots, read on the lintel's room and the store's memory beside. After
+    item 29, since the order runs 27, 30, 29 and then 28.
+
+    A host's pin to 2486498 on 2026-11-30 found the store's uints at the default 16,384 slots,
+    198,408,996 bytes, over the 134,217,728 bytes one storage binding is guaranteed on the least
+    device, which the software device holds to; a light half, 130,367,488 bytes, is within, and at
+    8,192 slots every buffer is within. The host binds its uints over two bindings behind the
+    store's interface as it binds the light in halves, the slots staying at 16,384 since the finest
+    pool pressed at 8,192 is item 36's cause. The shape's formulas over every slot count put the
+    uints past the bound from 9,217 slots with the doubled pools, where the finest pool's side grows
+    from 96 to 97, and a light half from 16,385, so 16,384 is the last count whose halves fit; the
+    sums, 6 uints a way against a light half's 16 bytes, pass it sooner than the light whatever else
+    the uints hold. The shape's remarks take both counts and the store test states the bytes of the
+    uints and of a light half beside them, at this item's draw read.
+
+    At that pin the host's merge pass read 7.12 ms against 4.38 and its light pass 2.49 against 1.43
+    at its first view with the pools doubled, the trace unchanged, for the draw read beside the
+    ways' count. The host bound its uints over two bindings by a branch on each access at 9 percent
+    of the split's passes, 28.13 ms against 25.77, a pointer chosen by index at 37.02; the sums, 6
+    uints a way at 195.5 MB of the 198.4, are the thing past the bound, so they come out of the
+    uints into halves of their own as the light goes in halves and a host binds by kind with no
+    branch, at this item's draw read. The host's scratch read at 8,192 slots held no first view,
+    13,980 specks and the near floor dark, which keeps the default at 16,384.
+
 The sky's share beside the light, at 3DEngine's second merge pass, which merged every texel again
 under a sky of 1 with every surface unlit and cost it 1.4 of 6.46 ms. The merge keeps the share in
 the same pass: a ray that takes the sky brings the share it carries there (`lastCascadeSkyShare`),
@@ -3055,6 +3086,55 @@ slots after the seen points' rays and before the seeds' own, its hits asking in 
 the store's layout holding the asks after the table and the seeds' counts before the pools, 1.0 MB
 at the default shape. A frame drawn in halves runs the two passes once, after the seen points' rays
 of both halves.
+
+Item 28's sums on 2026-11-30, b75db3f pushed at 07:11 and green on the three systems at 07:51, Linux
+in 40 minutes. The sums leave the store's uints for two buffers of their own behind `IStoreSums`,
+the light's half holding a way's red, green and blue and the rays' half its share let through, its
+count and its squares, three uints a way in each (`splitSums`), so a host binds each by its kind and
+reaches it with no branch on an index. At the default 16,384 slots the uints take 2,857,764 bytes
+against 198,408,996 at 2486498, each half of the sums 97,775,616 and each half of the light
+130,367,488, all within the 134,217,728 a binding holds on the least device, the store's 459,143,972
+bytes the same (`dotnet test RadianceCascades.Tests --filter FullyQualifiedName~SplitStoreTests`).
+By the shape's formulas a half of the light passes the bound from 16,385 slots, a half of the sums
+from 21,905 and the uints from 778,474, where the uints holding the sums passed it from 9,217. The
+shape's remarks take these counts, the store's test holds each binding of the default shape within
+the bound and prints its bytes beside the shape, and the slots stay at 16,384. Every test of the
+suite prints what it printed at 2486498 but the layout's and the merge's, whose ways' light comes
+from a hash seeded anew in each process and which holds its rule within 0.000000, the passes adding
+and keeping the same uints in other buffers. A host implements `IStoreSums` over two buffers of
+uints of `SplitStoreShape.Sums` each, bound beside the uints and the light's halves, and hands it to
+`traceSeenRays`, `traceSeedRays` and `keepSplitLight` after the uints. The pinned suite passed 251
+of 251 in 28 min 28 s on four cores against 21 min 38 s at 6f01782, which at 6f01782's Linux step of
+34.5 minutes to its pinned suite comes to about 45 minutes under the job's limit of 60.
+
+A host pinned to b75db3f on 2026-11-30 binds the two sums buffers beside the uints and the light's
+halves, five buffers at 459,143,972 bytes, its two-binding split of the uints and its branch gone.
+Its split passes read 24.93 ms at its first view against 25.77 with the uints whole at 2486498,
+29.94 at the door against 30.62 and 25.58 at the gallery against 26.12, the light pass 1.83 against
+2.49 and the seeds 2.31 against 2.43, the rest within 0.06; the device's used bytes stand at
+1,082,068,912 and the resident memory at 2,786 MB within the earlier runs' range. The targeted tests
+pass in order and shuffled but item 34's three, to the digit, and the views read as at 2486498, the
+specks 682, 1,622 and 1,593, the gallery's near wall 1.13.
+
+Item 28 done, the coarse pools holding what a dense face asks in 2486498 and the sums in buffers of
+their own in b75db3f, pushed at 07:11 on 2026-11-30, its run 46364617977 green on the three systems
+at 07:51, Linux in 40 minutes, and this note in 0259095 pushed at 09:34 and green on the three
+systems at 10:24, Linux in 50 minutes. The draw read, from the host's timings and its gallery's
+counts at the wall's frames, by readings not committed. The merge dispatches each cascade's ways of
+its pool in turn and the light pass every cascade's at once, 4,336,128 ways at 29384cb and 8,147,968
+at 2486498, 1.88 times. The host's pools stand 15,360, 4,356, 1,156, 324, 100 and 34 probes at
+29384cb and 15,360, 7,146, 2,169, 603, 186 and 55 at 2486498, 4,237,824 ways standing against
+7,077,632, 1.67 times, 98 and 87 percent of the ways dispatched. The merge's 4.38 ms against 7.12 is
+1.63 times and the light pass's 1.43 against 2.49 1.74 times, 1.03 and 1.01 ns a standing way in the
+merge and 0.34 and 0.35 in the light pass, so the cost follows the probes standing and not the
+entries dispatched. A fit to the standing and the empty ways at both pins gives the merge 1.04 ns a
+standing way and nothing for an empty one and the light pass 0.33 and 0.11, so a dispatch over the
+standing entries alone would win back 0.12 ms of the light pass at most. The coarse cascades hold
+6,586,112 of the 7,077,632 standing ways, the sixth's 55 probes 1,802,240 of them and the fifth's
+186 1,523,712, so the doubled pools cost the coarse probes the gallery asks for, each holding four
+times the ways of the one below. Fewer ways a coarse probe or fewer coarse probes waits, as ruled,
+until items 37 and 34 close, and is then read as an item of its own with the lintel, the gallery and
+the dark room beside the time.
 
 ## Decisions
 

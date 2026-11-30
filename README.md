@@ -800,14 +800,14 @@ the steady state, and the vestibule's walls round by round.
 
 | Configuration | Merge | Mean distance | Worst part | Leak | Steps a texel | Reads a texel | Most gain a round | Stands above | Held out, mean and worst |
 |---|---|---|---|---|---|---|---|---|---|
-| the module's | at the ray's end, `MergeAtRayEnd` | 0.096 | 0.329 | 5.62916 | 1.0 | 6.5 | 0.501 | by reach sight | 0.030 and 0.041 |
-| the module's | by reach sight, `MergeByReachSight` | 0.102 | 0.467 | 5.62974 | 1.1 | 6.9 | 0.501 | none | 0.065 and 0.143 |
-| the module's | about its own probe, `MergeAboutProbe` | 0.181 | 0.741 | 5.62290 | 0.0 | 7.6 | 0.501 | none | 0.073 and 0.170 |
-| the module's | by marched sight, `MergeByMarchedSight` | 0.441 | 1.769 | 5.61985 | 1.0 | 6.6 | 0.475 | none | 0.270 and 0.412 |
+| the module's | at the ray's end, `MergeAtRayEnd` | 0.096 | 0.332 | 5.62916 | 1.0 | 6.5 | 0.501 | by reach sight | 0.030 and 0.041 |
+| the module's | by reach sight, `MergeByReachSight` | 0.103 | 0.472 | 5.62974 | 1.1 | 6.9 | 0.501 | none | 0.065 and 0.143 |
+| the module's | about its own probe, `MergeAboutProbe` | 0.180 | 0.741 | 5.62290 | 0.0 | 7.6 | 0.501 | none | 0.073 and 0.170 |
+| the module's | by marched sight, `MergeByMarchedSight` | 0.442 | 1.787 | 5.61985 | 1.0 | 6.6 | 0.475 | none | 0.270 and 0.412 |
 | an engine's | at the ray's end, `MergeAtRayEnd` | 0.116 | 0.727 | 3.32914 | 0.6 | 15.1 | 0.501 | by reach sight, about its own probe | 0.032 and 0.040 |
-| an engine's | by reach sight, `MergeByReachSight` | 0.116 | 0.727 | 3.33044 | 2.2 | 15.9 | 0.501 | none | 0.041 and 0.055 |
-| an engine's | about its own probe, `MergeAboutProbe` | 0.234 | 0.727 | 3.33261 | 0.0 | 16.9 | 0.501 | none | 0.109 and 0.219 |
-| an engine's | by marched sight, `MergeByMarchedSight` | 0.289 | 0.810 | 3.33039 | 1.4 | 13.4 | 0.497 | none | 0.154 and 0.262 |
+| an engine's | by reach sight, `MergeByReachSight` | 0.118 | 0.727 | 3.33044 | 2.2 | 15.9 | 0.501 | none | 0.041 and 0.055 |
+| an engine's | about its own probe, `MergeAboutProbe` | 0.237 | 0.727 | 3.33261 | 0.0 | 16.9 | 0.501 | none | 0.109 and 0.219 |
+| an engine's | by marched sight, `MergeByMarchedSight` | 0.292 | 0.837 | 3.33039 | 1.4 | 13.4 | 0.497 | none | 0.154 and 0.262 |
 
 No merge stands above every other at every configuration, so the default stays the merge at the ray's end, `MergeAtRayEnd`.
 
@@ -848,18 +848,18 @@ halves of rays differ by, the floor under which no difference is read.
 
 | Configuration | Roughness | Mean difference | Median scene | Worst part | Of it the cone widened | The trace's own noise | Reading less the trace | Leak | Reads a point |
 |---|---|---|---|---|---|---|---|---|---|
-| the module's | 0.1 | 0.579 | 0.232 | 4.785 | 0.398 | 0.000 | +0.168 | 0.00000 | 166 |
-| the module's | 0.2 | 0.460 | 0.180 | 4.092 | 0.269 | 0.003 | +0.142 | 0.00000 | 166 |
-| the module's | 0.3 | 0.318 | 0.162 | 2.770 | 0.078 | 0.009 | +0.134 | 0.00000 | 166 |
+| the module's | 0.1 | 0.579 | 0.232 | 4.785 | 0.398 | 0.000 | +0.167 | 0.00000 | 166 |
+| the module's | 0.2 | 0.460 | 0.180 | 4.091 | 0.269 | 0.003 | +0.142 | 0.00000 | 166 |
+| the module's | 0.3 | 0.318 | 0.162 | 2.769 | 0.078 | 0.009 | +0.134 | 0.00000 | 166 |
 | the module's | 0.5 | 0.380 | 0.118 | 4.171 | 0.000 | 0.016 | +0.160 | 0.00000 | 329 |
 | the module's | 0.7 | 0.791 | 0.103 | 14.161 | 0.000 | 0.014 | +0.592 | 0.00000 | 329 |
-| the module's | 1.0 | 1.883 | 0.069 | 37.290 | 0.000 | 0.020 | +1.648 | 0.00000 | 329 |
-| an engine's | 0.1 | 0.633 | 0.250 | 7.885 | 0.398 | 0.000 | -0.312 | 0.02060 | 170 |
-| an engine's | 0.2 | 0.609 | 0.290 | 7.199 | 0.269 | 0.003 | -0.337 | 0.02060 | 170 |
-| an engine's | 0.3 | 0.574 | 0.341 | 5.820 | 0.078 | 0.009 | -0.346 | 0.02060 | 170 |
-| an engine's | 0.5 | 0.289 | 0.183 | 1.334 | 0.000 | 0.016 | +0.044 | 0.00000 | 101 |
+| the module's | 1.0 | 1.883 | 0.070 | 37.290 | 0.000 | 0.020 | +1.648 | 0.00000 | 329 |
+| an engine's | 0.1 | 0.634 | 0.250 | 7.906 | 0.398 | 0.000 | -0.314 | 0.02060 | 170 |
+| an engine's | 0.2 | 0.610 | 0.290 | 7.221 | 0.269 | 0.003 | -0.339 | 0.02060 | 170 |
+| an engine's | 0.3 | 0.576 | 0.341 | 5.841 | 0.078 | 0.009 | -0.348 | 0.02060 | 170 |
+| an engine's | 0.5 | 0.289 | 0.183 | 1.334 | 0.000 | 0.016 | +0.043 | 0.00000 | 101 |
 | an engine's | 0.7 | 0.415 | 0.095 | 4.381 | 0.000 | 0.014 | +0.191 | 0.00000 | 101 |
-| an engine's | 1.0 | 0.708 | 0.082 | 9.330 | 0.000 | 0.020 | +0.478 | 0.00000 | 101 |
+| an engine's | 1.0 | 0.708 | 0.082 | 9.330 | 0.000 | 0.020 | +0.477 | 0.00000 | 101 |
 
 The cones read within a tenth of their trace on the median scene from roughness 1.0 up at the module's configuration and from roughness 0.7 up at an engine's, and on the mean over every part at no roughness of the six and at no roughness of the six.
 

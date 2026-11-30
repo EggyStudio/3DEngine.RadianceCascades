@@ -285,7 +285,7 @@ public sealed partial class ProbeMergeTests
         var lintel = new LadderScene("a room under a lintel", lintelCells,
             new Setting { FieldCascades = LintelField, CellLight = lintelLight, SkyLight = LintelSky, Moved = true }, LintelLevels, UnderLintel,
             [("by the opening", Columns(0, 3)), ("between", Columns(3, 3)), ("deepest", Columns(6, 2))],
-            (p, n) => TracedAgainstBoxes(MovedOff(p), n)) { Bounce = LintelBounce(lintelLight), Eye = new(-2, 1.5f, 0) };
+            (p, n) => TracedAgainstBoxes(MovedOff(p), n)) { Bounce = LintelBounce(lintelLight), Eye = LintelEye };
         // At the engine's configuration the lintel's own four cascades of the field are the
         // engine's finest four, about the same place, its light built again over the five.
         var lintelCenter = new Vector3(-2, 1.5f, 0);
