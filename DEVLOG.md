@@ -6,6 +6,16 @@ kept under `.github/assets/readings` as WebP files named by their day, each on t
 says, and the notes written beside them as Markdown files named the same way. A line under Done
 names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit that closed it.
 
+## 2026-11-30
+
+Commits that day
+
+- `b75db3f` The rays' sums leave the store's uints for two buffers of their own, the light's and the
+  rays', so each buffer of the default shape that an engine binds whole holds within the least
+  device's bound.
+- `2486498` The finest pool takes first the seeds most hits ask for, and each coarse pool holds
+  twice its square so a room whose finest probes stand apart finds a probe above for each.
+
 ## 2026-11-29
 
 Commits that day
