@@ -1,6 +1,6 @@
 # The ladder of merges
 
-Measured on 2026-11-29 on the tree of 6f01782 with the changes committed beside it, every merge the
+Measured on 2026-11-30 on the tree of 29384cb with the changes committed beside it, every merge the
 passes take by name (`IMerge`) run over 11 scenes on the CPU at 2 configurations, as `dotnet test
 RadianceCascades.Tests` writes it with `RC_LADDER` naming this file. The module's configuration is
 its tests' chain of four levels in one cascade of the field of 64 cells of 0.25. An engine's is one
@@ -178,7 +178,7 @@ Its two walls' light each round over the first round's, traced and by each merge
 
 The split store, `ProbeLayout.Split`, runs over each scene at each configuration on the field, the
 light and the bounce the merges run on, at its default shape with 8,192 slots to its finest pool and
-6 cascades on grids fixed in the world, the finest 0.25 apart and each above twice as far, in 141.2
+6 cascades on grids fixed in the world, the finest 0.25 apart and each above twice as far, in 267.4
 MB. Each round a store anew sees the scene's points and the places of the bounce's cells, runs 64
 frames with each hit taking its surface's own light and what the surface reflects of the light the
 round before's store gives the hit half a finest spacing off its face, `splitHitLight`, and gathers
@@ -189,7 +189,7 @@ and the rays a frame each of those takes, a ray a seen point, at the mean.
 
 | Configuration | Merge | Mean distance | Worst part | Leak | Most gain a round | Held out, mean and worst |
 |---|---|---|---|---|---|---|
-| the module's | the split store's, `mergeSplitCascade` | 0.070 | 0.346 | 2.19946 | 0.500 | 0.011 and 0.036 |
+| the module's | the split store's, `mergeSplitCascade` | 0.071 | 0.346 | 2.19946 | 0.500 | 0.011 and 0.036 |
 | the module's | at the ray's end, `MergeAtRayEnd` | 0.096 | 0.329 | 5.62916 | 0.501 | 0.030 and 0.041 |
 | an engine's | the split store's, `mergeSplitCascade` | 0.073 | 0.369 | 1.27463 | 0.502 | 0.013 and 0.027 |
 | an engine's | at the ray's end, `MergeAtRayEnd` | 0.116 | 0.727 | 3.32914 | 0.501 | 0.032 and 0.040 |
@@ -199,7 +199,7 @@ and the rays a frame each of those takes, a ray a seen point, at the mean.
 | the module's | a room with a door | floor 1.020, walls 1.003, ceiling 0.998 | floor 1.016, walls 1.008, ceiling 1.000 | 7 | 0.491 | 0.008 | 0.016 |  | 0.032 and 0.048 | 4737, 1142, 264, 56, 12, 4 | 0, 0, 0, 0, 0, 0 | 4737 | 1.1 |
 | the module's | a closed box with one lamp | floor 0.741, walls 0.706 | floor 0.719, walls 0.707 | 7 | 0.500 | 0.338 | 0.346 |  | 0.167 and 0.213 | 5644, 1352, 296, 56, 8, 4 | 0, 0, 0, 0, 0, 0 | 5644 | 1.1 |
 | the module's | a lit room beside a dark one through a wall of one cell | lit floor 0.953, lit walls 0.948 | lit floor 0.957, lit walls 0.956 | 7 | 0.498 | 0.045 | 0.045 | 0.00000 | 0.052 and 0.061 | 6094, 1480, 328, 64, 8, 4 | 0, 0, 0, 0, 0, 0 | 6094 | 1.1 |
-| the module's | a room under a lintel | by the opening 1.061, between 0.979, deepest 0.982 | by the opening 1.074, between 1.052, deepest 1.091 | 5 | 0.275 | 0.070 | 0.087 |  | 0.295 and 0.329 | 4532, 2304, 625, 147, 35, 16 | 0, 2212, 83, 0, 0, 0 | 4532 | 1.0 |
+| the module's | a room under a lintel | by the opening 1.061, between 0.979, deepest 0.981 | by the opening 1.075, between 1.055, deepest 1.097 | 5 | 0.292 | 0.073 | 0.093 |  | 0.295 and 0.329 | 4532, 4516, 1176, 272, 64, 24 | 0, 0, 0, 0, 0, 0 | 4532 | 1.0 |
 | the module's | an open box under a sky | floor 1.003, walls 0.999 | floor 1.004, walls 1.001 | 6 | 0.405 | 0.003 | 0.004 |  | 0.007 and 0.011 | 4805, 1156, 260, 52, 8, 4 | 0, 0, 0, 0, 0, 0 | 4805 | 1.0 |
 | the module's | a long hall | by the opening 1.058, middle 1.041, far end 1.014 | by the opening 1.062, middle 1.055, far end 1.024 | 7 | 0.481 | 0.046 | 0.061 |  | 0.021 and 0.047 | 2257, 532, 152, 32, 4, 2 | 0, 0, 0, 0, 0, 0 | 2257 | 1.1 |
 | the module's | a vestibule off a sunlit court | wall at -z 1.066, wall at +z 1.111, beside the door 1.041, floor 1.117, ceiling 1.116 | wall at -z 1.064, wall at +z 1.102, beside the door 1.050, floor 1.084, ceiling 1.117 | 7 | 0.439 | 0.080 | 0.111 |  | 0.093 and 0.145 | 6047, 1538, 392, 104, 32, 8 | 0, 0, 0, 0, 0, 0 | 6047 | 1.1 |
@@ -210,7 +210,7 @@ and the rays a frame each of those takes, a ray a seen point, at the mean.
 | an engine's | a room with a door | floor 1.016, walls 1.004, ceiling 0.998 | floor 1.013, walls 1.008, ceiling 1.000 | 7 | 0.493 | 0.007 | 0.013 |  | 0.013 and 0.020 | 4737, 1142, 264, 56, 12, 4 | 0, 0, 0, 0, 0, 0 | 4737 | 1.1 |
 | an engine's | a closed box with one lamp | floor 0.772, walls 0.687 | floor 0.731, walls 0.691 | 7 | 0.500 | 0.341 | 0.369 |  | 0.422 and 0.446 | 5644, 1352, 296, 56, 8, 4 | 0, 0, 0, 0, 0, 0 | 5644 | 1.1 |
 | an engine's | a lit room beside a dark one through a wall of one cell | lit floor 0.953, lit walls 0.949 | lit floor 0.956, lit walls 0.956 | 7 | 0.502 | 0.045 | 0.045 | 0.00000 | 0.049 and 0.051 | 6094, 1480, 328, 64, 8, 4 | 0, 0, 0, 0, 0, 0 | 6094 | 1.1 |
-| an engine's | a room under a lintel | by the opening 1.061, between 0.980, deepest 0.982 | by the opening 1.074, between 1.052, deepest 1.091 | 5 | 0.275 | 0.070 | 0.087 |  | 0.077 and 0.120 | 4532, 2304, 625, 147, 35, 16 | 0, 2212, 83, 0, 0, 0 | 4532 | 1.0 |
+| an engine's | a room under a lintel | by the opening 1.061, between 0.980, deepest 0.981 | by the opening 1.075, between 1.055, deepest 1.097 | 5 | 0.293 | 0.073 | 0.093 |  | 0.077 and 0.120 | 4532, 4516, 1176, 272, 64, 24 | 0, 0, 0, 0, 0, 0 | 4532 | 1.0 |
 | an engine's | an open box under a sky | floor 1.006, walls 0.998 | floor 1.005, walls 1.001 | 6 | 0.405 | 0.003 | 0.005 |  | 0.005 and 0.008 | 4805, 1156, 260, 52, 8, 4 | 0, 0, 0, 0, 0, 0 | 4805 | 1.0 |
 | an engine's | a long hall | by the opening 1.052, middle 1.039, far end 1.014 | by the opening 1.061, middle 1.054, far end 1.024 | 7 | 0.480 | 0.045 | 0.059 |  | 0.018 and 0.022 | 2257, 532, 152, 32, 4, 2 | 0, 0, 0, 0, 0, 0 | 2257 | 1.1 |
 | an engine's | a vestibule off a sunlit court | wall at -z 1.066, wall at +z 1.111, beside the door 1.042, floor 1.124, ceiling 1.117 | wall at -z 1.064, wall at +z 1.102, beside the door 1.050, floor 1.087, ceiling 1.118 | 7 | 0.439 | 0.081 | 0.111 |  | 0.014 and 0.024 | 6047, 1538, 392, 104, 32, 8 | 0, 0, 0, 0, 0, 0 | 6047 | 1.1 |
@@ -250,7 +250,7 @@ world, the points it sees the corridor's faces within 16 of the eye along it.
 
 ## The cones by roughness
 
-Measured on 2026-11-29 on the tree of 6f01782 with the changes committed beside it, the cone a rough
+Measured on 2026-11-30 on the tree of 29384cb with the changes committed beside it, the cone a rough
 surface reflects read from the cascades by `ConeAtProbes` (`IConeRead`) over 13 scenes, the ladder's
 and two of their own, on the CPU at 2 configurations after one gather, as `dotnet test
 RadianceCascades.Tests` writes it with `RC_LADDER` naming this file. Each point of a scene reflects

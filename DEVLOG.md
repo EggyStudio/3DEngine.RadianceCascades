@@ -10,6 +10,9 @@ names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit 
 
 Commits that day
 
+- `29384cb` The merge weighs each probe above by how much of the gap to it the field's march passes,
+  a surface met near either end of the gap passing, and the ladder reads a lit floor behind a thin
+  wall beside a lamp with its shaded parts as a leak.
 - `6f01782` The finest pool takes its seeds by a count over the table in an order fixed by each
   seed's cell about the eye, each keeping the hit of the least mark among those asking for it, so
   the split store reads the same light whatever order its threads run in.

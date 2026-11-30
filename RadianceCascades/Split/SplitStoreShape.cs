@@ -7,8 +7,8 @@ namespace RadianceCascades;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The store keeps a pool of entries for each cascade, the slots for the finest, and for each
-/// above the probes of its spacing over the square the finest pool's slots cover with a row more
+/// The store keeps a pool of entries for each cascade, the slots for the finest, and for each above
+/// twice the probes of its spacing over the square the finest pool's slots cover with a row more
 /// along each edge (<see cref="PoolProbes"/>), and a table four times the finest pool's slots from
 /// each probe's key to its entry. Its light takes a float4 for each way of each entry, once for the
 /// probes' own light and once for the light merged from above, and the sums of the seen points'
@@ -75,12 +75,14 @@ public sealed record SplitStoreShape
 
     /// <summary>
     /// The uints of the ask each slot of the table keeps beside it for a seed the hits ask for at
-    /// a frame, as the Slang <c>SplitAskUints</c>.
+    /// a frame, the place and normal of one of those hits in four parts and the count of the hits
+    /// that asked for it, as the Slang <c>SplitAskUints</c>.
     /// </summary>
-    public const int AskUints = 4;
+    public const int AskUints = 5;
 
     /// <summary>
-    /// The bins the seeds asked for at a frame are counted in by their order, as the Slang
+    /// The bins the seeds asked for at a frame are counted in by the level of the hits asking for
+    /// each and within it by their order, an eighth of the bins to each level, as the Slang
     /// <c>SplitSeedBins</c>, so the finest pool takes the first of them whatever order a device
     /// runs the threads in.
     /// </summary>
@@ -91,15 +93,25 @@ public sealed record SplitStoreShape
 
     /// <summary>
     /// The entries of a cascade's pool, as the Slang <c>splitPoolProbes</c>, the slots for the
-    /// finest, and for each above the probes of its spacing over the square of the finest's probes
-    /// the slots cover, the fewest a side whose square holds them, with a row more along each edge,
-    /// no more than the slots.
+    /// finest, and for each above twice the probes of its spacing over the square of the finest's
+    /// probes the slots cover, the fewest a side whose square holds them, with a row more along
+    /// each edge, no more than the slots.
     /// </summary>
     /// <remarks>
+    /// <para>
     /// The probes a surface's points ask for of a cascade above run past the surface's edges and
     /// across its thickness, so a quarter of the pool below, as the probes of a surface at twice
     /// the spacing are, would leave the coarse pools short where a side holds few probes beside
     /// those rows.
+    /// </para>
+    /// <para>
+    /// Probes of the finest standing apart, as a room's points seen sparsely and the seeds a ray's
+    /// hits ask for are, each ask for a probe of the second cascade of their own rather than one
+    /// for four, so the square alone holds the second cascade's probes for a finest pool a quarter
+    /// full of them, and twice the square for one half full, each cascade above being asked for
+    /// about a quarter of the one below. A pool short of the probes asked of it leaves some probes
+    /// below without the probe above, which then take no light from past their own interval.
+    /// </para>
     /// </remarks>
     public int PoolProbes(int cascade)
     {
@@ -110,7 +122,7 @@ public sealed record SplitStoreShape
         while (side * side < slots)
             side++;
         var along = ((side + (1 << cascade) - 1) >> cascade) + 2;
-        return Math.Min(along * along, slots);
+        return Math.Min(2 * along * along, slots);
     }
 
     /// <summary>The entries of every pool.</summary>

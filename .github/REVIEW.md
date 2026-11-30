@@ -285,6 +285,19 @@ pointer. One commit an engine, after item 3's first part.
     cost read on the CPU kernel and in the host's frame. The spacing's pull at the edge stays as the
     spacing's own and is read again after item 28. The hits' read of the finest probes on a face's
     plane stays under this item only where it reads over the trace once the merge's march is in.
+    First commit at 29384cb on 2026-11-29, pushed at 22:52, 251 tests green on the desk in 21
+    minutes. The merge marches the gap to each probe above but the one at half the cell
+    (`splitGapSight`), a surface met within half the slack of either end passing, the slack an
+    eighth of the spacing; the merge pass takes the field's hits, which a host rebinds. The walk
+    steps 0.006 and 0.003 at an engine's configuration against 0.012, the dark room 0, the wall
+    point 1.049 and 0.962, the swing at the worst points 0.0001 and 0.0003 against 0.046 and 0.038.
+    The umbra reads 0.0083 and 0.0050 against 0.00095, so the item stays open for the world-fixed
+    read of the field, tried if the host's floor test still fails at the pin. The ladder keeps the
+    thin wall's scene, its shaded parts read in the leak form in both columns under the fiftieth's
+    guard, and the split reads 0.070 and 0.346 at the module's configuration against 0.072 and
+    0.349, its leak 2.199 and 1.275 at the shadow's edge against the grid's 5.629 and 3.329. The
+    merge pass costs 167.2 s against 129.1 under the lintel. Its run is green on the three systems
+    at 23:30, Linux in 38 minutes; the item stays open.
 
 36. **The gallery's near wall falls under the seeds' fixed order.** Found on 2026-11-29 in a host
     pinned to 6f01782 against its pin to d99169e, the same three views under the default layout with
@@ -633,3 +646,63 @@ to its pinned suite comes to about 34 minutes under the job's limit of 60.
 The back face's hits reading probes on a face's plane stand as the host's test judges them with the
 march in. The wick at 2.4 percent, the grazing floor at 0.129 and the walk at High at 1.159 are read
 for cause under this item after the host's reading, with the door's part under the seeds' sight.
+
+Items 36 and 28, the finest pool taking first the seeds most hits ask for and each pool above it
+holding twice its square, in the commit carrying this line, one commit for the two since the
+gallery's reading needs both, item 36 done and item 28 left open for the rays' draw, read once no
+pool goes short. The gallery's fall needs the finest pool pressed, since unpressed both pins meet by
+the eighth frame. In a scratch gallery under the test kernel, pressed mildly by a second view's
+points beside its own at 8,192 slots, the near wall by the eye read 0.873 of the unpressed at
+6f01782 and 0.954 at d99169e, beside the host's 0.89 and 0.98. Cascade 1's pool of 2,304 was short
+of the probes above the seeds at both pins, 573 of 1,435 seeds standing without one and reading
+dark, and even unpressed it took and shed about 300 a frame. With that pool doubled the pins still
+parted, 0.928 against 0.991 of d99169e's unpressed reading, since the order by the cell with the
+neighbor rule turned away seeds many hits asked for, and the seeds held stood under 0.935 of the
+near wall's hits against 1.000 at d99169e, all by readings not committed.
+
+Each ask counts the hits asking for its seed in a fifth uint (`askHitProbe`), and the finest pool
+takes its seeds by the level of that count, 7 for one hit and one less for each doubling to 0 at 128
+or more (`splitSeedLevel`), an eighth of the count's bins to each level, and within a level by the
+order fixed by the seed's cell about the eye, so the seeds that light the most hits go first and the
+set holds whatever order the threads run in. The neighbor rule weighs the level before the order.
+Each pool above the finest holds twice the square it held (`splitPoolProbes`), since probes of the
+finest standing apart each ask for a probe of the second cascade of their own. Against d99169e's
+unpressed gallery with the pools doubled, the near wall reads 0.984 pressed mildly and 0.949 pressed
+harder, where d99169e reads 0.991 and 0.898. The asker rank with the pools as they were, 0.866,
+every standing seed about a hit refreshed, 0.846, and the seeds nearest the eye first, 0.821, were
+tried and refused, all by readings not committed.
+
+At 8,192 slots the pools above the finest hold 4,608, 1,250, 392, 128 and 50 against 2,304, 625,
+196, 64 and 25. The lintel's room, seen at 4,532 probes of the finest, asks 4,516, 1,176, 272, 64
+and 24 of the cascades above, and the pools hold them all, 92 to spare in the second, where the
+pools as they were left 2,212 and 83 short (`RC_LADDER=.github/LADDER.md dotnet test
+RadianceCascades.Tests --filter FullyQualifiedName~The_Ladder`). The court lit in a strip asks
+2,081, 488, 92, 16 and 4 with its finest pool full and 410 more asked for, and the gallery pressed
+mildly 2,674 of the second cascade at its last frame and 2,863 within 64 frames, unpressed 1,663 and
+2,871, all within the 4,608, by readings not committed. Twice the square is the first size the count
+holds, the pools at four times it reading the gallery the same. The store grows from 141.2 MB to
+267.4 at 8,192 slots, 0.1 of it the fifth uint, and from 233.8 MB to 437.9 at the default 16,384
+(`dotnet test RadianceCascades.Tests --filter FullyQualifiedName~SplitStoreTests`), the coarse
+pools' ways taking the most of it.
+
+The whole walk steps 0.006 at worst and 0.003 at the 99th part at an engine's configuration and
+0.004 and 0.003 at the module's, as at 29384cb, the store standing 7,665, 2,316, 684, 150, 52 and 28
+at its last eye at an engine's against 7,665, 2,076, 572, 150, 52 and 20, none short
+(`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~On_The_Split_Probes`). The dark room takes 0.00000 of the lit room's light in the
+ladder's rounds and lit by itself. Under the lintel the parts read 1.075, 1.055 and 1.097 of their
+trace at the steady state against 1.074, 1.052 and 1.091, 0.073 from it on the mean against 0.070
+and 0.093 at worst against 0.087, the probes that went short lending light from past their own
+intervals to parts that already read over their trace. The ladder's other scenes read as before, the
+split's mean at the module's configuration 0.071 against 0.070 (`RC_LADDER=.github/LADDER.md dotnet
+test RadianceCascades.Tests --filter FullyQualifiedName~The_Ladder`). The README takes the walk's,
+the wall point's and the turned surface's readings of this tree. The pinned suite passed 251 of 251
+in 27 min 59 s on four cores against 21 min 38 s at 6f01782, which at 6f01782's Linux step of 34.5
+minutes to its pinned suite comes to about 45 minutes under the job's limit of 60.
+
+Item 34's cost in the host, Sponza's view 1 on an RTX 4070 over a 60-frame profile, by the host's
+reading, is 4.36 ms for the merge pass at 29384cb against 3.89 at 6f01782, 12 percent more, and
+34.16 ms for the frame against 33.81, the march adding 2 copies of the table, 26 against 24. The
+item stays open for the umbra's remainder, the world-fixed read of the field its next try, held to
+the trace's order in the umbra and to the host's floor under a hundredth of its peak with the walk's
+bound kept.

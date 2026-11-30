@@ -1185,7 +1185,7 @@ where it chooses; `gatherAt` stands unchanged.
     admits seeds in an order fixed by their keys, a sort or a prefix count over the frame's asks,
     never by thread order, and the three tests hold with the seeds in; the cost of the order read on
     the CPU kernel and in the host. Before item 34 and before item 28, since the host's pin to
-    d99169e waits on it. Done at 6f01782 on 2026-11-29, pushed at 14:52, 251 tests green on the desk
+    d99169e waits on it. Done at 6f01782 on 2026-11-29, pushed at 14:49, 251 tests green on the desk
     in 22 minutes. The finest pool takes its seeds by a count over the table in an order fixed by
     each seed's cell about the eye, two passes after the seen points' rays; the order test reads
     hits, points and standing probes the same to the bit in both thread orders after 32 frames,
