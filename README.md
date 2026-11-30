@@ -135,7 +135,8 @@ library's functions, and the engine keeps its bindings, its threads and its atom
 | `IConeRead` | Brings the mean light of the cone a rough surface reflects toward the eye from the levels about it, one read behind one name, which `ConeAtProbes` is the first of | `readCone` |
 | `IVisiblePoints` | Reads, beyond `ISurfacePoints`, whether a pixel sees a surface, false where its depth is the far plane's, by which a seen point asks the split cascades' store for its probes | the split cascades' passes |
 | `IRayHits` | Traces a part of a ray between a start and an end, from a seen point or across the gap between a probe's interval and the next cascade's, how it ended, where, the share of light carried and the light it met, which `FieldHits` gives from the field's march | the split cascades' passes |
-| `IStoreUints` | Reads, writes, adds to and compares and exchanges the store's uints, an atomic add and an atomic compare and exchange on a GPU, in which the passes keep the table from each probe's key to its entry, each entry's key, the frames it was taken and last asked for, its cell and the seed a ray's hit gave it, the free entries, their rays' sums and the count standing in each cascade | the split cascades' passes |
+| `IStoreUints` | Reads, writes, adds to and compares and exchanges the store's uints, an atomic add and an atomic compare and exchange on a GPU, in which the passes keep the table from each probe's key to its entry, each entry's key, the frames it was taken and last asked for, its cell and the seed a ray's hit gave it, the free entries and the count standing in each cascade | the split cascades' passes |
+| `IStoreSums` | Reads, writes and adds to the two halves of the sums the seen points' rays add to each way of the store's own light, the light's in red, green and blue and the rays' share let through, count and squares, an atomic add on a GPU, each half a buffer of its own bound whole | the split cascades' passes |
 | `IStoreLight` | Reads and keeps the store's light, each probe's light along each of its ways with the share let through, kept from frame to frame, and the light merged from the cascades above | the split cascades' passes |
 | `ISplitChanges` | Gives the boxes of the world whose surfaces or light changed at a frame, a build's box of the field plan grown by its cell, a lamp's place grown by its range, the field's extent for the sun or the sky, which `NoSplitChanges` gives none of | `keepSplitLight` |
 
@@ -315,8 +316,8 @@ stand one step off the seen faces, where seeds asked for by their own rays' hits
 another standing with no seen face near and spread a face further each frame until they filled the
 finest pool. A seeded probe stands while the seen points' hits ask for it and goes before the seen
 points' probes where the pool presses, and as any probe does once none ask. `SplitStoreShape` gives
-the store's shape at its defaults and the uints and the float4 of light an engine's two buffers
-hold, and `ProbeLayout` picks between the dense levels, its default, and the split cascades. A point
+the store's shape at its defaults and the uints, the sums and the float4 of light an engine's
+buffers hold, and `ProbeLayout` picks between the dense levels, its default, and the split cascades. A point
 farther along an axis from the eye than 254 of the finest spacings, 63.5 at the default spacing of
 0.25, is not held by the store (`splitHolds`), since a probe's key holds nine bits of its cell along
 each axis, and asks for no probe, sends no ray and gathers no light, so an engine gives its pixel
@@ -334,8 +335,11 @@ FullyQualifiedName~The_Ladder`). A pool too small for the probes asked of it in 
 probes of the cascade below without the probe above, which then take no light from past their own
 interval. `SplitStoreShape.Bytes` gives the store's memory, 4 bytes a uint and 16 a float4 of light,
 437.9 MB at the default shape of 16,384 slots to the finest pool and 6 cascades, the coarse pools
-taking most of it since a probe of the sixth cascade holds 32,768 ways (`dotnet test
-RadianceCascades.Tests --filter FullyQualifiedName~SplitStoreTests`).
+taking most of it since a probe of the sixth cascade holds 32,768 ways. An engine binds each of its
+buffers whole, the uints, each half of the sums and each half of the light, and at that shape each
+holds within the 2^27 bytes a storage binding holds on the least device, a half of the light taking
+130,367,488 of them and a half of the sums 97,775,616 (`dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~SplitStoreTests`).
 
 A binding that finds points reading dark against its own reference reads each with
 `splitGatherCause` on its frames and its hits, a thread a point, which gives the sums of the weights

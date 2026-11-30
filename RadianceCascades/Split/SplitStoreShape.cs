@@ -2,8 +2,7 @@ namespace RadianceCascades;
 
 /// <summary>
 /// The shape of the split cascades' store, which an engine hands its passes as the Slang
-/// <c>SplitStore</c> and lays out its two buffers by, each setting at a default an engine may
-/// leave.
+/// <c>SplitStore</c> and lays out its buffers by, each setting at a default an engine may leave.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -12,7 +11,8 @@ namespace RadianceCascades;
 /// along each edge (<see cref="PoolProbes"/>), and a table four times the finest pool's slots from
 /// each probe's key to its entry. Its light takes a float4 for each way of each entry, once for the
 /// probes' own light and once for the light merged from above, and the sums of the seen points'
-/// rays take six uints for each way of the probes' own light. A probe of a coarse cascade holds
+/// rays take three uints in each of two halves for each way of the probes' own light. A probe of a
+/// coarse cascade holds
 /// many ways, 32,768 at the sixth, so the coarse pools take most of the memory the rows past the
 /// square's edges add.
 /// </para>
@@ -27,6 +27,18 @@ namespace RadianceCascades;
 /// ago are shed first. The store counts its probes by how many frames ago each was asked for, in
 /// <see cref="AgeBins"/> bins for each cascade and as many for the finest cascade's probes holding
 /// a seed, for each frame's parity, so where the finest pool presses its seeds go first.
+/// </para>
+/// <para>
+/// A storage binding holds 2^27 bytes at most on the least device, and an engine binds each of the
+/// store's buffers whole, the uints, each half of the sums and each half of the light, the probes'
+/// own and the merged, so its passes reach each by its kind with no branch on an index. At the
+/// default 16,384 slots a half of the light takes 130,367,488 bytes, a half of the sums 97,775,616
+/// and the uints 2,857,764, each within that bound, and the shape's formulas put a half of the
+/// light past it from 16,385 slots and a half of the sums from 21,905, so a shape of 32,768 slots
+/// or more asks a device that binds more. The six uints of a way's sums in the uints put them past
+/// it from 9,217 slots, which is why the sums are buffers of their own. The store's test prints
+/// each binding's bytes beside the shape, so a change to the layout is read against the bound
+/// before an engine meets it.
 /// </para>
 /// </remarks>
 public sealed record SplitStoreShape
@@ -66,12 +78,12 @@ public sealed record SplitStoreShape
     public const int EntryUints = 8;
 
     /// <summary>
-    /// The uints of the sums of each probe's way, as the Slang <c>SplitSumUints</c>, its light in
-    /// red, green and blue, the share let through, its count of rays and the mean of the squares of
-    /// the light its frames brought, with the sum of its frames past its light in that uint's low
-    /// 8 bits.
+    /// The uints of each probe's way in each half of the sums, as the Slang <c>SplitSumUints</c>,
+    /// the light's half holding its light in red, green and blue and the rays' half the share let
+    /// through, its count of rays and the mean of the squares of the light its frames brought, with
+    /// the sum of its frames past its light in that uint's low 8 bits.
     /// </summary>
-    public const int SumUints = 6;
+    public const int SumUints = 3;
 
     /// <summary>
     /// The uints of the ask each slot of the table keeps beside it for a seed the hits ask for at
@@ -150,11 +162,17 @@ public sealed record SplitStoreShape
     /// <summary>
     /// The uints the store lays out, its counts, the ages' counts of both parities, its table, the
     /// asks beside it, <see cref="AskUints"/> a slot, the counts of the seeds asked for by their
-    /// order, its pools, its free lists and the sums the seen points' rays add to each way,
-    /// <see cref="SumUints"/> a way, which the engine's buffer of uints holds.
+    /// order, its pools and its free lists, which the engine's buffer of uints holds.
     /// </summary>
     public int Uints => Counts + 2 * AgeBins * (Checked().Cascades + 1) + (2 + AskUints) * TableSlots + SeedBins + 1
-        + (EntryUints + 1) * Entries + SumUints * OwnLights;
+        + (EntryUints + 1) * Entries;
+
+    /// <summary>
+    /// The uints of each half of the sums the seen points' rays add to each way of the probes' own
+    /// light, <see cref="SumUints"/> a way, as the Slang <c>splitSums</c>, which the engine keeps
+    /// in two buffers of uints of its own, the light's sums and the rays'.
+    /// </summary>
+    public int Sums => SumUints * OwnLights;
 
     /// <summary>
     /// The float4 of light the store lays out, its probes' own light and the light merged from
@@ -163,10 +181,11 @@ public sealed record SplitStoreShape
     public int Lights => 2 * OwnLights;
 
     /// <summary>
-    /// The bytes the store's two buffers take, four a uint of <see cref="Uints"/> and sixteen a
-    /// float4 of <see cref="Lights"/>, which an engine reads its memory by.
+    /// The bytes the store's buffers take, four a uint of <see cref="Uints"/> and of each half of
+    /// <see cref="Sums"/> and sixteen a float4 of <see cref="Lights"/>, which an engine reads its
+    /// memory by.
     /// </summary>
-    public long Bytes => 4L * Uints + 16L * Lights;
+    public long Bytes => 4L * Uints + 8L * Sums + 16L * Lights;
 
     // This shape, or the setting out of its bounds thrown.
     private SplitStoreShape Checked()

@@ -1,7 +1,7 @@
 // The split cascades' store over buffers on the CPU, one pass a run picked by the setup's first
 // float, so the tests read what the store keeps over the frames of a walk with no GPU. The CPU runs
-// a dispatch's threads one after another, so the store's uints change in place with no atomics,
-// which the CPU target has none of on a buffer, where an engine's change atomically as
+// a dispatch's threads one after another, so the store's uints and sums change in place with no
+// atomics, which the CPU target has none of on a buffer, where an engine's change atomically as
 // split_hand_kernel.slang's do.
 //
 // The setup holds the pass first, the eye from 1, the frame's count at 4, the store's slots,
@@ -16,6 +16,8 @@ import rc_split;
 RWStructuredBuffer<float> setup;
 RWStructuredBuffer<float4> points;
 RWStructuredBuffer<uint> uints;
+RWStructuredBuffer<uint> lightSums;
+RWStructuredBuffer<uint> raySums;
 RWStructuredBuffer<float4> light;
 RWStructuredBuffer<float4> taken;
 RWStructuredBuffer<float4> boxes;
@@ -104,6 +106,17 @@ struct BufferLight : IStoreLight
     void keepLight(uint index, float4 value) { light[index] = value; }
 }
 
+// The sums changed plainly, as the store's uints are.
+struct PlainSums : IStoreSums
+{
+    uint loadLight(uint index) { return lightSums[index]; }
+    void storeLight(uint index, uint value) { lightSums[index] = value; }
+    void addLight(uint index, uint value) { lightSums[index] = lightSums[index] + value; }
+    uint loadRays(uint index) { return raySums[index]; }
+    void storeRays(uint index, uint value) { raySums[index] = value; }
+    void addRays(uint index, uint value) { raySums[index] = raySums[index] + value; }
+}
+
 [shader("compute")]
 [numthreads(64, 1, 1)]
 void test(uint3 id : SV_DispatchThreadID)
@@ -118,6 +131,7 @@ void test(uint3 id : SV_DispatchThreadID)
     uint pass = uint(setup[0]), index = id.x;
     BufferPoints seen;
     PlainUints store;
+    PlainSums sums;
     BufferLight kept;
     BoxHits hits;
     EvenSky sky;
@@ -137,7 +151,7 @@ void test(uint3 id : SV_DispatchThreadID)
         // since a float holds a whole number exactly only up to 2 to the 24th and the default
         // shape's uints run past it.
         taken[0] = asfloat(uint4(splitUints(shape), splitLights(shape), splitEntries(shape), splitTableSlots(shape)));
-        taken[1] = asfloat(uint4(splitTableAt(shape), splitPoolAt(shape), splitFreeAt(shape), splitSumsAt(shape)));
+        taken[1] = asfloat(uint4(splitTableAt(shape), splitPoolAt(shape), splitFreeAt(shape), splitSums(shape)));
         taken[2] = asfloat(uint4(splitAgesAt(shape, 0u), splitAgesAt(shape, 1u), 0u, 0u));
     }
     else if (pass == 6u && index < uint(setup[12]))
@@ -164,9 +178,9 @@ void test(uint3 id : SV_DispatchThreadID)
         taken[index] = float4(index < 32u ? splitWay(0u, index) : splitWay(1u, index - 32u), 0.0);
     }
     else if (pass == 9u && index < uint(setup[12]))
-        traceSeenRays(seen, hits, sky, store, frame, shape, index, uint(setup[16]));
+        traceSeenRays(seen, hits, sky, store, sums, frame, shape, index, uint(setup[16]));
     else if (pass == 10u)
-        keepSplitLight(store, kept, frame, shape, index, setup[17]);
+        keepSplitLight(store, sums, kept, frame, shape, index, setup[17]);
     else if (pass == 14u)
         mergeSplitCascade(hits, store, kept, sky, frame, shape, uint(setup[11]), index);
     else if (pass == 11u && index < uint(setup[12]))

@@ -8,6 +8,8 @@ import rc_split;
 RWStructuredBuffer<float4> points;
 RWStructuredBuffer<float4> taken;
 RWStructuredBuffer<Atomic<uint>> uints;
+RWStructuredBuffer<Atomic<uint>> lightSums;
+RWStructuredBuffer<Atomic<uint>> raySums;
 RWStructuredBuffer<float4> light;
 RWStructuredBuffer<float4> written;
 
@@ -45,6 +47,17 @@ struct BufferUints : IStoreUints
     uint compareExchange(uint index, uint expected, uint desired) { return uints[index].compareExchange(expected, desired); }
 }
 
+// The sums as two buffers of atomics, each bound whole, as the uints are.
+struct BufferSums : IStoreSums
+{
+    uint loadLight(uint index) { return lightSums[index].load(); }
+    void storeLight(uint index, uint value) { lightSums[index].store(value); }
+    void addLight(uint index, uint value) { lightSums[index].add(value); }
+    uint loadRays(uint index) { return raySums[index].load(); }
+    void storeRays(uint index, uint value) { raySums[index].store(value); }
+    void addRays(uint index, uint value) { raySums[index].add(value); }
+}
+
 struct OneSky : ISky
 {
     float3 skyAlong(float3 way) { return float3(1.0); }
@@ -56,8 +69,8 @@ struct BufferLight : IStoreLight
     void keepLight(uint index, float4 value) { light[index] = value; }
 }
 
-float4 handed<P : IVisiblePoints, H : IRayHits, W : IStoreUints, L : IStoreLight>(P seen, H hits, W store, L kept,
-    SplitFrame frame, SplitStore shape, uint index)
+float4 handed<P : IVisiblePoints, H : IRayHits, W : IStoreUints, S : IStoreSums, L : IStoreLight>(P seen, H hits, W store,
+    S sums, L kept, SplitFrame frame, SplitStore shape, uint index)
 {
     if (!seen.seenAt(index))
         return float4(0.0);
@@ -72,12 +85,12 @@ float4 handed<P : IVisiblePoints, H : IRayHits, W : IStoreUints, L : IStoreLight
     askSeenProbes(seen, hits, store, frame, shape, index);
     askCascadeProbes(store, frame, shape, 0u, index);
     OneSky sky;
-    traceSeenRays(seen, hits, sky, store, frame, shape, index);
+    traceSeenRays(seen, hits, sky, store, sums, frame, shape, index);
     askHitProbe(store, frame, shape, place, seen.normalAt(index));
     countSeedAsks(store, frame, shape, index);
     takeSeedAsks(store, frame, shape, index);
-    traceSeedRays(hits, sky, store, frame, shape, index);
-    keepSplitLight(store, kept, frame, shape, index);
+    traceSeedRays(hits, sky, store, sums, frame, shape, index);
+    keepSplitLight(store, sums, kept, frame, shape, index);
     mergeSplitCascade(hits, store, kept, sky, frame, shape, 0u, index);
     gatherSurface(hits, store, kept, frame, shape, seen, index);
     return float4(place - frame.eye, float(shape.slots + shape.cascades));
@@ -90,6 +103,7 @@ void test(uint3 id : SV_DispatchThreadID)
     BufferPoints seen;
     NoHits hits;
     BufferUints store;
+    BufferSums sums;
     BufferLight kept;
     SplitFrame frame;
     frame.eye = float3(0.0, 1.5, 0.0);
@@ -98,5 +112,5 @@ void test(uint3 id : SV_DispatchThreadID)
     shape.slots = 1024u;
     shape.spacing = 0.25;
     shape.cascades = 6u;
-    written[id.x] = handed(seen, hits, store, kept, frame, shape, id.x);
+    written[id.x] = handed(seen, hits, store, sums, kept, frame, shape, id.x);
 }

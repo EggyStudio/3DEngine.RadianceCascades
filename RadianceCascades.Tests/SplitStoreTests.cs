@@ -21,6 +21,8 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
     private sealed class Store(SplitStoreShape shape, float[]? boxes = null)
     {
         public readonly uint[] Uints = new uint[shape.Uints];
+        public readonly uint[] LightSums = new uint[shape.Sums];
+        public readonly uint[] RaySums = new uint[shape.Sums];
         public readonly float[] Light = new float[4 * shape.Lights];
         private readonly float[] setup = new float[18];
         public readonly float[] Boxes = boxes is { Length: > 0 } ? boxes : [1000, 1000, 1000, 0, 1001, 1001, 1001, 0];
@@ -32,7 +34,8 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
             (setup[5], setup[6], setup[7]) = (shape.Slots, shape.Spacing, shape.Cascades);
             (setup[11], setup[12], setup[13], setup[14], setup[15], setup[16], setup[17]) = (cascade, count, Boxes.Length / 8, 64, 1, FreshFrames, AgreeSpread);
             var taken = new float[4 * Math.Max(Math.Max((1 + shape.Cascades) * count, shape.Entries), Math.Max(160, threads))];
-            CpuKernel.Run("split_store_cpu.slang", ((uint)(threads + 63) / 64, 1, 1), setup, points.Length == 0 ? new float[8] : points, Uints, Light, taken, Boxes);
+            CpuKernel.Run("split_store_cpu.slang", ((uint)(threads + 63) / 64, 1, 1), setup, points.Length == 0 ? new float[8] : points, Uints, LightSums, RaySums,
+                Light, taken, Boxes);
             return taken;
         }
 
@@ -73,12 +76,18 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
         // history always.
         public float AgreeSpread { get; init; }
 
-        // The first uint of the sums.
-        public int SumsAt => Layout()[7];
+        // The uint k of way i's sums read as WayUints a way, its light in red, green and blue from
+        // the light's half, then the share let through, the count and the squares from the rays'.
+        public ref uint Sum(int i, int k) => ref k < SplitStoreShape.SumUints ? ref LightSums[SplitStoreShape.SumUints * i + k]
+            : ref RaySums[SplitStoreShape.SumUints * i + k - SplitStoreShape.SumUints];
+
+        // The sums of the first ways, as Sum reads them one after another.
+        public uint[] Sums(int ways) => [.. Enumerable.Range(0, WayUints * ways).Select(j => Sum(j / WayUints, j % WayUints))];
 
         // The layout the library gives the store, its uints, its float4 of light, its entries and
-        // its table's slots, then where its table, its pools, its free lists and its sums begin,
-        // then where the ages' counts of each parity begin, each passed as a uint's bits.
+        // its table's slots, then where its table, its pools and its free lists begin and the
+        // uints of each half of its sums, then where the ages' counts of each parity begin, each
+        // passed as a uint's bits.
         public int[] Layout() => [.. Run(5, Vector3.Zero, 0, [], 1)[..12].Select(BitConverter.SingleToInt32Bits)];
 
         // Each entry's probe standing, its place and its cascade.
@@ -133,11 +142,20 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
             Assert.Equal(shape.Lights, layout[1]);
             Assert.Equal(shape.Entries, layout[2]);
             Assert.Equal(shape.TableSlots, layout[3]);
+            Assert.Equal(shape.Sums, layout[7]);
             Assert.Equal(32 + SplitStoreShape.AgeBins * (shape.Cascades + 1), layout[9]);
         }
+        // A storage binding holds 2^27 bytes at most on the least device, and an engine binds the
+        // uints, each half of the sums and each half of the light whole, so each of the default
+        // shape's is held within it.
         var defaults = new SplitStoreShape();
-        output.WriteLine($"the default shape, {defaults.Slots} slots to its finest pool, its spacing {defaults.Spacing} and {defaults.Cascades} cascades, "
-            + $"holds {defaults.Entries} probes in {defaults.Uints} uints and {defaults.Lights} float4 of light, {defaults.Bytes / 1048576.0:0.0} MB");
+        var (uints, sums, light, bound) = (4L * defaults.Uints, 4L * defaults.Sums, 16L * defaults.OwnLights, 1L << 27);
+        var said = $"the default shape, {defaults.Slots} slots to its finest pool, its spacing {defaults.Spacing} and {defaults.Cascades} cascades, "
+            + $"holds {defaults.Entries} probes in {defaults.Uints} uints, {defaults.Sums} uints in each half of its sums and {defaults.Lights} "
+            + $"float4 of light, {defaults.Bytes / 1048576.0:0.0} MB, the uints taking {uints} bytes, a half of the sums {sums} and a half of "
+            + $"the light {light} against the {bound} a binding holds";
+        output.WriteLine(said);
+        Assert.True(uints <= bound && sums <= bound && light <= bound, said);
         Assert.Throws<ArgumentOutOfRangeException>(() => (Shape with { Slots = 4000 }).Uints);
         Assert.Throws<ArgumentOutOfRangeException>(() => (Shape with { Slots = 32 }).Uints);
         Assert.Throws<ArgumentOutOfRangeException>(() => (Shape with { Cascades = 9, Slots = 1 << 16 }).Lights);
@@ -385,7 +403,7 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
         store.Frame(eye, 1, points, rays: true, keep: false);
         var whole = store.Run(13, eye, 1, points, count);
         var own = Shape.OwnLights;
-        var expected = new uint[SplitStoreShape.SumUints * own];
+        var expected = new uint[WayUints * own];
         var (rays, missing) = (0, 0);
         var reached = new int[Shape.Cascades];
         static uint Parts(float light) => (uint)(Math.Clamp(light, 0, 16384) * 1024 + 0.5f);
@@ -403,7 +421,7 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
                     missing++;
                 else
                 {
-                    var sums = SplitStoreShape.SumUints * LightAt(c, entry, way);
+                    var sums = WayUints * LightAt(c, entry, way);
                     for (int i = 0; i < 3; i++)
                         expected[sums + i] += passed ? 0 : Parts(whole[at + i]);
                     expected[sums + 3] += passed ? 1024u : 0;
@@ -413,9 +431,9 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
                     break;
             }
         }
-        var sumsAt = store.SumsAt;
-        var off = Enumerable.Range(0, expected.Length).Count(i => store.Uints[sumsAt + i] != expected[i]);
-        var touched = Enumerable.Range(0, own).Count(i => expected[SplitStoreShape.SumUints * i + 4] > 0);
+        var got = store.Sums(own);
+        var off = Enumerable.Range(0, expected.Length).Count(i => got[i] != expected[i]);
+        var touched = Enumerable.Range(0, own).Count(i => expected[WayUints * i + 4] > 0);
         var said = $"{rays} rays of {count} seen points add {reached.Sum()} parts to {touched} ways, {string.Join(", ", reached)} reaching "
             + $"each cascade from the finest, {missing} parts finding no probe and {off} of the sums' uints off the rays traced whole";
         output.WriteLine(said);
@@ -432,9 +450,8 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
         var count = points.Length / 8;
         var eye = new Vector3(0, 1.5f, 0);
         var store = new Store(Shape, CorridorLitBoxes) { FreshFrames = 16 };
-        var sumsAt = store.SumsAt;
         var finest = Shape.CascadeLights(0);
-        int Rays() => Enumerable.Range(0, finest).Sum(i => (int)(store.Uints[sumsAt + SplitStoreShape.SumUints * i + 4] & 0xFFFFF));
+        int Rays() => Enumerable.Range(0, finest).Sum(i => (int)(store.Sum(i, 4) & 0xFFFFF));
         var rays = new List<int>();
         var standing = 0;
         for (uint frame = 1; frame <= 17; frame++)
@@ -468,13 +485,12 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
         var eye = new Vector3(0, 1.5f, 0);
         var store = new Store(Shape, CorridorLitBoxes);
         var own = Shape.OwnLights;
-        var sumsAt = store.SumsAt;
         float worst = 0;
         var (fresh, followed, held) = (0, 0, 0);
         for (uint frame = 1; frame <= 2; frame++)
         {
             store.Frame(eye, frame, points, rays: true, keep: false);
-            var sums = store.Uints[sumsAt..(sumsAt + SplitStoreShape.SumUints * own)];
+            var sums = store.Sums(own);
             var before = store.Light[..(4 * own)];
             var probes = store.Probes(eye, frame);
             var keys = store.Keys();
@@ -484,9 +500,9 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
                 for (int way = 0; way < SplitStoreShape.BaseWays << 2 * cascade; way++)
                 {
                     var i = LightAt(cascade, entry, way);
-                    var (n, rays) = (sums[SplitStoreShape.SumUints * i + 4] & 0xFFFFF, takenNow.Contains(entry) ? 0 : sums[SplitStoreShape.SumUints * i + 4] >> 20);
+                    var (n, rays) = (sums[WayUints * i + 4] & 0xFFFFF, takenNow.Contains(entry) ? 0 : sums[WayUints * i + 4] >> 20);
                     var after = n == 0 ? rays : Math.Min(rays + n, KeptRays);
-                    worst = MathF.Max(worst, Kept(store, sumsAt, i, sums, before, takenNow.Contains(entry), after));
+                    worst = MathF.Max(worst, Kept(store, i, sums, before, takenNow.Contains(entry), after));
                     if (n == 0)
                         held++;
                     else if (rays == 0)
@@ -509,12 +525,12 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
         foreach (var i in capped)
         {
             for (int k = 0; k < 4; k++)
-                store.Uints[sumsAt + SplitStoreShape.SumUints * i + k] = k < 3 ? 10 * 3 * 1024u : 10 * 512u;
-            store.Uints[sumsAt + SplitStoreShape.SumUints * i + 4] = (uint)(KeptRays - 4) << 20 | 10;
+                store.Sum(i, k) = k < 3 ? 10 * 3 * 1024u : 10 * 512u;
+            store.Sum(i, 4) = (uint)(KeptRays - 4) << 20 | 10;
         }
-        var (capSums, capBefore) = (store.Uints[sumsAt..(sumsAt + SplitStoreShape.SumUints * own)], store.Light[..(4 * own)]);
+        var (capSums, capBefore) = (store.Sums(own), store.Light[..(4 * own)]);
         store.Keep(eye, 33);
-        var worstCapped = capped.Max(i => Kept(store, sumsAt, i, capSums, capBefore, false, KeptRays));
+        var worstCapped = capped.Max(i => Kept(store, i, capSums, capBefore, false, KeptRays));
         var said = $"over two frames {fresh} ways took their rays' mean, {followed} moved toward it and {held} kept their light, each "
             + $"within {worst:0.000000} of it, over 32 frames the rays reached {share:0.000} of the finest cascade's ways, and "
             + $"{capped.Count} ways past the cap moved by a share of one over it a ray within {worstCapped:0.000000}";
@@ -542,30 +558,28 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
             var store = new Store(Shape, CorridorLitBoxes) { AgreeSpread = spread };
             store.Frame(eye, 1, points, rays: true);
             store.Frame(eye, 2, points, keep: false);
-            var sumsAt = store.SumsAt;
             var ways = store.Probes(eye, 2).Where(p => p.Cascade == 0)
                 .SelectMany(p => Enumerable.Range(0, SplitStoreShape.BaseWays).Select(w => LightAt(0, p.Entry, w))).ToList();
             var handed = spread > 0 ? unchecked((uint)(int)MathF.Round(past / spread * 127)) & 0xFF : 0;
             foreach (var i in ways)
             {
                 (store.Light[4 * i], store.Light[4 * i + 1], store.Light[4 * i + 2], store.Light[4 * i + 3]) = (1, 1, 1, 0.5f);
-                var at = sumsAt + SplitStoreShape.SumUints * i;
                 for (int k = 0; k < 3; k++)
-                    store.Uints[at + k] = (uint)(rays * light * 1024);
-                (store.Uints[at + 3], store.Uints[at + 4]) = (rays * 512, held << 20 | rays);
-                store.Uints[at + 5] = BitConverter.SingleToUInt32Bits(1.01f) & 0xFFFFFF00 | handed;
+                    store.Sum(i, k) = (uint)(rays * light * 1024);
+                store.Sum(i, 3) = rays * 512;
+                store.Sum(i, 4) = held << 20 | rays;
+                store.Sum(i, 5) = BitConverter.SingleToUInt32Bits(1.01f) & 0xFFFFFF00 | handed;
             }
             store.Keep(eye, 2);
             var share = (float)rays / after;
             var (want, squares) = (1 + (light - 1) * share, 1.01f + (light * light - 1.01f) * share);
             var worst = ways.Max(i =>
             {
-                var at = sumsAt + SplitStoreShape.SumUints * i;
-                var kept = BitConverter.UInt32BitsToSingle(store.Uints[at + 5] & 0xFFFFFF00);
-                var sum = spread > 0 ? unchecked((sbyte)(store.Uints[at + 5] & 0xFF)) / 127f * spread : 0;
+                var kept = BitConverter.UInt32BitsToSingle(store.Sum(i, 5) & 0xFFFFFF00);
+                var sum = spread > 0 ? unchecked((sbyte)(store.Sum(i, 5) & 0xFF)) / 127f * spread : 0;
                 // The squares lose the low 8 bits the sum holds, a part in 32,768 at most, so
                 // they are held to ten times the light's bound.
-                return store.Uints[at + 4] != after << 20 || MathF.Abs(sum - wantPast) > Math.Max(spread, 1) / 127 ? float.PositiveInfinity
+                return store.Sum(i, 4) != after << 20 || MathF.Abs(sum - wantPast) > Math.Max(spread, 1) / 127 ? float.PositiveInfinity
                     : MathF.Max(MathF.Max(MathF.Abs(store.Light[4 * i] - want) / want, MathF.Abs(store.Light[4 * i + 3] - 0.5f)),
                         MathF.Abs(kept - squares) / squares / 10);
             });
@@ -587,23 +601,24 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
         Assert.True(cases.All(c => c.Item2.Ways > 0 && c.Item2.Worst < 1e-5f), said);
     }
 
+    // The uints of a way's sums in both halves, as Store.Sum reads them.
+    private const int WayUints = 2 * SplitStoreShape.SumUints;
+
     // The most rays a way's kept light is the mean of, as the Slang SplitKeptRays.
     private const uint KeptRays = 256;
 
     // How far the light kept at way i lies from the mean of what it held, of no rays where fresh,
     // over the rays its sums' count kept above the frame's and of the frame's rays in its sums,
-    // those counted up to after, as a share of that mean, or infinity unless the store's sums from
-    // sumsAt are emptied with after kept above the frame's count.
-    private static float Kept(Store store, int sumsAt, int i, uint[] sums, float[] before, bool fresh, uint after)
+    // those counted up to after, as a share of that mean, or infinity unless the store's sums of
+    // way i are emptied with after kept above the frame's count.
+    private static float Kept(Store store, int i, uint[] sums, float[] before, bool fresh, uint after)
     {
-        var (n, rays) = (sums[SplitStoreShape.SumUints * i + 4] & 0xFFFFF, fresh ? 0 : sums[SplitStoreShape.SumUints * i + 4] >> 20);
+        var (n, rays) = (sums[WayUints * i + 4] & 0xFFFFF, fresh ? 0 : sums[WayUints * i + 4] >> 20);
         var kept = fresh ? new Vector4(0, 0, 0, -1) : new Vector4(before[4 * i], before[4 * i + 1], before[4 * i + 2], before[4 * i + 3]);
-        var mean = new Vector4(sums[SplitStoreShape.SumUints * i], sums[SplitStoreShape.SumUints * i + 1], sums[SplitStoreShape.SumUints * i + 2], sums[SplitStoreShape.SumUints * i + 3]) / (1024f * Math.Max(n, 1));
+        var mean = new Vector4(sums[WayUints * i], sums[WayUints * i + 1], sums[WayUints * i + 2], sums[WayUints * i + 3]) / (1024f * Math.Max(n, 1));
         var want = n == 0 ? kept : Vector4.Lerp(kept, mean, Math.Min(n / (float)Math.Max(after, 1), 1));
         var got = new Vector4(store.Light[4 * i], store.Light[4 * i + 1], store.Light[4 * i + 2], store.Light[4 * i + 3]);
-        var at = sumsAt + SplitStoreShape.SumUints * i;
-        var emptied = store.Uints[at] == 0 && store.Uints[at + 1] == 0 && store.Uints[at + 2] == 0 && store.Uints[at + 3] == 0
-            && store.Uints[at + 4] == after << 20;
+        var emptied = Enumerable.Range(0, 4).All(k => store.Sum(i, k) == 0) && store.Sum(i, 4) == after << 20;
         return emptied ? (got - want).Length() / MathF.Max(want.Length(), 1e-3f) : float.PositiveInfinity;
     }
 

@@ -41,6 +41,8 @@ RWStructuredBuffer<float4> seen;
 RWStructuredBuffer<float4> gathered;
 
 RWStructuredBuffer<uint> uints;
+RWStructuredBuffer<uint> lightSums;
+RWStructuredBuffer<uint> raySums;
 RWStructuredBuffer<float4> light;
 
 // The light each point gathered takes.
@@ -202,6 +204,17 @@ struct PlainUints : IStoreUints
     }
 };
 
+// The sums changed plainly, as the store's uints are.
+struct PlainSums : IStoreSums
+{
+    uint loadLight(uint index) { return lightSums[index]; }
+    void storeLight(uint index, uint value) { lightSums[index] = value; }
+    void addLight(uint index, uint value) { lightSums[index] = lightSums[index] + value; }
+    uint loadRays(uint index) { return raySums[index]; }
+    void storeRays(uint index, uint value) { raySums[index] = value; }
+    void addRays(uint index, uint value) { raySums[index] = raySums[index] + value; }
+};
+
 // The boxes the frame changed, as the setup holds them from 64.
 struct SetupChanges : ISplitChanges
 {
@@ -247,6 +260,7 @@ void test(uint3 id : SV_DispatchThreadID)
     SeenPoints points;
     GatheredPoints surfaces;
     PlainUints store;
+    PlainSums sums;
     BufferLight kept;
     EvenSky sky;
     FieldHits<FieldCells> hits;
@@ -260,16 +274,16 @@ void test(uint3 id : SV_DispatchThreadID)
     else if (pass == 3u)
         askCascadeProbes(store, frame, shape, cascade, index);
     else if (pass == 4u && index < uint(setup[12]))
-        traceSeenRays(points, hits, sky, store, frame, shape, index, setup[55] > 0.0 ? uint(setup[55]) - 1u : SplitFreshFrames);
+        traceSeenRays(points, hits, sky, store, sums, frame, shape, index, setup[55] > 0.0 ? uint(setup[55]) - 1u : SplitFreshFrames);
     else if (pass == 5u && setup[64] > 0.0)
     {
         SetupChanges changes;
-        keepSplitLight(store, kept, frame, shape, index, setup[56] > 0.0 ? setup[56] - 1.0 : 0.0, changes);
+        keepSplitLight(store, sums, kept, frame, shape, index, setup[56] > 0.0 ? setup[56] - 1.0 : 0.0, changes);
     }
     else if (pass == 5u && setup[56] > 0.0)
-        keepSplitLight(store, kept, frame, shape, index, setup[56] - 1.0);
+        keepSplitLight(store, sums, kept, frame, shape, index, setup[56] - 1.0);
     else if (pass == 5u)
-        keepSplitLight(store, kept, frame, shape, index);
+        keepSplitLight(store, sums, kept, frame, shape, index);
     else if (pass == 6u)
         mergeSplitCascade(hits, store, kept, sky, frame, shape, cascade, index);
     else if (pass == 7u && index < uint(setup[13]))
@@ -288,7 +302,7 @@ void test(uint3 id : SV_DispatchThreadID)
     else if (pass == 9u && index < uint(setup[13]))
         taken[index] = float4(splitHitLight(store, kept, frame, shape, surfaces.placeAt(index), surfaces.normalAt(index)), 1.0);
     else if (pass == 10u)
-        traceSeedRays(hits, sky, store, frame, shape, index);
+        traceSeedRays(hits, sky, store, sums, frame, shape, index);
     else if (pass == 11u)
         countSeedAsks(store, frame, shape, index);
     else if (pass == 12u)

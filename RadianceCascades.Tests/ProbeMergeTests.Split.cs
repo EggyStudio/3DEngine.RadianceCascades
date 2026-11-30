@@ -82,7 +82,8 @@ public sealed partial class ProbeMergeTests
             Shape = shape;
             cellLight = bounceGrid is null ? light : [.. light, .. new float[Size * Size * Size]];
             gathered = Floats(points);
-            (Uints, Light, Taken) = (new uint[Shape.Uints], new float[4 * Shape.Lights], new float[4 * points.Length]);
+            (Uints, LightSums, RaySums) = (new uint[Shape.Uints], new uint[Shape.Sums], new uint[Shape.Sums]);
+            (Light, Taken) = (new float[4 * Shape.Lights], new float[4 * points.Length]);
             (setup[5], setup[6], setup[7]) = (Shape.Slots, Shape.Spacing, Shape.Cascades);
             (setup[13], setup[14], setup[48]) = (points.Length, Size, sky);
             (setup[49], setup[50], setup[51], setup[52], setup[53]) = (Corner.X, Corner.Y, Corner.Z, Cell, Size);
@@ -92,6 +93,10 @@ public sealed partial class ProbeMergeTests
 
         public SplitStoreShape Shape { get; }
         public uint[] Uints { get; }
+
+        // The sums' two halves, the light's and the rays' (splitSums).
+        public uint[] LightSums { get; }
+        public uint[] RaySums { get; }
         public float[] Light { get; }
         public float[] Taken { get; }
         public bool FieldCellLight { init => setup[57] = value ? 1 : 0; }
@@ -141,8 +146,8 @@ public sealed partial class ProbeMergeTests
         {
             (setup[0], setup[1], setup[2], setup[3], setup[4], setup[11]) = (pass, eye.X, eye.Y, eye.Z, frame, cascade);
             setup[9] = (threads + 63) / 64 * 64;
-            CpuKernel.Run("split_field_cpu.slang", ((uint)(threads + 63) / 64, 1, 1), cells, setup, cellLight, seen, gathered, Uints, Light, Taken,
-                beforeUints, beforeLight);
+            CpuKernel.Run("split_field_cpu.slang", ((uint)(threads + 63) / 64, 1, 1), cells, setup, cellLight, seen, gathered, Uints, LightSums,
+                RaySums, Light, Taken, beforeUints, beforeLight);
         }
 
         // Runs count frames of the store's passes at the eye.
@@ -161,9 +166,8 @@ public sealed partial class ProbeMergeTests
                 Run(12, 4 * Shape.Slots);
                 Run(10, Shape.CascadeLights(0));
                 // The frame's rays in the low 20 bits of each finest way's count (SplitCountBits),
-                // the sums last in the store's uints.
-                var sums = Uints.Length - SplitStoreShape.SumUints * Shape.OwnLights;
-                Rays = Enumerable.Range(0, Shape.CascadeLights(0)).Sum(i => (int)(Uints[sums + SplitStoreShape.SumUints * i + 4] & 0xFFFFF));
+                // the second uint of the way's rays' sums.
+                Rays = Enumerable.Range(0, Shape.CascadeLights(0)).Sum(i => (int)(RaySums[SplitStoreShape.SumUints * i + 1] & 0xFFFFF));
                 Run(5, Shape.OwnLights);
                 setup[64] = 0;
                 for (int c = Shape.Cascades - 1; c >= 0; c--)

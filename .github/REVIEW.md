@@ -299,6 +299,19 @@ pointer. One commit an engine, after item 3's first part.
     merge pass costs 167.2 s against 129.1 under the lintel. Its run is green on the three systems
     at 23:30, Linux in 38 minutes; the item stays open.
 
+    On 2026-11-30 the world-fixed read of the field is refused by its figures. It takes the first
+    cascade of the field holding the gap whose cell is at least the probe's spacing, but a gap past
+    that cascade's reach falls into the next as the field's cascades snap about the eye, so the
+    whole walk steps 0.042 against 0.012 at an engine's configuration, as with the gap's start read
+    as met alone, and static it moves the umbra under 1 percent. The gap's start read as met brings
+    the umbra at 1.3 to 1.5 to the trace, 0.00113 against 0.00111, and costs the walk the same
+    0.042, so neither change is committed and the bound stands. The umbra at 1.6 to 1.9, 0.0059 to
+    0.0183 against the trace's 0.0011 to 0.0006, lies on the line from the umbra's 0.0011 at 1.5 to
+    the lit floor's 0.0217 at 2.0, cascade 1's probe seeing the lamp over the wall at its spacing of
+    0.5, the lit floor at 2.2 to 2.5 reading under its trace as the other side of that spread; no
+    variant moves it, so it is the spacing's own and is read after item 28, as ruled. The item stays
+    open with nothing to commit; the host's floor test holds at 0.0190 of its peak at both pins.
+
 36. **The gallery's near wall falls under the seeds' fixed order.** Found on 2026-11-29 in a host
     pinned to 6f01782 against its pin to d99169e, the same three views under the default layout with
     no screen layer. View 1 reads 1.01 of the reference at both and the door's left wall 1.04
@@ -309,29 +322,96 @@ pointer. One commit an engine, after item 3's first part.
     eye, and which are turned away by the cap, is counted at 6f01782 against d99169e, the cause
     named and the fix read on the three views. After item 34, before item 35.
 
-35. **Every way of a probe above holds a ray within a bounded count of frames.** Found on 2026-11-29
-    under item 33, by readings not committed. The closed room seen at its floor alone reads its hits
-    0.9922 of their light at frame 32 against a bound of a 200th, through one way of a second-
-    cascade probe still holding no ray, which a finest way letting light through takes as none from
-    above. Over 24 draw offsets the bound at frame 32 misses for 4 draws under the entry-ordered
-    draw and 8 under the order-fixed one, and every draw of the 48 holds by frame 64, so the test
-    held at d99169e by its draw alone. A probe above fills its ways from the rays of the probes
-    below that happen to fall in them, with no bound on the frames a way waits. The fix bounds it, a
-    probe above tracing a ray of its own into each way that no ray below has reached within a set
-    count of frames, or the rays below drawn so that each way above is reached within that count,
-    the count read on the ladder and the cost on the CPU kernel. Item 33 reads the closed room at 64
-    frames with this cause named; the test goes back to 32 frames under this item. After item 34,
-    before item 28.
+    A host's pin to 2486498 on 2026-11-30 reads the gallery's near wall at 1.13 of the reference
+    where 29384cb read 0.95, the far doorway of its first view 1.42 against 1.26, the view 1.03
+    against 1.01, the door's left wall 1.08 and its bottom third 0.73, 0.94 and 1.04; the gallery's
+    specks fell from 2,771 to 1,564 and the first view's from 810 to 682. The wall over by 13
+    percent with the pools doubled, where it fell under before, is a second count under this item,
+    so it stays open for the cause, the probes above lending light from past their intervals as the
+    lintel's parts read over, or the pool's probes standing closer than the pressed ones did.
 
-28. **The coarse pools hold what a dense face asks.** A cascade's pool above the finest holds the
-    square of the root of the slots over two to its level plus two, sized for a face whose points
-    ask a quarter of the probes below at each cascade up, while the lintel's room asks nearly as
-    many probes of the second cascade as of the finest, 4,516 against 4,532 at 32,768 slots. At
-    8,192 slots 2,212 probes of its second cascade and 83 of its third find no entry, and its places
-    inside gather 0.070 of the trace's light against 1.020 at 32,768 slots, where none goes short,
-    by readings not committed. The pools are sized so that no probe of the second cascade asked for
-    goes short at the default slots, read on the lintel's room and the store's memory beside. After
-    item 29, since the order runs 27, 30, 29 and then 28.
+    The count on 2026-11-30, by readings not committed over 96 frames. In the scratch gallery at
+    16,384 slots the near wall reads 1.3380 at 29384cb and with the pools alone doubled, 1.3434 with
+    the rank alone, at 2486498 and at d99169e, every pool holding its asks in all five, so the
+    rank's part is 0.4 percent and the pools' none at that size. At 8,192 unpressed it reads 1.2957,
+    1.3380, 1.3104 and 1.3434 in that order, since cascade 1's single pool of 2,304 holds 1,999
+    probes while 2,747 are asked within 16 frames and about 300 are taken again each frame and lose
+    their light, which the last frame's count of none short misses; pressed by a second view 1.1486
+    with 304 short, 1.2496, 1.1606 with 397 short and 1.3180. Neither cause lifts the wall over the
+    unpressed read, so the host's 1.13 is the pools filling and the over-reading is the merge's own
+    once no pool goes short, item 37, the host's check two scratch reads of its wall, at 29384cb
+    with only the pools doubled and at 2486498 with the pools at four times the square. The host's
+    check, all scratch at 16,384 slots, disagrees on the rank's part. Its wall at 29384cb with only
+    the pools doubled reads 0.91 in two runs, at 2486498 with the pools at four times the square
+    1.1401 and the pin itself 1.1255 to 1.1401 over five runs, so the pools' fourfold moves it by
+    0.01 and the doubling at 29384cb leaves about 0.22 of the reference to the rank at that wall.
+    The item stays open for the finest pool's pressure at the host's gallery at both pins, the seeds
+    asked, taken and standing at the last of 96 frames; a pressed pool choosing the wall's seeds
+    would be the rank's part there and close the item. The host's 29384cb wall read 0.82 on
+    2026-11-29 and 0.72 on 2026-11-30 with no cause found, and after a cold cache 0.7046, four runs
+    on 2026-11-30 at 0.70 to 0.72, so the 0.82 is an unread cause on the host's side. The host's
+    counts at the wall's frames, 96 after its field was whole, read as follows. The finest pool
+    stands 15,360 of 16,384 at both pins with 1,024 free and takes no seed a frame while 2,085 to
+    2,133 are asked at 2486498 and 2,581 to 2,676 at 29384cb, so it is pressed and still at both and
+    the rank's seed choice does not act at those frames; the coarse pools at 29384cb are full at
+    4,356, 1,156, 324 and 100 with about 1,107, 715, 121 and 5 takes asked a frame against 303, 13,
+    4 and 0 free, and at 2486498 82 to 94 percent full with at most 6 takes asked, all served. By
+    the module's reading of those counts the doubled pools alone at 29384cb hold a frame's coarse
+    asks (cascade 1 at most 5,463 against 8,712 less the 544 its room keeps free, cascade 2 1,871
+    against 2,312 less 144, cascade 3 445 against 648 less 40, cascade 4 105 against 200), a one-
+    frame bound, so the 0.91 does not look like the pools going short; and the 1,024 free is the
+    room's floor, a sixteenth of the slots, which the kept bins hold free and a take must fit within
+    beside the room left, so a finest pool that is pressed and still never takes a seed again and
+    holds the seeds the rank chose while it filled. That is the cause under this item, not yet read,
+    fitting the rank carrying the host's wall at 2486498 and the scratch gallery, never pressed at
+    16,384 with 5,963 standing, reading it at 0.4 percent. The item closes on the host's seeds taken
+    in each of the gallery's first 96 frames at both pins, the finest entries standing in the wall's
+    box, and the coarse counts at 29384cb with only the pools doubled. 37. **The merge reads over
+    the trace once no pool goes short.** Found on 2026-11-30 under item 36's count. With every pool
+    holding its asks a host's gallery near wall reads 1.13 of the reference where it read 0.95 with
+    cascade 1's pool short, its far doorway 1.42 against 1.26, and the lintel's parts read 1.075,
+    1.055 and 1.097 of their trace at 2486498 against 1.074, 1.052 and 1.091 with 2,212 short, so
+    the merge with full pools reads over by 5 to 13 percent where the probes above lend light from
+    past their own intervals or a parent's far rays reach a part they do not see. A count first, the
+    wall's light split into the store's part above the finest cascade and the finest's own at a pin,
+    and the lintel's parts the same, then the fix at the merge's weights by what each probe above
+    sees, read on the gallery's wall, the lintel's parts and the ladder, the walk's bound and the
+    dark room held. A host's scratch read of the finest's merged light at its gallery wall splits it
+    into 0.0007 of its own and 1.1267 from above of 1.1305 at 2486498, and 0.0004 and 0.7017 of
+    0.7213 at 29384cb, the finest's own 0.06 percent at both, so the over sits in the part from
+    above. After item 28's sums and draw read. 35. **Every way of a probe above holds a ray within a
+    bounded count of frames.** Found on 2026-11-29 under item 33, by readings not committed. The
+    closed room seen at its floor alone reads its hits 0.9922 of their light at frame 32 against a
+    bound of a 200th, through one way of a second- cascade probe still holding no ray, which a
+    finest way letting light through takes as none from above. Over 24 draw offsets the bound at
+    frame 32 misses for 4 draws under the entry-ordered draw and 8 under the order-fixed one, and
+    every draw of the 48 holds by frame 64, so the test held at d99169e by its draw alone. A probe
+    above fills its ways from the rays of the probes below that happen to fall in them, with no
+    bound on the frames a way waits. The fix bounds it, a probe above tracing a ray of its own into
+    each way that no ray below has reached within a set count of frames, or the rays below drawn so
+    that each way above is reached within that count, the count read on the ladder and the cost on
+    the CPU kernel. Item 33 reads the closed room at 64 frames with this cause named; the test goes
+    back to 32 frames under this item. After item 34, before item 28. 28. **The coarse pools hold
+    what a dense face asks.** A cascade's pool above the finest holds the square of the root of the
+    slots over two to its level plus two, sized for a face whose points ask a quarter of the probes
+    below at each cascade up, while the lintel's room asks nearly as many probes of the second
+    cascade as of the finest, 4,516 against 4,532 at 32,768 slots. At 8,192 slots 2,212 probes of
+    its second cascade and 83 of its third find no entry, and its places inside gather 0.070 of the
+    trace's light against 1.020 at 32,768 slots, where none goes short, by readings not committed.
+    The pools are sized so that no probe of the second cascade asked for goes short at the default
+    slots, read on the lintel's room and the store's memory beside. After item 29, since the order
+    runs 27, 30, 29 and then 28.
+    A host's pin to 2486498 on 2026-11-30 found the store's uints at the default 16,384 slots,
+    198,408,996 bytes, over the 134,217,728 bytes one storage binding is guaranteed on the least
+    device, which the software device holds to; a light half, 130,367,488 bytes, is within, and at
+    8,192 slots every buffer is within. The host binds its uints over two bindings behind the
+    store's interface as it binds the light in halves, the slots staying at 16,384 since the finest
+    pool pressed at 8,192 is item 36's cause. The shape's formulas over every slot count put the
+    uints past the bound from 9,217 slots with the doubled pools, where the finest pool's side grows
+    from 96 to 97, and a light half from 16,385, so 16,384 is the last count whose halves fit; the
+    sums, 6 uints a way against a light half's 16 bytes, pass it sooner than the light whatever else
+    the uints hold. The shape's remarks take both counts and the store test states the bytes of the
+    uints and of a light half beside them, at this item's draw read.
 
 31. **The bounce follows a change within frames.** Read on 2026-11-29 in a host pinned to e1f3e50
     with its hits lit by the store alone. A way's bounce reads the store's own light, which lags
@@ -344,10 +424,16 @@ pointer. One commit an engine, after item 3's first part.
     elsewhere whose hits read light the change moved; the item finds the rule by which a way's kept
     bounce follows a change within frames, read as item 26 was on the lamp switch, the sun step and
     the closed room, the walk's bound 2% kept, with the ladder and the store lit by itself reread.
-    After item 28; a host's switch and closed-room tests are held until its pin.
+    After item 28; a host's switch and closed-room tests are held until its pin. ## Verdicts
 
-## Verdicts
-
+    At that pin the host's merge pass read 7.12 ms against 4.38 and its light pass 2.49 against 1.43
+    at its first view with the pools doubled, the trace unchanged, for the draw read beside the
+    ways' count. The host bound its uints over two bindings by a branch on each access at 9 percent
+    of the split's passes, 28.13 ms against 25.77, a pointer chosen by index at 37.02; the sums, 6
+    uints a way at 195.5 MB of the 198.4, are the thing past the bound, so they come out of the
+    uints into halves of their own as the light goes in halves and a host binds by kind with no
+    branch, at this item's draw read. The host's scratch read at 8,192 slots held no first view,
+    13,980 specks and the near floor dark, which keeps the default at 16,384.
 Verdict 3 is settled at 16:36 on 2026-11-28, the build run on `bf355c1` green on the three systems,
 the Linux job 30 minutes whole.
 
@@ -648,7 +734,8 @@ march in. The wick at 2.4 percent, the grazing floor at 0.129 and the walk at Hi
 for cause under this item after the host's reading, with the door's part under the seeds' sight.
 
 Items 36 and 28, the finest pool taking first the seeds most hits ask for and each pool above it
-holding twice its square, in the commit carrying this line, one commit for the two since the
+holding twice its square, in the commit carrying this line, 2486498 pushed at 05:15 on 2026-11-30
+and green on the three systems at 06:06, Linux in 50 minutes, one commit for the two since the
 gallery's reading needs both, item 36 done and item 28 left open for the rays' draw, read once no
 pool goes short. The gallery's fall needs the finest pool pressed, since unpressed both pins meet by
 the eighth frame. In a scratch gallery under the test kernel, pressed mildly by a second view's
@@ -659,7 +746,6 @@ dark, and even unpressed it took and shed about 300 a frame. With that pool doub
 parted, 0.928 against 0.991 of d99169e's unpressed reading, since the order by the cell with the
 neighbor rule turned away seeds many hits asked for, and the seeds held stood under 0.935 of the
 near wall's hits against 1.000 at d99169e, all by readings not committed.
-
 Each ask counts the hits asking for its seed in a fifth uint (`askHitProbe`), and the finest pool
 takes its seeds by the level of that count, 7 for one hit and one less for each doubling to 0 at 128
 or more (`splitSeedLevel`), an eighth of the count's bins to each level, and within a level by the
@@ -706,3 +792,23 @@ reading, is 4.36 ms for the merge pass at 29384cb against 3.89 at 6f01782, 12 pe
 item stays open for the umbra's remainder, the world-fixed read of the field its next try, held to
 the trace's order in the umbra and to the host's floor under a hundredth of its peak with the walk's
 bound kept.
+
+Item 28's sums on 2026-11-30. The sums leave the store's uints for two buffers of their own behind
+`IStoreSums`, the light's half holding a way's red, green and blue and the rays' half its share let
+through, its count and its squares, three uints a way in each (`splitSums`), so a host binds each by
+its kind and reaches it with no branch on an index. At the default 16,384 slots the uints take
+2,857,764 bytes against 198,408,996 at 2486498, each half of the sums 97,775,616 and each half of
+the light 130,367,488, all within the 134,217,728 a binding holds on the least device, the store's
+459,143,972 bytes the same (`dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~SplitStoreTests`). By the shape's formulas a half of the light passes the bound
+from 16,385 slots, a half of the sums from 21,905 and the uints from 778,474, where the uints
+holding the sums passed it from 9,217. The shape's remarks take these counts, the store's test holds
+each binding of the default shape within the bound and prints its bytes beside the shape, and the
+slots stay at 16,384. Every test of the suite prints what it printed at 2486498 but the layout's and
+the merge's, whose ways' light comes from a hash seeded anew in each process and which holds its
+rule within 0.000000, the passes adding and keeping the same uints in other buffers. A host
+implements `IStoreSums` over two buffers of uints of `SplitStoreShape.Sums` each, bound beside the
+uints and the light's halves, and hands it to `traceSeenRays`, `traceSeedRays` and `keepSplitLight`
+after the uints. The pinned suite passed 251 of 251 in 28 min 28 s on four cores against 21 min 38 s
+at 6f01782, which at 6f01782's Linux step of 34.5 minutes to its pinned suite comes to about 45
+minutes under the job's limit of 60.
