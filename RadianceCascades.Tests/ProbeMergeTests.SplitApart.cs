@@ -67,11 +67,12 @@ public sealed partial class ProbeMergeTests
         // RC_LADDER is set, as in the ladder's run (RC_LADDER=.github/LADDER.md dotnet test
         // RadianceCascades.Tests --filter FullyQualifiedName~The_Corridors_Wall_Point). Elsewhere,
         // as in the build's run, the store fed by every face is warmed CorridorShortWarm frames in
-        // place of CorridorSplitWarm, which reads 1.069 and 1.036 of the trace at the module's
-        // configuration and an engine's against the whole's 1.098 and 1.051, and the test takes 93
-        // seconds on four of a desktop's cores (taskset -c 0,2,4,6 dotnet test
-        // RadianceCascades.Tests --filter FullyQualifiedName~The_Corridors_Wall_Point) where the
-        // whole took 307 within the suite's run on them.
+        // place of CorridorSplitWarm, which reads 1.070 and 1.069 of the trace at the module's
+        // configuration and an engine's against the whole's 1.104 and 1.058
+        // (RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
+        // FullyQualifiedName~The_Corridors_Wall_Point), and the test takes 75 seconds within the
+        // suite's run on four of a desktop's cores (taskset -c 0,2,4,6 dotnet test
+        // RadianceCascades.Tests).
         var failed = new List<string>();
         var cascades = new ConcurrentDictionary<Vector4, float[]>();
         var eye = new Vector3(CorridorApartEye, 1.5f, 0);

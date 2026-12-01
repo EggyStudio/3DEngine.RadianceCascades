@@ -620,6 +620,17 @@ the Windows job 2 minutes with the CPU kernels built at full optimization.
     run under the ladder's set as the walk is and a short form of each in the push suite, the
     runner's time read from the job's log before the push; the job's limit is not raised.
 
+4. **9077028 cancelled on Linux at the job's hour.** The run of 2026-12-01 at 15:54, item 37's
+    shape. Windows and macOS passed in 28 and 16 minutes. The Linux job's test step ran from 14:54
+    to 15:54 and was cancelled by the job's limit of 60 minutes, the build before it 25 seconds,
+    with no test failed. The same step at 7cb60f3 took 53 minutes, so the suite's marches by
+    interval and the parts test carried it past the hour on the runner's cores, where the pinned
+    suite on four cores read 24 minutes against 22. The mend is as verdict 3's, one commit in which
+    the push suite stays under the hour on the runner, the tests the marches lengthened taking a
+    short form in the push suite with their whole form under the ladder's set, the runner's time
+    read from this job's log before the push; the job's limit is not raised. Not a fault of the
+    shape, and not a red run, the run is read again on that commit.
+
 ## Decisions
 
 Decisions 1 to 5 stand in REVIEW-ARCHIVE.md under Decisions; the last five follow.
@@ -1040,3 +1051,40 @@ any other move of it. The cost is read after this commit as its own count, the s
 The pinned suite passed 251 of 251 in 24 min 24 s on four cores against 21 min 38 s at 6f01782,
 which at 6f01782's Linux step of 34.5 minutes to its pinned suite comes to about 39 minutes under
 the job's limit of 60.
+
+**Verdict 4.** In the commit carrying this line the push suite runs a short form of the split tests
+the marches lengthened, each whole where RC_LADDER is set, with the job's limit as it was. The walk
+and the wall point's store fed by every face warm 32 frames in place of 64, the turned surface sees
+the faces toward -x for 16 frames in place of 32 and reads them 24 frames on in place of 48, the
+switch tests take 16 frames in the light before in place of 32, the thin wall's split store runs
+half the ladder's frames and the room closed reads 8 frames after its lid in place of 16. The closed
+room seen at its floor runs its two stores side by side and the order test its three, since each
+runs on about one thread. The short walk steps 0.017 and 0.012 at an engine's configuration and
+0.022 and 0.011 with the eye still, and 0.014 and 0.007 and 0.018 and 0.013 at the module's, within
+its bounds. The wall point reads 1.069 and 1.070 of its trace fed by every face at an engine's
+configuration and the module's against the whole's 1.058 and 1.104, and 1.002 and 1.018 fed by its
+own rays as the whole does. The turned surface's points settle at frames 8 and 10 at the module's
+configuration and an engine's with 9 and 26 dark at the first frame, against the whole's 9 and 10
+and 4 and 14. The switched lamp lies within 0.05 from the first frame switched on and off and the
+sun's step from the second, the strip's 90th part 0.768 to 0.094 by the 16th. The thin wall's lit
+room reads 0.952 of its trace as the whole does and its dark room 0.00000, and the closed room takes
+0.0000 of the open floor's light at each of its 8 frames (`dotnet test RadianceCascades.Tests`, the
+whole forms with `RC_LADDER=.github/LADDER.md`). The README cites the whole forms of the wall point
+and the turned surface under RC_LADDER with the push suite's beside them, and the switch's push
+suite figures.
+
+The job's log answers this session's token with 403, so the runner's time is read from the jobs'
+step times and the trx the runs kept. 9077028's Linux test step ran from 14:54:58 to 15:54:39 and
+was cancelled with no trx kept, its Windows step took 27:27 against 22:13 at 7cb60f3 and its macOS
+step 15:49 against 17:00 (`gh api repos/<repository>/actions/runs/46672776320/jobs`, 46418225453
+for 7cb60f3). By the Windows trx its tests took 1,811 s against 1,432 at 7cb60f3, 26 percent more,
+the tests the marches left alone as much as those they lengthened, where by readings not committed
+the same tests pinned on four desktop cores took 1,662 s against 1,577, 5 percent more, so that
+day's Windows runner ran about a fifth slower and its macOS runner 9 percent faster (`gh run
+download 46672776320`). 7cb60f3's Linux trx reads 3,369 s of tests for a step of 53:49. The commit's
+tests pinned take 1,366 s and the suite passes 251 of 251 in 21 min 35 s on four cores (`taskset -c
+0,2,4,6 dotnet test RadianceCascades.Tests`), which by each test's ratio of its Linux time to its
+pinned time at 7cb60f3 puts the Linux tests at 2,947 s and the step at about 47 minutes, and at
+about 55 minutes on a runner as much slower as 9077028's Windows runner was. Item 37's last reply
+sized 39 minutes by 6f01782's ratio of the Linux step to the pinned suite, which 7cb60f3's trx does
+not bear out, so this sizing takes 7cb60f3's trx.

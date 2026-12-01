@@ -10,10 +10,11 @@ public sealed partial class ProbeMergeTests
     // quarter of a cell, and then closed by its lid, the lid's box given as the frame's change.
     // Each way whose rays may cross the lid lets what it kept go (keepSplitLight with changes), so
     // the floor's gather, all of which the sky lit, reads under 0.002 of the open floor's at each
-    // of the 16 frames after. Where RC_LADDER is set the store keeping each way's history is read
-    // beside it, whose ways the lid cuts hold the open frames' rays as a share of all they took and
-    // whose ways past the lid take no ray after it (RC_LADDER=.github/LADDER.md dotnet test
-    // RadianceCascades.Tests --filter FullyQualifiedName~A_Room_Closed_After).
+    // of the 16 frames after where RC_LADDER is set, as in the ladder's run, and of the 8 after
+    // elsewhere, as in the build's run. Where RC_LADDER is set the store keeping each way's history
+    // is read beside it, whose ways the lid cuts hold the open frames' rays as a share of all they
+    // took and whose ways past the lid take no ray after it (RC_LADDER=.github/LADDER.md dotnet
+    // test RadianceCascades.Tests --filter FullyQualifiedName~A_Room_Closed_After).
     [CpuKernelFact]
     public void A_Room_Closed_After_Being_Seen_Open_On_The_Split_Probes_Given_Its_Lid_Drops_The_Sky_It_Saw_At_Once()
     {
@@ -34,7 +35,7 @@ public sealed partial class ProbeMergeTests
                      from dense in new[] { 16, 4 }
                      from given in whole ? new[] { true, false } : [true]
                      select (configuration, dense, given)).ToArray();
-        const int Open = 8, Closed = 16;
+        var (Open, Closed) = (8, whole ? 16 : 8);
         var read = new (string Said, bool Holds)[cases.Length];
         Parallel.For(0, cases.Length, j =>
         {
@@ -70,8 +71,8 @@ public sealed partial class ProbeMergeTests
                 after[f] = store.Gather()[..floor].Average() / open;
             }
             read[j] = ($"{configuration}'s {(given ? "given the lid" : "keeping its history")} at {rays:0} rays a finest probe a frame reads "
-                + $"{after[0]:0.0000} of the open floor's {open:0.000} at frame 1, {after[3]:0.0000} at 4, {after[7]:0.0000} at 8 and "
-                + $"{after[15]:0.0000} at 16", !given || after.Max() < 0.002f);
+                + $"{after[0]:0.0000} of the open floor's {open:0.000} at frame 1, {after[3]:0.0000} at 4 and {after[^1]:0.0000} at "
+                + $"{Closed}", !given || after.Max() < 0.002f);
         });
         var said = string.Join("; ", read.Select(r => r.Said));
         output.WriteLine(said);

@@ -75,10 +75,16 @@ public sealed partial class ProbeMergeTests
     // dark room's points read, stand 0.25 apart, the wall's own width, so a probe in the lit face's
     // plane holds the rays of the places off that face, and a probe of a cascade above holds the
     // far parts of the rays of points past the wall as well. A point adds its rays to the nearest
-    // probe it sees and gathers from the probes about it by how much of each it sees, and the
-    // merge takes the light above a way from the probes above about it by the share its own rays
-    // let through toward each, so the dark room's points take none of the lit room's light and the
-    // lit room's points read their trace.
+    // probe it sees and gathers from the probes about it by how much of each it sees, and the merge
+    // takes the light above a way from the probes above about it by the share its own rays let
+    // through toward each, so the dark room's points take none of the lit room's light and the lit
+    // room's points read their trace. The whole test runs where RC_LADDER is set, as in the
+    // ladder's run, over LadderSplitFrames frames, and elsewhere, as in the build's run, over half
+    // of them, after which the lit room's points read 0.952 of their trace as they do after all of
+    // them (dotnet test RadianceCascades.Tests --filter
+    // FullyQualifiedName~Into_The_Dark_Room_On_The_Split_Probes, RC_LADDER=.github/LADDER.md for
+    // the whole), in 63 seconds within the suite's run on four of a desktop's cores (taskset -c
+    // 0,2,4,6 dotnet test RadianceCascades.Tests).
     [CpuKernelFact]
     public void No_Light_Passes_A_Wall_Of_One_Cell_Into_The_Dark_Room_On_The_Split_Probes()
     {
@@ -89,7 +95,7 @@ public sealed partial class ProbeMergeTests
         var store = new SplitRun(CorridorSplitShape, all, scene.Setting.CellLight!, scene.Setting.SkyLight);
         store.Field(scene.Eye, [new(Corner, Cell)], scene.Cells);
         store.Seen(SplitRun.Floats(all));
-        store.Frames(LadderSplitFrames);
+        store.Frames(string.IsNullOrEmpty(Environment.GetEnvironmentVariable("RC_LADDER")) ? LadderSplitFrames / 2 : LadderSplitFrames);
         var light = store.Gather();
         var traced = points[..lit].Average(p => scene.Traced(p.Item1, p.Item2));
         var (litLight, darkLight) = (light[..lit].Average(), light[lit..points.Length].Max());

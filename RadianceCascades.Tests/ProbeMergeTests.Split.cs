@@ -27,7 +27,7 @@ public sealed partial class ProbeMergeTests
 
     // The short walk's warm frames, its still readings and its eyes at an engine's configuration,
     // the first 2 units of the walk, whose field is built anew at each eye.
-    private const int CorridorShortWarm = 64;
+    private const int CorridorShortWarm = 32;
     private const int CorridorShortStill = 4;
     private const int CorridorShortEngineEyes = 9;
 
@@ -331,11 +331,12 @@ public sealed partial class ProbeMergeTests
         // FullyQualifiedName~The_Ladder). The whole walk runs where RC_LADDER is set, as in the
         // ladder's run, in 11 minutes on a desktop (RC_LADDER=.github/LADDER.md dotnet test
         // RadianceCascades.Tests --filter FullyQualifiedName~On_The_Split_Probes). Elsewhere, as in
-        // the build's run, the walk warms 64 frames, reads 4 times with the eye still and walks the
-        // first 2 units at an engine's configuration, in 128 seconds (the same without RC_LADDER),
-        // since the build's slowest system takes several times what a desktop takes and an engine's
-        // field is built anew at each eye. The two configurations run side by side, since each runs
-        // on about one thread and the build's systems have four.
+        // the build's run, the walk warms 32 frames, reads 4 times with the eye still and walks the
+        // first 2 units at an engine's configuration, in 199 seconds within the suite's run on four
+        // of a desktop's cores (taskset -c 0,2,4,6 dotnet test RadianceCascades.Tests), since the
+        // build's slowest system takes several times what a desktop takes and an engine's field is
+        // built anew at each eye. The two configurations run side by side, since each runs on about
+        // one thread and the build's systems have four.
         var whole = !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("RC_LADDER"));
         var bounds = whole
             ? new[] { (Configuration.Engine, 0.012f, 0.008f, 0.016f, 0.009f), (Configuration.Module, 0.011f, 0.006f, 0.01f, 0.007f) }
@@ -373,12 +374,14 @@ public sealed partial class ProbeMergeTests
         // under a fifth of it. The rays a frame are 4 a seen point while its probe is fresh and one
         // after. The whole test runs where RC_LADDER is set, as in the ladder's run
         // (RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
-        // FullyQualifiedName~A_Surface_Turned_Into_View). Elsewhere, as in the build's run, each
-        // face is read against its light 48 frames on, against which the faces settle at frames 9
-        // and 11 at the module's configuration and an engine's and 4 and 21 points read dark at the
-        // first frame, where the whole reads 10 and 11 and 5 and 20, in 111 seconds on four of
-        // a desktop's cores against the whole's 227 (taskset -c 0,2,4,6 dotnet test
-        // RadianceCascades.Tests --filter FullyQualifiedName~A_Surface_Turned_Into_View).
+        // FullyQualifiedName~A_Surface_Turned_Into_View). Elsewhere, as in the build's run, the eye
+        // sees the faces toward -x for 16 frames and each face newly seen is read against its light
+        // 24 frames on, against which the faces settle at frames 8 and 10 at the module's
+        // configuration and an engine's and 9 and 26 points read dark at the first frame, where the
+        // whole reads 9 and 10 and 4 and 14 (RC_LADDER=.github/LADDER.md dotnet test
+        // RadianceCascades.Tests --filter FullyQualifiedName~A_Surface_Turned_Into_View), in 91
+        // seconds within the suite's run on four of a desktop's cores (taskset -c 0,2,4,6 dotnet
+        // test RadianceCascades.Tests).
         var eye = new Vector3(0, 1.5f, 0);
         var faces = CorridorSeenFaces(0.5f, 8);
         var newly = Enumerable.Range(0, faces.Length / 8).Select(i =>
@@ -386,7 +389,7 @@ public sealed partial class ProbeMergeTests
             var n = new Vector3(faces[8 * i + 4], faces[8 * i + 5], faces[8 * i + 6]);
             return (new Vector3(faces[8 * i], faces[8 * i + 1], faces[8 * i + 2]) + n * 0.001f, n);
         }).ToArray();
-        var steadyFrames = string.IsNullOrEmpty(Environment.GetEnvironmentVariable("RC_LADDER")) ? 48 : 160;
+        var (beforeFrames, steadyFrames) = string.IsNullOrEmpty(Environment.GetEnvironmentVariable("RC_LADDER")) ? (16, 24) : (32, 160);
         var jobs = Enum.GetValues<Configuration>().SelectMany(c => new[] { (Configuration: c, Fresh: true), (Configuration: c, Fresh: false) }).ToArray();
         var read = new (int? Settle, int Dark, double[] Means, int Far, int Seen, int FreshRays, int Rays)[jobs.Length];
         Parallel.For(0, jobs.Length, j =>
@@ -394,7 +397,7 @@ public sealed partial class ProbeMergeTests
             var (configuration, fresh) = jobs[j];
             var store = fresh ? new SplitCorridor(configuration, newly) : new SplitCorridor(configuration, newly) { FreshFrames = 0 };
             store.At(eye, CorridorSeenFaces(-8, 0));
-            store.Frames(32);
+            store.Frames(beforeFrames);
             store.At(eye, CorridorSeenFaces(0, 8));
             var (reads, rays) = (new List<float[]>(), new List<int>());
             for (int f = 0; f < 24; f++)

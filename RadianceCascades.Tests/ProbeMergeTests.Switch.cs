@@ -22,11 +22,11 @@ public sealed partial class ProbeMergeTests
     // beside them. The whole test runs where RC_LADDER is set, as in the ladder's run
     // (RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
     // FullyQualifiedName~A_Lamp_Switched). Elsewhere, as in the build's run, it reads given the box
-    // alone after 32 frames in the light before, over 24 frames' gather against the mean of the
-    // last 8 of 56 frames in the light after, in 275 seconds of a desktop's processor time against
-    // the whole's 2,069 (dotnet test RadianceCascades.Tests --filter
-    // FullyQualifiedName~A_Lamp_Switched), since the build's slowest system takes many times what a
-    // desktop takes over the 16 by 16 points of each lit point.
+    // alone after 16 frames in the light before, over 24 frames' gather against the mean of the
+    // last 8 of 40 frames in the light after, in 98 seconds within the suite's run on four of a
+    // desktop's cores (taskset -c 0,2,4,6 dotnet test RadianceCascades.Tests), since the build's
+    // slowest system takes many times what a desktop takes over the 16 by 16 points of each lit
+    // point.
     [CpuKernelFact]
     public void A_Lamp_Switched_Or_The_Sun_Stepped_On_The_Split_Probes_Given_The_Box_It_Lights_Shows_Within_8_Frames()
     {
@@ -44,7 +44,7 @@ public sealed partial class ProbeMergeTests
             ("lamp off", mode, mode == "spreads" ? 5f : 0f, WallUnderALamp, CellLightBy(Both), CellLightBy(LampWallLight), room),
             ("sun step", mode, mode == "spreads" ? 5f : 0f, ArcadeCourt, CellLightBy(CourtLight), CellLightBy(Stepped), court),
         }).ToArray();
-        var (After, Warm, Kept) = whole ? (48, 64, 16) : (24, 32, 8);
+        var (After, Warm, Kept) = whole ? (48, 64, 16) : (24, 16, 8);
         const int Dense = 16;
         var read = new (string Said, bool Holds)[cases.Length];
         Parallel.For(0, cases.Length, j =>

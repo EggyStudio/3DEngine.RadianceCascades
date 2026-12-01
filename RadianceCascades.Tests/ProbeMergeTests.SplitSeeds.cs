@@ -21,7 +21,8 @@ public sealed partial class ProbeMergeTests
         // and the probes above those, which askCascadeProbes asks for although the hits of the seen
         // points' rays ask for the seeded probes for the frame after. Where the hits ask for none,
         // reflecting nothing, the floor's probes alone stand, and most hits on the walls and the
-        // ceiling take none.
+        // ceiling take none. The two stores run side by side, since each runs on about one thread
+        // and the build's systems have four.
         var (seen, hits, cells) = ClosedRoom();
         float[] Read(float reflects)
         {
@@ -32,8 +33,8 @@ public sealed partial class ProbeMergeTests
             store.Frames(64);
             return [.. store.HitLights().Select(t => t / MathF.PI)];
         }
-        var seeded = Read(1e-4f);
-        var unseeded = Read(0);
+        var (seeded, unseeded) = (Array.Empty<float>(), Array.Empty<float>());
+        Parallel.Invoke(() => seeded = Read(1e-4f), () => unseeded = Read(0));
         // The floor's hits are the first of each six, the walls' and the ceiling's the rest.
         var away = Enumerable.Range(0, hits.Length).Where(k => k % 6 != 0).ToArray();
         var line = $"the closed room's {hits.Length} hits from {seen.Length / 8} points seen on its floor read {seeded.Min():0.0000} to "
@@ -86,8 +87,10 @@ public sealed partial class ProbeMergeTests
         // bounces between them, read after 32 frames with each pass's threads run in their own
         // order, the last first, and those of odd index before those of even. A device's dispatch
         // runs a pass's threads in no fixed order and an engine reads a frame against the one
-        // before and one run against another, so each hit's light, each point's gathered light
-        // and the probes standing in each cascade are the same to the bit in each order.
+        // before and one run against another, so each hit's light, each point's gathered light and
+        // the probes standing in each cascade are the same to the bit in each order. The three
+        // stores run side by side, since each runs on about one thread and the build's systems have
+        // four.
         var (seen, hits, cells) = ClosedRoom();
         (float[] Hits, float[] Gathered, int[] Standing) Read(int order)
         {
@@ -98,8 +101,9 @@ public sealed partial class ProbeMergeTests
             store.Frames(32);
             return (store.HitLights(), store.Gather(), store.Standing());
         }
-        var own = Read(0);
-        var reads = new[] { 1, 2 }.Select(Read).ToArray();
+        var all = new (float[] Hits, float[] Gathered, int[] Standing)[3];
+        Parallel.For(0, all.Length, order => all[order] = Read(order));
+        var (own, reads) = (all[0], all[1..]);
         static int Apart(float[] a, float[] b) => a.Zip(b).Count(q => BitConverter.SingleToInt32Bits(q.First) != BitConverter.SingleToInt32Bits(q.Second));
         var line = string.Join("; ", reads.Select((r, k) => $"order {k + 1} reads {Apart(own.Hits, r.Hits)} of {hits.Length} hits and "
             + $"{Apart(own.Gathered, r.Gathered)} points gathered apart from the threads' own, standing {string.Join(", ", r.Standing)} "

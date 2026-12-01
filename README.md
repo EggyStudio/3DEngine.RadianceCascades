@@ -248,9 +248,10 @@ part from 0.851 to 0.493 by the 16th frame, where keeping each way's history the
 0.197 off at the 16th frame and 0.056 and 0.088 at the 48th and the strip's 90th part 0.654 at the
 16th (`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
 FullyQualifiedName~A_Lamp_Switched`). The build's run reads the given spreads alone over fewer
-frames, the lamp within 0.05 from the 13th frame switched on and the 10th switched off and the
-strip's 90th part 0.486 at the 16th (`dotnet test RadianceCascades.Tests --filter
-FullyQualifiedName~A_Lamp_Switched`). `keepSplitLight` with no spreads keeps each way's history
+frames, 16 before the change and 40 after, against whose last 8 the lamp lies within 0.05 from the
+first frame switched on and switched off and the strip's 90th part steps from 0.768 to 0.094 by the
+16th (`dotnet test RadianceCascades.Tests --filter FullyQualifiedName~A_Lamp_Switched`).
+`keepSplitLight` with no spreads keeps each way's history
 always, since a way of the corridor's walk below, whose probes take 4.1 to 4.5 rays a frame over
 their 32 ways, meets by chance a run of frames of one ray each past its spread often enough to start
 again on noise. `mergeSplitCascade` merges each cascade's ways from the coarsest down, a thread a
@@ -402,19 +403,25 @@ last 16 frames four for each of their points, and 3,009, 756, 222, 48, 16 and 8 
 probe asked for at either left without an entry in its pool (`RC_LADDER=.github/LADDER.md dotnet
 test RadianceCascades.Tests --filter FullyQualifiedName~On_The_Split_Probes`, the whole walk running
 where `RC_LADDER` is set and the build's run walking its first 2 units at an engine's configuration
-from 64 warm frames). At the wall's point at the lamp's edge, 2.5 high, with the eye 7.5 from it
+from 32 warm frames). At the wall's point at the lamp's edge, 2.5 high, with the eye 7.5 from it
 along the corridor, the point traced takes 0.5006 at an engine's configuration and 0.5467 at the
 module's. Fed by every face the eye sees its probes read 1.058 and 1.104 of that, holding beside its
 rays those of the faces about it within a spacing, and fed by its own rays alone 1.002 and 1.018
-(`dotnet test RadianceCascades.Tests --filter FullyQualifiedName~At_The_Lamps_Edge`).
+(`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~At_The_Lamps_Edge`, the build's run warming the store fed by every face 32
+frames, after which its probes read 1.069 and 1.070).
 
 Turned at the corridor's middle from the faces toward -x, seen for 32 frames, to those toward +x,
 the 6,016 points newly seen come within a tenth of the light they read 160 frames on at the 95th
-part by the 9th frame at the module's configuration and the 10th at an engine's, and 5 and 15 of
-them read under a fifth of it at the first frame, where at one ray a point always they are still
-past a tenth at the 95th part 24 frames on and 370 and 526 read under a fifth at the first. The
-6,332 points then seen send 25,091 rays at the first frame and 6,332 at the 24th (`dotnet test
-RadianceCascades.Tests --filter FullyQualifiedName~A_Surface_Turned_Into_View`).
+part by the 9th frame at the module's configuration and the 10th at an engine's, and 4 and 14 of
+them read under a fifth of it at the first frame, where at one ray a point always they come within a
+tenth by the 23rd frame at the module's configuration and are still past it 24 frames on at an
+engine's, and 395 and 515 read under a fifth at the first. The 6,332 points then seen send 25,091
+rays at the first frame and 6,332 at the 24th (`RC_LADDER=.github/LADDER.md dotnet test
+RadianceCascades.Tests --filter FullyQualifiedName~A_Surface_Turned_Into_View`, the build's run
+seeing the faces toward -x for 16 frames and reading the light 24 frames on, against which the
+points come within a tenth by the 8th and the 10th frame and 9 and 26 read under a fifth at the
+first).
 
 Over the ladder's eleven scenes, each round of the bounce run by a store anew that sees the scene's
 points and the places of its bounce's cells for 64 frames, in the walk's store of 8,192 slots and 6
