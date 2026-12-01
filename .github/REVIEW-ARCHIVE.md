@@ -1835,6 +1835,153 @@ where it chooses; `gatherAt` stands unchanged.
     light, and read against the four-draw mean, the dark room, the thin wall, the walk bound, the
     CPU gallery and the host's gallery before any commit.
 
+    The sight split on both draws, read on 2026-12-01, the segment from the measured middle to a
+    ray's start marched both ways, by readings not committed. No ray whose start a face hides from
+    the middle lends to the lintel's parts, hidden starts being 7 percent of cascade 3's rays and 5
+    percent of cascade 1's and taking none of the lent share or the gap; the over sits in seen
+    starts past a quarter spacing, 3.7, 8.0 and 6.5 and 4.9, 5.7 and 9.7 of cascade 3's light and
+    7.1 and 6.2 of cascade 1's pass by the opening, with only 2 to 5 percent of the rays starting
+    within a quarter spacing of the middle. So the over is the light's curve with the depth. The
+    shape, approved the same day before any code. Each probe holds a middle, the mean of the finest
+    probes' places under it, built each frame from the finest up in four floats an entry. A seen
+    point's ray is marched in parts, one a cascade, the part over a cascade's interval starting on
+    the segment from the seen start toward that probe's middle a quarter of its spacing from the
+    middle, or at the seen start where nearer, and at the seen start where the march to that point
+    meets a face, so no start moves through a face. The way stays the seen point's draw, each part
+    takes its own light and pass, the chain going on where the part passes and ending at a face or
+    the world's edge, seed rays the same. The finest keeps its seen start, a quarter of its spacing
+    being the lift off a surface at the eye, so its own near light and its over of 1.0, 2.5 and 3.9
+    stay as read, to be taken on their own. The shape can take at most the store's own sum and
+    cascade 1's pass gap and leaves the near starts, the weights' parallax, the pairing and the
+    finest's own untouched; its cost is up to one march a cascade for each ray in place of one over
+    the same length, a march of a quarter spacing a part for the face test and a pass a cascade a
+    frame for the middles. The middle moves when finest probes come and go under a coarse probe, so
+    its change between frames is counted on the walk as a figure of its own, and if it costs the
+    walk the middle is built from the probes kept at the round's start and held through the round.
+    Read against the four-draw mean, then the dark room, the thin wall, the walk bound, the CPU
+    gallery and the host's gallery and three views before any commit, the cost line by cascade
+    against today's.
+
+    The host's read of the shape on 2026-12-01 at its pin, 16,384 slots, two runs with it and a
+    load-matched run without against the night's two, by readings not committed. The far doorway
+    falls from 1.42 to 1.11 and the gallery's near wall from 1.13 to 1.08 and 1.07; view 1 reads
+    1.02 against 1.03 with its shade 1.11 against 1.16, the gallery view 0.99 against 1.01. Against
+    that the door's left wall rises from 1.08 to 1.18 and its right thirds reach 2.6 to 3.0 at the
+    top and 4.1 to 4.6 at the bottom against 1.2 to 1.4 and 1.05, a bright patch about the lantern,
+    the doorway's alcove and the floor before it, the door's pixels over twice the reference going
+    from 18,535 to 41,881 and 44,426. Specks 753, 1,063 and 1,630 against 682, 1,538 and 1,590; dark
+    texels 519 and 489 in view 1, mostly the upper arches over the far doorway, against none between
+    two runs without, the door's and the gallery's within the spread. GPU time at a load of 45 to
+    64, traceSeenRays 10.22, 16.33 and 10.08 ms against 16.8, 23.3 and 16.2, the seeds 2.31, 1.75
+    and 3.09 against 5.1, 3.7 and 6.1, the middles' pass 0.09, the split passes 24.46, 28.93 and
+    25.09 against 34.0, 38.3 and 34.5, about 9.5 ms more a frame, the two runs with it within 0.2
+    ms. So the shape takes the doorway's and the gallery wall's over and opens a new over about the
+    door's lantern, which is read by cascade and by part before the shape goes further.
+
+    The door's patch by part, dumped at the pin the same morning, 9,269 lit pixels about the
+    lantern, the alcove and the floor reading 3.16 of the reference against 0.87 without, one run of
+    25 frames and 231,725 rays, no ray crossing a sheet, by readings not committed. The parts' own
+    light adds 62.6 against today's 59.1, so the patch is not the parts' light. The stretch from a
+    moved start to its own interval's start, which nothing marches, meets a face for 16 percent of
+    moved starts at cascade 1, 46 at 2, 93 at 3 and all at 4 and 5, and the face test's least
+    distance does not sort them. The chain goes on past where the whole ray stopped for 2,755 rays,
+    nearly all with that stretch meeting a face, and those pass to the cascade above 340, 195, 38
+    and 24 times at cascades 2 to 5 where today had stopped, lending the light above whole; the
+    passes read 6,768 against 6,147 at cascade 2, 323 against 103 at 3, 38 and 24 against none
+    above. So the unmarched stretch hides the lantern's pane, its frame and the alcove's wall and
+    the part passes past them. Ruled the same day. A part's start moves only where the stretch from
+    the moved start to its own interval's start is clear as well as the segment to it, else the part
+    keeps the seen start, and a part never passes where the whole ray from the seen start met a face
+    within its interval. Read again on the lintel's four draws, the dark room, the thin wall, the
+    walk and the CPU gallery, then the host's door, doorway and wall.
+
+    The amended rule's first reads, 2026-12-01 morning, not committed. A part's start moves only
+    where both marches are clear, from the seen start to the moved start and from there to the
+    interval's start, and each interval is marched from the seen start as well, a part whose moved
+    march passed where the seen march met a face taking the seen march, its light and no pass. In
+    the lit corridor's store test 16,771 parts above the finest start toward the middle, 2 held for
+    a face on the way there, 419 for a face on the stretch, 1,790 within a quarter spacing, and 363
+    take the seen start's march. The closed room gathers its walls' light within a millionth, which
+    the no-pass form alone had lost. Lintel four-draw mean at 256 frames and 8,192 slots, steady
+    1.065, 1.066 and 1.067 against the base's 1.101, 1.089 and 1.108 and the first shape's 1.051,
+    1.041 and 1.042. Over by the opening c1 +2.2, c2 +1.6, c34 +2.7 against +2.3, +0.0 and +7.2.
+    Between c2 +6.1 and c34 -1.1. The CPU gallery at 16,384 slots, the near wall's near part 1.242
+    against the base's 1.343 and the first shape's 1.331, its far part 1.108 against 1.293, the
+    other z<0 faces 0.897 against 0.983, the z>=0 side 3.603 against 3.494. Cost on that draw, seen-
+    ray steps 257,818 against the base's 73,267 (the seen parts 80,476, the moved parts 77,100, the
+    face test 16,490, the stretch 83,752), the seen-ray pass 152.6 ms on the CPU against 69.4 and
+    the first shape's 90.5, the middles' pass 2.0 ms. The walk fails its bound at the engine's
+    configuration, worst step 0.016 against 0.012, the base 0.006 and the first shape 0.013, the
+    99th part 0.003, with the eye still 0.009 against 0.005. The module's configuration passes at
+    0.007 against 0.004. The middle's change on the first shape's walk moves no probe at the
+    module's configuration and 0.31 to 5.66 percent of probe-frames at c1 to c5 at the engine's, by
+    up to 0.43 to 0.80 of their spacing. Ruling. The walk's cause comes before the host's read,
+    since a step twice the base's at the engine's configuration is the kind of fault the split shape
+    exists to remove. Two diagnostics run, each middle frozen 16 frames after its probe is taken,
+    and every start aimed at the probe's own place, with the ladder's merge table and the suite. The
+    host reads the door, the doorway and the wall after the walk's cause is known and, where the
+    cause is the middle's moving, after its mend. The stretch march at 83,752 steps is a third of
+    the cost and is read after that, not before.
+
+    The walk's two diagnostics and the suite on the rule, the same morning, not committed. The whole
+    walk under RC_LADDER, worst step and worst with the eye still, engine's configuration then the
+    module's. The base 0.006 and 0.005, 0.004 and 0.004, passes. The rule 0.016 and 0.009, 0.007 and
+    0.006, fails. The middle frozen 16 frames after its take, and frozen at its take, read the same
+    to three places, so the middle's moving is not the cause. The start aimed at the probe's own
+    place reads 0.008 and 0.005, 0.005 and 0.004, and passes, so the middle as the target is the
+    cause, the still noise 0.009 toward the middle against 0.005 toward the probe's place. The suite
+    passes the dark room, the thin wall and the short walk and fails the corridor's wall point at
+    the lamp's edge, bounded at every face within 0.125 of the trace and own rays within 0.05. The
+    rule reads 0.840 and 0.830 at the module's configuration and 0.702 and 0.788 at the engine's
+    against the base's 1.068, 0.981, 1.034 and 0.962. The first shape failed it too at 0.917, 0.830,
+    0.775 and 0.788, as do the rule without the stretch test, without the seen start's march, with
+    middles from the seen points' probes alone, and with cascade 1's parts unmoved. The probe's own
+    place as the middle reads 0.936, 0.973, 0.843 and 0.923, short of the bound. Each moved start
+    kept at least as far off its point's surface as the seen start, the start lifted by the normal
+    times the seen start's height above it where the move sank, reads 1.083, 1.015, 1.013 and 1.002,
+    within both bounds, from a scratch lift raised after the face test with the segment to the
+    raised start untested, withdrawn until the library's lift, which tests that segment and the
+    stretch from it, is read on both targets. The edge loses its light where a part's start comes
+    nearer the point's own wall than the seen start. Ruling. The lift is part of the shape, since a
+    moved start that sinks toward the point's own surface reads that surface's own wall in the
+    probe's place and no count of the move meant that. The target is decided by figures and not by
+    the walk alone. The lift's four-draw mean, walk and gallery are read with the middle as the
+    target and with the probe's own place as the target, side by side, and the ladder's dark room
+    and thin wall rows for both. The target that passes the walk's bound at the engine's
+    configuration and keeps the lintel and the gallery nearest the reference is the shape's. If the
+    middle alone keeps the lintel's gain and fails the walk, the middle's own noise is read before
+    any smoothing of it, since the shape takes no history.
+
+    The library's lift read with both targets, 2026-12-01 midday, not committed, the ladder's rows
+    still running. Lintel four-draw mean, steady, opening, between and deepest. The middle 1.089,
+    1.067 and 1.070. The probe's own place 1.081, 1.049 and 1.046. The base 1.101, 1.089 and 1.108,
+    the unlifted rule 1.065, 1.066 and 1.067. The deepest draw's over by cascade, c2 +7.5 and c34
+    -2.2 for the middle, c2 +6.6 and c34 -3.7 for the own place. The whole walk, engine then module,
+    worst step and worst still. The middle 0.014 and 0.005, then 0.005 and 0.004. The own place
+    0.014 and 0.005, then 0.004 and 0.008. Both fail the engine's bound of 0.012. Over the walk the
+    engine reads 0.048 and 0.047 against the base's 0.050 and the unlifted rule's 0.025. The CPU
+    gallery, near part, far part, other z<0 faces, the z>=0 side and the near wall at x 0. The
+    middle 1.248, 1.158, 0.914, 3.522 and 1.200. The own place 1.252, 1.174, 0.912, 3.511 and 1.217.
+    The base 1.343, 1.293, 0.983, 3.494 and 1.322. The lamp's edge, every face and own rays, module
+    then engine. The middle 1.096 and 1.015, 1.036 and 1.002. The own place 1.094 and 1.048, 1.043
+    and 1.035. Both within their bounds. The walk's worst step is one event, two wall points high on
+    the wall at x 5.5 and 6, y 2.5, jumping at the eye's step to x 3.75 by 0.0140 and 0.0133, which
+    the unlifted shape takes at 0.0048 and 0.0040 and the module's still field not at all, so the
+    lift amplifies a jump the engine field's snap already makes. Lifted at cascade 1 alone the event
+    reads 0.013, lifted at cascades 2 and up alone 0.008, which passes. The face test plays no part,
+    without the stretch test 0.009, without the point's own march 0.016. Cascade 1's lifted parts
+    slide along the wall at the point's height and part of their jump goes through the stretch
+    test's outcome, which the snapped field flips. Ruling. The target is the probe's own place. It
+    reads nearer the reference on all three lintel draws, level on the gallery and the lamp's edge,
+    equal on the walk, and needs no middle built a frame nor its pass, so the measured middle goes,
+    its 4 floats with it. The lift is kept at cascades 2 and up and cascade 1's parts keep the seen
+    start where the lift would slide them along their own wall, read on the whole set, the lintel's
+    four draws, the whole walk at both configurations, the CPU gallery, the lamp's edge and the
+    ladder's dark room and thin wall rows, and the lamp's edge decides whether cascade 1's lift was
+    carrying it. Then the host's door, doorway and wall through the engine's session, then the cost.
+    The field's snap at the eye's step is read as its own item in the engine after that, since the
+    unlifted shape's 0.005 comes from it too.
+
 The sky's share beside the light, at 3DEngine's second merge pass, which merged every texel again
 under a sky of 1 with every surface unlit and cost it 1.4 of 6.46 ms. The merge keeps the share in
 the same pass: a ray that takes the sky brings the share it carries there (`lastCascadeSkyShare`),
