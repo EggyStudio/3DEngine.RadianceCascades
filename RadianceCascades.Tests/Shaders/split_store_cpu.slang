@@ -216,23 +216,56 @@ void test(uint3 id : SV_DispatchThreadID)
         taken[index] = float4(float(splitWayOf(uint(setup[11]), splitWay(uint(setup[11]), index))), 0.0, 0.0, 0.0);
     else if (pass == 13u && index < uint(setup[12]))
     {
-        // Each point's ray of the frame traced whole across every interval, 1 float4 and one a
-        // cascade, its light and how it ended, then the entry and the way of each cascade's probe
-        // its parts go to with the end of that cascade's interval, the finest's w where the ray
-        // ended.
+        // Each point's ray of the frame marched in its parts, two float4 a cascade, the light the
+        // part met and how it ended, or where it passed and the march from the point's start met a
+        // face within the interval that march's light and 4, then the entry and the way of the
+        // cascade's probe the point's finest leads up to, the share the part carries and where it
+        // starts, 1 toward the probe's place, 2 at the point's start for a face met on the way to
+        // it, 3 for a face met from it to the interval's start, 4 at the point's start for a start
+        // of the second cascade lying nearer the point's surface than the point's start and 0
+        // within a quarter spacing of the place, each start taken from the probe's place and raised
+        // off the point's surface by the rule splitPartStart states.
         float3 p = seen.placeAt(index), n = seen.normalAt(index);
         float3 way = splitRayWay(n, index, frame.frame);
-        uint at = index * (1u + shape.cascades);
+        uint at = 2u * index * shape.cascades;
         float3 origin = splitRayOrigin(frame, shape, p, n);
-        ProbeRay whole = hits.along(origin, way, 0.0, splitIntervalEnd(shape, shape.cascades - 1u));
-        float3 light = whole.light + (whole.ended == RayLeft ? whole.carried * sky.skyAlong(way) : float3(0.0));
-        taken[at] = float4(light, float(whole.ended));
         int3 cell = splitSeenCell(hits, shape, p, origin);
         for (uint c = 0u; c < shape.cascades; c++)
         {
             uint entry = findSplitProbe(store, shape, splitKey(c, cell));
-            taken[at + 1u + c] = float4(entry == SplitNone ? -1.0 : float(entry), float(splitWayOf(c, way)), splitIntervalEnd(shape, c),
-                c == 0u ? whole.t : 0.0);
+            float from = c == 0u ? 0.0 : splitIntervalEnd(shape, c - 1u);
+            float end = splitIntervalEnd(shape, c);
+            float3 start = origin;
+            float moved = 0.0;
+            if (c > 0u && entry != SplitNone)
+            {
+                float spacing = splitSpacing(shape, c);
+                float3 toward = float3(cell) * spacing - 0.5 * (spacing - shape.spacing) - origin;
+                float distance = length(toward);
+                float reach = SplitPartReach * spacing;
+                float3 there = origin + toward * ((distance - reach) / distance);
+                float sunk = dot(origin - there, n);
+                there += n * max(0.0, sunk);
+                float span = length(there - origin);
+                if (distance > reach && c == 1u && sunk > 0.0)
+                    moved = 4.0;
+                else if (distance > reach && span > 0.0)
+                {
+                    ProbeRay test = hits.along(origin, (there - origin) / span, 0.0, span);
+                    ProbeRay stretch = hits.along(there, way, 0.0, from);
+                    bool clear = test.ended == RayPast && test.carried >= 1.0;
+                    bool open = stretch.ended == RayPast && stretch.carried >= 1.0;
+                    start = clear && open ? there : origin;
+                    moved = !clear ? 2.0 : !open ? 3.0 : 1.0;
+                }
+            }
+            ProbeRay own = hits.along(origin, way, from, end);
+            ProbeRay part = hits.along(start, way, from, end);
+            bool refused = part.ended == RayPast && own.ended == RayMet;
+            float ended = own.ended == RayCapped ? float(RayCapped) : refused ? 4.0 : float(part.ended);
+            float3 light = refused ? own.light : part.light + (part.ended == RayLeft ? part.carried * sky.skyAlong(way) : float3(0.0));
+            taken[at + 2u * c] = float4(light, ended);
+            taken[at + 2u * c + 1u] = float4(entry == SplitNone ? -1.0 : float(entry), float(splitWayOf(c, way)), part.carried, moved);
             cell = (cell + 1) >> 1;
         }
     }

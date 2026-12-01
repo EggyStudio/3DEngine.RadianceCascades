@@ -185,22 +185,33 @@ an offset of the point's own, one step a frame, laid on the half of the sphere i
 each step stands for an equal share of it. It starts off the surface along the normal by a quarter
 of the finest spacing for each four finest spacings the point lies from the eye, and by no less than
 a quarter of the finest spacing (`splitRayOrigin`), so the march from a far point's start does not
-meet the face it leaves where a coarse cell of the field holds that face. The ray is traced once, to
-the end of the coarsest cascade's interval, and split by where it ended across the cascades'
-intervals, the finest 1.6 of the finest spacing long and each above reaching four times as far past
-the one below, and each part is added to the probe of its cascade that the point's probe leads up
-to, at the way it falls in, as its light, the share it lets through and a count of one, each part
-before the interval it ended in with no light and all of it let through, and that interval's part
-with the light the ray met or the sky's where it left the world, and none past it. A point whose
-probe of the finest cascade was taken within the last `SplitFreshFrames`, 16, sends
+meet the face it leaves where a coarse cell of the field holds that face. The ray is marched in
+parts, one over each cascade's interval, the finest 1.6 of the finest spacing long and each above
+reaching four times as far past the one below. The finest's part starts at the point's start, whose
+lift off the surface is a quarter of the finest spacing. Each part above starts on the segment from
+the point's start toward its probe's place, a quarter of that probe's spacing short of it
+(`SplitPartReach`), or at the point's start where that lies nearer. A start lying nearer the point's
+surface than the point's start is raised along the normal to the point's start's height above the
+second cascade, so no part reads its own surface in its probe's place, and the second cascade's part
+keeps the point's start. A part keeps the point's start too where the march to its start meets a
+face or where the march from there along the ray to its interval's start does (`splitPartStart`), so
+the rays a coarse probe holds start near where it stands, no start moves through a face, and no part
+reads past a face it was not marched to. Each interval is marched from the point's start as well,
+and where that march meets a face and the part passes, the part takes that march, so the ray goes on
+past no face the point's own ray meets. Each part is added to the probe of its cascade that the
+point's probe leads up to, at the way it falls in, as its light, the share it lets through and a
+count of one, its light the light it met or the sky's where it left the world, and the next part is
+marched where it passes and none where it meets a face, leaves the world or reaches its cap. A point
+whose probe of the finest cascade was taken within the last `SplitFreshFrames`, 16, sends
 `SplitFreshRays`, 4, rays a frame rather than one, each a quarter of the sequence's steps past the
 last, which lays a frame's four on a lattice over the square, so a surface coming into view fills
 its probes' ways within those frames rather than over the many frames one ray a point takes to reach
 them. A hit of a seen point's ray asks for a seed as it is traced (`askHitProbe`), lowering the ask
 its probe's slot of the table keeps to the hit of the least mark, a mix of its place and normal, so
 the seed keeps that hit's place and normal whatever order the threads reach the slot in, and counts
-the hits asking for it. `countSeedAsks` reads each slot's ask, a thread a slot, leaves it to another
-where a seed asked for within a cell of it along each axis comes before it, and counts the rest in
+the hits asking for it.
+`countSeedAsks` reads each slot's ask, a thread a slot, leaves it to another where a seed asked for
+within a cell of it along each axis comes before it, and counts the rest in
 `SplitStoreShape.SeedBins` bins, 256, by their level and then by their order. A seed's level
 (`splitSeedLevel`) counts its hits by their doublings, 7 for one and 0 for 128 or more, so the seeds
 most hits ask for go first and a pool that takes fewer seeds than are asked for takes those that
@@ -362,22 +373,25 @@ line of points out to 16 from the eye, the finest probes each holding a light th
 place, eyes at its start, its middle and past its end read each point's gathered light the same
 within a millionth, and the light steps at most 0.0025 of itself between points a hundredth of a
 unit apart. In the corridor lit as the merge's tests light it, 18,985 rays of as many seen points
-add 38,177 parts to the probes, 15,517 reaching the second cascade and 359 the coarsest, each sum
-the same as the rays traced whole and split where they ended give, and over 4,096 frames a point's
-rays take the share of each eighth of their half's height within 0.004 of it. Each of the lit
-corridor's 18,985 seen points adds 4 rays a frame to the finest cascade at its probe's first frame
-and its 16th, and one at its 17th. Under a sky of 1 with nothing to meet the corridor's points
-gather pi, its irradiance, as the dense passes' gather keeps a surface's light, and in a closed room
-whose walls all send 0.3 its 3,328 points gather pi times that light, each within a millionth, where
-letting the ways no ray reached through would put 25,055 of the finest cascade's 26,688 ways a
-hundredth off it, the brightest at the sky's 1 (`dotnet test RadianceCascades.Tests --filter
-FullyQualifiedName~SplitStoreTests`).
+add 38,081 parts to the probes, 15,517 reaching the second cascade and 329 the coarsest, of those
+above the finest 5,362 starting toward their probe's place, 822 held at the point's start by a face
+on the way there or on to their interval, 12,011 of the second cascade's kept there where their
+start would lie nearer the point's surface and 901 lying within a quarter spacing of the place, and
+38 passing where the point's own march met a face and taking that march, each sum the same as the
+same parts marched apart give, and over 4,096 frames a point's rays take the share of each eighth of
+their half's height within 0.004 of it. Each of the lit corridor's 18,985 seen points adds 4 rays a
+frame to the finest cascade at its probe's first frame and its 16th, and one at its 17th. Under a
+sky of 1 with nothing to meet the corridor's points gather pi, its irradiance, as the dense passes'
+gather keeps a surface's light, and in a closed room whose walls all send 0.3 its 3,328 points
+gather pi times that light, each within a millionth, where letting the ways no ray reached through
+would put 24,889 of the finest cascade's 26,688 ways a hundredth off it, the brightest at the sky's
+1 (`dotnet test RadianceCascades.Tests --filter FullyQualifiedName~SplitStoreTests`).
 
 Walked along the corridor as the dense levels are, 4 frames at each quarter step after 256 at the
 first eye, in a store of 8,192 slots to the finest pool and 6 cascades, 267.4 MB, a fixed point's
 light on the split probes steps 0.006 of its mean at worst and 0.003 at the 99th part at an engine's
-configuration, against the dense levels' 3.558 and 1.299, and 0.004 and 0.003 at the module's, the
-rays' noise alone moving it between readings with the eye still 0.005 and 0.004 at an engine's and
+configuration, against the dense levels' 3.558 and 1.299, and 0.005 and 0.003 at the module's, the
+rays' noise alone moving it between readings with the eye still 0.005 and 0.003 at an engine's and
 0.004 and 0.003 at the module's. A point reads the same probes and the same chain above them from
 every eye, and their sight of it is read from the rays they hold rather than marched through the
 field, so at an engine's configuration, whose field snaps about the eye, it steps by about the rays'
@@ -390,8 +404,8 @@ test RadianceCascades.Tests --filter FullyQualifiedName~On_The_Split_Probes`, th
 where `RC_LADDER` is set and the build's run walking its first 2 units at an engine's configuration
 from 64 warm frames). At the wall's point at the lamp's edge, 2.5 high, with the eye 7.5 from it
 along the corridor, the point traced takes 0.5006 at an engine's configuration and 0.5467 at the
-module's. Fed by every face the eye sees its probes read 1.049 and 1.097 of that, holding beside its
-rays those of the faces about it within a spacing, and fed by its own rays alone 0.962 and 0.981
+module's. Fed by every face the eye sees its probes read 1.058 and 1.104 of that, holding beside its
+rays those of the faces about it within a spacing, and fed by its own rays alone 1.002 and 1.018
 (`dotnet test RadianceCascades.Tests --filter FullyQualifiedName~At_The_Lamps_Edge`).
 
 Turned at the corridor's middle from the faces toward -x, seen for 32 frames, to those toward +x,
@@ -404,20 +418,21 @@ RadianceCascades.Tests --filter FullyQualifiedName~A_Surface_Turned_Into_View`).
 
 Over the ladder's eleven scenes, each round of the bounce run by a store anew that sees the scene's
 points and the places of its bounce's cells for 64 frames, in the walk's store of 8,192 slots and 6
-cascades, the split store reads a part 0.071 from its trace on the mean and 0.346 at worst at the
-module's configuration and 0.073 and 0.369 at an engine's, against 0.096 and 0.329 and 0.116 and
+cascades, the split store reads a part 0.066 from its trace on the mean and 0.384 at worst at the
+module's configuration and 0.061 and 0.346 at an engine's, against 0.096 and 0.332 and 0.116 and
 0.727 by the merge at the ray's end on the dense grid, and the dark room beside the lit one takes
 none of the lit room's light through their wall of one cell, as on the dense grid. A scene's points
 stand about one to a probe of the finest cascade, each such probe taking 1.0 to 1.1 rays a frame, so
 they ask for nearly as many probes of the second cascade as of the finest, and the finest pool fills
 in the court lit in a strip, holding 8,192 with 410 more asked for, while under the lintel the
 second and third pools hold the 4,516 and 1,176 asked for. It reads nearer than the dense grid in
-the court at the module's configuration, 0.061 from its trace on the mean against 0.107, in the room
-with a door, 0.008 against 0.032, under the lintel, 0.073 against 0.295, and in the vestibule off
-the sunlit court, 0.080 against 0.093, and farther in the closed box with one lamp, whose floor and
-walls take 0.719 and 0.707 of their trace at the module's, 0.338 from it on the mean against the
-dense grid's 0.167, and in the long hall, 0.046 against 0.021, each of whose parts reads above its
-trace (`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
+the court at the module's configuration, 0.049 from its trace on the mean against 0.107, in the room
+with a door, 0.004 against 0.032, under the lintel, 0.024 against 0.299, and in the vestibule off
+the sunlit court, 0.055 against 0.093, and farther in the closed box with one lamp, whose floor and
+walls take 0.681 and 0.698 of their trace at the module's, 0.372 from it on the mean against the
+dense grid's 0.167, in the long hall, 0.038 against 0.021, each of whose parts reads above its
+trace, and behind the thin wall, whose floor past it takes 1.126 of its trace, 0.118 against 0.094
+(`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
 FullyQualifiedName~The_Ladder`).
 
 `stampCell` takes the cascade's cell width, and stamps a box thinner than a cell along an axis of

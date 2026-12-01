@@ -314,163 +314,6 @@ pointer. One commit an engine, after item 3's first part.
     world-fixed variant later passed its ladder 3 of 3 at both configurations and failed the whole
     walk at an engine's configuration as before, so it stays refused.
 
-36. **The gallery's near wall falls under the seeds' fixed order.** Found on 2026-11-29 in a host
-    pinned to 6f01782 against its pin to d99169e, the same three views under the default layout with
-    no screen layer. View 1 reads 1.01 of the reference at both and the door's left wall 1.04
-    against 1.02, but the gallery falls to 0.95 of the reference with its near wall at 0.89 against
-    0.98 and 0.99, and its lit pixels under a fifth of the reference rise to 2,520 against 1,851,
-    the view's difference panel blue over the whole wall. The only change between the pins is item
-    33, so which seeds stand along the gallery's wall under the order fixed by the cell about the
-    eye, and which are turned away by the cap, is counted at 6f01782 against d99169e, the cause
-    named and the fix read on the three views. After item 34, before item 35.
-
-    A host's pin to 2486498 on 2026-11-30 reads the gallery's near wall at 1.13 of the reference
-    where 29384cb read 0.95, the far doorway of its first view 1.42 against 1.26, the view 1.03
-    against 1.01, the door's left wall 1.08 and its bottom third 0.73, 0.94 and 1.04; the gallery's
-    specks fell from 2,771 to 1,564 and the first view's from 810 to 682. The wall over by 13
-    percent with the pools doubled, where it fell under before, is a second count under this item,
-    so it stays open for the cause, the probes above lending light from past their intervals as the
-    lintel's parts read over, or the pool's probes standing closer than the pressed ones did.
-
-    The count on 2026-11-30, by readings not committed over 96 frames. In the scratch gallery at
-    16,384 slots the near wall reads 1.3380 at 29384cb and with the pools alone doubled, 1.3434 with
-    the rank alone, at 2486498 and at d99169e, every pool holding its asks in all five, so the
-    rank's part is 0.4 percent and the pools' none at that size. At 8,192 unpressed it reads 1.2957,
-    1.3380, 1.3104 and 1.3434 in that order, since cascade 1's single pool of 2,304 holds 1,999
-    probes while 2,747 are asked within 16 frames and about 300 are taken again each frame and lose
-    their light, which the last frame's count of none short misses; pressed by a second view 1.1486
-    with 304 short, 1.2496, 1.1606 with 397 short and 1.3180. Neither cause lifts the wall over the
-    unpressed read, so the host's 1.13 is the pools filling and the over-reading is the merge's own
-    once no pool goes short, item 37, the host's check two scratch reads of its wall, at 29384cb
-    with only the pools doubled and at 2486498 with the pools at four times the square. The host's
-    check, all scratch at 16,384 slots, disagrees on the rank's part. Its wall at 29384cb with only
-    the pools doubled reads 0.91 in two runs, at 2486498 with the pools at four times the square
-    1.1401 and the pin itself 1.1255 to 1.1401 over five runs, so the pools' fourfold moves it by
-    0.01 and the doubling at 29384cb leaves about 0.22 of the reference to the rank at that wall.
-    The item stays open for the finest pool's pressure at the host's gallery at both pins, the seeds
-    asked, taken and standing at the last of 96 frames; a pressed pool choosing the wall's seeds
-    would be the rank's part there and close the item. The host's 29384cb wall read 0.82 on
-    2026-11-29 and 0.72 on 2026-11-30 with no cause found, and after a cold cache 0.7046, four runs
-    on 2026-11-30 at 0.70 to 0.72, so the 0.82 is an unread cause on the host's side. The host's
-    counts at the wall's frames, 96 after its field was whole, read as follows. The finest pool
-    stands 15,360 of 16,384 at both pins with 1,024 free and takes no seed a frame while 2,085 to
-    2,133 are asked at 2486498 and 2,581 to 2,676 at 29384cb, so it is pressed and still at both and
-    the rank's seed choice does not act at those frames; the coarse pools at 29384cb are full at
-    4,356, 1,156, 324 and 100 with about 1,107, 715, 121 and 5 takes asked a frame against 303, 13,
-    4 and 0 free, and at 2486498 82 to 94 percent full with at most 6 takes asked, all served. By
-    the module's reading of those counts the doubled pools alone at 29384cb hold a frame's coarse
-    asks (cascade 1 at most 5,463 against 8,712 less the 544 its room keeps free, cascade 2 1,871
-    against 2,312 less 144, cascade 3 445 against 648 less 40, cascade 4 105 against 200), a one-
-    frame bound, so the 0.91 does not look like the pools going short; and the 1,024 free is the
-    room's floor, a sixteenth of the slots, which the kept bins hold free and a take must fit within
-    beside the room left, so a finest pool that is pressed and still never takes a seed again and
-    holds the seeds the rank chose while it filled. That is the cause under this item, not yet read,
-    fitting the rank carrying the host's wall at 2486498 and the scratch gallery, never pressed at
-    16,384 with 5,963 standing, reading it at 0.4 percent. The item closes on the host's seeds taken
-    in each of the gallery's first 96 frames at both pins, the finest entries standing in the wall's
-    box, and the coarse counts at 29384cb with only the pools doubled.
-
-    The host's three counts, scratch at 2486498 with the uints in two. The gallery's fill takes
-    7,550 entries at all three builds, frame 0 the 1,024 free unseeded with 3,369 takes asked,
-    frames 1 to 7 seeds 160, 1,662, 1,093, 741, 466, 56 and 3 at 2486498 (4,181, none from frame 8),
-    4,154 at 29384cb (none from frame 9) and 4,162 with the pools doubled alone (none from frame
-    11), 3,637 entries of the first view and the door holding their slots through the gallery at
-    2486498 and 3,450 at 29384cb. The wall's box of 180 cells holds 130 finest entries at 2486498
-    and 126 at 29384cb, 7 and 3 with a seed; of the 154 corners the wall's points gather from, 124
-    stand at both pins and with the pools doubled, 123 the same cells with the same 2 seeds, 30
-    empty at either. The coarse pools at 29384cb with the pools doubled alone stand 7,944 of 8,712
-    with 768 free and no take asked at cascade 1, 2,190 of 2,312 with 140 asked, 621 of 648 with 13,
-    188 of 200 and 63 of 72 with none, where undoubled the first four are full with 1,081, 745, 118
-    and 8 asked. The wall reads 1.1352, 0.7997 and 0.9139 in these runs. So a pressed finest pool
-    takes no seed after its fill, the wall's finest corners are the same at the three builds and the
-    doubled pools are not short, yet the wall reads 0.91 doubled and 1.13 at the pin; the 0.22 is
-    neither the finest pool's seeds nor the pools short, and the item's cause is where the rank acts
-    outside the finest pool's take, the asks' order into the coarse pools or the neighbor rule
-    weighing the level, counted on the coarse probes the wall's corners merge from at the three
-    builds.
-
-    The module's reading of them puts the rank's action outside the finest take in two places, the
-    neighbor rule, where a seed leads its 27 cells only where no neighbor asks at a higher level,
-    and the seeds that stand, which trace at every frame and feed every coarse probe whose patch of
-    2^c cells a side holds them, the seen points' and the seeds' rays both in a way's mean. So the
-    wall's corners stand on the same cells with the same 2 seeds while their probes above read other
-    light, from the 4,181 against 4,154 seeds taken elsewhere in the gallery and the 3,637 against
-    3,450 entries of the first view and the door that still stand. The host's next read is the
-    wall's gather split by cascade at the three builds, each cascade's own light kept and the
-    others' and the sky's zeroed before the merge, naming the cascade carrying the 0.22, and for
-    that cascade alone the probes the wall's chain reads, their rays' counts, own light and the
-    finest entries in their patches that traced. The item closes on that.
-
-    The host's wall split by cascade at the gallery's frame, scratch, each part one cascade's own
-    color kept with the others' zeroed and every share kept, then the merge and gather again, the
-    seven parts summing to the whole within 0.000004. The wall reads 1.1428 at 2486498, 0.8013 at
-    29384cb and 0.9203 with the pools doubled alone. By own light, cascades 0 to 5 then the sky, the
-    wall's gather takes 0.001, 0.006, 0.687, 0.302, 0, 0 and 0.005 at 2486498, 0.001, 0.002, 0.892,
-    0.097, 0, 0 and 0.008 at 29384cb, and 0.001, 0.003, 0.759, 0.232, 0, 0 and 0.005 with the pools
-    doubled. Of the 0.22 from 2486498 to the doubled pools cascade 3 carries 0.586, cascade 2 0.394
-    and cascade 1 0.015; of the fall to 29384cb cascade 3 carries 0.724 and cascade 2 0.264; the
-    finest two carry under 0.02 of either. Cascade 3's share of the wall triples from 29384cb to the
-    pin while cascade 2's falls, so the cause is read there, whether the rank's standing seeds fill
-    cascade 3's patches that were empty or short before, and whether that is item 37's over in the
-    coarse part.
-
-    Each share by its gather puts cascade 2's part of the wall at 0.00171 at 29384cb, 0.00174 with
-    the pools doubled and 0.00196 at the pin, and cascade 3's at 0.000186, 0.000531 and 0.000861, so
-    the wall's change sits in what its chain takes from cascade 3, about 2.9 times from the
-    doubling, which fits cascade 3's pool at 29384cb full at 324 with 121 takes asked a frame
-    against 4 free, and 1.6 times more from the rank. The rank's part is not readable from the
-    split, since the same probes could hold other rays from the seeds the rank stood in their
-    patches, or other probes of the eight could stand and lend, two different fixes; the host's
-    second read is on cascade 3 alone at the three builds, each probe the wall's chain reads with
-    its standing, the frame taken, its rays' counts, its own light's mean, its merge weight and the
-    finest entries in its patch that traced.
-
-    The host's cascade 3 read, scratch at the three builds (2486498, 29384cb, 29384cb with the pools
-    doubled), each chain 10 frames after its parts read. The wall's chain reads 36, 28 and 34 to 36
-    places of cascade 3 and 30, 13 to 14 and 29 to 31 stand, the pool 607 of 648, 324 of 324 and 613
-    to 618 of 648; the place with the largest share at the pin, 6.0 of 37 reads, stands in no frame
-    at 29384cb with four others, and stands doubled. The standing probes trace 22,026, 10,392 and
-    21,804 rays a frame over the chain's ways and hold 2,025,584, 1,066,652 and 1,862,766. The two
-    probes the gallery took read 0.00504 and 0.00464 of own light over those ways at the pin against
-    0.00292 and 0.00273 doubled, and four kept from earlier frames 0.82 to 0.92 of the pin's
-    doubled; the share by light over cascade 2's reads is 0.2475, 0.0912 and 0.1674 and this run's
-    cascade 3 parts 0.000843, 0.000148 and 0.000528. In the patches every standing finest entry
-    traced, 983, 904 and 973 to 984, with 594 seen points in all three, seeds 389, 310 and 379 to
-    390, and seeds last asked before the gallery 1, 0 and 0 to 1. So the same probes with nearly the
-    same rays' counts and the same seen points hold 1.7 times the own light at the pin with ten more
-    seeds in their patches; the rank's part is which seeds stand there, not how many, and the item
-    closes on the module's reading of what those seeds see and whether the pin's reading or
-    29384cb's is the right one.
-
-    By the module's reading of it the rank does not fill cascade 3's patches differently, the same
-    probes standing with the same weight, the same rays traced and held and the same finest entries
-    tracing in their patches, so the rank's part is in the light those rays bring back, by one of
-    two ways with different fixes, the bounce at the rays' hits, which reads the finest probes about
-    each hit and so the seeds the rank takes first where most hits ask, or the seeds' own rays as
-    origins at other places in the patch seeing other light. The doubling's part is separate and
-    countable, half the chain's cascade 3 places not standing at 29384cb and the cascades below
-    short. Neither way is item 37's over, which the lintel reads at the first round with no bounce.
-    The host's last read before the cause is named splits the two gallery-taken probes' own light
-    over the same 1,024 ways by the ray's origin, seen point or seed, and again into the hits' own
-    cell light and the bounce they take with the share of hits that find a finest probe, at the pin
-    and doubled.
-
-    Closed on 2026-11-30 from the host's per-cell table, no fix. The rank's part is the light the
-    rays bring back from their hits, not which seeds stand in the patches. One probe holds the same
-    52 seen points and 2 seeds in all three builds, traces 1,937 to 2,063 rays a frame, holds 96,134
-    to 97,547 and comes back lit on 419 to 432 of its 1,024 ways in every build, yet reads 0.00368
-    at the pin, 0.00199 at 29384cb and 0.00270 with the pools doubled; another holds 81 seen and 12
-    seeds at both 29384cb builds and reads 0.00165 against 0.00273 doubled. Each hit's own light is
-    the same scene's in all three; what differs is the bounce a hit takes (splitHitLight), the mean
-    of those of its eight finest probes that stand and none where none stand, and the rank stands
-    the seeds the hits ask for, so fewer hits come back with no bounce, while the doubled pools
-    stand more of the coarser cascades the finest probes take their light from. Where a patch's
-    seeds do differ they move its light either way. So the pin's reading is the right one of the
-    three and 29384cb's the short one; the merge's over at the lintel is item 37's, the merge the
-    same in all three builds. The last host read is withdrawn. The close goes under this item in
-    Replies with the light table's tie commit, and the item is archived the tick after that commit
-    is green.
-
 37. **The merge reads over the trace once no pool goes short.** Found on 2026-11-30 under item 36's
     count. With every pool holding its asks a host's gallery near wall reads 1.13 of the reference
     where it read 0.95 with cascade 1's pool short, its far doorway 1.42 against 1.26, and the
@@ -485,111 +328,242 @@ pointer. One commit an engine, after item 3's first part.
     2486498, and 0.0004 and 0.7017 of 0.7213 at 29384cb, the finest's own 0.06 percent at both, so
     the over sits in the part from above. After item 28's sums and draw read.
 
-    The count's first round on the lintel, by readings not committed, puts the deep room's inside
-    over in cascades 1 and 2 from x 4 to 10, mostly the test's light table, where a field cell of
-    0.5 across a slab 0.5 thick takes its outer sky-lit face on a tie; with ties taken toward the
-    room the inside ceiling's first round goes from 2.40 to 1.04 of the trace, the walls from 1.41
-    to 1.14 and the floor from 1.32 to 1.22, the outside at 1.005 and 0.994 either way, and what
-    remains is the floor's and walls' sky through the opening in cascades 3 and 4 at about 1.20 of
-    the trace. So the lintel's over is not the gallery wall's cascade 3 rise under item 36; whether
-    the ties account for the parts' steady 1.075, 1.055 and 1.097 is read in a full run at both
-    configurations.
+    The first seven counts, from the first round to the mirror's gap read as the draw's noise, are
+    in the archive under this item's name; every lintel figure after them is read against the mean
+    of draws.
 
-    The count's full run, by readings not committed, puts the parts at 1.0751, 1.0548 and 1.0971
-    with the finest's own at the trace's; in points the over by cascade is 2.5, 1.1 and 4.0 at the
-    opening (cascade 1, cascade 2, the sky of 3 and 4), 1.6, 3.9 and 0 between and 2.1, 5.7 and 1.8
-    deepest. The light table's tie moves the deep room's faces a lot but the parts only to 1.0732,
-    1.0502 and 1.0853, and the eight probes' weights add 1.4 to 2.9 points on the first round over
-    the probe at half the cell alone (1.0471, 0.9552, 0.9523). Ruled on 2026-11-30: the table's tie
-    goes in a commit of its own, test and ladder only, before the merge's; the next count is the
-    lintel mirrored along x at both configurations, which names the merge's half-spacing start
-    toward minus x, y and z if it reads under where the standing reads over, the eight probes'
-    weights otherwise.
+    The draw means, the splits by corner and cut, by side, by whole agreement and by way, the lead
+    weight's reads, the lines', the count at the interval's start and the product and store split
+    are in the archive under this item's continued name. The lead weight took 60 to 80 percent of
+    the lintel's over on four draws and passed the ladder, the walk and the dark room, but raised
+    the host's gallery wall from 1.13 to 1.15 and the far doorway from 1.42 to 1.45 and the ladder's
+    leak from 2.20 to 2.58, the gallery split showing it moves light by which side is ahead and not
+    by what the probe sees, so it is refused. The merge along lines, each probe above read along the
+    line from the merged probe's middle through its own, held the dark room and climbed nowhere but
+    read 1.4 to 1.8 of the trace alone and under by up to 26 points with the cuts kept, a move
+    between cascades, so every form of the lines is put down with the figures on record.
 
-    The mirror count, by readings not committed at b75db3f, the lintel mirrored along x at 8,192
-    slots with ties toward the room, the trace mirroring to the fourth place. At the steady state
-    the mirrored room reads 1.0535 by the opening, 0.9748 between and 1.0347 deepest against the
-    standing room's 1.0732, 1.0502 and 1.0853, the same at an engine's configuration; at the first
-    round 1.0568, 0.8956 and 0.9433 against 1.0604, 0.9780 and 0.9774, and with the probe at half
-    the cell alone 1.0526, 0.8742 and 0.9135 against 1.0462, 0.9536 and 0.9484. The eight's weights
-    add the same in both rooms, 0.4 to 3.0 points, so the gap is the probe at half the cell's. By
-    cascade in points, mirror against standing, cascade 2 reads minus 1.9 against 1.0 by the
-    opening, 1.5 against 3.6 between and 1.1 against 4.9 deepest, and between's sky minus 5.1
-    against minus 0.1, while cascade 1 moves 0.2 to 0.6. So the x lean of the merge's start carries
-    2.1 to 3.8 points of cascade 2's over; the mean of the two rooms, 1.063, 1.013 and 1.060, leaves
-    about 6 points at the opening and deepest for the lean along y or the weights. In
-    splitAboveLight the lean weights 0.75 and 0.25 are the right trilinear weights, but the probe at
-    half the cell takes its 0.42 whole while the other seven are cut by the share toward them and by
-    agreement, so the read leans to the one half a spacing toward minus at an even cell, and a point
-    and its mirror climb through probes on different sides. Ruled on 2026-11-30, two scratch counts
-    at both rooms in this order, the probe at half the cell weighed by its share toward it as the
-    other seven are, then the eight by lean alone as the bound of what the cuts cost; a count that
-    closes the gap goes on to the dark room, the thin wall, the walk's bound and the gallery's wall
-    before it becomes the fix.
+    The sight split on both draws, read on 2026-12-01, the segment from the measured middle to a
+    ray's start marched both ways, by readings not committed. No ray whose start a face hides from
+    the middle lends to the lintel's parts, hidden starts being 7 percent of cascade 3's rays and 5
+    percent of cascade 1's and taking none of the lent share or the gap; the over sits in seen
+    starts past a quarter spacing, 3.7, 8.0 and 6.5 and 4.9, 5.7 and 9.7 of cascade 3's light and
+    7.1 and 6.2 of cascade 1's pass by the opening, with only 2 to 5 percent of the rays starting
+    within a quarter spacing of the middle. So the over is the light's curve with the depth. The
+    shape, approved the same day before any code. Each probe holds a middle, the mean of the finest
+    probes' places under it, built each frame from the finest up in four floats an entry. A seen
+    point's ray is marched in parts, one a cascade, the part over a cascade's interval starting on
+    the segment from the seen start toward that probe's middle a quarter of its spacing from the
+    middle, or at the seen start where nearer, and at the seen start where the march to that point
+    meets a face, so no start moves through a face. The way stays the seen point's draw, each part
+    takes its own light and pass, the chain going on where the part passes and ending at a face or
+    the world's edge, seed rays the same. The finest keeps its seen start, a quarter of its spacing
+    being the lift off a surface at the eye, so its own near light and its over of 1.0, 2.5 and 3.9
+    stay as read, to be taken on their own. The shape can take at most the store's own sum and
+    cascade 1's pass gap and leaves the near starts, the weights' parallax, the pairing and the
+    finest's own untouched; its cost is up to one march a cascade for each ray in place of one over
+    the same length, a march of a quarter spacing a part for the face test and a pass a cascade a
+    frame for the middles. The middle moves when finest probes come and go under a coarse probe, so
+    its change between frames is counted on the walk as a figure of its own, and if it costs the
+    walk the middle is built from the probes kept at the round's start and held through the round.
+    Read against the four-draw mean, then the dark room, the thin wall, the walk bound, the CPU
+    gallery and the host's gallery and three views before any commit, the cost line by cascade
+    against today's.
 
-    Neither weighing closes the gap, by readings not committed at the module's configuration. With
-    the probe at half the cell weighed by its share toward it the merge collapses, the standing room
-    at 0.5103, 0.2846 and 0.1991 and the mirror at 0.6506, 0.4434 and 0.3359, since where that share
-    is none for all eight a way takes nothing from above; with the eight by lean alone the standing
-    room reads 1.1875, 1.2741 and 1.2143 and the mirror 1.0530, 1.0636 and 1.1372, the gap growing
-    to 13.5, 21 and 7.7 points and the over to 19 to 27. So the cuts take most of the over out
-    rather than causing it, and neither goes on. The mirror count's premise is corrected. The
-    store's lattice and its nesting are symmetric about x = 0.125, half the finest spacing, not
-    about 0, a probe of cascade k standing at cell times spacing less half of (spacing less 0.25),
-    so x to 0.25 less x maps cell c to 1 less c at every cascade, an even cell to an odd one, and
-    the start's lean has no direction over a room. A mirror about 0 is that symmetry with a shift of
-    0.25, so if the store's rules are symmetric the mirrored room reads as the standing room moved
-    0.25 along x against the lattice, and the gap of 2.0, 7.5 and 5.1 points is the reading's
-    dependence on where the room sits against the world-fixed lattice, not a lean. Two checks run,
-    the room shifted 0.25 along x against the mirror's figures and the room mirrored about 0.125
-    against the standing's.
+    The host's read of the shape on 2026-12-01 at its pin, 16,384 slots, two runs with it and a
+    load-matched run without against the night's two, by readings not committed. The far doorway
+    falls from 1.42 to 1.11 and the gallery's near wall from 1.13 to 1.08 and 1.07; view 1 reads
+    1.02 against 1.03 with its shade 1.11 against 1.16, the gallery view 0.99 against 1.01. Against
+    that the door's left wall rises from 1.08 to 1.18 and its right thirds reach 2.6 to 3.0 at the
+    top and 4.1 to 4.6 at the bottom against 1.2 to 1.4 and 1.05, a bright patch about the lantern,
+    the doorway's alcove and the floor before it, the door's pixels over twice the reference going
+    from 18,535 to 41,881 and 44,426. Specks 753, 1,063 and 1,630 against 682, 1,538 and 1,590; dark
+    texels 519 and 489 in view 1, mostly the upper arches over the far doorway, against none between
+    two runs without, the door's and the gallery's within the spread. GPU time at a load of 45 to
+    64, traceSeenRays 10.22, 16.33 and 10.08 ms against 16.8, 23.3 and 16.2, the seeds 2.31, 1.75
+    and 3.09 against 5.1, 3.7 and 6.1, the middles' pass 0.09, the split passes 24.46, 28.93 and
+    25.09 against 34.0, 38.3 and 34.5, about 9.5 ms more a frame, the two runs with it within 0.2
+    ms. So the shape takes the doorway's and the gallery wall's over and opens a new over about the
+    door's lantern, which is read by cascade and by part before the shape goes further.
 
-    Neither check holds, by readings not committed. The room shifted 0.25 along x reads 1.0455,
-    1.0086 and 1.0425 at the steady state, not the mirror's 1.0535, 0.9748 and 1.0347, and the room
-    mirrored about 0.125 reads 1.0844, 1.0135 and 1.0697, not the standing's 1.0732, 1.0502 and
-    1.0853, so the store's reading is not symmetric under its lattice's mirror and that asymmetry is
-    the count. It shows at the first round in cascade 3 between, both mirrors reading 0.3177 and
-    0.3268 of the trace's 0.4725 and both rooms on the standing side 0.3741 and 0.3686, so a
-    direction moves it by 5 to 6 points whichever way the room sits while a shift of 0.25 moves it
-    by 0.5; the shift alone moves the steady state by 2.8, 4.2 and 4.3 points, the lattice-place
-    figure. The way layout and its nesting are symmetric under the mirror, the concentric map, the
-    octahedron, the 2 by 2 blocks of ways above and the probe at half the cell; what is not is a
-    floor at an exact tie, the finest probes standing at multiples of 0.25 and the coarser at
-    multiples of 0.125, all on the faces of the field's cells of 0.125, where a march or a cell
-    lookup starting on a face takes the cell on its plus side, which the mirror turns to the minus
-    side. The check running is a mirror pair moved off those faces, the room shifted 0.01 along x
-    and its mirror about 0.125; if the two read alike the asymmetry is the ties at the faces and the
-    floor that takes them is found before any fix.
+    The door's patch by part, dumped at the pin the same morning, 9,269 lit pixels about the
+    lantern, the alcove and the floor reading 3.16 of the reference against 0.87 without, one run of
+    25 frames and 231,725 rays, no ray crossing a sheet, by readings not committed. The parts' own
+    light adds 62.6 against today's 59.1, so the patch is not the parts' light. The stretch from a
+    moved start to its own interval's start, which nothing marches, meets a face for 16 percent of
+    moved starts at cascade 1, 46 at 2, 93 at 3 and all at 4 and 5, and the face test's least
+    distance does not sort them. The chain goes on past where the whole ray stopped for 2,755 rays,
+    nearly all with that stretch meeting a face, and those pass to the cascade above 340, 195, 38
+    and 24 times at cascades 2 to 5 where today had stopped, lending the light above whole; the
+    passes read 6,768 against 6,147 at cascade 2, 323 against 103 at 3, 38 and 24 against none
+    above. So the unmarched stretch hides the lantern's pane, its frame and the alcove's wall and
+    the part passes past them. Ruled the same day. A part's start moves only where the stretch from
+    the moved start to its own interval's start is clear as well as the segment to it, else the part
+    keeps the seen start, and a part never passes where the whole ray from the seen start met a face
+    within its interval. Read again on the lintel's four draws, the dark room, the thin wall, the
+    walk and the CPU gallery, then the host's door, doorway and wall.
 
-    The ties at the faces are not it, by readings not committed. The room shifted 0.01 along x reads
-    1.0762, 1.0518 and 1.0843, within 0.3 points of the standing room, and its mirror about 0.125
-    1.0852, 1.0122 and 1.0676, within 0.2 of the mirror at the faces; every room stands the same
-    probes, 4,532, 4,516, 1,176, 272, 64 and 24 by cascade with none short. What the mirror changes
-    and the 0.01 shift does not is the draw of each seen point's rays, a point drawing its way a
-    frame from a sequence offset by a hash of its index and turned onto its normal by a frame that
-    is not mirror-symmetric (splitRayWay), so the mirrored point casts a different set of rays over
-    the round's 64 frames and a coarse way of cascade 3, 2,048 to a probe, is filled by few of them;
-    the shift of 0.25 keeps the draws and moves every point a finest cell against the coarser
-    probes, changing the binning. The count running rotates the seen points' indices by 7,919 in the
-    standing room and its mirror, drawing every ray anew and changing nothing else; if the standing
-    room moves by about the mirror's gap, the gap is the draw's noise at 64 frames and the over of 3
-    to 5 points both rooms share is what this item counts.
+    The amended rule's first reads, 2026-12-01 morning, not committed. A part's start moves only
+    where both marches are clear, from the seen start to the moved start and from there to the
+    interval's start, and each interval is marched from the seen start as well, a part whose moved
+    march passed where the seen march met a face taking the seen march, its light and no pass. In
+    the lit corridor's store test 16,771 parts above the finest start toward the middle, 2 held for
+    a face on the way there, 419 for a face on the stretch, 1,790 within a quarter spacing, and 363
+    take the seen start's march. The closed room gathers its walls' light within a millionth, which
+    the no-pass form alone had lost. Lintel four-draw mean at 256 frames and 8,192 slots, steady
+    1.065, 1.066 and 1.067 against the base's 1.101, 1.089 and 1.108 and the first shape's 1.051,
+    1.041 and 1.042. Over by the opening c1 +2.2, c2 +1.6, c34 +2.7 against +2.3, +0.0 and +7.2.
+    Between c2 +6.1 and c34 -1.1. The CPU gallery at 16,384 slots, the near wall's near part 1.242
+    against the base's 1.343 and the first shape's 1.331, its far part 1.108 against 1.293, the
+    other z<0 faces 0.897 against 0.983, the z>=0 side 3.603 against 3.494. Cost on that draw, seen-
+    ray steps 257,818 against the base's 73,267 (the seen parts 80,476, the moved parts 77,100, the
+    face test 16,490, the stretch 83,752), the seen-ray pass 152.6 ms on the CPU against 69.4 and
+    the first shape's 90.5, the middles' pass 2.0 ms. The walk fails its bound at the engine's
+    configuration, worst step 0.016 against 0.012, the base 0.006 and the first shape 0.013, the
+    99th part 0.003, with the eye still 0.009 against 0.005. The module's configuration passes at
+    0.007 against 0.004. The middle's change on the first shape's walk moves no probe at the
+    module's configuration and 0.31 to 5.66 percent of probe-frames at c1 to c5 at the engine's, by
+    up to 0.43 to 0.80 of their spacing. Ruling. The walk's cause comes before the host's read,
+    since a step twice the base's at the engine's configuration is the kind of fault the split shape
+    exists to remove. Two diagnostics run, each middle frozen 16 frames after its probe is taken,
+    and every start aimed at the probe's own place, with the ladder's merge table and the suite. The
+    host reads the door, the doorway and the wall after the walk's cause is known and, where the
+    cause is the middle's moving, after its mend. The stretch march at 83,752 steps is a third of
+    the cost and is read after that, not before.
 
-    The mirror's gap is the draw's noise, by readings not committed. With every seen point's rays
-    drawn anew by rotating the points' indices by 7,919 and nothing else changed, the standing room
-    reads 1.0786, 1.0126 and 1.1911 against 1.0732, 1.0502 and 1.0853, moving 0.5, 3.8 and 10.6
-    points, and the mirror about 0.125 1.1025, 1.0533 and 1.0919 against 1.0844, 1.0135 and 1.0697,
-    moving 1.8, 4.0 and 2.2, where its gap to the standing room was 1.1, 3.7 and 1.6; at the first
-    round the standing room moves from 0.9780 to 0.9124 between and from 0.9774 to 1.1667 deepest,
-    most of it in cascades 3 and 4, whose ways number 2,048 and 8,192 to a probe and take few of the
-    round's 64 frames of rays. The start has no lean measurable apart from that noise. All four
-    readings read over, by 7.3 to 10.3 points by the opening, 1.3 to 5.3 between and 7.0 to 19.1
-    deepest, 8.5, 3.2 and 11.0 on their mean, and every lintel figure under this item from one draw
-    carries that spread, as does the ladder's lintel row. Running is the over's mean and spread over
-    eight draws at 64 frames a round and two draws at 256; if the spread falls with the frames and
-    the over with it, the over is a bias of few rays through a rule that reads a way's few rays (the
-    agreement, the restart at SplitAgainRays), not the merge's weights, and if the over stays at 256
-    it is the merge's and the fix is read against the mean of draws.
+    The walk's two diagnostics and the suite on the rule, the same morning, not committed. The whole
+    walk under RC_LADDER, worst step and worst with the eye still, engine's configuration then the
+    module's. The base 0.006 and 0.005, 0.004 and 0.004, passes. The rule 0.016 and 0.009, 0.007 and
+    0.006, fails. The middle frozen 16 frames after its take, and frozen at its take, read the same
+    to three places, so the middle's moving is not the cause. The start aimed at the probe's own
+    place reads 0.008 and 0.005, 0.005 and 0.004, and passes, so the middle as the target is the
+    cause, the still noise 0.009 toward the middle against 0.005 toward the probe's place. The suite
+    passes the dark room, the thin wall and the short walk and fails the corridor's wall point at
+    the lamp's edge, bounded at every face within 0.125 of the trace and own rays within 0.05. The
+    rule reads 0.840 and 0.830 at the module's configuration and 0.702 and 0.788 at the engine's
+    against the base's 1.068, 0.981, 1.034 and 0.962. The first shape failed it too at 0.917, 0.830,
+    0.775 and 0.788, as do the rule without the stretch test, without the seen start's march, with
+    middles from the seen points' probes alone, and with cascade 1's parts unmoved. The probe's own
+    place as the middle reads 0.936, 0.973, 0.843 and 0.923, short of the bound. Each moved start
+    kept at least as far off its point's surface as the seen start, the start lifted by the normal
+    times the seen start's height above it where the move sank, reads 1.083, 1.015, 1.013 and 1.002,
+    within both bounds, from a scratch lift raised after the face test with the segment to the
+    raised start untested, withdrawn until the library's lift, which tests that segment and the
+    stretch from it, is read on both targets. The edge loses its light where a part's start comes
+    nearer the point's own wall than the seen start. Ruling. The lift is part of the shape, since a
+    moved start that sinks toward the point's own surface reads that surface's own wall in the
+    probe's place and no count of the move meant that. The target is decided by figures and not by
+    the walk alone. The lift's four-draw mean, walk and gallery are read with the middle as the
+    target and with the probe's own place as the target, side by side, and the ladder's dark room
+    and thin wall rows for both. The target that passes the walk's bound at the engine's
+    configuration and keeps the lintel and the gallery nearest the reference is the shape's. If the
+    middle alone keeps the lintel's gain and fails the walk, the middle's own noise is read before
+    any smoothing of it, since the shape takes no history.
+
+    The library's lift read with both targets, 2026-12-01 midday, not committed, the ladder's rows
+    still running. Lintel four-draw mean, steady, opening, between and deepest. The middle 1.089,
+    1.067 and 1.070. The probe's own place 1.081, 1.049 and 1.046. The base 1.101, 1.089 and 1.108,
+    the unlifted rule 1.065, 1.066 and 1.067. The deepest draw's over by cascade, c2 +7.5 and c34
+    -2.2 for the middle, c2 +6.6 and c34 -3.7 for the own place. The whole walk, engine then module,
+    worst step and worst still. The middle 0.014 and 0.005, then 0.005 and 0.004. The own place
+    0.014 and 0.005, then 0.004 and 0.008. Both fail the engine's bound of 0.012. Over the walk the
+    engine reads 0.048 and 0.047 against the base's 0.050 and the unlifted rule's 0.025. The CPU
+    gallery, near part, far part, other z<0 faces, the z>=0 side and the near wall at x 0. The
+    middle 1.248, 1.158, 0.914, 3.522 and 1.200. The own place 1.252, 1.174, 0.912, 3.511 and 1.217.
+    The base 1.343, 1.293, 0.983, 3.494 and 1.322. The lamp's edge, every face and own rays, module
+    then engine. The middle 1.096 and 1.015, 1.036 and 1.002. The own place 1.094 and 1.048, 1.043
+    and 1.035. Both within their bounds. The walk's worst step is one event, two wall points high on
+    the wall at x 5.5 and 6, y 2.5, jumping at the eye's step to x 3.75 by 0.0140 and 0.0133, which
+    the unlifted shape takes at 0.0048 and 0.0040 and the module's still field not at all, so the
+    lift amplifies a jump the engine field's snap already makes. Lifted at cascade 1 alone the event
+    reads 0.013, lifted at cascades 2 and up alone 0.008, which passes. The face test plays no part,
+    without the stretch test 0.009, without the point's own march 0.016. Cascade 1's lifted parts
+    slide along the wall at the point's height and part of their jump goes through the stretch
+    test's outcome, which the snapped field flips. Ruling. The target is the probe's own place. It
+    reads nearer the reference on all three lintel draws, level on the gallery and the lamp's edge,
+    equal on the walk, and needs no middle built a frame nor its pass, so the measured middle goes,
+    its 4 floats with it. The lift is kept at cascades 2 and up and cascade 1's parts keep the seen
+    start where the lift would slide them along their own wall, read on the whole set, the lintel's
+    four draws, the whole walk at both configurations, the CPU gallery, the lamp's edge and the
+    ladder's dark room and thin wall rows, and the lamp's edge decides whether cascade 1's lift was
+    carrying it. Then the host's door, doorway and wall through the engine's session, then the cost.
+    The field's snap at the eye's step is read as its own item in the engine after that, since the
+    unlifted shape's 0.005 comes from it too.
+
+    The ruled shape read on the whole set, 2026-12-01 afternoon, not committed. The probe's own
+    place as the target, the middle and its four floats gone (the entry back at eight uints, 437.9
+    MB as the base), the lift at cascades 2 and up, cascade 1 held at the seen start where its start
+    would sink. Lintel four-draw steady means 1.088, 1.052 and 1.050 against the base's 1.101, 1.089
+    and 1.108, the draws spreading 0.008 to 0.020, so the hold's 0.003 to 0.007 against the full
+    lift lies inside one draw's noise. The whole walk at the engine's configuration, over the walk
+    0.047 and 0.034, between steps 0.006 and 0.003, with the eye still 0.005 and 0.003, worst and
+    99th, and at the module's 0.023 and 0.013, 0.005 and 0.003, 0.004 and 0.003, all inside the
+    bounds. CPU gallery 1.256, 1.181, 0.925, 3.507 and 1.223 against the base's 1.343, 1.293, 0.983,
+    3.494 and 1.322, level with the full lift. Lamp's edge, every face then own rays, engine 1.058
+    and 1.002, module 1.104 and 1.018, within bounds, cascade 1's lift having put the own-rays read
+    0.03 over. Ladder rows against the base's table, the dark room level with its dark side at zero,
+    the thin wall's shadow and leak level, its floor past the wall 0.962 against 0.923 at the
+    engine's configuration but 1.126 against 1.012 at the module's, the closed box with one lamp at
+    the module's 0.681 and 0.698 against 0.719 and 0.707 with its worst 0.384 against 0.346, the
+    wall under a lamp's worst 0.162 and 0.183 against 0.152 and 0.148, the lintel, long hall,
+    vestibule, court and door rows nearer at both, the split mean distance 0.066 and 0.061 against
+    0.070 and 0.073. Parts test, 38,081 parts, 5,362 start toward the place, 822 held by a face,
+    12,011 of cascade 1's 15,517 held for a sinking start, 901 within a quarter spacing, 38 pass, so
+    cascade 1 starts almost wholly at the seen point. Suite 251 of 251. Ruling. The engine diff goes
+    to the host for the door, the doorway and the wall, since every row the host reads at is level
+    or nearer and the walk holds. The three rows moving the wrong way at the module's configuration
+    alone, the thin wall's floor past it, the closed box and the wall under a lamp, are read in
+    parallel on the own place lifted at every cascade, which splits the hold from the place, and on
+    the unlifted rule, before any commit. A row the hold moves away by a tenth at one configuration
+    is a fault of the hold's rule, not of the configuration, and is understood before the shape is
+    kept.
+
+    The host's read of the ruled shape on 2026-12-01 afternoon at its pin, 16,384 slots, two runs
+    with it and one load-matched run without, nothing committed. The door's lantern patch is gone,
+    the door's left wall 1.027 and 1.023 against 1.091 without and 1.18 on the first shape, its
+    sixths 1.12, 1.25 and 1.25 over 0.70, 0.89 and 1.07 against the first shape's 1.20, 1.74 and
+    2.99 over 0.68, 0.95 and 4.09, door pixels over twice the run without 48 and 93 against 9,927 on
+    the first shape. View 1's dark texels 0 against 519. The far doorway 1.390 and 1.389 against
+    1.417 without and 1.11 on the first shape, the gallery near wall 1.141 and 1.145 against 1.128
+    and 1.07, so the first shape's gains there were its passes' and are gone with them. View 1 1.030
+    against 1.033, its shade 1.154 against 1.165, the gallery view 1.016 against 1.014. Specks 691,
+    1,653 and 1,682 against 682, 1,587 and 1,563. The trace of seen rays at view 1, the door and the
+    gallery 27.0, 33.1 and 26.4 ms against 10.3, 16.8 and 10.2 without and the first shape's 16.8,
+    23.3 and 16.2, the seeds 9.8, 7.0 and 11.4 against 2.3, 1.8 and 3.1, all split passes 49.6, 51.7
+    and 50.6 against 24.6, 29.4 and 24.8, 25 ms more a frame, the frame 60 to 67 ms against 38 to
+    46. Sheet 15-20-item-318-views-p41.png in the engine's dump. Ruling. The shape is the right one
+    by construction and by every bound, a part reading its interval about its probe's place and
+    never past a face its point's own ray meets, and the over it was found for, the lintel, reads
+    nearer on the module's deeper draws. The host's over at the far doorway and the gallery wall is
+    not this item's, since no form of the start's move took it without passing a face, and goes to
+    item 34 with the umbra's remainder. The shape is kept and committed once the three module rows
+    are explained. Its cost, the trace at two and a half times and the seeds at three to four, is
+    read after the commit as its own count, the stretch march first since it is a third of the
+    steps, and no part of the shape is traded for time before that count is on record.
+
+    The three module rows split by shape at both configurations, 2026-12-01 late afternoon, by a
+    scratch test running the ladder's split loop on the named scenes, which reproduces the table's
+    rows. The thin wall's floor past it, module then engine, the base 1.012 and 0.923, the ruled
+    shape 1.126 and 0.962, lifted at every cascade 1.271 and 1.088, the own place with no lift 1.136
+    and 0.946, the middle without the lift 0.686 and 0.626, so the over at the module's
+    configuration is the place target's, with or without the lift, the hold brings it nearer by
+    0.145 and 0.126, and the middle overshoots the other way. The closed box with one lamp, the
+    base's floor 0.719 and 0.731, the ruled 0.681 and 0.735, lifted 0.681 and 0.735, no lift 0.678
+    and 0.732, the middle 0.703 and 0.723, so the hold moves nothing and a moved start of any form
+    takes 0.02 to 0.04 off the module's floor. The wall under a lamp's top left, the base 1.165 and
+    1.160, the ruled 1.176 and 1.201, lifted at every cascade 1.041 and 1.064, no lift 1.114, the
+    middle 1.026. Where cascade 1's start would sink the hold returns the part to the seen start,
+    which at the base is every part, so the lamp wall's top reads as the base's cascade 1 reads
+    there, the over this item names from the seen start, which any move of cascade 1 toward its
+    place takes off. The hold keeps 12,011 of the corridor's 15,517 cascade-1 parts at the seen
+    start. Lifting cascade 1 takes the lamp wall's top to 1.04 but steps the engine's walk to 0.014
+    against 0.012. Ruling. The three rows are understood, none a fault of the rule, the thin wall's
+    floor and the box's floor the place's own reading at one configuration and the lamp wall's top
+    the base's cascade 1 kept by the hold, so the shape is kept and committed with the review and
+    the archive from the working tree. The lamp wall's top and the thin wall's floor at the module's
+    configuration are this item's remainders and go to item 34 with the host's doorway and wall,
+    where cascade 1's part behind a wall is read by cascade before any other move of it. The cost
+    count follows the commit.
 
 35. **Every way of a probe above holds a ray within a bounded count of frames.** Found on 2026-11-29
     under item 33, by readings not committed. The closed room seen at its floor alone reads its hits
@@ -919,19 +893,6 @@ The back face's hits reading probes on a face's plane stand as the host's test j
 march in. The wick at 2.4 percent, the grazing floor at 0.129 and the walk at High at 1.159 are read
 for cause under this item after the host's reading, with the door's part under the seeds' sight.
 
-Items 36 and 28, the finest pool taking first the seeds most hits ask for and each pool above it
-holding twice its square, in the commit carrying this line, 2486498 pushed at 05:15 on 2026-11-30
-and green on the three systems at 06:06, Linux in 50 minutes, one commit for the two since the
-gallery's reading needs both, item 36 done and item 28 left open for the rays' draw, read once no
-pool goes short. The gallery's fall needs the finest pool pressed, since unpressed both pins meet by
-the eighth frame. In a scratch gallery under the test kernel, pressed mildly by a second view's
-points beside its own at 8,192 slots, the near wall by the eye read 0.873 of the unpressed at
-6f01782 and 0.954 at d99169e, beside the host's 0.89 and 0.98. Cascade 1's pool of 2,304 was short
-of the probes above the seeds at both pins, 573 of 1,435 seeds standing without one and reading
-dark, and even unpressed it took and shed about 300 a frame. With that pool doubled the pins still
-parted, 0.928 against 0.991 of d99169e's unpressed reading, since the order by the cell with the
-neighbor rule turned away seeds many hits asked for, and the seeds held stood under 0.935 of the
-near wall's hits against 1.000 at d99169e, all by readings not committed.
 
 Each ask counts the hits asking for its seed in a fifth uint (`askHitProbe`), and the finest pool
 takes its seeds by the level of that count, 7 for one hit and one less for each doubling to 0 at 128
@@ -1029,9 +990,53 @@ configuration, a fixed point moving 0.050 of its mean at worst over the walk and
 part and 0.042 between steps at worst against the bound of 0.012, where the module's configuration
 reads 0.025, 0.013 and 0.004. It stays refused by the walk.
 
-Item 36 done, no fix, by the host's per-cell table at 2486498, 29384cb and 29384cb with the pools
-doubled, by readings not committed. The same origins and rays bring back different light, one
-probe's 52 seen points and 2 seeds coming back lit on 419 to 432 of its 1,024 ways in every build
-and reading 0.00368, 0.00199 and 0.00270. So the rank's part is the bounce the hits take of their
-eight finest probes (splitHitLight), which the rank stands where the hits ask, and the pin's reading
-is the right one of the three.
+Item 37's part start, in the commit carrying this line. A seen point's ray is marched in parts, one
+over each cascade's interval, the finest's from the point's start and each above's from the segment
+toward its probe's own place, a quarter of that probe's spacing short of it (`SplitPartReach`), or
+from the point's start where that lies nearer. A start lying nearer the point's surface than the
+point's start is raised along the normal to the point's start's height above the second cascade, and
+the second cascade's part keeps the point's start. A part keeps the point's start too where the
+march to its start or on from there to its interval's start meets a face (`splitPartStart`), each
+interval is marched from the point's start as well, and a part passing where that march met a face
+takes that march. The middle and its four floats go with their pass, so an entry stays 8 uints and
+the default shape 437.9 MB, and an engine dispatches nothing it did not before. In the lit corridor
+18,985 rays add 38,081 parts, of those above the finest 5,362 starting toward their probe's place,
+822 held by a face, 12,011 of the second cascade's kept at the point's start and 901 within a
+quarter spacing, and 38 pass where the point's own march met a face, and the closed room's points
+gather the walls' light within a millionth (`dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~SplitStoreTests`).
+
+The whole walk steps 0.006 at worst and 0.003 at the 99th part at an engine's configuration and
+0.005 and 0.003 at the module's, the eye still between readings 0.005 and 0.003 and 0.004 and 0.003,
+the store standing as at 7cb60f3 (`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests
+--filter FullyQualifiedName~On_The_Split_Probes`). At the lamp's edge, fed by every face the eye
+sees, the probes read 1.058 and 1.104 of the trace at an engine's configuration and the module's,
+and fed by their own rays alone 1.002 and 1.018, against 1.049, 1.097, 0.962 and 0.981 (`dotnet test
+RadianceCascades.Tests --filter FullyQualifiedName~At_The_Lamps_Edge`). The ladder's split store
+reads 0.066 from its trace on the mean and 0.384 at worst at the module's configuration and 0.061
+and 0.346 at an engine's, against 0.070 and 0.346 and 0.073 and 0.369. Under the lintel its parts
+read 1.048, 0.996 and 1.020 of their trace at the steady state against 1.067, 1.048 and 1.083 at
+both configurations, and the long hall, the vestibule, the court and the room with a door come
+nearer. The dark room takes 0.00000 of the lit room's light. The closed box with one lamp reads
+0.681 and 0.698 at the module's against 0.719 and 0.707, the wall under a lamp's top left 1.176 and
+1.201 against 1.165 and 1.160, and the floor past the thin wall 1.126 at the module's against 1.012
+and 0.962 at an engine's against 0.923 (`RC_LADDER=.github/LADDER.md dotnet test
+RadianceCascades.Tests --filter FullyQualifiedName~The_Ladder`).
+
+By readings not committed, the lintel's four-draw mean at the steady state reads 1.088, 1.052 and
+1.050 by the opening, between and deepest against the base's 1.101, 1.089 and 1.108, and the CPU
+gallery's near wall 1.256 and 1.181 by its near and far part against 1.343 and 1.293. The three rows
+that move away split by shape. The floor past the thin wall reads 1.271 and 1.088 with every
+cascade's start raised and 1.136 and 0.946 with none raised, so its over at the module's
+configuration is the place's own reading, which the hold brings nearer. The closed box reads 0.681
+with every start raised, the hold moving nothing. The wall under a lamp's top left reads 1.041 and
+1.064 with every start raised, so the hold gives back the base's second cascade there, the part from
+the seen start where its probe's place lies behind the wall. Raising the second cascade's starts as
+well steps the walk 0.014 at an engine's configuration against its bound of 0.012. The wall under a
+lamp's top and the floor past the thin wall at the module's configuration stay this item's
+remainders under item 34, where the second cascade's part behind a wall is read by cascade before
+any other move of it. The cost is read after this commit as its own count, the stretch march first.
+
+The pinned suite passed 251 of 251 in 24 min 24 s on four cores against 21 min 38 s at 6f01782,
+which at 6f01782's Linux step of 34.5 minutes to its pinned suite comes to about 39 minutes under
+the job's limit of 60.

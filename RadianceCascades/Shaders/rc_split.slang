@@ -1305,6 +1305,12 @@ public static const float SplitLift = 0.25;
 // distance (splitRayOrigin).
 public static const float SplitLiftReach = 4.0;
 
+// How far short of its probe's place, along the line from its point's start, the part of a seen
+// point's ray over the interval of a cascade above the finest starts, as a share of that cascade's
+// spacing (splitPartStart). The finest's start is its point's own, a quarter of the finest spacing
+// lying within its lift (splitRayOrigin).
+public static const float SplitPartReach = 0.25;
+
 // How far off the face along its normal a ray's hit reads the store (splitHitLight), as a share of
 // the finest spacing. The probes a face's seen points ask for stand about those points on the side
 // the face faces (splitSeenCell), so the eight about a place half a spacing off the face hold them
@@ -1417,21 +1423,22 @@ public void traceSeenRays<P : IVisiblePoints, H : IRayHits, K : ISky, W : IStore
     traceSeenRays(points, hits, sky, uints, sums, frame, shape, index, SplitFreshFrames);
 }
 
-// The same with the frames within which a probe is fresh given, 0 for one ray a point always.
-// Each ray is traced once from the point's start to the end of the coarsest cascade's interval,
-// and split by where it ended across the cascades' intervals, each part added to the probe of its
-// cascade the point's probe of the finest leads up to (askCascadeProbes), at the way it falls in.
-// Each part before the interval the ray ended in adds no light and lets all of it through, and the
-// part of that interval adds the light the ray took, the sky's past what it crossed where it left
-// the world, and lets through what it carries where it ended at the coarsest interval's end with
-// nothing met, or none, and the ray ends there, so a cascade's probe takes only the rays that reach
-// its interval. A ray whose march was capped adds nothing to the part it stopped in, and a
-// binding's cap counts the whole ray's steps. A surface the ray crosses before the interval it
-// ended in dims and lights that interval's part rather than its own, which the merge, multiplying
-// each part's light through by the next, reads as the same along the chain. A fresh probe's
-// point's further rays of a frame take the steps of its sequence a quarter of their range past the
-// frame's, each moving the step's point of the square a quarter across it and half up it, so the
-// frame's rays lie on a lattice of four over the square.
+// The same with the frames within which a probe is fresh given, 0 for one ray a point always. Each
+// ray is marched in parts, one over each cascade's interval, each added to the probe of its cascade
+// the point's probe of the finest leads up to (askCascadeProbes), at the way it falls in, as the
+// light it met, the sky's past what it crossed where it left the world, the share it lets through
+// where it reached its interval's end and the march from the point's start met no surface within
+// it, none otherwise, and a count of one. The finest's part starts at the point's start, and each
+// above's toward its probe's place where the way there and on to its interval is clear
+// (splitPartStart), so a probe takes the light of its interval about where it stands rather than
+// about each of its points, as the merge reads it. The ray goes on to the next cascade's part where
+// a part reached its interval's end and the march from the point's start met no surface within it,
+// and ends where either met a surface, the part left the world or it ended at the coarsest
+// interval's end, so a cascade's probe takes only the rays that reach its interval. A part whose
+// march was capped adds nothing and ends the ray, and a binding's cap counts each part's steps. A
+// fresh probe's point's further rays of a frame take the steps of its sequence a quarter of their
+// range past the frame's, each moving the step's point of the square a quarter across it and half
+// up it, so the frame's rays lie on a lattice of four over the square.
 public void traceSeenRays<P : IVisiblePoints, H : IRayHits, K : ISky, W : IStoreUints, S : IStoreSums>(P points, H hits, K sky,
     W uints, S sums, SplitFrame frame, SplitStore shape, uint index, uint fresh)
 {
@@ -1445,26 +1452,82 @@ public void traceSeenRays<P : IVisiblePoints, H : IRayHits, K : ISky, W : IStore
     uint rays = finest != SplitNone && frame.frame - uints.load(splitPoolAt(shape) + SplitEntryUints * finest + 2u) < fresh
         ? SplitFreshRays : 1u;
     for (uint ray = 0u; ray < rays; ray++)
-        addSeenRay(hits, sky, uints, sums, shape, origin, splitRayWay(n, index, frame.frame + ray * 1073741824u), cell);
+        addSeenRay(hits, sky, uints, sums, shape, origin, n, splitRayWay(n, index, frame.frame + ray * 1073741824u), cell);
 }
 
-// Traces one ray of a seen point from origin along way and adds its parts to the probes cell of the
-// finest cascade leads up to, as traceSeenRays lays them.
-void addSeenRay<H : IRayHits, K : ISky, W : IStoreUints, S : IStoreSums>(H hits, K sky, W uints, S sums, SplitStore shape,
-    float3 origin, float3 way, int3 cell)
+// Where the part over cascade's interval of a ray along way whose point's start is origin, off a
+// surface facing normal, starts, for the probe at cell of a cascade above the finest, on the line
+// from origin to the probe's place SplitPartReach of its spacing short of it, or at origin where
+// origin lies nearer the place than that. A start lying nearer the point's surface than origin, as
+// one does where the probe's place lies along or behind that surface, is raised along the normal to
+// origin's height off it above the second cascade, and the second cascade's part keeps origin. A
+// start sunk toward its point's own surface reads that surface in the probe's place, which the move
+// never meant. The part starts at origin too where the march from origin to its start meets or
+// crosses a surface, reaches the field's edge or takes its cap, or where the march from its start
+// along way to the interval's start does. A part's march begins at its interval's start, so nothing
+// would march the stretch from a moved start to it, and a pane, a frame or a wall standing there
+// would let the part read what lies past it. The marches' hits are lit as any ray's are (IRayHits),
+// as the sight tests' are.
+float3 splitPartStart<H : IRayHits>(H hits, SplitStore shape, uint cascade, int3 cell, float3 origin, float3 normal, float3 way)
 {
-    ProbeRay whole = hits.along(origin, way, 0.0, splitIntervalEnd(shape, shape.cascades - 1u));
-    float3 light = whole.light + (whole.ended == RayLeft ? whole.carried * sky.skyAlong(way) : float3(0.0));
+    float spacing = splitSpacing(shape, cascade);
+    float3 toward = float3(cell) * spacing - 0.5 * (spacing - shape.spacing) - origin;
+    float distance = length(toward);
+    float reach = SplitPartReach * spacing;
+    if (distance <= reach)
+        return origin;
+    float3 start = origin + toward * ((distance - reach) / distance);
+    float sunk = dot(origin - start, normal);
+    if (sunk > 0.0 && cascade == 1u)
+        return origin;
+    start += normal * max(sunk, 0.0);
+    float3 move = start - origin;
+    float moved = length(move);
+    if (moved <= 0.0)
+        return origin;
+    ProbeRay test = hits.along(origin, move / moved, 0.0, moved);
+    if (test.ended != RayPast || test.carried < 1.0)
+        return origin;
+    ProbeRay stretch = hits.along(start, way, 0.0, splitIntervalEnd(shape, cascade - 1u));
+    return stretch.ended == RayPast && stretch.carried >= 1.0 ? start : origin;
+}
+
+// Marches one ray of a seen point from origin, off a surface facing normal, along way in its parts
+// and adds them to the probes cell of the finest cascade leads up to, as traceSeenRays lays them.
+// Each interval is marched from origin, and where the part's start moves (splitPartStart) the part
+// is marched again from its start and takes that march's light and share let through, but takes the
+// march from origin where that met a surface within the interval and the part passed, so the ray
+// goes on past no surface its point's own ray meets and the part holds that surface's light, as a
+// closed room's rays hold its walls' light whichever start a part takes. A cascade standing no
+// probe at its cell takes the march from origin, so the ray goes on past it as far as it would
+// without the probe.
+void addSeenRay<H : IRayHits, K : ISky, W : IStoreUints, S : IStoreSums>(H hits, K sky, W uints, S sums, SplitStore shape,
+    float3 origin, float3 normal, float3 way, int3 cell)
+{
     for (uint cascade = 0u; cascade < shape.cascades; cascade++)
     {
-        bool ends = cascade + 1u == shape.cascades || whole.t < splitIntervalEnd(shape, cascade);
-        if (ends && whole.ended == RayCapped)
-            return;
         uint entry = findSplitProbe(uints, shape, splitKey(cascade, cell));
+        float from = cascade == 0u ? 0.0 : splitIntervalEnd(shape, cascade - 1u);
+        float end = splitIntervalEnd(shape, cascade);
+        ProbeRay own = hits.along(origin, way, from, end);
+        if (own.ended == RayCapped)
+            return;
+        ProbeRay part = own;
+        if (cascade > 0u && entry != SplitNone)
+        {
+            float3 start = splitPartStart(hits, shape, cascade, cell, origin, normal, way);
+            if (any(start != origin))
+                part = hits.along(start, way, from, end);
+            if (part.ended == RayCapped)
+                return;
+            if (part.ended == RayPast && own.ended == RayMet)
+                part = own;
+        }
         if (entry != SplitNone)
-            addSplitLight(sums, shape, entry, splitWayOf(cascade, way), ends ? light : float3(0.0),
-                !ends ? 1.0 : whole.ended == RayPast ? whole.carried : 0.0);
-        if (ends)
+            addSplitLight(sums, shape, entry, splitWayOf(cascade, way),
+                part.light + (part.ended == RayLeft ? part.carried * sky.skyAlong(way) : float3(0.0)),
+                part.ended == RayPast ? part.carried : 0.0);
+        if (part.ended != RayPast)
             return;
         cell = (cell + 1) >> 1;
     }
@@ -1506,7 +1569,8 @@ public void traceSeedRays<H : IRayHits, K : ISky, W : IStoreUints, S : IStoreSum
         return;
     float3 origin = splitRayOrigin(frame, shape, p, n);
     uint draw = splitSeedOrder(frame, shape, cell);
-    addSeenRay(hits, sky, uints, sums, shape, origin, splitRayWay(n, draw, frame.frame * SplitSeedRays + index % SplitSeedRays), cell);
+    addSeenRay(hits, sky, uints, sums, shape, origin, n, splitRayWay(n, draw, frame.frame * SplitSeedRays + index % SplitSeedRays),
+        cell);
 }
 
 // Whether the rays of way of the probe of cascade at cell may cross a box of changes over the

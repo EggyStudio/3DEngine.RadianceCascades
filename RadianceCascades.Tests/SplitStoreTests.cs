@@ -33,7 +33,7 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
             (setup[0], setup[1], setup[2], setup[3], setup[4]) = (pass, eye.X, eye.Y, eye.Z, frame);
             (setup[5], setup[6], setup[7]) = (shape.Slots, shape.Spacing, shape.Cascades);
             (setup[11], setup[12], setup[13], setup[14], setup[15], setup[16], setup[17]) = (cascade, count, Boxes.Length / 8, 64, 1, FreshFrames, AgreeSpread);
-            var taken = new float[4 * Math.Max(Math.Max((1 + shape.Cascades) * count, shape.Entries), Math.Max(160, threads))];
+            var taken = new float[4 * Math.Max(Math.Max(2 * shape.Cascades * count, shape.Entries), Math.Max(160, threads))];
             CpuKernel.Run("split_store_cpu.slang", ((uint)(threads + 63) / 64, 1, 1), setup, points.Length == 0 ? new float[8] : points, Uints, LightSums, RaySums,
                 Light, taken, Boxes);
             return taken;
@@ -390,54 +390,64 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
     [CpuKernelFact]
     public void A_Split_Points_Rays_Add_Each_Part_To_The_Probe_Of_The_Interval_It_Lies_In()
     {
-        // Each seen point's ray in the lit corridor adds to the probe of each cascade its finest
-        // probe leads up to the part of it within that cascade's interval, the light it met there
-        // or the sky's past where it left the world with no share let through, or none and all of
-        // it let through where it passed, and nothing past where it ended, as the same ray traced
-        // whole by the store's kernel and split by where it ended gives, and every part finds its
-        // probe.
+        // Each seen point's ray in the lit corridor is marched in parts, one over each cascade's
+        // interval, the finest's from the point's start and each above's toward its probe's place,
+        // raised off the point's surface to the point's start's height above the second cascade and
+        // kept at the point's start in the second where it would sink toward that surface, where
+        // no face lies on the way there or on from there to the interval's start, and adds
+        // to the probe of each cascade its finest probe leads up to the light its part met there or
+        // the sky's past where it left the world and the share it carries where it reached its
+        // interval's end, or where it passed and the march from the point's start met a face within
+        // the interval that face's light and none let through, and nothing past the part that let
+        // none through, as the same parts marched by the store's kernel from the starts the rule
+        // gives, and every part finds its probe.
         var points = CorridorFaces();
         var count = points.Length / 8;
         var eye = new Vector3(0, 1.5f, 0);
         var store = new Store(Shape, CorridorLitBoxes);
         store.Frame(eye, 1, points, rays: true, keep: false);
-        var whole = store.Run(13, eye, 1, points, count);
+        var parts = store.Run(13, eye, 1, points, count);
         var own = Shape.OwnLights;
         var expected = new uint[WayUints * own];
-        var (rays, missing) = (0, 0);
+        var missing = 0;
         var reached = new int[Shape.Cascades];
+        var (starts, stopped) = (new int[5], 0);
         static uint Parts(float light) => (uint)(Math.Clamp(light, 0, 16384) * 1024 + 0.5f);
         for (int k = 0; k < count; k++)
-        {
-            var at = 4 * (1 + Shape.Cascades) * k;
-            rays++;
-            var (ended, t) = ((uint)whole[at + 3], whole[at + 7]);
             for (int c = 0; c < Shape.Cascades; c++)
             {
-                var (entry, way, end) = ((int)whole[at + 4 + 4 * c], (int)whole[at + 5 + 4 * c], whole[at + 6 + 4 * c]);
-                var passed = ended == 1 || t >= end;
+                var at = 4 * (2 * Shape.Cascades * k + 2 * c);
+                var (ended, entry, way, carried) = ((uint)parts[at + 3], (int)parts[at + 4], (int)parts[at + 5], parts[at + 6]);
+                if (ended == 3)
+                    break;
                 reached[c]++;
+                if (c > 0)
+                    starts[(int)parts[at + 7]]++;
                 if (entry < 0)
                     missing++;
                 else
                 {
                     var sums = WayUints * LightAt(c, entry, way);
                     for (int i = 0; i < 3; i++)
-                        expected[sums + i] += passed ? 0 : Parts(whole[at + i]);
-                    expected[sums + 3] += passed ? 1024u : 0;
+                        expected[sums + i] += Parts(parts[at + i]);
+                    expected[sums + 3] += ended == 1 ? (uint)(Math.Clamp(carried, 0, 1) * 1024 + 0.5f) : 0;
                     expected[sums + 4]++;
                 }
-                if (!passed)
+                stopped += ended == 4 ? 1 : 0;
+                if (ended != 1)
                     break;
             }
-        }
         var got = store.Sums(own);
         var off = Enumerable.Range(0, expected.Length).Count(i => got[i] != expected[i]);
         var touched = Enumerable.Range(0, own).Count(i => expected[WayUints * i + 4] > 0);
-        var said = $"{rays} rays of {count} seen points add {reached.Sum()} parts to {touched} ways, {string.Join(", ", reached)} reaching "
-            + $"each cascade from the finest, {missing} parts finding no probe and {off} of the sums' uints off the rays traced whole";
+        var said = $"{count} seen points' rays add {reached.Sum()} parts to {touched} ways, {string.Join(", ", reached)} reaching each "
+            + $"cascade from the finest, those above starting {starts[1]} toward their probe's place, {starts[2]} at the point's start "
+            + $"for a face on the way there, {starts[3]} for a face on from there to the interval's start, {starts[4]} of the second "
+            + $"cascade's for a start nearer the point's surface and {starts[0]} at it within a quarter spacing of the place, "
+            + $"{stopped} passing where the point's own march met a face and taking that march, "
+            + $"{missing} parts finding no probe and {off} of the sums' uints off the parts marched apart";
         output.WriteLine(said);
-        Assert.True(missing == 0 && off == 0 && reached[Shape.Cascades - 1] > 0, said);
+        Assert.True(missing == 0 && off == 0 && reached[Shape.Cascades - 1] > 0 && starts[1] > 0, said);
     }
 
     [CpuKernelFact]
@@ -463,7 +473,7 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
             if (frame == 1)
             {
                 var whole = store.Run(13, eye, 1, points, count);
-                standing = Enumerable.Range(0, count).Count(k => whole[4 * (1 + Shape.Cascades) * k + 4] >= 0);
+                standing = Enumerable.Range(0, count).Count(k => whole[4 * (2 * Shape.Cascades * k + 1)] >= 0);
             }
             store.Keep(eye, frame);
         }

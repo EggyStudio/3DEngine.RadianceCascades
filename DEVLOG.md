@@ -10,6 +10,8 @@ names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit 
 
 Commits that day
 
+- `7cb60f3` The lintel's light table takes the face of a slab toward the room's eye where a field
+  cell lies across it, and the ladder is measured again.
 - `b75db3f` The rays' sums leave the store's uints for two buffers of their own, the light's and the
   rays', so each buffer of the default shape that an engine binds whole holds within the least
   device's bound.
