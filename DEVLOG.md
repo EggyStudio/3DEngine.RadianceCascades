@@ -6,6 +6,16 @@ kept under `.github/assets/readings` as WebP files named by their day, each on t
 says, and the notes written beside them as Markdown files named the same way. A line under Done
 names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit that closed it.
 
+## 2026-12-01
+
+Commits that day
+
+- `6351975` The push suite runs a short form of each split test the marches lengthened, the whole
+  form running where RC_LADDER is set, so the Linux job ends within its hour.
+- `9077028` A seen point's ray is marched in parts whose start above the finest cascade moves toward
+  its probe's place where the way there and on to its interval is clear, raised off the point's
+  surface above the second cascade, and the ladder is measured again.
+
 ## 2026-11-30
 
 Commits that day

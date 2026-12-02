@@ -1982,6 +1982,82 @@ where it chooses; `gatherAt` stands unchanged.
     The field's snap at the eye's step is read as its own item in the engine after that, since the
     unlifted shape's 0.005 comes from it too.
 
+    The ruled shape read on the whole set, 2026-12-01 afternoon, not committed. The probe's own
+    place as the target, the middle and its four floats gone (the entry back at eight uints, 437.9
+    MB as the base), the lift at cascades 2 and up, cascade 1 held at the seen start where its start
+    would sink. Lintel four-draw steady means 1.088, 1.052 and 1.050 against the base's 1.101, 1.089
+    and 1.108, the draws spreading 0.008 to 0.020, so the hold's 0.003 to 0.007 against the full
+    lift lies inside one draw's noise. The whole walk at the engine's configuration, over the walk
+    0.047 and 0.034, between steps 0.006 and 0.003, with the eye still 0.005 and 0.003, worst and
+    99th, and at the module's 0.023 and 0.013, 0.005 and 0.003, 0.004 and 0.003, all inside the
+    bounds. CPU gallery 1.256, 1.181, 0.925, 3.507 and 1.223 against the base's 1.343, 1.293, 0.983,
+    3.494 and 1.322, level with the full lift. Lamp's edge, every face then own rays, engine 1.058
+    and 1.002, module 1.104 and 1.018, within bounds, cascade 1's lift having put the own-rays read
+    0.03 over. Ladder rows against the base's table, the dark room level with its dark side at zero,
+    the thin wall's shadow and leak level, its floor past the wall 0.962 against 0.923 at the
+    engine's configuration but 1.126 against 1.012 at the module's, the closed box with one lamp at
+    the module's 0.681 and 0.698 against 0.719 and 0.707 with its worst 0.384 against 0.346, the
+    wall under a lamp's worst 0.162 and 0.183 against 0.152 and 0.148, the lintel, long hall,
+    vestibule, court and door rows nearer at both, the split mean distance 0.066 and 0.061 against
+    0.070 and 0.073. Parts test, 38,081 parts, 5,362 start toward the place, 822 held by a face,
+    12,011 of cascade 1's 15,517 held for a sinking start, 901 within a quarter spacing, 38 pass, so
+    cascade 1 starts almost wholly at the seen point. Suite 251 of 251. Ruling. The engine diff goes
+    to the host for the door, the doorway and the wall, since every row the host reads at is level
+    or nearer and the walk holds. The three rows moving the wrong way at the module's configuration
+    alone, the thin wall's floor past it, the closed box and the wall under a lamp, are read in
+    parallel on the own place lifted at every cascade, which splits the hold from the place, and on
+    the unlifted rule, before any commit. A row the hold moves away by a tenth at one configuration
+    is a fault of the hold's rule, not of the configuration, and is understood before the shape is
+    kept.
+
+    The host's read of the ruled shape on 2026-12-01 afternoon at its pin, 16,384 slots, two runs
+    with it and one load-matched run without, nothing committed. The door's lantern patch is gone,
+    the door's left wall 1.027 and 1.023 against 1.091 without and 1.18 on the first shape, its
+    sixths 1.12, 1.25 and 1.25 over 0.70, 0.89 and 1.07 against the first shape's 1.20, 1.74 and
+    2.99 over 0.68, 0.95 and 4.09, door pixels over twice the run without 48 and 93 against 9,927 on
+    the first shape. View 1's dark texels 0 against 519. The far doorway 1.390 and 1.389 against
+    1.417 without and 1.11 on the first shape, the gallery near wall 1.141 and 1.145 against 1.128
+    and 1.07, so the first shape's gains there were its passes' and are gone with them. View 1 1.030
+    against 1.033, its shade 1.154 against 1.165, the gallery view 1.016 against 1.014. Specks 691,
+    1,653 and 1,682 against 682, 1,587 and 1,563. The trace of seen rays at view 1, the door and the
+    gallery 27.0, 33.1 and 26.4 ms against 10.3, 16.8 and 10.2 without and the first shape's 16.8,
+    23.3 and 16.2, the seeds 9.8, 7.0 and 11.4 against 2.3, 1.8 and 3.1, all split passes 49.6, 51.7
+    and 50.6 against 24.6, 29.4 and 24.8, 25 ms more a frame, the frame 60 to 67 ms against 38 to
+    46. Sheet 15-20-item-318-views-p41.png in the engine's dump. Ruling. The shape is the right one
+    by construction and by every bound, a part reading its interval about its probe's place and
+    never past a face its point's own ray meets, and the over it was found for, the lintel, reads
+    nearer on the module's deeper draws. The host's over at the far doorway and the gallery wall is
+    not this item's, since no form of the start's move took it without passing a face, and goes to
+    item 34 with the umbra's remainder. The shape is kept and committed once the three module rows
+    are explained. Its cost, the trace at two and a half times and the seeds at three to four, is
+    read after the commit as its own count, the stretch march first since it is a third of the
+    steps, and no part of the shape is traded for time before that count is on record.
+
+    The three module rows split by shape at both configurations, 2026-12-01 late afternoon, by a
+    scratch test running the ladder's split loop on the named scenes, which reproduces the table's
+    rows. The thin wall's floor past it, module then engine, the base 1.012 and 0.923, the ruled
+    shape 1.126 and 0.962, lifted at every cascade 1.271 and 1.088, the own place with no lift 1.136
+    and 0.946, the middle without the lift 0.686 and 0.626, so the over at the module's
+    configuration is the place target's, with or without the lift, the hold brings it nearer by
+    0.145 and 0.126, and the middle overshoots the other way. The closed box with one lamp, the
+    base's floor 0.719 and 0.731, the ruled 0.681 and 0.735, lifted 0.681 and 0.735, no lift 0.678
+    and 0.732, the middle 0.703 and 0.723, so the hold moves nothing and a moved start of any form
+    takes 0.02 to 0.04 off the module's floor. The wall under a lamp's top left, the base 1.165 and
+    1.160, the ruled 1.176 and 1.201, lifted at every cascade 1.041 and 1.064, no lift 1.114, the
+    middle 1.026. Where cascade 1's start would sink the hold returns the part to the seen start,
+    which at the base is every part, so the lamp wall's top reads as the base's cascade 1 reads
+    there, the over this item names from the seen start, which any move of cascade 1 toward its
+    place takes off. The hold keeps 12,011 of the corridor's 15,517 cascade-1 parts at the seen
+    start. Lifting cascade 1 takes the lamp wall's top to 1.04 but steps the engine's walk to 0.014
+    against 0.012. Ruling. The three rows are understood, none a fault of the rule, the thin wall's
+    floor and the box's floor the place's own reading at one configuration and the lamp wall's top
+    the base's cascade 1 kept by the hold, so the shape is kept and committed with the review and
+    the archive from the working tree. The lamp wall's top and the thin wall's floor at the module's
+    configuration are this item's remainders and go to item 34 with the host's doorway and wall,
+    where cascade 1's part behind a wall is read by cascade before any other move of it. The cost
+    count follows the commit.
+
+
 The sky's share beside the light, at 3DEngine's second merge pass, which merged every texel again
 under a sky of 1 with every surface unlit and cost it 1.4 of 6.46 ms. The merge keeps the share in
 the same pass: a ray that takes the sky brings the share it carries there (`lastCascadeSkyShare`),
@@ -3912,6 +3988,147 @@ eight finest probes (splitHitLight), which the rank stands where the hits ask, a
 is the right one of the three. The close is carried in 7cb60f3, the lintel's light table taking a
 slab's face toward the room's eye, pushed at 13:23 on 2026-11-30 and green on the three systems at
 14:18, Linux in 55 minutes.
+
+Items 19 and 20, the finest probes from the view kept and the cascades above on fixed world grids
+that feed the merge alone, in the commit carrying this line, one commit for the two since the
+keeping's count of ages and the fixed grids' keys share the clear and the entry's layout. Every seen
+point asks for and gathers from the finest cascade's probes at the store's spacing, 0.25 by default,
+on a grid fixed in the world, and each cascade above stands on a fixed grid of twice the spacing of
+the one below and is never gathered from. The level by distance from the eye goes, and with it the
+overlap's blend and its second trace. A probe is kept until its pool presses. `clearSplitTable`
+counts each probe in its cascade's bin of how many frames ago it was last asked for, a bin a frame
+for the first 16 and one for each doubling past them, and `keepSplitProbes` keeps the bins from the
+newest while they leave the pool room for twice the probes taken in it the frame before and for a
+sixteenth of its entries, at most half, so those asked for longest ago go first and every probe
+asked for the frame before stays. A probe's key holds its cascade and nine bits of its cell along
+each axis and its entry keeps the whole cell, so a probe whose key would read back about the eye as
+another cell is freed. The pool's test holds 200 points' probes through 200 frames no point asks for
+them, and as eleven groups more ask in turn the groups standing are the latest, each whole, and a
+fixed point's gathered light reads the same within a millionth from three eyes along a line of
+points (`dotnet test RadianceCascades.Tests --filter FullyQualifiedName~SplitStoreTests`).
+
+The hand's change. `SplitStore` keeps the slots, the spacing and the cascades and loses the levels,
+the reach and the age, its default 6 cascades. `clearSplitTable` takes the `SplitFrame`. An entry is
+8 uints, `SplitEntryUints`, and the counts 32, four a cascade for up to 8, the ages' counts of both
+parities after them, `SplitAgeBins` a cascade, all of which a binding sizing its buffers by
+`SplitStoreShape.Uints` and `Lights` takes without change. `SplitStoreShape.Bytes` gives the memory,
+157.3 MB at the default of 16,384 slots and 6 cascades, where 5 levels of 4 cascades took 104.9 MB,
+and 78.6 MB at the walk's 8,192 (`dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~SplitStoreTests`). `splitLevelLight` becomes `splitFinestLight`, and
+`splitLevelOf` and `splitLevelAt` go.
+
+The whole walk steps 0.076 at worst and 0.005 at the 99th part at an engine's configuration and
+0.007 and 0.004 at the module's, where it stepped 0.609 and 0.249 and 0.360 and 0.220, the eye still
+between readings 0.011 and 0.006 and 0.007 and 0.005, and the short walk 0.031 and 0.018 and 0.027
+and 0.013 (`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~On_The_Split_Probes`). At the last eye the store stands 7,665, 1,740, 474, 114,
+32 and 8 probes by cascade at an engine's configuration, 6,129 of the finest asked for at its last
+frame and the others kept from the eyes before, those asked for taking 4.1 rays a frame each at the
+mean, and 3,009, 756, 222, 48, 16 and 8 at the module's, all asked for. By a reading not committed,
+the engine's worst step falls at the wall's points half a unit high from 4 to 6 along the corridor
+as the eye crosses -3.25, and with the field held still about the corridor's middle the walk steps
+0.015 and 0.005, and with the seen faces held as well 0.010 and 0.005, so what is left past the
+rays' noise is the engine's field snapping about the eye. The wall's point at the lamp's edge reads
+1.050 and 1.089 of its trace fed by every face and 1.011 and 1.020 fed by its own rays, where its
+own level read 1.197 and 1.127 and 0.983 and 0.983 (`dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~At_The_Lamps_Edge`).
+
+The split ladder reads 0.127 from the trace on the mean and 0.430 at worst at the module's
+configuration and 0.125 and 0.421 at an engine's, where it read 0.107 and 0.459 and 0.108 and 0.459,
+the leak 0 and the held out room 0.018 and 0.062 and 0.027 and 0.087. By scene at the module's, the
+court falls from 0.109 to 0.052 and the room with a door from 0.020 to 0.012, the lintel rises from
+0.316 to 0.341 and the lamp's closed box from 0.397 to 0.418, and the vestibule rises from 0.047 to
+0.132 and the long hall from 0.040 to 0.083, every part of either above its trace
+(`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~The_Ladder`). A scene's points stand about one to a finest probe, 1.0 to 1.1 rays
+a probe a frame, so they ask for nearly as many probes of the second cascade as of the finest, and
+the pools, each a quarter of the one below, fill in the court, its finest and second, and under the
+lintel, its second and third. By a reading not committed, a store of 32,768 slots that holds every
+probe asked for reads the court 0.052, the vestibule 0.132 and the long hall 0.083 as before and the
+lintel 0.368, its second cascade standing 4,516 probes beside the finest's 4,532, so the rise is not
+the pools'. Under the levels by distance a far point's rays went to its own level's probes, and on
+the fixed grids every point's rays share the coarse probes, so the likeliest reading is the lintel's
+carry-over over a wider span, a probe above that a vestibule's or a hall's probe sees holding the
+far parts of the rays of the court's or the opening's points. The lintel's item after 21 to 24 is
+where it is mended.
+
+Three things for the reviewing session's word. The key's nine bits a cell along each axis bound the
+store at 254 of the finest spacings from the eye, 63.5 at the default 0.25, where the levels by
+distance held 254 of the coarsest level's, 1,016, and a point past it asks for nothing and gathers
+nothing, so a binding with a far view needs a coarser spacing or a wider key, a third uint a slot of
+the table. The pools are each a quarter of the one below, as the probes of a surface the eye's
+pixels cover are, and by a reading not committed the corridor at an engine's configuration asks 36
+and 20 probes of its two coarsest pools, which hold 32 and 8, so some probes below them take no
+light from past their own interval. The default store takes 157.3 MB, each cascade's ways and sums
+the same share as the finest's.
+
+**Verdict 3.** The switch test runs whole where RC_LADDER is set, as the walk does, and the push
+suite reads the given spreads alone after 32 frames, over 24 frames against the mean of the last 8
+of 56, with the job's limit as it was. The short form reads the lamp within 0.05 from the 13th frame
+switched on and the 10th switched off, 0.024 and 0.027 at the 16th, the floors 0.006 and 0.004, and
+the strip's 90th part 0.858 to 0.486 by the 16th, where the whole form reads the 12th and 12th,
+0.033 and 0.036, and 0.851 to 0.493 (`dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~A_Lamp_Switched`, the whole under RC_LADDER). The job's log answers this
+session's token with 403, so the runner's time is read from the jobs' step times, the test step at
+40:31 on Linux, 27:00 on Windows and 14:56 on macOS for e68fd0f and past 59:42, 34:18 and 17:27 for
+40e1a90. The short form takes 259 seconds of a desktop's processor time against the whole's 949, a
+little over a quarter, which by those step times puts about 5 to 7 minutes on the Linux job over
+e68fd0f's, about 46 to 48 minutes for its test step. Pushed at 11:00 on 2026-11-28 as 4527b67 after
+the check; the run is read next tick and the Linux job's test step beside the 40:31 of e68fd0f.
+Review of the run on 4527b67, 46133091888, green at 12:01 on 2026-11-28: the Linux job took 59:57 of
+its hour and its test step 59:30, against the 46 to 48 minutes sized, so the suite holds by half a
+minute and the next test added cancels it. The verdict stays open for a second cut before any other
+push, the push suite's test step on Linux at 45 minutes or less, the frames and seen points of the
+tests that grew since e68fd0f read by the trx of this run, the long forms under the ladder's set;
+the job's limit is not raised. The second cut is in 422420b with the trx uploaded on every run. The
+suite's processor time was 2,799 s at e68fd0f against 3,207 at 4527b67, the split tests grown by
+about a ninth each from item 24 and the switch's 92 s new; the tests' independent parts run side by
+side, five tests from 1,115 to 636 s with their output unchanged, the whole suite 24:03 on four
+pinned desktop cores against 30:24 before, which puts the Linux step at about 44 to 47 minutes.
+Pushed at 13:58 as the lintel's commit; the run's step time and its trx size the next cut, a short
+form of the turned surface's 160 steady frames, if the step reads past 45. The run on 422420b,
+46147265869, is green with the Linux test step at 47:42, 12 minutes under the hour and past the 45
+asked, so the turned surface's short form goes in item 26's commit, sized by this run's trx, and the
+verdict settles on the run that reads 45 or less. The third cut is in bf355c1, the turned surface at
+48 steady frames and the wall point's every-face store warmed 64 frames, the long forms under the
+ladder's set, the pinned suite 1,252 s against 1,450, about 41 minutes on Linux by the ratio; its
+run settles the verdict if the step reads 45 or less. Settled at 16:36 on 2026-11-28: the run on
+bf355c1, 46157966905, is green with the Linux job at 30 minutes whole, Windows 16 and macOS 10.
+
+**Verdict 3, the second cut.** Run 46133091888 keeps no trx, since the upload step ran only for a
+job failed or canceled, and in this commit it runs always so a green run's times by test are read.
+The Linux job's test step read 48:42, 45:19, 36:24 and 40:31 for a99aae0, 4485327, 1dc336e and
+e68fd0f against 23:57, 22:29, 18:37 and 27:00 on Windows, about twice Windows' but 1.50 times it for
+e68fd0f, and 59:30 against 27:54 for 4527b67 (gh api repos/{owner}/{repo}/actions/runs/<id>/jobs).
+By readings not committed, e68fd0f's suite and the tree's run side by side on a desktop took 2,799
+and 3,207 seconds of processor time, the tree's 14.6 percent over, and the tests that grew are the
+split store's by about a ninth each, the wall point at the lamp's edge 381 to 424 seconds, the walk
+223 to 247, the surface turned into view 145 to 161, the closed room over a coarse field 92 to 101
+and the wall under a lamp 48 to 56, with the switch's 92 added. The suite runs one test at a time
+for 1,512 of its 1,552 seconds, and a store's kernel runs a dispatch on one thread, so on four of a
+desktop's cores (taskset -c 0,2,4,6) the suite took 1,824 seconds, which 4527b67's 59:30 puts at
+1.96 seconds of the Linux runner's each. The cut runs side by side what a test ran one after
+another, the wall point's four reads, the walk's two configurations, the coarse room's four stores
+and each switch case's two stores, and the dense walk over four threads where it took two, each test
+printing what it printed before, and takes those five from 1,115 to 636 seconds on the four cores,
+the suite to about 1,345 and the Linux step to about 44 minutes, or 41 at Linux's usual twice
+Windows', with the job's limit unchanged. The walk's comment had kept 5 minutes and 108 seconds from
+an earlier tree, where it takes 11 minutes whole and 128 seconds short on a desktop.
+
+**Verdict 3, the third cut.** By run 46147265869's trx the Linux runner's tests took 2,989
+seconds, the wall point at the lamp's edge 531 of them and the surface turned into view 395, 1.7
+and 2.1 times their 307 and 185 within the suite's run on four of a desktop's cores (taskset -c
+0,2,4,6), the step 1.97 times that run's 1,450 (gh api
+repos/{owner}/{repo}/actions/runs/46147265869/artifacts). The turned surface's short form reads
+each face against its light 48 frames on in place of 160, after the same 32 before the turn, and
+takes 111 seconds on the four cores against the whole's 227, its faces settling at frames 10 and
+11 against 11 and 12 and 31 and 49 of them dark at the first frame against 35 and 55. With it
+alone and the closed room's 51 seconds the step would come to about 46 minutes, so in the build's
+run the wall point's store fed by every face is warmed 64 frames in place of 256, reading 1.066
+and 1.034 of the trace against 1.088 and 1.040 under a bound of 1.125, the test taking 93 seconds
+against 307. The suite comes to about 1,193 seconds on the four cores and the Linux step to about
+39 minutes at 1.97, the long forms under RC_LADDER and the job's limit unchanged, and the
+workflow's limit comment takes run 46147265869's 13.4, 20.3 and 47.7 minutes.
 
 ## Decisions
 

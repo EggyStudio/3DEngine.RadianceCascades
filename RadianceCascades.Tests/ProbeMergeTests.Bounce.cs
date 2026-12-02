@@ -24,17 +24,20 @@ public sealed partial class ProbeMergeTests
     }
 
     // The bounce's cells and how light passes between them as traced. Cells are the cells of the
-    // grid the scene's points' rays meet a surface in, and those the cells' own rays meet one in
-    // in turn, each gathered at the place in Places, a quarter unit off its nearest surface and
-    // facing out of it, as the scene's points stand. Albedo is each cell's surface's, Own the
-    // light each takes of the surfaces' own light and the sky's, and Seen the cells each one's rays
-    // meet, by their order, with the rays meeting each, of CellSide by CellSide. PointSeen holds
-    // the same for each point of the scene, of PointSide by PointSide. Fill gives for each cell of
-    // the grid the cell whose bounce it holds, the cell itself or the nearest within two cells
-    // through cells in the open, or -1. A merge's hit reads the cell a cell back along its ray,
-    // after a march that stops short of a surface by up to a tenth of the field's cell there, which
-    // may lie a cell or two before the one a traced ray meets the surface in. A cell inside a box
-    // holds none, since it lies between a thin wall's two sides.
+    // grid the scene's points' rays meet a surface in, and those the cells' own rays meet one in in
+    // turn, each gathered at the place in Places, a thousandth off its nearest surface through the
+    // scene's move off a face (From) and facing out of it, as the scene's points are traced from
+    // their faces. The store and the merges see each cell at that place, so they and the trace read
+    // a cell's light where its surface reflects it, as they read a point's, and not a quarter unit
+    // out in the open. Albedo is each cell's surface's, Own the light each takes of the surfaces'
+    // own light and the sky's, and Seen the cells each one's rays meet, by their order, with the
+    // rays meeting each, of CellSide by CellSide. PointSeen holds the same for each point of the
+    // scene, of PointSide by PointSide. Fill gives for each cell of the grid the cell whose bounce
+    // it holds, the cell itself or the nearest within two cells through cells in the open, or -1. A
+    // merge's hit reads the cell a cell back along its ray, after a march that stops short of a
+    // surface by up to a tenth of the field's cell there, which may lie a cell or two before the
+    // one a traced ray meets the surface in. A cell inside a box holds none, since it lies between
+    // a thin wall's two sides.
     private sealed record Transport(int[] Cells, (Vector3, Vector3)[] Places, float[] Albedo, float[] Own, (int Cell, int Rays)[][] Seen,
         (int Cell, int Rays)[][] PointSeen, int[] Fill);
 
@@ -114,7 +117,7 @@ public sealed partial class ProbeMergeTests
                 var middle = new Vector3(bounce.Grid.X, bounce.Grid.Y, bounce.Grid.Z)
                     + (new Vector3(wave[k] % Size, wave[k] / Size % Size, wave[k] / (Size * Size)) + new Vector3(0.5f)) * bounce.Grid.W;
                 var (surface, normal) = bounce.Nearest(middle);
-                at[k] = (surface + normal * 0.25f, normal);
+                at[k] = (bounce.From(surface + normal * 0.001f), normal);
                 reflects[k] = bounce.AlbedoAt(surface);
                 rays[k] = Rays(bounce, at[k].Item1, normal, CellSide);
             });

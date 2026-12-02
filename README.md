@@ -822,14 +822,14 @@ the steady state, and the vestibule's walls round by round.
 
 | Configuration | Merge | Mean distance | Worst part | Leak | Steps a texel | Reads a texel | Most gain a round | Stands above | Held out, mean and worst |
 |---|---|---|---|---|---|---|---|---|---|
-| the module's | at the ray's end, `MergeAtRayEnd` | 0.096 | 0.332 | 5.62916 | 1.0 | 6.5 | 0.501 | by reach sight | 0.030 and 0.041 |
-| the module's | by reach sight, `MergeByReachSight` | 0.103 | 0.472 | 5.62974 | 1.1 | 6.9 | 0.501 | none | 0.065 and 0.143 |
-| the module's | about its own probe, `MergeAboutProbe` | 0.180 | 0.741 | 5.62290 | 0.0 | 7.6 | 0.501 | none | 0.073 and 0.170 |
-| the module's | by marched sight, `MergeByMarchedSight` | 0.442 | 1.787 | 5.61985 | 1.0 | 6.6 | 0.475 | none | 0.270 and 0.412 |
-| an engine's | at the ray's end, `MergeAtRayEnd` | 0.116 | 0.727 | 3.32914 | 0.6 | 15.1 | 0.501 | by reach sight, about its own probe | 0.032 and 0.040 |
-| an engine's | by reach sight, `MergeByReachSight` | 0.118 | 0.727 | 3.33044 | 2.2 | 15.9 | 0.501 | none | 0.041 and 0.055 |
-| an engine's | about its own probe, `MergeAboutProbe` | 0.237 | 0.727 | 3.33261 | 0.0 | 16.9 | 0.501 | none | 0.109 and 0.219 |
-| an engine's | by marched sight, `MergeByMarchedSight` | 0.292 | 0.837 | 3.33039 | 1.4 | 13.4 | 0.497 | none | 0.154 and 0.262 |
+| the module's | at the ray's end, `MergeAtRayEnd` | 0.093 | 0.332 | 5.46177 | 1.0 | 6.5 | 0.501 | by reach sight, about its own probe | 0.046 and 0.057 |
+| the module's | by reach sight, `MergeByReachSight` | 0.104 | 0.472 | 5.46386 | 1.1 | 6.9 | 0.501 | none | 0.081 and 0.160 |
+| the module's | about its own probe, `MergeAboutProbe` | 0.172 | 0.770 | 5.46339 | 0.0 | 7.6 | 0.501 | none | 0.080 and 0.186 |
+| the module's | by marched sight, `MergeByMarchedSight` | 0.437 | 1.787 | 5.45432 | 1.0 | 6.6 | 0.475 | none | 0.255 and 0.396 |
+| an engine's | at the ray's end, `MergeAtRayEnd` | 0.116 | 0.719 | 3.29763 | 0.6 | 15.1 | 0.501 | by reach sight, about its own probe | 0.048 and 0.057 |
+| an engine's | by reach sight, `MergeByReachSight` | 0.123 | 0.719 | 3.29930 | 2.2 | 15.9 | 0.501 | none | 0.058 and 0.071 |
+| an engine's | about its own probe, `MergeAboutProbe` | 0.239 | 0.720 | 3.30196 | 0.0 | 16.9 | 0.501 | none | 0.093 and 0.203 |
+| an engine's | by marched sight, `MergeByMarchedSight` | 0.292 | 0.837 | 3.29923 | 1.4 | 13.4 | 0.497 | none | 0.138 and 0.245 |
 
 No merge stands above every other at every configuration, so the default stays the merge at the ray's end, `MergeAtRayEnd`.
 
