@@ -93,6 +93,9 @@ struct BoxHits : IRayHits
         }
         return ray;
     }
+
+    // The box's faces are exact, so a ray leaving one meets it no more and is traced as along.
+    ProbeRay offFace(float3 origin, float3 way, float end) { return along(origin, way, 0.0, end); }
 }
 
 struct EvenSky : ISky
@@ -251,7 +254,7 @@ void test(uint3 id : SV_DispatchThreadID)
                     moved = 4.0;
                 else if (distance > reach && span > 0.0)
                 {
-                    ProbeRay test = hits.along(origin, (there - origin) / span, 0.0, span);
+                    ProbeRay test = hits.offFace(origin, (there - origin) / span, span);
                     ProbeRay stretch = hits.along(there, way, 0.0, from);
                     bool clear = test.ended == RayPast && test.carried >= 1.0;
                     bool open = stretch.ended == RayPast && stretch.carried >= 1.0;
@@ -259,7 +262,7 @@ void test(uint3 id : SV_DispatchThreadID)
                     moved = !clear ? 2.0 : !open ? 3.0 : 1.0;
                 }
             }
-            ProbeRay own = hits.along(origin, way, from, end);
+            ProbeRay own = c == 0u ? hits.offFace(origin, way, end) : hits.along(origin, way, from, end);
             ProbeRay part = hits.along(start, way, from, end);
             bool refused = part.ended == RayPast && own.ended == RayMet;
             float ended = own.ended == RayCapped ? float(RayCapped) : refused ? 4.0 : float(part.ended);

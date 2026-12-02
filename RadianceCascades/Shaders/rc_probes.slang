@@ -125,7 +125,7 @@ int3 cellOf<F : IFieldVolume>(F field, int i, float3 p)
 // an interval that runs to the field's edge takes every step to its end.
 public ProbeRay traceProbeRay<F : IProbeField, S : IMarchSteps>(F field, float3 origin, float3 way, float start, float end, inout S steps)
 {
-    return marchProbeRay(field, origin, way, start, end, 0.0, 0u, steps);
+    return marchProbeRay(field, origin, way, start, end, 0.0, 0u, false, steps);
 }
 
 // The same, ending as RayCapped where the march has taken cap steps short of its end, cap 0 for
@@ -133,7 +133,22 @@ public ProbeRay traceProbeRay<F : IProbeField, S : IMarchSteps>(F field, float3 
 public ProbeRay traceProbeRay<F : IProbeField, S : IMarchSteps>(F field, float3 origin, float3 way, float start, float end, uint cap,
     inout S steps)
 {
-    return marchProbeRay(field, origin, way, start, end, 0.0, cap, steps);
+    return marchProbeRay(field, origin, way, start, end, 0.0, cap, false, steps);
+}
+
+// The trace of a ray from a point on a surface, from origin along way to end, as traceProbeRay
+// marches it with cap, the surface it starts on read as no hit. While the distance read lies
+// within MarchHit of a cell, the band the field reads that surface within, and above the first
+// distance read, or zero where that is above zero, by less than MarchHit of a cell, the march
+// steps on as in open space and meets nothing, however far it runs along the face. A ray that goes
+// into its own surface reads the distance fall past that and ends at the field's hit there, as any
+// march does. The field reads a face within its band about it, so a march begun a thousandth off it
+// would meet that face at once along every way. A ray still in the band a cell of its first step
+// along, ended there as met, moved the store's light as the eye moved, since the field's cells
+// about a point change with the eye's snap and the place of that end changed with them.
+public ProbeRay traceLeavingRay<F : IProbeField, S : IMarchSteps>(F field, float3 origin, float3 way, float end, uint cap, inout S steps)
+{
+    return marchProbeRay(field, origin, way, 0.0, end, 0.0, cap, true, steps);
 }
 
 // How far the distance a march reads must reach for the ray to stand in open space, the lesser of
@@ -156,7 +171,7 @@ float openAt(float clearance, float cell)
 public ProbeRay marchToOpenSpace<F : IProbeField, S : IMarchSteps>(F field, float3 origin, float3 way, float start, float end, float clearance,
     uint cap, inout S steps)
 {
-    return marchProbeRay(field, origin, way, start, end, clearance, cap, steps);
+    return marchProbeRay(field, origin, way, start, end, clearance, cap, false, steps);
 }
 
 // Whether the cell of cascade i keeps the plane of a double-sided face (sheetOf), a sheet thinner
@@ -196,11 +211,11 @@ static const uint ShadeLeft = 3u;
 static const uint ShadeBeforeSolid = 4u;
 static const uint ShadeEnded = 5u;
 
-// The march traceProbeRay and marchToOpenSpace share, which ends in open space as well where
-// clearance is above zero (openAt), and as RayCapped where cap is above zero and it has taken cap
-// steps.
+// The march traceProbeRay, traceLeavingRay and marchToOpenSpace share, which ends in open space as
+// well where clearance is above zero (openAt), as RayCapped where cap is above zero and it has
+// taken cap steps, and reads no hit of the surface it starts on where leaving is set.
 ProbeRay marchProbeRay<F : IProbeField, S : IMarchSteps>(F field, float3 origin, float3 way, float start, float end, float clearance,
-    uint cap, inout S steps)
+    uint cap, bool leaving, inout S steps)
 {
     ProbeRay ray;
     ray.ended = RayPast;
@@ -220,6 +235,9 @@ ProbeRay marchProbeRay<F : IProbeField, S : IMarchSteps>(F field, float3 origin,
     // it has taken its light at its last point.
     bool again = false;
     uint taken = 0u;
+    // The distance a march leaving its surface read at its first step, or zero where that is above
+    // zero, below which by MarchHit of a cell the ray has gone into that surface.
+    float band = -1e30;
     // The steps take the inner loop, which reads the field alone and leaves where a step takes the
     // light of a surface, and the outer loop shades the surface there once and goes on, since a
     // driver inlines an engine's shading at its call and a call in the steps' loop is paid for at
@@ -292,6 +310,16 @@ ProbeRay marchProbeRay<F : IProbeField, S : IMarchSteps>(F field, float3 origin,
                 taken++;
             }
             again = false;
+            if (leaving)
+            {
+                band = band > -1e29 ? band : min(d, 0.0);
+                if (d < cell * MarchHit && d > band - cell * MarchHit)
+                {
+                    t += max(d, cell * MarchStep);
+                    continue;
+                }
+                leaving = false;
+            }
             if (entered >= 0.0)
             {
                 if (d < cell * MarchHit)

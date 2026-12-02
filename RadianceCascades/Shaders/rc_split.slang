@@ -27,8 +27,7 @@ __exported import rc_probe_passes;
 // What the split cascades' passes read of a frame, which the engine fills each frame.
 public struct SplitFrame
 {
-    // The eye's place in the world, about which a probe's key is read back as its cell, and by
-    // whose distance a seen point's ray starts off its surface (splitRayOrigin).
+    // The eye's place in the world, about which a probe's key is read back as its cell.
     public float3 eye;
 
     // The frame's count from the engine's start, which the ways of a seen point's rays turn by and
@@ -71,10 +70,18 @@ public interface IRayHits
     // The part of the ray from origin along way, of unit length, between start and end, how it
     // ended, where along it, the share of light carried through it and the light it met.
     ProbeRay along(float3 origin, float3 way, float start, float end);
+
+    // The part of the ray from origin, a seen point's start off its face (splitRayOrigin), along
+    // way, of unit length, from 0 to end, as along gives it with that face read as no hit. The
+    // field's march meets nothing while the ray lies in the band it reads the face within, however
+    // far it runs along the face, and a ray that goes into the face ends at the field's hit there
+    // (traceLeavingRay).
+    ProbeRay offFace(float3 origin, float3 way, float end);
 }
 
-// The parts of a ray the field's march gives (traceProbeRay), the light of a surface it meets as
-// the engine shades it (IProbeField.hitLight), each taking at most cap steps, 0 for no count.
+// The parts of a ray the field's march gives (traceProbeRay, and traceLeavingRay from a seen
+// point's start), the light of a surface it meets as the engine shades it (IProbeField.hitLight),
+// each taking at most cap steps, 0 for no count.
 public struct FieldHits<F : IProbeField> : IRayHits
 {
     public F field;
@@ -84,6 +91,12 @@ public struct FieldHits<F : IProbeField> : IRayHits
     {
         NoSteps steps;
         return traceProbeRay(field, origin, way, start, end, cap, steps);
+    }
+
+    public ProbeRay offFace(float3 origin, float3 way, float end)
+    {
+        NoSteps steps;
+        return traceLeavingRay(field, origin, way, end, cap, steps);
     }
 }
 
@@ -748,11 +761,10 @@ public float splitGapSight<H : IRayHits>(H hits, float3 origin, float3 place, fl
 // it holds the rays of the points on the wall's far side nearest it, so a point that read it would
 // take the light of the room beyond. A probe on the plane of the face the point lies on, or before
 // it, or behind it by less than half of slack, is marched to lifted off the face as the origin is
-// lifted off p, so the march runs beside the face. Marched to on the plane, it was met short of its
-// place by the field's march where the march came in low, by more than half of slack below about a
-// quarter of a right angle. A share that fell from all to none at one distance would move a probe's
-// whole weight in or out of the gather as the march's end crossed it, which a step of the field's
-// cells as the eye moves carries it across.
+// lifted off p, so the march runs beside the face, which it reads as no hit however far it runs
+// along it (IRayHits.offFace). A share that fell from all to none at one distance would move a
+// probe's whole weight in or out of the gather as the march's end crossed it, which a step of the
+// field's cells as the eye moves carries it across.
 public float splitProbeSight<H : IRayHits>(H hits, float3 p, float3 origin, float3 place, float slack)
 {
     float3 lift = origin - p;
@@ -763,7 +775,7 @@ public float splitProbeSight<H : IRayHits>(H hits, float3 p, float3 origin, floa
     float distance = length(toward);
     if (distance <= slack)
         return 1.0;
-    ProbeRay ray = hits.along(origin, toward / distance, 0.0, distance);
+    ProbeRay ray = hits.offFace(origin, toward / distance, distance);
     if (ray.ended == RayPast || ray.ended == RayLeft)
         return 1.0;
     return ray.ended == RayMet ? saturate(2.0 * (ray.t - distance + slack) / slack) : 0.0;
@@ -901,14 +913,13 @@ public float3 splitSeenLight<H : IRayHits, W : IStoreUints, L : IStoreLight>(H h
 // Gathers the light the point at index takes from the store's finest probes, a thread a point,
 // from the probes standing about the point, each by how much of it the point sees from where its
 // rays start (splitSeenLight), and where it sees none from those standing by their trilinear
-// weights alone, which stand since the point asks for one of them and hold its own rays. Over a
-// field whose cells are coarse beside the lift of the rays' start off the face, the march from that
-// start can meet a face at once along every way, so the point sees none of the probes about it,
-// and a point that took none would be dark. A point the store does not hold (splitHolds) takes
-// none. The light kept is pi times the cosine-weighted mean, the irradiance, as the dense passes'
-// gather keeps it, so a binding reads the same light whichever layout it takes. A binding passes
-// the hits its other passes take, which the gather marches toward each of the eight probes about
-// a point that holds a way facing it.
+// weights alone, which stand since the point asks for one of them and hold its own rays. A point
+// whose weighed probes all stand past a surface from its rays' start, as in a corner whose probes
+// lie within the walls about it, sees none of them, and a point that took none would be dark. A
+// point the store does not hold (splitHolds) takes none. The light kept is pi times the
+// cosine-weighted mean, the irradiance, as the dense passes' gather keeps it, so a binding reads
+// the same light whichever layout it takes. A binding passes the hits its other passes take, which
+// the gather marches toward each of the eight probes about a point that holds a way facing it.
 public void gatherSurface<H : IRayHits, W : IStoreUints, L : IStoreLight, A : ISurfacePoints>(H hits, W uints, L light,
     SplitFrame frame, SplitStore shape, A surfaces, uint index)
 {
@@ -1295,20 +1306,15 @@ public uint splitWayOf(uint cascade, float3 way)
 // reaching four times as far past where the one below ends.
 public static const float SplitBaseInterval = 1.6;
 
-// How far off the surface along its normal a seen point's ray starts, as a share of the finest
-// spacing for each SplitLiftReach of the finest spacings the point lies from the eye, so its first
-// step does not meet the surface it leaves.
-public static const float SplitLift = 0.25;
-
-// The distance from the eye along each axis, in the finest spacings, within which a seen point's
-// ray starts SplitLift of the finest spacing off its surface, past which the start grows with the
-// distance (splitRayOrigin).
-public static const float SplitLiftReach = 4.0;
+// How far off the surface along its normal a seen point's ray starts, in units of the world, as a
+// traced reference starts its rays. The march from there reads the face it leaves as no hit
+// (IRayHits.offFace), so the start stands at the point. A start lifted off the face let the
+// point's rays, and so its probe's stored light, see over a wall the point does not.
+public static const float SplitSeat = 0.001;
 
 // How far short of its probe's place, along the line from its point's start, the part of a seen
 // point's ray over the interval of a cascade above the finest starts, as a share of that cascade's
-// spacing (splitPartStart). The finest's start is its point's own, a quarter of the finest spacing
-// lying within its lift (splitRayOrigin).
+// spacing (splitPartStart). The finest's start is its point's own (splitRayOrigin).
 public static const float SplitPartReach = 0.25;
 
 // How far off the face along its normal a ray's hit reads the store (splitHitLight), as a share of
@@ -1382,16 +1388,12 @@ public float3 splitRayWay(float3 n, uint index, uint frame)
     return normalize(local.x * t + local.y * bt + local.z * n);
 }
 
-// Where the ray of a seen point at p facing n starts, SplitLift of the finest spacing off the
-// surface within SplitLiftReach of those spacings of the eye and past it that share times the
-// point's greatest distance along an axis over that reach. The start grows with the distance as
-// the field's cells do, so the march from it does not meet the face it leaves where a coarse cell
-// holds that face, and a start by the cells alone would put a far point's start a unit off a wall,
-// where its rays cross half a corridor before they begin.
+// Where the ray of a seen point at p facing n starts, SplitSeat off the surface along n, the
+// marches from it reading that surface as no hit (IRayHits.offFace). The frame and the shape are
+// taken as the passes and the bindings that call it pass them.
 public float3 splitRayOrigin(SplitFrame frame, SplitStore shape, float3 p, float3 n)
 {
-    float3 d3 = abs(p - frame.eye);
-    return p + n * (SplitLift * shape.spacing * max(max(d3.x, max(d3.y, d3.z)) / (SplitLiftReach * shape.spacing), 1.0));
+    return p + n * SplitSeat;
 }
 
 // Adds a part of a ray to the sums of entry's probe along its way, its light, the share it lets
@@ -1462,8 +1464,9 @@ public void traceSeenRays<P : IVisiblePoints, H : IRayHits, K : ISky, W : IStore
 // one does where the probe's place lies along or behind that surface, is raised along the normal to
 // origin's height off it above the second cascade, and the second cascade's part keeps origin. A
 // start sunk toward its point's own surface reads that surface in the probe's place, which the move
-// never meant. The part starts at origin too where the march from origin to its start meets or
-// crosses a surface, reaches the field's edge or takes its cap, or where the march from its start
+// never meant. The part starts at origin too where the march from origin to its start, which
+// reads the point's face as no hit (IRayHits.offFace), meets or crosses a surface, reaches the
+// field's edge or takes its cap, or where the march from its start
 // along way to the interval's start does. A part's march begins at its interval's start, so nothing
 // would march the stretch from a moved start to it, and a pane, a frame or a wall standing there
 // would let the part read what lies past it. The marches' hits are lit as any ray's are (IRayHits),
@@ -1485,7 +1488,7 @@ float3 splitPartStart<H : IRayHits>(H hits, SplitStore shape, uint cascade, int3
     float moved = length(move);
     if (moved <= 0.0)
         return origin;
-    ProbeRay test = hits.along(origin, move / moved, 0.0, moved);
+    ProbeRay test = hits.offFace(origin, move / moved, moved);
     if (test.ended != RayPast || test.carried < 1.0)
         return origin;
     ProbeRay stretch = hits.along(start, way, 0.0, splitIntervalEnd(shape, cascade - 1u));
@@ -1494,7 +1497,8 @@ float3 splitPartStart<H : IRayHits>(H hits, SplitStore shape, uint cascade, int3
 
 // Marches one ray of a seen point from origin, off a surface facing normal, along way in its parts
 // and adds them to the probes cell of the finest cascade leads up to, as traceSeenRays lays them.
-// Each interval is marched from origin, and where the part's start moves (splitPartStart) the part
+// Each interval is marched from origin, the finest's reading the point's face as no hit
+// (IRayHits.offFace), and where the part's start moves (splitPartStart) the part
 // is marched again from its start and takes that march's light and share let through, but takes the
 // march from origin where that met a surface within the interval and the part passed, so the ray
 // goes on past no surface its point's own ray meets and the part holds that surface's light, as a
@@ -1509,7 +1513,7 @@ void addSeenRay<H : IRayHits, K : ISky, W : IStoreUints, S : IStoreSums>(H hits,
         uint entry = findSplitProbe(uints, shape, splitKey(cascade, cell));
         float from = cascade == 0u ? 0.0 : splitIntervalEnd(shape, cascade - 1u);
         float end = splitIntervalEnd(shape, cascade);
-        ProbeRay own = hits.along(origin, way, from, end);
+        ProbeRay own = cascade == 0u ? hits.offFace(origin, way, end) : hits.along(origin, way, from, end);
         if (own.ended == RayCapped)
             return;
         ProbeRay part = own;
@@ -1576,22 +1580,20 @@ public void traceSeedRays<H : IRayHits, K : ISky, W : IStoreUints, S : IStoreSum
 // Whether the rays of way of the probe of cascade at cell may cross a box of changes over the
 // cascade's interval. The probe holds the rays of points whose finest cells climb to its cell,
 // which lie within a span of its spacing along each axis, from half the finest spacing past its
-// place back, each ray starting off its surface by at most its lift there, along a way within its
-// texel, which lies within twice the angle of a disk of the texel's share of the sphere about the
-// way's middle. The box is grown by half the span, by a finest spacing for a hit lying past the
-// surface it meets, by the lift and by the width the texel spreads to at the interval's end, and
+// place back, each ray starting SplitSeat off its surface, along a way within its texel, which
+// lies within twice the angle of a disk of the texel's share of the sphere about the way's middle.
+// The box is grown by half the span, by a finest spacing for a hit lying past the surface it
+// meets, by the seat and by the width the texel spreads to at the interval's end, and
 // the part of the interval along the way's middle from the middle of the span is tested against it.
 public bool splitWayCrosses<C : ISplitChanges>(C changes, SplitFrame frame, SplitStore shape, uint cascade, int3 cell, uint way)
 {
     float spacing = splitSpacing(shape, cascade);
     float3 place = float3(cell) * spacing - 0.5 * (spacing - shape.spacing);
-    float3 d3 = abs(place - frame.eye);
-    float lift = SplitLift * shape.spacing * max(max(d3.x, max(d3.y, d3.z)) / (SplitLiftReach * shape.spacing), 1.0);
     float3 dir = splitWay(cascade, way);
     float start = cascade == 0u ? 0.0 : splitIntervalEnd(shape, cascade - 1u);
     float end = splitIntervalEnd(shape, cascade);
     float spread = sin(min(4.0 / sqrt(float(splitWays(cascade))), 1.570796327));
-    float margin = 0.5 * (spacing + shape.spacing) + shape.spacing + lift + end * spread;
+    float margin = 0.5 * (spacing + shape.spacing) + shape.spacing + SplitSeat + end * spread;
     for (uint k = 0u; k < changes.changes(); k++)
     {
         float3 low = changes.changeLow(k) - margin;

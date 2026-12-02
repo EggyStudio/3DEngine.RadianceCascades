@@ -4180,3 +4180,41 @@ session pushes.
     bounds, the field built once for both. The Linux job's limit 60 minutes with the job times in a
     comment. Settled at 10:5x on 2026-11-26, run 45791850009 green with the Linux job at 21.2
     minutes, Windows 7.3 and macOS 6.1.
+
+## Items done
+
+Items closed with their notes as they stood on the review's page when they moved here.
+
+37. **The merge reads over the trace once no pool goes short.** Found on 2026-11-30 under item 36's
+    count. With every pool holding its asks a host's gallery near wall reads 1.13 of the reference
+    where it read 0.95 with cascade 1's pool short, its far doorway 1.42 against 1.26, and the
+    lintel's parts read 1.075, 1.055 and 1.097 of their trace at 2486498 against 1.074, 1.052 and
+    1.091 with 2,212 short, so the merge with full pools reads over by 5 to 13 percent where the
+    probes above lend light from past their own intervals or a parent's far rays reach a part they
+    do not see. A count first, the wall's light split into the store's part above the finest cascade
+    and the finest's own at a pin, and the lintel's parts the same, then the fix at the merge's
+    weights by what each probe above sees, read on the gallery's wall, the lintel's parts and the
+    ladder, the walk's bound and the dark room held. A host's scratch read of the finest's merged
+    light at its gallery wall splits it into 0.0007 of its own and 1.1267 from above of 1.1305 at
+    2486498, and 0.0004 and 0.7017 of 0.7213 at 29384cb, the finest's own 0.06 percent at both, so
+    the over sits in the part from above. After item 28's sums and draw read.
+
+    The first seven counts, from the first round to the mirror's gap read as the draw's noise, are
+    in the archive under this item's name; every lintel figure after them is read against the mean
+    of draws.
+
+    The draw means, the splits by corner and cut, by side, by whole agreement and by way, the lead
+    weight's reads, the lines', the count at the interval's start and the product and store split
+    are in the archive under this item's continued name. The lead weight took 60 to 80 percent of
+    the lintel's over on four draws and passed the ladder, the walk and the dark room, but raised
+    the host's gallery wall from 1.13 to 1.15 and the far doorway from 1.42 to 1.45 and the ladder's
+    leak from 2.20 to 2.58, the gallery split showing it moves light by which side is ahead and not
+    by what the probe sees, so it is refused. The merge along lines, each probe above read along the
+    line from the merged probe's middle through its own, held the dark room and climbed nowhere but
+    read 1.4 to 1.8 of the trace alone and under by up to 26 points with the cuts kept, a move
+    between cascades, so every form of the lines is put down with the figures on record.
+
+    The sight split and its first shape, the host's and the door's reads of that shape, the amended
+    rule's first reads, the walk's two diagnostics with the lamp's edge, the library's lift read
+    with both targets, the ruled shape read on the whole set, the host's read of it at the pin and
+    the three module rows split by shape are in the archive under this item's continued name.

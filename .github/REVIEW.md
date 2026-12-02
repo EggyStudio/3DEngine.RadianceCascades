@@ -324,39 +324,76 @@ pointer. One commit an engine, after item 3's first part.
     to within the rays' noise. Read here with the remainders, by which probes of the sixth differ
     between two runs and whether their rays' ways or their hits differ.
 
-37. **The merge reads over the trace once no pool goes short.** Found on 2026-11-30 under item 36's
-    count. With every pool holding its asks a host's gallery near wall reads 1.13 of the reference
-    where it read 0.95 with cascade 1's pool short, its far doorway 1.42 against 1.26, and the
-    lintel's parts read 1.075, 1.055 and 1.097 of their trace at 2486498 against 1.074, 1.052 and
-    1.091 with 2,212 short, so the merge with full pools reads over by 5 to 13 percent where the
-    probes above lend light from past their own intervals or a parent's far rays reach a part they
-    do not see. A count first, the wall's light split into the store's part above the finest cascade
-    and the finest's own at a pin, and the lintel's parts the same, then the fix at the merge's
-    weights by what each probe above sees, read on the gallery's wall, the lintel's parts and the
-    ladder, the walk's bound and the dark room held. A host's scratch read of the finest's merged
-    light at its gallery wall splits it into 0.0007 of its own and 1.1267 from above of 1.1305 at
-    2486498, and 0.0004 and 0.7017 of 0.7213 at 29384cb, the finest's own 0.06 percent at both, so
-    the over sits in the part from above. After item 28's sums and draw read.
+    Read on 2026-12-02 by probe and way at the seated trace, every pair's light times its carried
+    weight summed to the gather. No light merges along a finest way the point's ray ends at. The
+    largest single term at both places is the point's ray start lifted a fixed 0.161 off the surface
+    (+0.219 of the trace at the floor past the wall, +0.113 at the lamp wall's top left, linear in
+    the height toward 1.00 at the seat); the stored light over the probes' places (+0.087 and
+    +0.072) is the same start again through the deposits, and the merge's reach against the points'
+    own rays (-0.375 and +0.023) is measured on a baseline the start sets. The shape ruled from the
+    table is one change, the points' rays starting at the seat under the reference's own convention,
+    a thousandth off along the normal with the own face not read as a hit and a ray that never
+    leaves the surface band within a cell counted as blocked, no fixed or cell-scaled lift, the
+    deposits following; the floor past the wall, the top left, the lamp's edge and the walk's step
+    read seated against their bounds and the table read again on the new baseline before any commit.
 
-    The first seven counts, from the first round to the mirror's gap read as the draw's noise, are
-    in the archive under this item's name; every lintel figure after them is read against the mean
-    of draws.
+    Read on 2026-12-02 at 17:20 with the seated start, by readings not committed. The start's term
+    goes at both places and the lamp wall's top left comes to its trace (1.017 at the module, 1.031
+    at the engine), while the floor past the wall reads under (0.681 and 0.706), the lamp's edge on
+    every face reads 0.794 and 0.715 against a bound of 0.125, and the engine's walk steps 0.195 at
+    worst where its still readings hold. At the floor past, the probes' places see 0.013 of the
+    light at cascade 1 where the points' own seated rays deposit 0.354 and the stored light holds
+    0.293, so the lift was masking the places' parallax at the shadow's edge. The seated start stays
+    the candidate convention and nothing is committed. Two readings come before the next shape. The
+    first is the trace's and the gather's profiles along the floor away from the shadow's edge and
+    across the lamp's edge, a quarter cell a step over two cells each side, which tells a blur the
+    spacing cannot resolve (the test point moves a cell from the edge and the item closes on the
+    seated start) from an under everywhere past the edge (the gather's weights by agreement are the
+    next shape). The second is the engine's step by cause, whether its rays end in the seat band in
+    one frame and leave it in the next, the band read against the engine's field cell.
 
-    The draw means, the splits by corner and cut, by side, by whole agreement and by way, the lead
-    weight's reads, the lines', the count at the interval's start and the product and store split
-    are in the archive under this item's continued name. The lead weight took 60 to 80 percent of
-    the lintel's over on four draws and passed the ladder, the walk and the dark room, but raised
-    the host's gallery wall from 1.13 to 1.15 and the far doorway from 1.42 to 1.45 and the ladder's
-    leak from 2.20 to 2.58, the gallery split showing it moves light by which side is ahead and not
-    by what the probe sees, so it is refused. The merge along lines, each probe above read along the
-    line from the merged probe's middle through its own, held the dark room and climbed nowhere but
-    read 1.4 to 1.8 of the trace alone and under by up to 26 points with the cuts kept, a move
-    between cascades, so every form of the lines is put down with the figures on record.
+    Read on 2026-12-02 at 18:30, both readings by readings not committed. The profiles show the
+    gather as the trace blurred over one spacing at the shadow's edge and agreeing beside it, then
+    under by a near-constant share from a cell past the edge (the floor's rows 0.948, 0.461 and
+    0.674 of the trace at a quarter, three quarters and five quarters of a cell past) and 0.75 to
+    0.82 along the whole of the lamp's edge, with one probe carrying the whole weight at every knot,
+    so the shortfall is in the probes' stored light from their feeders and not in the weights or the
+    edges. The engine's walk steps from the band's block itself, whichever cell the band is read in,
+    and a short walk with the band never blocking reads 0.009 at worst and 0.006 at the 99th part,
+    inside its bounds. The band's block is ruled the first suspect for the rows and the edge too,
+    since the grazing ways carry the faces' own bounce; the next reading is the rows, the edge, the
+    top left, the walk and the ladder's thin wall and dark room with the band never blocking, which
+    is the shape if the four are inside their bounds with no leak, and otherwise one probe's feeders
+    by place and face against its place's trace.
 
-    The sight split and its first shape, the host's and the door's reads of that shape, the amended
-    rule's first reads, the walk's two diagnostics with the lamp's edge, the library's lift read
-    with both targets, the ruled shape read on the whole set, the host's read of it at the pin and
-    the three module rows split by shape are in the archive under this item's continued name.
+    Read on 2026-12-02 at 19:40 with the band never blocking, by readings not committed. The walk
+    holds at both (the engine 0.010 at worst and 0.004 at the 99th part), the dark room reads zero,
+    the thin wall's shaded parts fall to 0.205, 0.118 and 0.075 of the lit light at the module
+    against the committed 0.292, 1.165 and 0.167, while the lamp's edge on every face reads 0.835
+    and 0.745, the floor past the wall 0.735 and 0.555 and the top left 1.087 and 1.082. The one
+    probe at the lamp's edge is fed by four wall points whose light along the facing ways matches
+    its place's within a percent, its light all through the merge, and it reads 0.948 of its place's
+    trace. An analytic gather with every way holding its exact mean reads the lamp's edge 0.869 and
+    0.815 through the finest's 16 ways a half and 0.994 and 0.981 through cascade 1's 64, the
+    floor's rows 1.109, 0.937 and 1.112 through the 64, so the shortfall left is the finest
+    cascade's angular resolution at the gather. Ruled at 19:45 in two steps. The seated start with
+    the band never blocking is committed as the convention with every reading and the item open. The
+    next shape is read before it is built, the gather merging the last step itself at cascade 1's
+    angular resolution, each of the 64 ways a half taking the finest probe's own interval light and
+    through along its finest parent and cascade 1's light along the way, weighed by the cosine at
+    the way's middle, no new storage, its reads a point sized against the present gather's.
+
+    Read on 2026-12-02 at 21:00, the gather merging the last step itself at cascade 1's 64 ways a
+    half holds the whole walk at both configurations (the engine 0.011 at worst and 0.004 at the
+    99th part) and costs about 43 times the present gather a point on matched cores (85 against 1.9
+    microseconds at the module, 79 against 1.8 at the engine), since it reads the cascade above
+    again for every way. Chosen at 21:15 from three ways put as a selection, the finest probes keep
+    their merged light at cascade 1's 64 ways instead of 16, so the gather reads eight probes by 64
+    ways with no read above and no new march, about twice the present reads, the finest probes'
+    storage four times; read in a scratch tree at the module and the engine before it is built, with
+    the lamp's edge, the rows, the top left, the thin wall, the dark room, the walk, the gather's
+    time a point and the memory a finest probe and at the engine's slots.
+
 35. **Every way of a probe above holds a ray within a bounded count of frames.** Found on 2026-11-29
     under item 33, by readings not committed. The closed room seen at its floor alone reads its hits
     0.9922 of their light at frame 32 against a bound of a 200th, through one way of a second-
@@ -412,6 +449,16 @@ pointer. One commit an engine, after item 3's first part.
     5,800 probes, one ray a probe about 0.33 ms with a way refreshed every 32 frames and one ray a
     way about 10.5 ms; the shape that lights the open air within a tenth of the trace at the lesser
     cost is the item's. Taken after item 34's first change and item 38.
+
+40. **A ray that leaves the field carries the sky's through share.** Written on 2026-12-02 from a
+    host's reading. In `rc_split.slang`, `addSplitLight` adds the sky's light for a ray the field's
+    march ends as `RayLeft` but gives a through share only to `RayPast`, so a host reading the sky's
+    share along a way (an environment reflection weighed by the store's sky share) reads 0 wherever
+    its rays march the field and leave it, and the share reads right only on a device whose rays
+    trace past the field. The shape is one change, `RayLeft` taking the same through share as
+    `RayPast` where the ray carries the sky, with the ladder's sky scenes read before and after and
+    the hosts' sky-share readings in the reply. After the convention's commit and the 64-way reading
+    of item 34.
 
 ## Verdicts
 
@@ -1066,3 +1113,88 @@ read above to the last digit, and the dense grid's default merge at the module's
 on the mean against 0.096, its leak 5.462 against 5.629 and its held out room 0.046 and 0.057
 against 0.030 and 0.041, and at an engine's 0.116 on the mean as before and its held out room 0.048
 and 0.057 against 0.032 and 0.040.
+
+Item 34's second commit, the seated start with the band never blocking, in the commit carrying this
+line, the item left open. A seen point's rays start a thousandth of a unit off its face
+(`SplitSeat`, `splitRayOrigin`), where the traced bounce gathers each cell, and the finest part of
+each ray, the point's sight of each probe about it and the march to a moved part's start read the
+face they leave as no hit (`IRayHits.offFace`, `traceLeavingRay`). That march steps on while the
+distance it reads lies within the field's band and above the first distance read, or zero, by less
+than a tenth of a cell, however far it runs along the face, and a ray that goes into its own face
+ends at the field's hit there. A host's `IRayHits` gains `offFace`, a hand change, which `FieldHits`
+gives from the field's march. The lamp's edge test is held under a skip until the gather reads the
+finest probes at cascade 1's angular resolution. In the build's run before the hold it read the
+point fed by every face at 0.823 and 0.708 of its trace at the module's configuration and an
+engine's against the bound's 0.875, fed by its own rays alone 1.049 and 1.019, the suite passing 249
+of 251 in 24 minutes on twelve cores, the other failure a comment line of 101 columns, mended
+(`taskset -c 0-11 dotnet test RadianceCascades.Tests`). With the hold the suite passed 249 of 251
+and skipped the edge test in 22 minutes on twelve cores, the other failure a line of 101 columns in
+the held test's own comment, mended, after which the source tests pass (`taskset -c 0-11 dotnet test
+RadianceCascades.Tests`).
+
+Read under the whole warm by readings not committed, in a scratch tree whose code is the commit's.
+The whole walk at an engine's configuration steps 0.010 at worst and 0.004 at the 99th part, 0.006
+and 0.005 with the eye still and 0.026 and 0.017 over the walk, and at the module's 0.005 and 0.003,
+0.006 and 0.004 and 0.011 and 0.006. The lamp's edge fed by every face reads 0.835 and 0.745 of its
+trace, and fed by its own rays alone 1.049 and 1.019. The floor past the thin wall reads 0.735 and
+0.555 of its trace, its rows at x 2.25, 2.75 and 3.25 0.956, 0.549 and 0.736 at the module's
+configuration and 0.548, 0.457 and 0.708 at an engine's, and the lamp wall's top left 1.087 and
+1.082. The dark room leaks nothing at either, and the thin wall's shadow's middle, its edge and the
+wall's back read 0.205, 0.118 and 0.075 of the lit light at the module's configuration and 0.183,
+0.088 and 0.065 at an engine's, against 0.292, 1.165 and 0.167 and 0.230, 0.726 and 0.132 at
+1903758. LADDER.md, written with the commit in 3.4 hours on twelve cores
+(`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~The_Ladder`), reads the split store 0.078 from its trace on the mean and 0.432 at
+worst at the module's configuration and 0.088 and 0.588 at an engine's, against 0.065 and 0.404 and
+0.068 and 0.376 at 1903758, its leak 0.205 and 0.183 against 1.165 and 0.726, and its held out room
+0.023 and 0.041 and 0.030 and 0.044 against 0.018 and 0.036 and 0.023 and 0.039. The lamp wall's top
+left reads 1.087 and 1.082 against 1.208 and 1.219, the lintel's room by the opening 0.975 and 0.972
+against 1.048 and 1.047 and the vestibule's ceiling 1.038 and 1.030 against 1.061 and 1.057, while
+the court's high wall reads 0.796 and 0.791 against 0.922 and 0.912, the closed box's walls 0.649
+and 0.657 against 0.668 and 0.687 and the floor past the thin wall 0.735 and 0.555 against 0.931 and
+0.766. Its walk swings 0.011 and 0.026 at worst against 0.023 and 0.047, and steps 0.005 and 0.010
+against 0.005 and 0.006. The README's figures of the split store's ladder rows, which held those of
+2026-11-29, of its walk and of the thin wall's shadow are those of this LADDER.md and the walk
+above.
+
+The wall plane's probe at the lamp's edge, the finest at cell (18, 10, -5), is fed by four wall
+points, at x 4.375 and 4.5 and y 2.375 and 2.5, whose light along the ways facing them reads 1.009,
+1.098, 0.943 and 1.000 of their place's trace along those ways, 1.013 together. Its own interval
+holds no light, so all of its light comes through the merge, which reads 0.948 and 0.911 of its
+place's trace by the middle cosine at the module's configuration and an engine's. Way 9 holds 0.87
+against 1.29 traced and way 12 1.68 against 1.91, while ways 10 and 14 hold 0.25 and 0.55 against
+0.05, light moved across the lamp's edge as the parts above see it, starting toward their probes'
+places at lower x. Fed by its own rays alone the probe reads 1.19 and 1.25 of its place's trace, all
+by readings not committed.
+
+A gather of an exact store, each way holding the even mean of the trace over its part facing the
+point and weighed by the cosine at its middle, read against the point's cosine trace, reads the
+lamp's edge 0.869 and 0.815 through the finest's 16 ways a half, 0.994 and 0.981 through cascade 1's
+64, and every part within 0.016 through 256. Through 16 the floor's rows read 1.366, 0.733 and
+0.811, the floor past the wall 0.963 and the lamp wall's top left 1.006, and through 64 the rows
+read 1.109, 0.937 and 1.112. The store reads 0.959 and 0.910 of that ideal at the lamp's edge, and
+at the rows 0.70, 0.75 and 0.91 at the module's configuration and 0.40, 0.62 and 0.87 at an
+engine's, the engine's lower share a difference in the store's feeding read after the next shape,
+all by readings not committed.
+
+The next shape, read by readings not committed in a scratch tree, the gather merging the last step
+at cascade 1's angular resolution. Each of cascade 1's 64 ways a half takes the finest probe's own
+light along its finest parent and, by the share that lets through, the light above along the way
+itself as the merge reads it (`splitAboveLight`), the four ways' blend where no probe above lends
+along it, weighed by the cosine at the way's middle, with no new storage. Under the whole warm the
+lamp's edge fed by every face reads 0.959 and 0.900 of its trace, inside the bound, and fed by its
+own rays alone 1.182 and 1.192, the one probe's over that the 16 ways hid. The floor past the wall
+reads 0.806 and 0.638, its rows 0.940, 0.630 and 0.898 at the module's configuration and 0.541,
+0.548 and 0.888 at an engine's, and the lamp wall's top left 1.089 and 1.085, its mean 0.068 and
+0.070 against 0.076 and 0.077. The dark room leaks nothing, the thin wall's shaded parts read 0.183,
+0.102 and 0.074 and 0.165, 0.075 and 0.062, and the whole walk at an engine's configuration steps
+0.011 at worst and 0.004 at the 99th part, 0.007 and 0.005 with the eye still, and at the module's
+0.005 and 0.003. A point's gather reads 8 probes' 32 ways, 256 light reads, 8 finds in the table and
+at most 8 marches toward the probes, and with the shape about 9,300 light reads, 1,160 finds and 900
+marches across the gaps, 36 times the reads and up to 113 times the marches. Run side by side on
+matched cores over the whole walk, each eye's 4 frames take 4.88 and 9.75 seconds at the module's
+configuration and an engine's in both trees, and the gather of the corridor's 125 points 10.6 and
+9.9 milliseconds against 0.24 and 0.23, about 85 and 79 microseconds a point against 1.9 and 1.8.
+The choice made at 21:15 from three ways put as a selection is the finest probes keeping their
+merged light at cascade 1's 64 ways a half in place of this gather, whose reading follows this
+commit.
