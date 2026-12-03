@@ -152,13 +152,21 @@ the four interfaces above an engine hands those passes two structs by value, as 
 by whose distance a seen point's rays start off its surface, and the frame's count, which the ways
 of a seen point's rays step along and a probe's age is counted in. `SplitStore` holds the store's
 shape, the most probes of the finest cascade it holds, the finest cascade's spacing and the count of
-cascades. The store's uints take 32-bit atomics alone, which every target the module compiles to
-has, and a probe's light is added to them as a whole number, since an atomic add of a float is not
-on every target. An engine keeps them as a buffer of atomics, `RWStructuredBuffer<Atomic<uint>>` in
-Slang, since WGSL changes a uint atomically only in an array of atomics. `split_hand_kernel.slang`
-among the tests' kernels gives each interface over buffers so and runs the store's passes over them,
-and compiles to SPIR-V, WGSL, HLSL and Metal (`dotnet test RadianceCascades.Tests --filter
-FullyQualifiedName~SlangTests`).
+cascades, made once a dispatch as `SplitStore(slots, spacing, cascades)` or the three in braces,
+which hold the three without a setter. Each pass lays the store's pools out once (`splitLaidOut`)
+past the tests that end most of its threads, and an engine's own code that reads a first of the
+pools or of the light, as `splitLightFirst` and `splitLightAt` do, lays its shape out the same way,
+since a shape the constructor made alone reads 0 for each. An entry that needs a first before any of
+its tests, as the light an engine binds in parts needs where the own light ends (`splitLightFirst`
+at the count of cascades) and where the finest's merged light ends (`splitMergedFirst` at the second
+cascade), takes it from `SplitStoreShape` on the CPU through the dispatch's constants, `OwnLights`
+and `OwnLights` with `FinestMergedLights` added, so no thread lays the pools out for it. The store's
+uints take 32-bit atomics alone, which every target the module compiles to has, and a probe's light
+is added to them as a whole number, since an atomic add of a float is not on every target. An engine
+keeps them as a buffer of atomics, `RWStructuredBuffer<Atomic<uint>>` in Slang, since WGSL changes a
+uint atomically only in an array of atomics. `split_hand_kernel.slang` among the tests' kernels
+gives each interface over buffers so and runs the store's passes over them, and compiles to SPIR-V,
+WGSL, HLSL and Metal (`dotnet test RadianceCascades.Tests --filter FullyQualifiedName~SlangTests`).
 
 Each frame an engine runs the store's passes in order, a dispatch each. `clearSplitTable` empties
 the table and the asks for seeds kept beside it, a thread a slot (`SplitStoreShape.TableSlots`), and

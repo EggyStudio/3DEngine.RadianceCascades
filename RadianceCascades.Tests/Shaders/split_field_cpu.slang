@@ -64,15 +64,15 @@ SplitFrame setupFrame()
 
 SplitStore setupShape()
 {
-    SplitStore shape;
-    shape.slots = uint(setup[5]);
-    shape.spacing = setup[6];
-    shape.cascades = uint(setup[7]);
-    return shape;
+    return SplitStore(uint(setup[5]), setup[6], uint(setup[7]));
 }
 
 struct FieldCells : IProbeField
 {
+    // The store's shape the entry makes, which a hit's light lays out past its own test
+    // (splitHitLight) where the setup asks for the store's light at a hit.
+    SplitStore shape;
+
     int cascades() { return int(setup[15]); }
     int size() { return int(setup[14]); }
     int index(int cascade, int3 at) { return ((cascade * size() + at.z) * size() + at.y) * size() + at.x; }
@@ -152,12 +152,12 @@ struct FieldCells : IProbeField
             PlainUints own;
             BufferLight kept;
             if (uint(setup[0]) == 4u)
-                askHitProbe(own, setupFrame(), setupShape(), place, normal);
-            return bounce * splitHitLight(own, kept, setupFrame(), setupShape(), place, normal);
+                askHitProbe(own, setupFrame(), shape, place, normal);
+            return bounce * splitHitLight(own, kept, setupFrame(), shape, place, normal);
         }
         BeforeUints uints;
         BeforeLight light;
-        return bounce * splitHitLight(uints, light, setupFrame(), setupShape(), place, normal);
+        return bounce * splitHitLight(uints, light, setupFrame(), shape, place, normal);
     }
 };
 
@@ -264,6 +264,7 @@ void test(uint3 id : SV_DispatchThreadID)
     BufferLight kept;
     EvenSky sky;
     FieldHits<FieldCells> hits;
+    hits.field.shape = shape;
     hits.cap = uint(setup[54]);
     if (pass == 0u)
         clearSplitTable(store, frame, shape, index);
@@ -295,8 +296,9 @@ void test(uint3 id : SV_DispatchThreadID)
         float3 p = surfaces.placeAt(index);
         float weights, behind, plainWeights;
         float3 n = surfaces.normalAt(index);
-        float3 seen = splitSeenLight(hits, store, kept, frame, shape, p, n, weights, behind);
-        float3 plain = splitFinestLight(store, kept, shape, p, n, false, plainWeights);
+        SplitStore laid = splitLaidOut(shape);
+        float3 seen = splitSeenLight(hits, store, kept, frame, laid, p, n, weights, behind);
+        float3 plain = splitFinestLight(store, kept, laid, p, n, false, plainWeights);
         taken[index] = float4(seen.x, plain.x, weights, plainWeights);
     }
     else if (pass == 9u && index < uint(setup[13]))

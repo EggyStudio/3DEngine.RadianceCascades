@@ -110,9 +110,6 @@ void test(uint3 id : SV_DispatchThreadID)
     SplitFrame frame;
     frame.eye = float3(0.0, 1.5, 0.0);
     frame.frame = id.y;
-    SplitStore shape;
-    shape.slots = 1024u;
-    shape.spacing = 0.25;
-    shape.cascades = 6u;
+    SplitStore shape = SplitStore(1024u, 0.25, 6u);
     written[id.x] = handed(seen, hits, store, sums, kept, frame, shape, id.x);
 }

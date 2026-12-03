@@ -4466,6 +4466,220 @@ on the mean against 0.096, its leak 5.462 against 5.629 and its held out room 0.
 against 0.030 and 0.041, and at an engine's 0.116 on the mean as before and its held out room 0.048
 and 0.057 against 0.032 and 0.040.
 
+Item 37's count on 2026-11-30 at b75db3f, by readings not committed, the lintel's parts at the
+module's configuration at 8,192 slots with every pool holding its asks. The parts read 1.0751 by the
+opening, 1.0548 between and 1.0971 deepest of the traced loop at the steady state, and the same at
+the engine's configuration and at 16,384 slots. The finest cascade's own light reads 0.0079, 0.0055
+and 0.0052 against 0.0081, 0.0051 and 0.0040 traced to 0.4, so the whole over comes from above.
+Split by each cascade's own light carried through the merge, in points of the trace, the opening's
+over is 2.5 in cascade 1, 1.1 in cascade 2 and 4.0 in the sky of cascades 3 and 4, between's 1.6,
+3.9 and none, and the deepest's 2.1, 5.7 and 1.8, cascade 1 reading 1.30, 1.40 and 1.73 of the
+trace's band from 0.4 to 2.0. The opening reads 1.0614 at the first round and the others 0.9795 and
+0.9810, and the bounce's rounds lift them, the room's inside faces reading 1.32, 2.40 and 1.41 of
+the trace at the floor, the ceiling and the walls at the first round where the ground outside reads
+1.006. Most of the inside faces' over is the test's light and not the merge. A field cell of 0.5
+lying across a slab 0.5 thick takes the slab's outer, sky-lit face on a tie, and the store's hits
+deep in the room read that cell where the trace reads the cell before the face. With ties taken
+toward the room the first round's faces read 1.22, 1.04 and 1.14, the ceiling from x 6 to 8 from
+20.4 times the trace to 1.07, yet the parts' steady state moves to 1.0732, 1.0502 and 1.0853 at
+either configuration. What stays is the probes above's own light. The first round reads 1.0471,
+0.9552 and 0.9523 with the probe at half the cell alone against 1.0614, 0.9795 and 0.9810 with the
+eight, so the eight's weights add 1.4 to 2.9 points and the probe at half the cell carries the rest,
+cascade 1's part at the opening 0.0511 of the trace either way. The merge's remarks name the probe
+at half the cell starting its rays half a spacing below toward minus x, y and z at an even cell,
+which in this room would bring them nearer the floor and the opening. The count before the weights'
+fix is the lintel mirrored along x, whose opening toward plus x reads under if that offset carries
+the over. The table's tie is a fault of the test, to be fixed beside the merge so the ladder's
+lintel takes the light the trace takes.
+
+Item 37's table part, test and ladder only and before the merge's commit as ruled. A field cell of
+0.5 lying across a slab 0.5 thick lies as near both of its faces, and the lintel's light table, its
+rule moving a probe off a surface and its hits' nearest face take the face looking toward the room's
+eye, where they took the first face found, the floor's underside and the outsides of the side walls
+and the lintel. By readings not committed at b75db3f, at the module's configuration and 8,192 slots
+with the tie taken toward the room's middle, the room's inside faces after one gather read 1.32,
+2.40 and 1.41 of the trace at the floor, the ceiling and the walls before and 1.22, 1.04 and 1.14
+after, the ceiling from x 6 to 8 from 20.4 times the trace to 1.07. The ladder's lintel at the split
+store reads 1.054, 0.978 and 0.977 of the trace by the opening, between and deepest after one gather
+and 1.067, 1.048 and 1.083 at the steady state, against 1.061, 0.979 and 0.981 and 1.075, 1.055 and
+1.097, its mean distance from 0.073 to 0.064 and its worst part from 0.093 to 0.080 at either
+configuration, an engine's deepest after one gather 0.978 (`RC_LADDER=.github/LADDER.md dotnet test
+RadianceCascades.Tests --filter FullyQualifiedName~The_Ladder`). The pinned suite passed 251 of 251
+in 23 min 17 s on four cores against 21 min 38 s at 6f01782, which at 6f01782's Linux step of 34.5
+minutes to its pinned suite comes to about 37 minutes under the job's limit of 60. The time was
+taken with readings not committed running on the desk's other cores.
+
+Item 34's world-fixed read with the gap's start met, by readings not committed at b75db3f. The
+ladder passes 3 of 3 at both configurations, and the whole walk fails 1 of 7 at an engine's
+configuration, a fixed point moving 0.050 of its mean at worst over the walk and 0.036 at the 99th
+part and 0.042 between steps at worst against the bound of 0.012, where the module's configuration
+reads 0.025, 0.013 and 0.004. It stays refused by the walk.
+
+Item 37's part start, in the commit carrying this line. A seen point's ray is marched in parts, one
+over each cascade's interval, the finest's from the point's start and each above's from the segment
+toward its probe's own place, a quarter of that probe's spacing short of it (`SplitPartReach`), or
+from the point's start where that lies nearer. A start lying nearer the point's surface than the
+point's start is raised along the normal to the point's start's height above the second cascade, and
+the second cascade's part keeps the point's start. A part keeps the point's start too where the
+march to its start or on from there to its interval's start meets a face (`splitPartStart`), each
+interval is marched from the point's start as well, and a part passing where that march met a face
+takes that march. The middle and its four floats go with their pass, so an entry stays 8 uints and
+the default shape 437.9 MB, and an engine dispatches nothing it did not before. In the lit corridor
+18,985 rays add 38,081 parts, of those above the finest 5,362 starting toward their probe's place,
+822 held by a face, 12,011 of the second cascade's kept at the point's start and 901 within a
+quarter spacing, and 38 pass where the point's own march met a face, and the closed room's points
+gather the walls' light within a millionth (`dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~SplitStoreTests`).
+
+The whole walk steps 0.006 at worst and 0.003 at the 99th part at an engine's configuration and
+0.005 and 0.003 at the module's, the eye still between readings 0.005 and 0.003 and 0.004 and 0.003,
+the store standing as at 7cb60f3 (`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests
+--filter FullyQualifiedName~On_The_Split_Probes`). At the lamp's edge, fed by every face the eye
+sees, the probes read 1.058 and 1.104 of the trace at an engine's configuration and the module's,
+and fed by their own rays alone 1.002 and 1.018, against 1.049, 1.097, 0.962 and 0.981 (`dotnet test
+RadianceCascades.Tests --filter FullyQualifiedName~At_The_Lamps_Edge`). The ladder's split store
+reads 0.066 from its trace on the mean and 0.384 at worst at the module's configuration and 0.061
+and 0.346 at an engine's, against 0.070 and 0.346 and 0.073 and 0.369. Under the lintel its parts
+read 1.048, 0.996 and 1.020 of their trace at the steady state against 1.067, 1.048 and 1.083 at
+both configurations, and the long hall, the vestibule, the court and the room with a door come
+nearer. The dark room takes 0.00000 of the lit room's light. The closed box with one lamp reads
+0.681 and 0.698 at the module's against 0.719 and 0.707, the wall under a lamp's top left 1.176 and
+1.201 against 1.165 and 1.160, and the floor past the thin wall 1.126 at the module's against 1.012
+and 0.962 at an engine's against 0.923 (`RC_LADDER=.github/LADDER.md dotnet test
+RadianceCascades.Tests --filter FullyQualifiedName~The_Ladder`).
+
+By readings not committed, the lintel's four-draw mean at the steady state reads 1.088, 1.052 and
+1.050 by the opening, between and deepest against the base's 1.101, 1.089 and 1.108, and the CPU
+gallery's near wall 1.256 and 1.181 by its near and far part against 1.343 and 1.293. The three rows
+that move away split by shape. The floor past the thin wall reads 1.271 and 1.088 with every
+cascade's start raised and 1.136 and 0.946 with none raised, so its over at the module's
+configuration is the place's own reading, which the hold brings nearer. The closed box reads 0.681
+with every start raised, the hold moving nothing. The wall under a lamp's top left reads 1.041 and
+1.064 with every start raised, so the hold gives back the base's second cascade there, the part from
+the seen start where its probe's place lies behind the wall. Raising the second cascade's starts as
+well steps the walk 0.014 at an engine's configuration against its bound of 0.012. The wall under a
+lamp's top and the floor past the thin wall at the module's configuration stay this item's
+remainders under item 34, where the second cascade's part behind a wall is read by cascade before
+any other move of it. The cost is read after this commit as its own count, the stretch march first.
+
+The pinned suite passed 251 of 251 in 24 min 24 s on four cores against 21 min 38 s at 6f01782,
+which at 6f01782's Linux step of 34.5 minutes to its pinned suite comes to about 39 minutes under
+the job's limit of 60.
+
+**Verdict 4.** In the commit carrying this line the push suite runs a short form of the split tests
+the marches lengthened, each whole where RC_LADDER is set, with the job's limit as it was. The walk
+and the wall point's store fed by every face warm 32 frames in place of 64, the turned surface sees
+the faces toward -x for 16 frames in place of 32 and reads them 24 frames on in place of 48, the
+switch tests take 16 frames in the light before in place of 32, the thin wall's split store runs
+half the ladder's frames and the room closed reads 8 frames after its lid in place of 16. The closed
+room seen at its floor runs its two stores side by side and the order test its three, since each
+runs on about one thread. The short walk steps 0.017 and 0.012 at an engine's configuration and
+0.022 and 0.011 with the eye still, and 0.014 and 0.007 and 0.018 and 0.013 at the module's, within
+its bounds. The wall point reads 1.069 and 1.070 of its trace fed by every face at an engine's
+configuration and the module's against the whole's 1.058 and 1.104, and 1.002 and 1.018 fed by its
+own rays as the whole does. The turned surface's points settle at frames 8 and 10 at the module's
+configuration and an engine's with 9 and 26 dark at the first frame, against the whole's 9 and 10
+and 4 and 14. The switched lamp lies within 0.05 from the first frame switched on and off and the
+sun's step from the second, the strip's 90th part 0.768 to 0.094 by the 16th. The thin wall's lit
+room reads 0.952 of its trace as the whole does and its dark room 0.00000, and the closed room takes
+0.0000 of the open floor's light at each of its 8 frames (`dotnet test RadianceCascades.Tests`, the
+whole forms with `RC_LADDER=.github/LADDER.md`). The README cites the whole forms of the wall point
+and the turned surface under RC_LADDER with the push suite's beside them, and the switch's push
+suite figures.
+
+The job's log answers this session's token with 403, so the runner's time is read from the jobs'
+step times and the trx the runs kept. 9077028's Linux test step ran from 14:54:58 to 15:54:39 and
+was cancelled with no trx kept, its Windows step took 27:27 against 22:13 at 7cb60f3 and its macOS
+step 15:49 against 17:00 (`gh api repos/<repository>/actions/runs/46672776320/jobs`, 46418225453
+for 7cb60f3). By the Windows trx its tests took 1,811 s against 1,432 at 7cb60f3, 26 percent more,
+the tests the marches left alone as much as those they lengthened, where by readings not committed
+the same tests pinned on four desktop cores took 1,662 s against 1,577, 5 percent more, so that
+day's Windows runner ran about a fifth slower and its macOS runner 9 percent faster (`gh run
+download 46672776320`). 7cb60f3's Linux trx reads 3,369 s of tests for a step of 53:49. The commit's
+tests pinned take 1,366 s and the suite passes 251 of 251 in 21 min 35 s on four cores (`taskset -c
+0,2,4,6 dotnet test RadianceCascades.Tests`), which by each test's ratio of its Linux time to its
+pinned time at 7cb60f3 puts the Linux tests at 2,947 s and the step at about 47 minutes, and at
+about 55 minutes on a runner as much slower as 9077028's Windows runner was. Item 37's last reply
+sized 39 minutes by 6f01782's ratio of the Linux step to the pinned suite, which 7cb60f3's trx does
+not bear out, so this sizing takes 7cb60f3's trx. The run on 6351975, 46709717530, is green on the
+three systems with the Linux test step at 44:39, Windows' at 17:47 and macOS' at 10:42 (`gh api
+repos/<repository>/actions/runs/46709717530/jobs`), under the 47 minutes sized, and the verdict
+settles on it.
+
+Item 37's cost, by readings not committed at 6351975 against 7cb60f3, on the CPU kernel under the
+lintel and in the long hall at the module's configuration and an engine's. The store is lit by
+itself as an engine runs it, so its hits seed probes and the seed rays run, and is read after 64
+frames, its marches counted by kind over 8 frames and each kind's time taken with the count off as
+what marching that kind twice adds to the seen-ray pass or the seed-ray pass run alone, the median
+of five runs at each of 8 frames with the store's sums put back after each run. A kind the base
+lacks, marched twice there, moves its pass by 0.63 ms at most, and under the lintel at the module's
+configuration the kinds' times sum to 47.2 of the 49.7 ms the shape adds to the seen-ray pass and
+114.0 of the 122.9 it adds to the seed-ray pass. The ladder's second round, its hits lit by the
+round before and asking for no probe, runs no seed rays and reads its seen-ray pass within 3 ms of
+these.
+
+Under the lintel the seen-ray pass takes 92.0 ms at the module's configuration and 107.4 at an
+engine's against 42.3 and 48.8, 2.2 times, its steps 2.9 times the base's, and the seed-ray pass
+174.4 and 221.4 against 51.5 and 64.8, 3.4 times, its 7,328 and 7,424 seed rays against the base's
+5,436 taking 4.4 times the steps. In the hall the seen-ray pass takes 53.4 and 59.8 against 35.0 and
+38.5, 1.5 and 1.6 times, and an engine's seed-ray pass 35.5 against 14.5. The two passes come to 6
+and 7 percent of the CPU kernel's frame under the lintel, where the merge's pass takes 86.
+
+The stretch march, from a part's moved start along the ray to its interval's start, takes 30 percent
+of the seen-ray pass's steps under the lintel and 35 and 34 percent of the seed-ray pass's, 53,638
+and 63,966 steps and 134,110 and 167,062, and 21.4 and 24.3 ms of the 49.7 and 58.6 the shape adds
+to the first and 50.7 and 67.7 of the 122.9 and 156.6 it adds to the second, 41 to 43 percent of
+each. In the hall it takes 2.9 and 5.2 ms of the 18.4 and 21.4 added to the seen-ray pass, 16 and 24
+percent, and 9.4 of the 21.0 added to an engine's seed-ray pass. Its march lengthens with its
+interval's start, 1.8, 3.1, 7.0 and 15.6 steps from cascade 1 to 4 for the seen points under the
+lintel at the module's configuration and 4.1, 7.6 and 16.0 from cascade 2 for the seeds, and a step
+of it costs about four fifths of a step of the point's own parts, 0.40 against 0.49 microseconds. It
+holds a part at the point's start for 0.6, 0.5 and 9.6 percent of the starts it tests at cascades 2
+to 4 under the lintel at the module's configuration and 0.6, 0.4 and 0.9 at an engine's, and in the
+hall for 2.9, 8.5 and 23.8 percent at cascades 1 to 3 at the module's and 2.7 to 18.0 percent at
+cascades 1 to 4 at an engine's.
+
+The moved parts take 22.3 and 28.5 ms of the seen-ray pass under the lintel and 37.6 and 60.6 of the
+seed-ray pass, and in the hall 12.9 and 13.7 of the seen-ray pass, 70 and 64 percent of what the
+shape adds there. The march from the point's start to the moved start takes 3.4 and 5.1 ms of the
+first and 9.3 and 22.8 of the second under the lintel. The point's own parts take 33.0 and 37.9 ms
+of the seen-ray pass against the whole ray's 32.9 and 36.1 for the same rays, and 54.7 and 78.1 of
+the seed-ray pass against 38.3 and 48.3, the seed rays 35 and 37 percent more.
+
+Item 37's cuts, by readings not committed at 5be31a8, on the CPU kernel with the store lit by itself
+under the lintel and in the long hall at the module's configuration and an engine's. Each candidate
+is marched beside every stretch of the seen and seed rays over 8 frames and its passing compared
+with the stretch's, the store taking the stretch's own. A candidate's hits ask for probes of their
+own, so that run's seeds stand apart from the count's, and its seen rays read the count's to the
+step.
+
+The stretch marched with its least step a quarter of its own cascade's spacing in place of a quarter
+of the field's cell takes 3.8 and 3.7 percent fewer steps under the lintel and 11.2 and 8.0 percent
+fewer in the hall, and with a quarter of the spacing of the cascade below 1.2 percent fewer under
+the lintel and 4.0 and 3.9 in the hall. With its own cascade's spacing it turns the passing of 182
+and 77 of the 25,081 and 29,022 stretches a frame under the lintel, 0.7 and 0.3 percent, and of 1.4
+and 2.3 percent of the hall's, and with the one below 0.3 and 0.1 percent under the lintel and 0.7
+percent in the hall, as many as the stretch holds at cascades 2 and 3 or more.
+
+A start that does not move takes no stretch, since splitPartStart returns the point's start before
+the face test where the probe's place lies within reach, where the start sinks at cascade 1 or where
+the move comes to nothing. A march ends at its first read where the distance read there clears its
+segment. Neither leaves a step to cut.
+
+Taking the stretch's segment as covered where the least distance the ray's own parts read up to its
+interval's start is at least twice the move and the hit's band together would pass 15 and 12 percent
+of the stretch's steps under the lintel and 25 and 12 percent in the hall unmarched, and passes 10
+and 0.9 stretches a frame under the lintel and 5.4 and 0.5 in the hall that the march stops.
+
+A seeded probe's 32 rays march one face test from one start to one place, and a GPU's wave runs
+those 32 neighboring threads side by side, so the CPU kernel counts that march 32 times where a wave
+runs it once, and sharing it would cut the CPU kernel's 9.3 and 22.8 ms and leave an engine's trace
+as it is. A seen point's rays and a seed's start from different places, a seed standing a step off
+the faces the seen points lie on, so no segment of the one is the other's.
+
+No cut keeps the outputs, so the cost stands as recorded above, and item 37 is done on it, its
+remainders standing under item 34 and the field's snap going to the engine.
+
 ## Decisions
 
 1. **The repository's birth.** The owner made this repository on 2026-10-31 at 12:05 among six,

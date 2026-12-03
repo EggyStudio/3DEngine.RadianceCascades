@@ -127,10 +127,7 @@ void test(uint3 id : SV_DispatchThreadID)
     SplitFrame frame;
     frame.eye = float3(setup[1], setup[2], setup[3]);
     frame.frame = uint(setup[4]);
-    SplitStore shape;
-    shape.slots = uint(setup[5]);
-    shape.spacing = setup[6];
-    shape.cascades = uint(setup[7]);
+    SplitStore shape = SplitStore(uint(setup[5]), setup[6], uint(setup[7]));
     uint pass = uint(setup[0]), index = id.x;
     BufferPoints seen;
     PlainUints store;
@@ -154,10 +151,11 @@ void test(uint3 id : SV_DispatchThreadID)
         // since a float holds a whole number exactly only up to 2 to the 24th and the default
         // shape's uints run past it, with the light's two bounds last, where its own light ends
         // and where the finest's merged light does.
-        uint own = splitLightFirst(shape, shape.cascades);
-        taken[0] = asfloat(uint4(splitUints(shape), splitLights(shape), splitEntries(shape), splitTableSlots(shape)));
-        taken[1] = asfloat(uint4(splitTableAt(shape), splitPoolAt(shape), splitFreeAt(shape), splitSums(shape)));
-        taken[2] = asfloat(uint4(splitAgesAt(shape, 0u), splitAgesAt(shape, 1u), own, own + splitMergedFirst(shape, 1u)));
+        SplitStore laid = splitLaidOut(shape);
+        uint own = splitLightFirst(laid, laid.cascades);
+        taken[0] = asfloat(uint4(splitUints(laid), splitLights(laid), splitEntries(laid), splitTableSlots(laid)));
+        taken[1] = asfloat(uint4(splitTableAt(laid), splitPoolAt(laid), splitFreeAt(laid), splitSums(laid)));
+        taken[2] = asfloat(uint4(splitAgesAt(laid, 0u), splitAgesAt(laid, 1u), own, own + splitMergedFirst(laid, 1u)));
     }
     else if (pass == 6u && index < uint(setup[12]))
     {
@@ -169,7 +167,7 @@ void test(uint3 id : SV_DispatchThreadID)
         uint entry = findSplitProbe(store, shape, splitKey(0u, cell));
         taken[index] = float4(float3(cell) * shape.spacing, entry == SplitNone ? -1.0 : float(entry));
     }
-    else if (pass == 7u && index < splitEntries(shape))
+    else if (pass == 7u && index < splitEntries(splitLaidOut(shape)))
     {
         // Each entry's probe, its place and its cascade, or -1 where it holds none.
         uint key = uints[splitPoolAt(shape) + SplitEntryUints * index];
@@ -201,7 +199,7 @@ void test(uint3 id : SV_DispatchThreadID)
         taken[index] = float4(float(splitWayOf(uint(setup[11]), seen.normalAt(index))), 0.0, 0.0, 0.0);
     }
     else if (pass == 16u && index < uint(setup[12]))
-        taken[index] = splitGatherCause(hits, store, kept, frame, shape, seen.placeAt(index), seen.normalAt(index));
+        taken[index] = splitGatherCause(hits, store, kept, frame, splitLaidOut(shape), seen.placeAt(index), seen.normalAt(index));
     else if (pass == 17u && index < 8u * uint(setup[12]))
     {
         // How much of each of the eight probes about each point the point sees from where its rays

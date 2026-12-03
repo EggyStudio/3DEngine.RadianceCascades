@@ -10,6 +10,8 @@ names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit 
 
 Commits that day
 
+- `d226043` The store layout functions are kept out of line, which cuts the split kernels to under
+  half their compiled size.
 - `c15e295` The march of the field's sheets gains a form that leaves the face it starts on by the
   same step the probes' rays take, so every binding starts its rays alike through either field.
 - `15b4624` The split store keeps the share of its rays that left the world apart from the share

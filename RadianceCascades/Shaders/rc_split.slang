@@ -35,18 +35,88 @@ public struct SplitFrame
     public uint frame;
 }
 
-// The store's shape, which the engine sets once and lays out its uints and its light by.
+// The store's shape, which the engine sets once and lays out its uints and its light by, made once
+// a dispatch as SplitStore(slots, spacing, cascades) or the three in braces, which call the same
+// constructor and hold the three alone. Each pass lays the pools out once (splitLaidOut) past the
+// tests that end most of its threads, the side of the square the finest pool's slots cover and the
+// first entry, own light and merged light of each cascade above the finest, and hands the shape so
+// laid out to every read under it. So a thread that leaves at its first test pays for no layout,
+// and the reads take each first from the shape where they once laid the pools out again at every
+// read of the light. Every read of a first or a count of the pools (splitPoolFirst,
+// splitLightFirst, splitMergedFirst, splitLightAt, splitEntries, splitUints, splitSums and the
+// reads that call them) takes a shape laid out, and reads 0 for each first of one the constructor
+// made, so an engine's own code that reads one lays its shape out past its own tests as a pass
+// does. The three are read through properties without a setter, since a laid shape changed field
+// by field would keep the layout of the three before. Each first is kept in a pair of uint4,
+// cascades 1 to 4 and 5 to 8, and picked by selects (splitFirstOf), as an array a thread keeps in
+// its own memory is one a kernel holds none of, and a first past the count of cascades holds the
+// count of the whole, so the first at the count and the last of each pair read the whole and each
+// entry of a pool lies under every first past its own cascade.
 public struct SplitStore
 {
+    internal uint finestSlots;
+    internal float finestSpacing;
+    internal uint cascadeCount;
+    internal uint poolSide;
+    internal uint4 poolLow;
+    internal uint4 poolHigh;
+    internal uint4 ownLow;
+    internal uint4 ownHigh;
+    internal uint4 mergedLow;
+    internal uint4 mergedHigh;
+
     // The most probes of the finest cascade the store holds, a power of two.
-    public uint slots;
+    public property uint slots { get { return finestSlots; } }
 
     // The spacing of the finest cascade's probes, in the engine's world unit.
-    public float spacing;
+    public property float spacing { get { return finestSpacing; } }
 
     // The count of cascades, each spaced twice the one below, with four times its ways and an
     // interval four times as long, at most 8.
-    public uint cascades;
+    public property uint cascades { get { return cascadeCount; } }
+
+    // The shape of slots, spacing and cascades, its pools not laid out (splitLaidOut).
+    public __init(uint slots, float spacing, uint cascades)
+    {
+        finestSlots = slots;
+        finestSpacing = spacing;
+        cascadeCount = cascades;
+        poolSide = 0u;
+        poolLow = uint4(0u);
+        poolHigh = uint4(0u);
+        ownLow = uint4(0u);
+        ownHigh = uint4(0u);
+        mergedLow = uint4(0u);
+        mergedHigh = uint4(0u);
+    }
+}
+
+// The shape with its pools laid out, the side of the square the finest pool's slots cover
+// (splitPoolSide) and the firsts of each cascade's pool, own light and merged light, or the shape
+// as it is where they are laid out, so a read a pass hands its laid shape to lays nothing out
+// again. A pass's tests before it lays its shape out read what they need of the pools from the
+// three (splitPoolProbesOf, splitPoolFirstOf).
+public SplitStore splitLaidOut(SplitStore shape)
+{
+    if (shape.poolSide != 0u)
+        return shape;
+    uint slots = shape.slots;
+    uint cascades = shape.cascades;
+    uint side = splitSquareSide(slots);
+    uint4 low = uint4(splitPoolCount(slots, side, cascades, 0u), splitPoolCount(slots, side, cascades, 1u),
+        splitPoolCount(slots, side, cascades, 2u), splitPoolCount(slots, side, cascades, 3u));
+    uint4 high = uint4(splitPoolCount(slots, side, cascades, 4u), splitPoolCount(slots, side, cascades, 5u),
+        splitPoolCount(slots, side, cascades, 6u), splitPoolCount(slots, side, cascades, 7u));
+    SplitStore laid = shape;
+    laid.poolSide = side;
+    laid.poolLow = splitRunning(low, 0u);
+    laid.poolHigh = splitRunning(high, laid.poolLow.w);
+    laid.ownLow = splitRunning(low * uint4(splitWays(0u), splitWays(1u), splitWays(2u), splitWays(3u)), 0u);
+    laid.ownHigh = splitRunning(high * uint4(splitWays(4u), splitWays(5u), splitWays(6u), splitWays(7u)), laid.ownLow.w);
+    laid.mergedLow = splitRunning(low * uint4(splitMergedWays(0u), splitMergedWays(1u), splitMergedWays(2u), splitMergedWays(3u)), 0u);
+    laid.mergedHigh = splitRunning(high * uint4(splitMergedWays(4u), splitMergedWays(5u), splitMergedWays(6u), splitMergedWays(7u)),
+        laid.mergedLow.w);
+    return laid;
 }
 
 // The points of the surfaces the eye sees in a frame, a pixel's place read from its depth and its
@@ -241,20 +311,37 @@ public static const uint SplitEntryUints = 8u;
 static const uint SplitSearch = 32u;
 
 // The probes along a side of the square of the finest cascade's probes the store's slots cover,
-// the fewest whose square holds the slots. This and the layout's functions over it,
-// splitPoolProbes, splitPoolFirst, splitCascadeOf, splitLightFirst, splitMergedFirst and
-// splitLightAt, are kept out of line, since inlined at every use the square root and the loops over
-// the cascades made up most of a kernel that binds the passes, its every read of the light laying
-// the pools out again.
-[noinline]
+// the fewest whose square holds the slots, as splitLaidOut keeps it.
 public uint splitPoolSide(SplitStore shape)
 {
-    uint side = uint(sqrt(float(shape.slots)));
-    while (side * side < shape.slots)
+    return shape.poolSide;
+}
+
+// The fewest probes along a side of a square that holds slots.
+uint splitSquareSide(uint slots)
+{
+    uint side = uint(sqrt(float(slots)));
+    while (side * side < slots)
         side++;
-    while (side > 1u && (side - 1u) * (side - 1u) >= shape.slots)
+    while (side > 1u && (side - 1u) * (side - 1u) >= slots)
         side--;
     return side;
+}
+
+// The running sums of four counts from first, each the first of the cascade past its count's.
+uint4 splitRunning(uint4 counts, uint first)
+{
+    return first + uint4(counts.x, counts.x + counts.y, counts.x + counts.y + counts.z, counts.x + counts.y + counts.z + counts.w);
+}
+
+// The first of cascade from 1 to 8 a pair of uint4 of the shape holds, cascades 1 to 4 in low and
+// 5 to 8 in high, and 0 for the finest.
+uint splitFirstOf(uint4 low, uint4 high, uint cascade)
+{
+    uint4 four = cascade > 4u ? high : low;
+    uint k = (cascade - 1u) & 3u;
+    uint first = k == 0u ? four.x : k == 1u ? four.y : k == 2u ? four.z : four.w;
+    return cascade == 0u ? 0u : first;
 }
 
 // The entries of cascade's pool, the store's slots for the finest, and for each above twice the
@@ -267,43 +354,55 @@ public uint splitPoolSide(SplitStore shape)
 // their own rather than one for four, so the square alone holds the second cascade's probes for a
 // finest pool a quarter full of them, and twice the square for one half full, each cascade above
 // being asked for about a quarter of the one below.
-[noinline]
 public uint splitPoolProbes(SplitStore shape, uint cascade)
 {
-    if (cascade == 0u)
-        return shape.slots;
-    uint along = ((splitPoolSide(shape) + (1u << cascade) - 1u) >> cascade) + 2u;
-    return min(2u * along * along, shape.slots);
+    return splitPoolProbesOf(shape.slots, shape.poolSide, cascade);
 }
 
-// The first entry of cascade's pool, the pools laid out one after another from the finest.
-[noinline]
-public uint splitPoolFirst(SplitStore shape, uint cascade)
+// The entries of cascade's pool for a store of slots whose square has side probes along a side
+// (splitPoolProbes).
+uint splitPoolProbesOf(uint slots, uint side, uint cascade)
+{
+    if (cascade == 0u)
+        return slots;
+    uint along = ((side + (1u << cascade) - 1u) >> cascade) + 2u;
+    return min(2u * along * along, slots);
+}
+
+// The entries of cascade's pool, none past the count of cascades, as splitLaidOut sums them.
+uint splitPoolCount(uint slots, uint side, uint cascades, uint cascade)
+{
+    return cascade < cascades ? splitPoolProbesOf(slots, side, cascade) : 0u;
+}
+
+// The first entry of cascade's pool for a store of slots whose square has side probes along a side,
+// summed over the pools below it, as a pass's tests read it before the pass lays its shape out.
+uint splitPoolFirstOf(uint slots, uint side, uint cascade)
 {
     uint first = 0u;
     for (uint c = 0u; c < cascade; c++)
-        first += splitPoolProbes(shape, c);
+        first += splitPoolProbesOf(slots, side, c);
     return first;
 }
 
-// The entries of every pool.
-public uint splitEntries(SplitStore shape)
+// The first entry of cascade's pool, the pools laid out one after another from the finest.
+public uint splitPoolFirst(SplitStore shape, uint cascade)
 {
-    return splitPoolFirst(shape, shape.cascades);
+    return splitFirstOf(shape.poolLow, shape.poolHigh, cascade);
 }
 
-// The cascade whose pool holds entry.
-[noinline]
+// The entries of every pool, the last first of the pools the shape keeps.
+public uint splitEntries(SplitStore shape)
+{
+    return shape.poolHigh.w;
+}
+
+// The cascade whose pool holds entry, the count of the firsts above the finest's it lies at or
+// past, the coarsest for an entry past every pool.
 public uint splitCascadeOf(SplitStore shape, uint entry)
 {
-    uint cascade = 0u;
-    uint past = splitPoolProbes(shape, 0u);
-    while (cascade + 1u < shape.cascades && entry >= past)
-    {
-        cascade++;
-        past += splitPoolProbes(shape, cascade);
-    }
-    return cascade;
+    uint4 past = select(shape.poolLow <= entry, uint4(1u), uint4(0u)) + select(shape.poolHigh <= entry, uint4(1u), uint4(0u));
+    return min(past.x + past.y + past.z + past.w, shape.cascades - 1u);
 }
 
 // The slots of the table, four for each of the finest pool's entries, so the pools fill under two
@@ -372,7 +471,7 @@ public uint splitUints(SplitStore shape)
 // them the rays the way's kept light is the mean of.
 public uint splitSums(SplitStore shape)
 {
-    return SplitSumUints * splitLightFirst(shape, shape.cascades);
+    return SplitSumUints * shape.ownHigh.w;
 }
 
 // The ways of a probe of cascade.
@@ -383,13 +482,9 @@ public uint splitWays(uint cascade)
 
 // The first float4 of cascade's own light, each cascade's light every way of every entry of its
 // pool, the cascades one after another from the finest.
-[noinline]
 public uint splitLightFirst(SplitStore shape, uint cascade)
 {
-    uint first = 0u;
-    for (uint c = 0u; c < cascade; c++)
-        first += splitPoolProbes(shape, c) * splitWays(c);
-    return first;
+    return splitFirstOf(shape.ownLow, shape.ownHigh, cascade);
 }
 
 // The ways of a probe of cascade's merged light, cascade 1's at the finest and its own at each
@@ -409,13 +504,9 @@ public uint splitMergedWays(uint cascade)
 // pool, the cascades one after another from the finest, so the finest's merged light ends where
 // cascade 1's starts, the bound between the two buffers of merged light an engine on the least
 // device keeps (IStoreLight).
-[noinline]
 public uint splitMergedFirst(SplitStore shape, uint cascade)
 {
-    uint first = 0u;
-    for (uint c = 0u; c < cascade; c++)
-        first += splitPoolProbes(shape, c) * splitMergedWays(c);
-    return first;
+    return splitFirstOf(shape.mergedLow, shape.mergedHigh, cascade);
 }
 
 // Where the light of entry's probe along its way lies in the store's light, its own as its rays
@@ -423,20 +514,19 @@ public uint splitMergedFirst(SplitStore shape, uint cascade)
 // the way one of its merged ways (splitMergedWays), which at the finest are cascade 1's. The
 // probes' own light of every cascade comes first (splitLightFirst) and the merged after it
 // (splitMergedFirst).
-[noinline]
 public uint splitLightAt(SplitStore shape, uint entry, uint way, bool merged)
 {
     uint cascade = splitCascadeOf(shape, entry);
     uint at = entry - splitPoolFirst(shape, cascade);
     if (merged)
-        return splitLightFirst(shape, shape.cascades) + splitMergedFirst(shape, cascade) + at * splitMergedWays(cascade) + way;
+        return shape.ownHigh.w + splitMergedFirst(shape, cascade) + at * splitMergedWays(cascade) + way;
     return splitLightFirst(shape, cascade) + at * splitWays(cascade) + way;
 }
 
 // The float4 of light the store lays out, the probes' own and the merged.
 public uint splitLights(SplitStore shape)
 {
-    return splitLightFirst(shape, shape.cascades) + splitMergedFirst(shape, shape.cascades);
+    return shape.ownHigh.w + shape.mergedHigh.w;
 }
 
 // The spacing of the probes of cascade, the finest spacing twice over for each cascade above.
@@ -644,13 +734,16 @@ public void clearSplitTable<W : IStoreUints>(W uints, SplitFrame frame, SplitSto
     }
     if (index < SplitAgeBins * (shape.cascades + 1u))
         uints.store(splitAgesAt(shape, frame.frame + 1u) + index, 0u);
-    if (index < splitEntries(shape))
+    if (index < splitPoolFirstOf(shape.slots, splitSquareSide(shape.slots), shape.cascades))
     {
         uint at = splitPoolAt(shape) + SplitEntryUints * index;
-        uint bins = uints.load(at + 3u) != 0u ? shape.cascades : splitCascadeOf(shape, index);
-        uint bin = SplitAgeBins * bins + splitAgeBin(frame.frame - uints.load(at + 1u));
         if (splitReadsBack(uints, frame, shape, at))
+        {
+            SplitStore laid = splitLaidOut(shape);
+            uint bins = uints.load(at + 3u) != 0u ? shape.cascades : splitCascadeOf(laid, index);
+            uint bin = SplitAgeBins * bins + splitAgeBin(frame.frame - uints.load(at + 1u));
             uints.add(splitAgesAt(shape, frame.frame) + bin, 1u);
+        }
     }
     if (index >= splitTableSlots(shape))
         return;
@@ -704,6 +797,7 @@ uint splitKeptBins<W : IStoreUints>(W uints, SplitFrame frame, SplitStore shape,
 // entry.
 public void keepSplitProbes<W : IStoreUints>(W uints, SplitFrame frame, SplitStore shape, uint entry)
 {
+    shape = splitLaidOut(shape);
     if (entry >= splitEntries(shape))
         return;
     uint cascade = splitCascadeOf(shape, entry);
@@ -741,6 +835,7 @@ public void askSeenProbes<P : IVisiblePoints, H : IRayHits, W : IStoreUints>(P p
 {
     if (!points.seenAt(index) || !splitHolds(frame, shape, points.placeAt(index)))
         return;
+    shape = splitLaidOut(shape);
     float3 p = points.placeAt(index);
     float3 origin = splitRayOrigin(frame, shape, p, points.normalAt(index));
     uint entry = askSplitProbe(uints, frame, shape, splitKey(0u, splitSeenCell(hits, shape, p, origin)));
@@ -758,12 +853,14 @@ public void askSeenProbes<P : IVisiblePoints, H : IRayHits, W : IStoreUints>(P p
 // probe between two the one past it.
 public void askCascadeProbes<W : IStoreUints>(W uints, SplitFrame frame, SplitStore shape, uint cascade, uint index)
 {
-    if (cascade + 1u >= shape.cascades || index >= splitPoolProbes(shape, cascade))
+    uint side = splitSquareSide(shape.slots);
+    if (cascade + 1u >= shape.cascades || index >= splitPoolProbesOf(shape.slots, side, cascade))
         return;
-    uint at = splitPoolAt(shape) + SplitEntryUints * (splitPoolFirst(shape, cascade) + index);
+    uint at = splitPoolAt(shape) + SplitEntryUints * (splitPoolFirstOf(shape.slots, side, cascade) + index);
     uint key = uints.load(at);
     if (key == 0u || uints.load(at + 1u) - frame.frame > 1u)
         return;
+    shape = splitLaidOut(shape);
     askSplitProbe(uints, frame, shape, splitKey(cascade + 1u, (splitCellOf(frame, shape, key) + 1) >> 1));
 }
 
@@ -983,6 +1080,7 @@ public void gatherSurface<H : IRayHits, W : IStoreUints, L : IStoreLight, A : IS
         surfaces.keepTaken(index, float3(0.0));
         return;
     }
+    shape = splitLaidOut(shape);
     float3 n = surfaces.normalAt(index);
     float weights, behind;
     float3 taken = splitSeenLight(hits, uints, light, frame, shape, p, n, weights, behind);
@@ -1006,6 +1104,7 @@ public float3 splitHitLight<W : IStoreUints, L : IStoreLight>(W uints, L light, 
     float3 q = p + n * (SplitHitLift * shape.spacing);
     if (!splitHolds(frame, shape, q))
         return float3(0.0);
+    shape = splitLaidOut(shape);
     float weights;
     float3 taken = splitFinestLight(uints, light, shape, q, n, true, weights);
     if (weights <= 0.0)
@@ -1196,7 +1295,7 @@ uint splitAskOf<W : IStoreUints>(W uints, SplitStore shape, uint key)
 public void countSeedAsks<W : IStoreUints>(W uints, SplitFrame frame, SplitStore shape, uint index)
 {
     if (index == 0u)
-        uints.store(splitSeedBinsAt(shape) + SplitSeedBins, splitSeedsTaken(uints, shape));
+        uints.store(splitSeedBinsAt(shape) + SplitSeedBins, splitSeedsTaken(uints, splitLaidOut(shape)));
     if (index >= splitTableSlots(shape))
         return;
     uint key = uints.load(splitTableAt(shape) + 2u * index);
@@ -1255,6 +1354,7 @@ public void takeSeedAsks<W : IStoreUints>(W uints, SplitFrame frame, SplitStore 
     uint taken = uints.add(1u, 1u);
     if (taken >= uints.load(0u))
         return;
+    shape = splitLaidOut(shape);
     uint entry = uints.load(splitFreeAt(shape) + taken);
     splitTakeEntry(uints, frame, shape, key, entry, frame.frame + 1u, uints.load(at + 1u), uints.load(at + 2u));
     uints.store(slot + 1u, entry);
@@ -1503,6 +1603,7 @@ public void traceSeenRays<P : IVisiblePoints, H : IRayHits, W : IStoreUints, S :
 {
     if (!points.seenAt(index) || !splitHolds(frame, shape, points.placeAt(index)))
         return;
+    shape = splitLaidOut(shape);
     float3 p = points.placeAt(index);
     float3 n = points.normalAt(index);
     float3 origin = splitRayOrigin(frame, shape, p, n);
@@ -1615,9 +1716,9 @@ public static const uint SplitSeedRays = SplitBaseWays;
 public void traceSeedRays<H : IRayHits, W : IStoreUints, S : IStoreSums>(H hits, W uints, S sums, SplitFrame frame, SplitStore shape,
     uint index)
 {
-    if (index >= splitPoolProbes(shape, 0u) * SplitSeedRays)
+    if (index >= shape.slots * SplitSeedRays)
         return;
-    uint entry = splitPoolFirst(shape, 0u) + index / SplitSeedRays;
+    uint entry = index / SplitSeedRays;
     uint at = splitPoolAt(shape) + SplitEntryUints * entry;
     uint seed = uints.load(at + 3u);
     if (uints.load(at) == 0u || seed == 0u)
@@ -1627,6 +1728,7 @@ public void traceSeedRays<H : IRayHits, W : IStoreUints, S : IStoreSums>(H hits,
     float3 n = splitSeedNormalOf(uints.load(at + 7u));
     if (!splitHolds(frame, shape, p))
         return;
+    shape = splitLaidOut(shape);
     float3 origin = splitRayOrigin(frame, shape, p, n);
     uint draw = splitSeedOrder(frame, shape, cell);
     addSeenRay(hits, uints, sums, shape, origin, n, splitRayWay(n, draw, frame.frame * SplitSeedRays + index % SplitSeedRays),
@@ -1713,12 +1815,21 @@ public void keepSplitLight<W : IStoreUints, S : IStoreSums, L : IStoreLight>(W u
 public void keepSplitLight<W : IStoreUints, S : IStoreSums, L : IStoreLight, C : ISplitChanges>(W uints, S sums, L light,
     SplitFrame frame, SplitStore shape, uint index, float spread, C changes)
 {
-    if (index >= splitLightFirst(shape, shape.cascades))
-        return;
+    uint side = splitSquareSide(shape.slots);
     uint cascade = 0u;
-    while (cascade + 1u < shape.cascades && index >= splitLightFirst(shape, cascade + 1u))
+    uint first = 0u;
+    uint lights = 0u;
+    uint probes = splitPoolProbesOf(shape.slots, side, 0u);
+    while (cascade < shape.cascades && index >= lights + probes * splitWays(cascade))
+    {
+        lights += probes * splitWays(cascade);
+        first += probes;
         cascade++;
-    uint entry = splitPoolFirst(shape, cascade) + (index - splitLightFirst(shape, cascade)) / splitWays(cascade);
+        probes = splitPoolProbesOf(shape.slots, side, cascade);
+    }
+    if (cascade >= shape.cascades)
+        return;
+    uint entry = first + (index - lights) / splitWays(cascade);
     uint at = splitPoolAt(shape) + SplitEntryUints * entry;
     uint summed = SplitSumUints * index;
     uint counts = sums.loadRays(summed + 1u);
@@ -1734,7 +1845,7 @@ public void keepSplitLight<W : IStoreUints, S : IStoreSums, L : IStoreLight, C :
     }
     bool fresh = uints.load(at + 2u) == frame.frame || changes.changes() > 0u
         && splitWayCrosses(changes, frame, shape, cascade, splitCellOf(frame, shape, uints.load(at)),
-            (index - splitLightFirst(shape, cascade)) % splitWays(cascade));
+            (index - lights) % splitWays(cascade));
     float4 kept = fresh ? float4(0.0, 0.0, 0.0, -1.0) : light.lightAt(index);
     float left = fresh ? 0.0 : asfloat(sums.loadRays(summed + 3u));
     uint packed = fresh ? 0u : sums.loadRays(summed + 2u);
@@ -1946,15 +2057,17 @@ float4 splitMergedOf(float4 own, float left, float3 sky, float4 above)
 public void mergeSplitCascade<H : IRayHits, W : IStoreUints, S : IStoreSums, L : IStoreLight, K : ISky>(H hits, W uints, S sums,
     L light, K sky, SplitFrame frame, SplitStore shape, uint cascade, uint index)
 {
-    if (cascade >= shape.cascades || index >= splitPoolProbes(shape, cascade) * splitWays(cascade))
-        return;
+    uint side = splitSquareSide(shape.slots);
     uint ways = splitWays(cascade);
-    uint entry = splitPoolFirst(shape, cascade) + index / ways;
+    if (cascade >= shape.cascades || index >= splitPoolProbesOf(shape.slots, side, cascade) * ways)
+        return;
+    uint entry = splitPoolFirstOf(shape.slots, side, cascade) + index / ways;
     uint way = index % ways;
     uint at = splitPoolAt(shape) + SplitEntryUints * entry;
     uint key = uints.load(at);
     if (key == 0u)
         return;
+    shape = splitLaidOut(shape);
     uint ownAt = splitLightAt(shape, entry, way, false);
     float4 own = light.lightAt(ownAt);
     float left = own.w < 0.0 ? 0.0 : asfloat(sums.loadRays(SplitSumUints * ownAt + 3u));
