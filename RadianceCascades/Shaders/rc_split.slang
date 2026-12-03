@@ -75,11 +75,11 @@ public interface IRayHits
     // way, of unit length, from 0 to end, as along gives it with that face read as no hit. The
     // field's march meets nothing while the ray lies in the band it reads the face within, however
     // far it runs along the face, and a ray that goes into the face ends at the field's hit there
-    // (traceLeavingRay). A binding that traces its scene's meshes in place of the field reads the
-    // face alike, skipping the primitive the ray leaves and starting the trace MarchHit of the
-    // field's cell at origin along way, the band the march reads a face within, since far from the
-    // world's origin the seat lies under a float's precision and a ray from it would meet the
-    // faces about its own.
+    // (traceLeavingRay, and traceLeavingSheets for a binding whose field is the sheets' alone). A
+    // binding that traces its scene's meshes in place of the field reads the face alike, skipping
+    // the primitive the ray leaves and starting the trace MarchHit of the field's cell at origin
+    // along way, the band the march reads a face within, since far from the world's origin the seat
+    // lies under a float's precision and a ray from it would meet the faces about its own.
     ProbeRay offFace(float3 origin, float3 way, float end);
 }
 

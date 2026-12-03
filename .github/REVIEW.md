@@ -511,6 +511,20 @@ pointer. One commit an engine, after item 3's first part.
     and part; the hosts' declarations and the kernel's SPIR-V size before and after in the reply.
     After item 42.
 
+44. **The horizon ways.** Written on 2026-12-03 from a host's take of `eb8ea94` and `15b4624`. The
+    finest probes' light merged along cascade 1's ways within about 12 degrees of the face's plane
+    reads under the light above it, so a floor's points read 0.986 of their trace where a cut of
+    those ways at a cosine of 0.2 in `splitProbeLight` reads 0.9995 to 1.0000 and mends a ledge hung
+    in the air and six emitters. The shape is read here, whether the grazing children take their
+    parent's light, are weighed out by their cosine, or are read from the probe above, with the
+    ladder before and after and the host's three readings in the reply. After items 41 to 43.
+
+45. **The grazing face.** Written on 2026-12-03 from the same take. A ray leaving its face at a
+    grazing angle meets that plane again in a coarser cascade's wider band and reads blocked, since
+    the band is read against that cascade's cell; the shape reads the band against the finest cell
+    or the face's own plane where the ray leaves it, with the walk and the thin wall before and
+    after. After item 44.
+
 ## Verdicts
 
 Verdict 3 is settled at 16:36 on 2026-11-28, the build run on `bf355c1` green on the three systems,
@@ -1045,3 +1059,30 @@ and 0.988 and the engine's vestibule 1.015, 1.050, 0.995, 1.022 and 1.037 among 
 The README's trace, merge and keep paragraphs and the store's sizes follow the shape. With the build
 clean under warnings as errors the suite passed 251 of 253 and skipped the two held tests in 16
 minutes on twenty cores (`taskset -c 8-27 dotnet test RadianceCascades.Tests`).
+
+Item 41, in the commit carrying this line. `traceLeavingSheets(field, origin, way, tMax, steps)` in
+`rc_probes.slang`, beside `traceLeavingRay` and with an overload taking no steps, marches the
+field's sheets as `traceFieldSheets` does from 0, the face it starts on read as no hit by the one
+step `traceLeavingRay` takes, `offTheFace`, which both marches call. The march steps on while the
+distance read stays under `MarchHit` of a cell and above the first distance read, or zero where
+that is above zero, less that band, then marches as any march does. Every step, those within the
+band among them, counts against `MarchSteps` and is handed to `steps`, so a march the count cuts
+short reads -1 after `MarchSteps` steps where one that left every cascade reads -1 after fewer.
+`traceFieldSheets` keeps its parameters, its comment naming the leaving march, and
+`IRayHits.offFace`'s comment names both leaving marches. A new test marches 1,081 rays through both
+leaving marches, 1,080 a thousandth off the box of two's faces along 16 ways about the sphere and
+the four along the face, under a solid sheet, and one along the sheet's face, and each ends at the
+same place after the same count of steps. From their start through `traceFieldSheets` all 1,080
+meet their face at once, while leaving it none not going into the box meets it, 101 meet the
+sheet, 409 going into the box meet it 0.233 of a cell within at most, 570 leave the field and the
+one along the sheet runs out of steps (`dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~A_Ray_Off_A_Face_Steps_Off`).
+
+What a host follows. 3DEngine's `leaveFieldSheets` in `gi_split.slang`, the same march, goes, its
+calls taking `traceLeavingSheets(field, origin, way, tMax, steps)` with the same arguments in the
+same order and its `CountedSteps` as before, and the comment that says the module's march of the
+sheets takes no leaving flag goes with it. BevyCSharp's `FieldRays.along` marches the field in a
+loop of its own from half a cell along and holds no copy of the band to remove, and the leaving
+march is there for its `offFace` when it binds item 34's interface. With the build clean under
+warnings as errors the suite passed 255 of 257 and skipped the two held tests in 19 minutes on
+twenty cores (`taskset -c 8-27 dotnet test RadianceCascades.Tests`).

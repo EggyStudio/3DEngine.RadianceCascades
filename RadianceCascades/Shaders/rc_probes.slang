@@ -151,6 +151,51 @@ public ProbeRay traceLeavingRay<F : IProbeField, S : IMarchSteps>(F field, float
     return marchProbeRay(field, origin, way, 0.0, end, 0.0, cap, true, steps);
 }
 
+// Whether a march leaving the surface it starts on steps on as in open space at a distance d read
+// in a cell of cell, d within MarchHit of a cell, the band the field reads that surface within,
+// and above band, the first distance read or zero where that is above zero, by less than MarchHit
+// of a cell, the one step traceLeavingRay and traceLeavingSheets take off a face.
+bool offTheFace(float d, float cell, float band)
+{
+    return d < cell * MarchHit && d > band - cell * MarchHit;
+}
+
+// The march of the field's sheets from a point on a surface, from origin along way to tMax, as
+// traceFieldSheets marches it with the surface it starts on read as no hit by the step
+// traceLeavingRay takes (offTheFace), so a binding whose field is the sheets' starts its rays as
+// the probes' rays start. Each step, those within the band among them, counts against MarchSteps
+// and is handed to steps, so a march that count cuts short is told by its steps from one that left
+// every cascade, where either reads -1.
+public float traceLeavingSheets<F : IFieldVolume, S : IMarchSteps>(F field, float3 origin, float3 way, float tMax, inout S steps)
+{
+    float t = 0.0;
+    float band = 0.0;
+    bool leaving = true;
+    for (int i = 0; i < MarchSteps && t < tMax; i++)
+    {
+        float3 p = origin + way * t;
+        int c = field.cascadeOf(p, 1.0);
+        if (c < 0)
+            return -1.0;
+        float cell = field.cornerAndCell(c).w;
+        float d = fieldDistanceSheetIn(field, c, p);
+        steps.at(t, d);
+        band = i == 0 ? min(d, 0.0) : band;
+        leaving = leaving && offTheFace(d, cell, band);
+        if (!leaving && d < cell * MarchHit)
+            return t;
+        t += max(d, cell * MarchStep);
+    }
+    return -1.0;
+}
+
+// The same with no steps kept.
+public float traceLeavingSheets<F : IFieldVolume>(F field, float3 origin, float3 way, float tMax)
+{
+    NoSteps none;
+    return traceLeavingSheets(field, origin, way, tMax, none);
+}
+
 // How far the distance a march reads must reach for the ray to stand in open space, the lesser of
 // clearance and the field's band at the point (FieldBand cells), a hundredth short of it, since
 // past the band the field reads the band's distance whatever lies farther, and the blend of cells
@@ -313,7 +358,7 @@ ProbeRay marchProbeRay<F : IProbeField, S : IMarchSteps>(F field, float3 origin,
             if (leaving)
             {
                 band = band > -1e29 ? band : min(d, 0.0);
-                if (d < cell * MarchHit && d > band - cell * MarchHit)
+                if (offTheFace(d, cell, band))
                 {
                     t += max(d, cell * MarchStep);
                     continue;

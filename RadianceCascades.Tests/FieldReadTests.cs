@@ -134,6 +134,64 @@ public sealed class FieldReadTests
         }
     }
 
+    [CpuKernelFact]
+    public void A_Ray_Off_A_Face_Steps_Off_It_Through_The_Sheets_As_The_Probes_Rays_Do_Each_Step_Counted()
+    {
+        // Rays a thousandth off the box of two's faces, along 16 ways about the sphere and the 4
+        // along the face, under a solid sheet at 2.5, and one along the sheet's upper face, which
+        // runs out of steps before it runs off the sheet.
+        var rays = new List<(Vector3 Origin, Vector3 Way, float To, float Out)>();
+        var ways = Enumerable.Range(0, 16).Select(k =>
+        {
+            var (y, turn) = (1 - (k + 0.5f) / 8, k * MathF.PI * (3 - MathF.Sqrt(5)));
+            var r = MathF.Sqrt(1 - y * y);
+            return new Vector3(r * MathF.Cos(turn), y, r * MathF.Sin(turn));
+        }).ToList();
+        for (int axis = 0; axis < 3; axis++)
+            foreach (var sign in new[] { -1f, 1f })
+            {
+                Vector3 n = default, u = default, v = default;
+                n[axis] = sign; u[(axis + 1) % 3] = 1; v[(axis + 2) % 3] = 1;
+                foreach (var a in new[] { -0.6f, 0, 0.6f })
+                    foreach (var b in new[] { -0.6f, 0, 0.6f })
+                        foreach (var way in ways.Concat([u, -u, v, -v]))
+                            rays.Add((n * 1.001f + u * a + v * b, way, 6, Vector3.Dot(way, n)));
+            }
+        rays.Add((new Vector3(-1.95f, 2.501f, 0.3f), Vector3.UnitX, 6, 0));
+        var r = new List<float> { rays.Count };
+        foreach (var (origin, way, to, _) in rays) r.AddRange([origin.X, origin.Y, origin.Z, way.X, way.Y, way.Z, to, 0]);
+        var hits = new float[8 * rays.Count];
+        CpuKernel.Run("field_leave_cpu.slang", ((uint)rays.Count, 1, 1), Cells(Box(1).Concat(Sheet(2.5f))), r.ToArray(), hits);
+        var (unlike, atOnce, own, sheet, into, left, capped, deepest) = (0, 0, 0, 0, 0, 0, 0, 0f);
+        for (int k = 0; k < rays.Count; k++)
+        {
+            var (sheets, taken, ended, probeTaken) = (hits[k * 8 + 1], hits[k * 8 + 2], hits[k * 8 + 4], hits[k * 8 + 5]);
+            var probe = ended == 0 ? hits[k * 8 + 3] : -1;
+            if (MathF.Abs(sheets - probe) > 1e-6f || taken != probeTaken)
+                unlike++;
+            if (k < rays.Count - 1 && hits[k * 8] == 0)
+                atOnce++;
+            if (sheets < 0)
+            {
+                (left, capped) = taken < 64 ? (left + 1, capped) : (left, capped + 1);
+                continue;
+            }
+            var met = rays[k].Origin + rays[k].Way * sheets;
+            if (MathF.Abs(met.Y - 2.5f) < Cell)
+                sheet++;
+            else if (rays[k].Out < 0)
+                (into, deepest) = (into + 1, MathF.Max(deepest, -BoxDistance(met)));
+            else
+                own++;
+        }
+        var said = $"of {rays.Count} rays {unlike} end otherwise through the sheets than as the probes' rays, {atOnce} of {rays.Count - 1} "
+            + $"off the box meet its face at once through the sheets marched from their start, and leaving it {own} not going into it "
+            + $"meet it, {sheet} meet the sheet, {into} going into it meet it {deepest / Cell:0.000} of a cell within at most, "
+            + $"{left} leave the field and {capped} run out of steps";
+        Console.WriteLine(said);
+        Assert.True(unlike == 0 && own == 0 && sheet > 0 && into > 0 && left > 0 && capped > 0, said);
+    }
+
     [Fact]
     public void The_Band_The_Slang_Reads_Is_The_Band_The_Plan_Resolves_To()
     {

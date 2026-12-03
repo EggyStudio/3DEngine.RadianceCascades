@@ -193,7 +193,8 @@ public float traceField<F : IFieldVolume>(F field, float3 origin, float3 way, fl
     return traceField(field, origin, way, tMin, tMax, none);
 }
 
-// The same as the probes' rays take the field (fieldDistanceSheetIn).
+// The same as the probes' rays take the field (fieldDistanceSheetIn). A march from a point on a
+// surface, which this reads as met at once, takes traceLeavingSheets.
 public float traceFieldSheets<F : IFieldVolume, S : IMarchSteps>(F field, float3 origin, float3 way, float tMin, float tMax, inout S steps)
 {
     float t = tMin;
