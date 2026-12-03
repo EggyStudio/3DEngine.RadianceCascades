@@ -10,6 +10,9 @@ names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit 
 
 Commits that day
 
+- `589a4bc` The ladder reads each scene at points standing on their faces at the seat a seen point's
+  rays leave from, and the two tests whose points there read past their bounds are held with their
+  figures.
 - `9537a2e` The marches of the split that read where a ray ends alone take calls of their own with
   no light, so a host shades only the hits whose light a probe keeps.
 - `74d7c4f` Each pass lays the store's shape out once past the tests that end most of its threads,

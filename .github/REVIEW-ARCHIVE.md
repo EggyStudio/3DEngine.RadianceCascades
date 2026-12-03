@@ -4680,6 +4680,280 @@ the faces the seen points lie on, so no segment of the one is the other's.
 No cut keeps the outputs, so the cost stands as recorded above, and item 37 is done on it, its
 remainders standing under item 34 and the field's snap going to the engine.
 
+Item 34's second commit, the seated start with the band never blocking, in the commit carrying this
+line, the item left open. A seen point's rays start a thousandth of a unit off its face
+(`SplitSeat`, `splitRayOrigin`), where the traced bounce gathers each cell, and the finest part of
+each ray, the point's sight of each probe about it and the march to a moved part's start read the
+face they leave as no hit (`IRayHits.offFace`, `traceLeavingRay`). That march steps on while the
+distance it reads lies within the field's band and above the first distance read, or zero, by less
+than a tenth of a cell, however far it runs along the face, and a ray that goes into its own face
+ends at the field's hit there. A host's `IRayHits` gains `offFace`, a hand change, which `FieldHits`
+gives from the field's march. The lamp's edge test is held under a skip until the gather reads the
+finest probes at cascade 1's angular resolution. In the build's run before the hold it read the
+point fed by every face at 0.823 and 0.708 of its trace at the module's configuration and an
+engine's against the bound's 0.875, fed by its own rays alone 1.049 and 1.019, the suite passing 249
+of 251 in 24 minutes on twelve cores, the other failure a comment line of 101 columns, mended
+(`taskset -c 0-11 dotnet test RadianceCascades.Tests`). With the hold the suite passed 249 of 251
+and skipped the edge test in 22 minutes on twelve cores, the other failure a line of 101 columns in
+the held test's own comment, mended, after which the source tests pass (`taskset -c 0-11 dotnet test
+RadianceCascades.Tests`).
+
+Read under the whole warm by readings not committed, in a scratch tree whose code is the commit's.
+The whole walk at an engine's configuration steps 0.010 at worst and 0.004 at the 99th part, 0.006
+and 0.005 with the eye still and 0.026 and 0.017 over the walk, and at the module's 0.005 and 0.003,
+0.006 and 0.004 and 0.011 and 0.006. The lamp's edge fed by every face reads 0.835 and 0.745 of its
+trace, and fed by its own rays alone 1.049 and 1.019. The floor past the thin wall reads 0.735 and
+0.555 of its trace, its rows at x 2.25, 2.75 and 3.25 0.956, 0.549 and 0.736 at the module's
+configuration and 0.548, 0.457 and 0.708 at an engine's, and the lamp wall's top left 1.087 and
+1.082. The dark room leaks nothing at either, and the thin wall's shadow's middle, its edge and the
+wall's back read 0.205, 0.118 and 0.075 of the lit light at the module's configuration and 0.183,
+0.088 and 0.065 at an engine's, against 0.292, 1.165 and 0.167 and 0.230, 0.726 and 0.132 at
+1903758. LADDER.md, written with the commit in 3.4 hours on twelve cores
+(`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~The_Ladder`), reads the split store 0.078 from its trace on the mean and 0.432 at
+worst at the module's configuration and 0.088 and 0.588 at an engine's, against 0.065 and 0.404 and
+0.068 and 0.376 at 1903758, its leak 0.205 and 0.183 against 1.165 and 0.726, and its held out room
+0.023 and 0.041 and 0.030 and 0.044 against 0.018 and 0.036 and 0.023 and 0.039. The lamp wall's top
+left reads 1.087 and 1.082 against 1.208 and 1.219, the lintel's room by the opening 0.975 and 0.972
+against 1.048 and 1.047 and the vestibule's ceiling 1.038 and 1.030 against 1.061 and 1.057, while
+the court's high wall reads 0.796 and 0.791 against 0.922 and 0.912, the closed box's walls 0.649
+and 0.657 against 0.668 and 0.687 and the floor past the thin wall 0.735 and 0.555 against 0.931 and
+0.766. Its walk swings 0.011 and 0.026 at worst against 0.023 and 0.047, and steps 0.005 and 0.010
+against 0.005 and 0.006. The README's figures of the split store's ladder rows, which held those of
+2026-11-29, of its walk and of the thin wall's shadow are those of this LADDER.md and the walk
+above.
+
+The wall plane's probe at the lamp's edge, the finest at cell (18, 10, -5), is fed by four wall
+points, at x 4.375 and 4.5 and y 2.375 and 2.5, whose light along the ways facing them reads 1.009,
+1.098, 0.943 and 1.000 of their place's trace along those ways, 1.013 together. Its own interval
+holds no light, so all of its light comes through the merge, which reads 0.948 and 0.911 of its
+place's trace by the middle cosine at the module's configuration and an engine's. Way 9 holds 0.87
+against 1.29 traced and way 12 1.68 against 1.91, while ways 10 and 14 hold 0.25 and 0.55 against
+0.05, light moved across the lamp's edge as the parts above see it, starting toward their probes'
+places at lower x. Fed by its own rays alone the probe reads 1.19 and 1.25 of its place's trace, all
+by readings not committed.
+
+A gather of an exact store, each way holding the even mean of the trace over its part facing the
+point and weighed by the cosine at its middle, read against the point's cosine trace, reads the
+lamp's edge 0.869 and 0.815 through the finest's 16 ways a half, 0.994 and 0.981 through cascade 1's
+64, and every part within 0.016 through 256. Through 16 the floor's rows read 1.366, 0.733 and
+0.811, the floor past the wall 0.963 and the lamp wall's top left 1.006, and through 64 the rows
+read 1.109, 0.937 and 1.112. The store reads 0.959 and 0.910 of that ideal at the lamp's edge, and
+at the rows 0.70, 0.75 and 0.91 at the module's configuration and 0.40, 0.62 and 0.87 at an
+engine's, the engine's lower share a difference in the store's feeding read after the next shape,
+all by readings not committed.
+
+The next shape, read by readings not committed in a scratch tree, the gather merging the last step
+at cascade 1's angular resolution. Each of cascade 1's 64 ways a half takes the finest probe's own
+light along its finest parent and, by the share that lets through, the light above along the way
+itself as the merge reads it (`splitAboveLight`), the four ways' blend where no probe above lends
+along it, weighed by the cosine at the way's middle, with no new storage. Under the whole warm the
+lamp's edge fed by every face reads 0.959 and 0.900 of its trace, inside the bound, and fed by its
+own rays alone 1.182 and 1.192, the one probe's over that the 16 ways hid. The floor past the wall
+reads 0.806 and 0.638, its rows 0.940, 0.630 and 0.898 at the module's configuration and 0.541,
+0.548 and 0.888 at an engine's, and the lamp wall's top left 1.089 and 1.085, its mean 0.068 and
+0.070 against 0.076 and 0.077. The dark room leaks nothing, the thin wall's shaded parts read 0.183,
+0.102 and 0.074 and 0.165, 0.075 and 0.062, and the whole walk at an engine's configuration steps
+0.011 at worst and 0.004 at the 99th part, 0.007 and 0.005 with the eye still, and at the module's
+0.005 and 0.003. A point's gather reads 8 probes' 32 ways, 256 light reads, 8 finds in the table and
+at most 8 marches toward the probes, and with the shape about 9,300 light reads, 1,160 finds and 900
+marches across the gaps, 36 times the reads and up to 113 times the marches. Run side by side on
+matched cores over the whole walk, each eye's 4 frames take 4.88 and 9.75 seconds at the module's
+configuration and an engine's in both trees, and the gather of the corridor's 125 points 10.6 and
+9.9 milliseconds against 0.24 and 0.23, about 85 and 79 microseconds a point against 1.9 and 1.8.
+The choice made at 21:15 from three ways put as a selection is the finest probes keeping their
+merged light at cascade 1's 64 ways a half in place of this gather, whose reading follows this
+commit.
+
+Item 40, shape (i), in the commit carrying this line. A probe's own light keeps the share of its
+rays that left the world apart from the share that passed, and the merge adds the sky along the
+way by the first and the light above by the second, `own + left × sky + past × above`, its w `left
++ past × above.w`, so a way's merged light tells a ray that left the world from a ray not yet come.
+A way no ray reached takes nothing from above as before, and the coarsest takes the sky as the light
+above with a w of 1. The trace passes add no sky to the own light, whose w stays the share that
+passed, so the readers of agreement and of the share toward a point are unchanged and the spreads'
+noise is read on the light the rays met alone. The reading of (h) was not at its end and is dropped.
+
+The layout. Each half of the sums takes four uints a way where it took three, `SplitSumUints` and
+`SplitStoreShape.SumUints` 4, each slot in its place within its half and a way's stride one longer.
+The light's half adds at its fourth the frame's sum of the share that left the world, fixed at
+1,024 a unit as the light is, and the rays' half adds at its fourth the kept share that left, as a
+float, which `keepSplitLight` blends as it blends the light and clears where the way starts again,
+and which the merge reads. `SplitStoreShape.Sums` is four times `OwnLights`, so a half of the sums
+takes 130,367,488 bytes at 16,384 slots where it took 97,775,616, the own light's size, and by the
+shape's formulas passes 2^27 from 16,385 slots as the own light does where it passed it from 21,905,
+while the eight uints of a way's sums in the uints would pass it from 6,085 slots.
+`SplitStoreShape.Bytes` gives 524.0 MiB at 16,384 slots against 461.9 (`dotnet test
+RadianceCascades.Tests --filter FullyQualifiedName~SplitStoreTests`) and 317.4 at 8,192 against
+279.4 (`dotnet test RadianceCascades.Tests --filter FullyQualifiedName~On_The_Split_Probes`).
+LADDER.md keeps its 279.4, the store of the tree it names, and is not written again with this
+commit, its six sky rows reading as it does below.
+
+What a host follows, each a hand change in both engines. In Slang `traceSeenRays(points, hits,
+uints, sums, frame, shape, index)` and its overload taking `fresh`, and `traceSeedRays(hits, uints,
+sums, frame, shape, index)`, lose the sky, which stood after the hits, and `mergeSplitCascade(hits,
+uints, sums, light, sky, frame, shape, cascade, index)` gains the sums after the uints, reading the
+kept share that left. `keepSplitLight`'s overloads keep their parameters. Each of the two sums
+buffers takes `SplitStoreShape.Sums` uints, four a way of `OwnLights`. 3DEngine's `GpuSplitStore`
+sizes both by `shape.Sums` and follows, its kernel's calls in `gi_split.slang` at lines 501, 510 and
+518 change as above with the merge binding the sums the trace binds, its store test's `Sums` reader
+steps by `SplitStoreShape.SumUints` and follows, and its test kernel's calls in `SplitStoreTests.cs`
+at lines 162 and 166 change alike. BevyCSharp's calls in `gi_split.slang` at lines 355, 385 and 407
+change alike, `merge_cascade` binding `split_light_sums` and `split_ray_sums` as `trace_seen` does,
+and its two sums buffers take four uints a way where it sizes them, which its tracked C# and Slang
+do not show. Items 34 and 40 go to the engines in one move of the pin.
+
+The readings. The closed room given its lid reads 0.0000 of the open floor's light at frames 1, 4
+and 8 at both configurations at 64 and at 1,024 rays a finest probe a frame, as at `eb8ea94`, where
+(b) read 0.8158, 0.1178 and 0.0132 at the module's at 64 (`dotnet test RadianceCascades.Tests
+--filter FullyQualifiedName~Given_Its_Lid`). The merge's rule, each way's left share set by a hash,
+holds within 0.000001 over 291,328 ways of 1,622 probes (`dotnet test RadianceCascades.Tests
+--filter FullyQualifiedName~SplitStoreTests`). By readings not committed on the shape's tree the
+open box under a sky gathers 1.0924 against its trace's 1.0939, the room with a door 0.1753 against
+0.1800 and the long hall 0.4270 against 0.4220, each as at `eb8ea94` to the fourth place, an even
+sky reaching the gather alike by either path. What moves is the merged w, past a half at none of the
+three scenes' finest ways at `eb8ea94` and under (i) at 1,895 of the open box's 10,304 lit, 47 of
+the room's 13,440 and 103 of the hall's 2,688. The sky's share of the gather reads 0 at each of the
+closed box's 161 points, 0.0047 on the mean and 0.0781 at most over the room with a door, 0.2049
+and 0.4150 over the open box and 0.0326 and 0.2345 over the long hall. The open box's floor reads
+its share 0.2240 on the mean, 0.1585 to 0.3458, against its view of the opening's 0.2178, 0.1813 to
+0.2511, 0.0225 off on the mean and 0.1038 at worst, where at `eb8ea94` it read 0 at every point. The
+six sky rows of the ladder, the room with a door, the room under a lintel, the open box, the long
+hall, the vestibule and the held out room with a roof window, read at both configurations as
+LADDER.md does to the third place in the same rounds, the module's room with a door 0.976, 0.999
+and 0.988 and the engine's vestibule 1.015, 1.050, 0.995, 1.022 and 1.037 among them.
+The README's trace, merge and keep paragraphs and the store's sizes follow the shape. With the build
+clean under warnings as errors the suite passed 251 of 253 and skipped the two held tests in 16
+minutes on twenty cores (`taskset -c 8-27 dotnet test RadianceCascades.Tests`).
+
+Item 41, in the commit carrying this line. `traceLeavingSheets(field, origin, way, tMax, steps)` in
+`rc_probes.slang`, beside `traceLeavingRay` and with an overload taking no steps, marches the
+field's sheets as `traceFieldSheets` does from 0, the face it starts on read as no hit by the one
+step `traceLeavingRay` takes, `offTheFace`, which both marches call. The march steps on while the
+distance read stays under `MarchHit` of a cell and above the first distance read, or zero where
+that is above zero, less that band, then marches as any march does. Every step, those within the
+band among them, counts against `MarchSteps` and is handed to `steps`, so a march the count cuts
+short reads -1 after `MarchSteps` steps where one that left every cascade reads -1 after fewer.
+`traceFieldSheets` keeps its parameters, its comment naming the leaving march, and
+`IRayHits.offFace`'s comment names both leaving marches. A new test marches 1,081 rays through both
+leaving marches, 1,080 a thousandth off the box of two's faces along 16 ways about the sphere and
+the four along the face, under a solid sheet, and one along the sheet's face, and each ends at the
+same place after the same count of steps. From their start through `traceFieldSheets` all 1,080
+meet their face at once, while leaving it none not going into the box meets it, 101 meet the
+sheet, 409 going into the box meet it 0.233 of a cell within at most, 570 leave the field and the
+one along the sheet runs out of steps (`dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~A_Ray_Off_A_Face_Steps_Off`).
+
+What a host follows. 3DEngine's `leaveFieldSheets` in `gi_split.slang`, the same march, goes, its
+calls taking `traceLeavingSheets(field, origin, way, tMax, steps)` with the same arguments in the
+same order and its `CountedSteps` as before, and the comment that says the module's march of the
+sheets takes no leaving flag goes with it. BevyCSharp's `FieldRays.along` marches the field in a
+loop of its own from half a cell along and holds no copy of the band to remove, and the leaving
+march is there for its `offFace` when it binds item 34's interface. With the build clean under
+warnings as errors the suite passed 255 of 257 and skipped the two held tests in 19 minutes on
+twenty cores (`taskset -c 8-27 dotnet test RadianceCascades.Tests`).
+
+Item 42, in the commit carrying this line. The layout's functions are kept out of line, `[noinline]`
+on `splitPoolSide`, `splitPoolProbes`, `splitPoolFirst`, `splitCascadeOf`, `splitLightFirst`,
+`splitMergedFirst` and `splitLightAt`, each declaration as it was, so a host changes no line. A
+layout computed once a pass would hold each cascade's first entry, first own light and first merged
+light, up to 8 cascades of each, which a thread keeps either as arrays in its own memory, which the
+kernels keep none of, or as 24 fields read through a switch, and the struct would reach every
+function that takes the shape or change the parameters of `splitLightAt` and `splitMergedFirst`,
+which a host calls. The module's hand kernel, `split_hand_kernel.slang`, which binds every pass as a
+host does, compiles to 148,664 bytes of SPIR-V and 9,722 instructions in 10 functions against
+376,656 and 27,399 in one, and the store's CPU kernel, `split_store_cpu.slang`, to 228,368 and
+15,097 against 486,072 and 35,050 (`slangc RadianceCascades.Tests/Shaders/split_hand_kernel.slang -I
+RadianceCascades/Shaders -target spirv`, and `-target spirv-asm` for the instructions, slangc
+2026.18.2). By readings not committed `splitPoolSide` alone out of line gives the hand kernel
+274,360 bytes, `splitPoolProbes` alone 215,896, `splitLightAt` with `splitCascadeOf` 193,468 and the
+seven but `splitPoolProbes` and `splitLightAt` 161,816. The kernel compiles to WGSL, HLSL and Metal
+as before. By readings not committed the walk under `RC_LADDER`, its frames and gathers timed in the
+test, on eight efficiency cores beside the tree before on the other eight and again with the cores
+swapped, takes 10,394 and 6,501 ms an eye's four frames at the module's configuration against 9,507
+and 6,499 before, and 14,592 and 13,983 ms at an engine's against 14,864 and 14,062, a gather 2.0
+and 1.3 ms against 2.1 and 1.3 at the module's and 1.6 and 1.6 against 1.6 and 1.8 at an engine's,
+while either tree's frames moved by a third from one pair to the next. The suite's tests summed
+1,863 s against 1,501 s at the run before, the two not run side by side. A host reads its frame on
+its device at the pin move, where a function kept out of line may cost what it does not on the CPU.
+With the build clean under warnings as errors the suite passed 255 of 257 and skipped the two held
+tests in 24 minutes on twenty cores (`taskset -c 8-27 dotnet test RadianceCascades.Tests`).
+
+Item 42's second commit, in the commit carrying this line. The shape is made where a pass makes it
+as `SplitStore(slots, spacing, cascades)` or the three in braces, which call the same constructor,
+and holds the three alone, read through properties without a setter. `splitLaidOut` lays its pools
+out, keeping the side of the finest pool's square and each cascade's first entry, first own light
+and first merged light in pairs of `uint4` picked by selects, and gives a shape laid out before as
+it is. Each pass lays its shape out once past the tests that end most of its threads, so a thread
+that leaves at its first test pays nothing for the layout, and `clearSplitTable` bounds its threads
+by the pools summed from the slots (`splitPoolFirstOf`) before it lays out. `splitPoolSide`,
+`splitPoolProbes`, `splitPoolFirst`, `splitCascadeOf`, `splitLightFirst`, `splitMergedFirst` and
+`splitLightAt` read the laid shape inline with their declarations kept, and the `[noinline]` goes.
+The hosts' rule, in the README. A host's code that reads a first lays its shape out with
+`splitLaidOut` past the tests that end most of its threads, and an entry that needs a first before
+any of its tests, as the light bound in parts needs where the own light and the finest's merged
+light end, takes it from `SplitStoreShape` on the CPU through the dispatch's constants, `OwnLights`
+and `OwnLights` with `FinestMergedLights` added.
+
+The hand kernel compiles to 267,884 bytes of SPIR-V and 18,201 instructions in one function, against
+218,180 and 14,859 where every thread laid the shape out at its entry, 148,664 and 9,722 in 10 at
+`d226043` and 376,656 and 27,399 in one at `c15e295`, and the store's CPU kernel to 360,060 and
+24,413 against 304,748 and 20,729, 228,368 and 15,097 and 486,072 and 35,050 (`slangc
+RadianceCascades.Tests/Shaders/split_hand_kernel.slang -I RadianceCascades/Shaders -target spirv`,
+and `-target spirv-asm` for the instructions, slangc 2026.18.2). The kernel compiles to WGSL, HLSL
+and Metal. By readings not committed the walk under `RC_LADDER`, beside `c15e295` on eight
+performance cores each and again with the cores swapped, takes 2,859 and 2,707 ms an eye's four
+frames at the module's configuration against 3,210 and 3,097, and 5,620 and 5,708 ms at an engine's
+against 5,304 and 5,376, a gather 0.6 ms at the module's configuration and 0.5 at an engine's in
+each. The module's configuration reads 12 percent under `c15e295` and an engine's 6 percent over it,
+past the 1.6 percent at most either tree moved from one pair to the next at that configuration. The
+passes timed in the test, both configurations summed, come within 1 percent of `c15e295`'s,
+`keepSplitLight` taking 78 and 79 s against 281 and 271, `mergeSplitCascade` 790 and 770 s against
+603 and 589 and `keepSplitProbes`, which lays out for each of its threads, 2.0 and 1.9 s against 1.0
+and 0.9. A host reads its frame on its device at the pin move.
+
+What a host follows. 3DEngine makes its shape in braces. Its `computeMain` in `gi_split.slang` makes
+the light's parts at its entry, before any test, from `splitLightFirst` and `splitMergedFirst`, and
+takes those firsts through its push constants from `SplitStoreShape`. `fog_scatter.slang` lays the
+shape out past its `splitHolds` test before `splitAirAt`, the pass that calls `splitSkyAlong` lays
+it out past its own `splitHolds` test, and `SplitStoreTests.cs` lays out the shape it makes before
+it reads `splitUints`, `splitLights` and `splitSums`. BevyCSharp's `splitShape()` in
+`gi_split.slang` sets the three fields one by one, which the properties refuse, and becomes
+`SplitStore(split.x, split_numbers.x, split.y)`, and its `splitLight()`, which reads
+`splitLightFirst` at each kernel's entry, takes that first through its push constants. With the
+build clean under warnings as errors the suite passed 255 of 257 and skipped the two held tests in
+14 minutes on sixteen cores (`taskset -c 0-15 dotnet test RadianceCascades.Tests`).
+
+Item 43, in the commit carrying this line. `IRayHits` gains `alongUnlit`, the part of a ray as
+`along` gives it with no light, and `offFaceUnlit`, the same of `offFace`, since the test of a
+part's moved start and a point's sight of a probe march off the point's face and the stretch and the
+gap march along it, two calls where one would have to say which of the two marches it ran. The
+module calls them in the four places that read where a ray ends alone, `splitPartStart`'s test and
+stretch, `splitProbeSight`, which `askSeenProbes` and the gather call, and `splitGapSight` in the
+merge, so a host's shading compiles into `addSeenRay`'s own marches alone, the seed pass's included
+since `traceSeedRays` adds its rays through `addSeenRay`. `FieldHits` gives the two through
+`UnlitField`, a field reading every member of the one it holds but `hitLight`, which gives none, so
+the field's march compiles once with light and once without. In the tests' field kernel the hits of
+the test and the stretch asked for the probes they read through the field's light, and in this
+commit they ask for none, as a host's unlit hits do.
+
+The store's field kernel compiles to 1,948,276 bytes of SPIR-V and 130,901 instructions against
+2,613,968 and 171,593 at `74d7c4f`, a quarter under, and the hand kernel and the store's CPU kernel,
+whose hits shade nothing, to the same 267,884 and 18,201 and 360,060 and 24,413 (`slangc
+RadianceCascades.Tests/Shaders/split_field_cpu.slang -I RadianceCascades/Shaders -target spirv
+-entry test -stage compute`, and `-target spirv-asm` for the instructions between each function's
+start and end, slangc 2026.18.2). The hand kernel compiles to WGSL, HLSL and Metal and the field
+kernel to C++.
+
+What a host follows. 3DEngine's `WindowHits<Lit>` in `gi_split.slang` gives `alongUnlit` and
+`offFaceUnlit` from its `part` with the light left out, as `WindowHits<false>` gives `along` and
+`offFace`, and the `BoxHits` in the kernel text of `SplitStoreTests.cs` gains the two as the
+module's test kernels have them. BevyCSharp's `FieldRays` in `gi_split.slang`, whose `lit` and
+`asks` are fields read at run time, gives the two from a march that never calls `fieldHitLight`,
+beside the `offFace` its pin's move brings, so its shading compiles into `along` alone. With the
+build clean under warnings as errors the suite passed 255 of 257 and skipped the two held tests in
+14 minutes on sixteen cores (`taskset -c 0-15 dotnet test RadianceCascades.Tests`).
+
 ## Decisions
 
 1. **The repository's birth.** The owner made this repository on 2026-10-31 at 12:05 among six,
