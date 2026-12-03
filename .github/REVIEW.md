@@ -519,6 +519,13 @@ pointer. One commit an engine, after item 3's first part.
     parent's light, are weighed out by their cosine, or are read from the probe above, with the
     ladder before and after and the host's three readings in the reply. After items 41 to 43.
 
+    Moved ahead of items 42 and 43 on 2026-12-03 at 05:20: at a host's pin move to `15b4624`
+    Sponza's door's left wall reads 0.65 of its reference against 1.03 at the pin while the far
+    doorway reads 0.96 against 1.39 and the rooms' mean nearer, the store right where the light
+    comes direct and under where it comes grazing along a face; the host reads the wall by cause in
+    a scratch tree (the horizon ways cut at a cosine of 0.2, the band against the finest cell, both)
+    and its figures join this item's reading.
+
 45. **The grazing face.** Written on 2026-12-03 from the same take. A ray leaving its face at a
     grazing angle meets that plane again in a coarser cascade's wider band and reads blocked, since
     the band is read against that cascade's cell; the shape reads the band against the finest cell
@@ -1086,3 +1093,29 @@ loop of its own from half a cell along and holds no copy of the band to remove, 
 march is there for its `offFace` when it binds item 34's interface. With the build clean under
 warnings as errors the suite passed 255 of 257 and skipped the two held tests in 19 minutes on
 twenty cores (`taskset -c 8-27 dotnet test RadianceCascades.Tests`).
+
+Item 42, in the commit carrying this line. The layout's functions are kept out of line, `[noinline]`
+on `splitPoolSide`, `splitPoolProbes`, `splitPoolFirst`, `splitCascadeOf`, `splitLightFirst`,
+`splitMergedFirst` and `splitLightAt`, each declaration as it was, so a host changes no line. A
+layout computed once a pass would hold each cascade's first entry, first own light and first merged
+light, up to 8 cascades of each, which a thread keeps either as arrays in its own memory, which the
+kernels keep none of, or as 24 fields read through a switch, and the struct would reach every
+function that takes the shape or change the parameters of `splitLightAt` and `splitMergedFirst`,
+which a host calls. The module's hand kernel, `split_hand_kernel.slang`, which binds every pass as a
+host does, compiles to 148,664 bytes of SPIR-V and 9,722 instructions in 10 functions against
+376,656 and 27,399 in one, and the store's CPU kernel, `split_store_cpu.slang`, to 228,368 and
+15,097 against 486,072 and 35,050 (`slangc RadianceCascades.Tests/Shaders/split_hand_kernel.slang -I
+RadianceCascades/Shaders -target spirv`, and `-target spirv-asm` for the instructions, slangc
+2026.18.2). By readings not committed `splitPoolSide` alone out of line gives the hand kernel
+274,360 bytes, `splitPoolProbes` alone 215,896, `splitLightAt` with `splitCascadeOf` 193,468 and the
+seven but `splitPoolProbes` and `splitLightAt` 161,816. The kernel compiles to WGSL, HLSL and Metal
+as before. By readings not committed the walk under `RC_LADDER`, its frames and gathers timed in the
+test, on eight efficiency cores beside the tree before on the other eight and again with the cores
+swapped, takes 10,394 and 6,501 ms an eye's four frames at the module's configuration against 9,507
+and 6,499 before, and 14,592 and 13,983 ms at an engine's against 14,864 and 14,062, a gather 2.0
+and 1.3 ms against 2.1 and 1.3 at the module's and 1.6 and 1.6 against 1.6 and 1.8 at an engine's,
+while either tree's frames moved by a third from one pair to the next. The suite's tests summed
+1,863 s against 1,501 s at the run before, the two not run side by side. A host reads its frame on
+its device at the pin move, where a function kept out of line may cost what it does not on the CPU.
+With the build clean under warnings as errors the suite passed 255 of 257 and skipped the two held
+tests in 24 minutes on twenty cores (`taskset -c 8-27 dotnet test RadianceCascades.Tests`).

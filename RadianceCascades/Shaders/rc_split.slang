@@ -241,7 +241,12 @@ public static const uint SplitEntryUints = 8u;
 static const uint SplitSearch = 32u;
 
 // The probes along a side of the square of the finest cascade's probes the store's slots cover,
-// the fewest whose square holds the slots.
+// the fewest whose square holds the slots. This and the layout's functions over it,
+// splitPoolProbes, splitPoolFirst, splitCascadeOf, splitLightFirst, splitMergedFirst and
+// splitLightAt, are kept out of line, since inlined at every use the square root and the loops over
+// the cascades made up most of a kernel that binds the passes, its every read of the light laying
+// the pools out again.
+[noinline]
 public uint splitPoolSide(SplitStore shape)
 {
     uint side = uint(sqrt(float(shape.slots)));
@@ -262,6 +267,7 @@ public uint splitPoolSide(SplitStore shape)
 // their own rather than one for four, so the square alone holds the second cascade's probes for a
 // finest pool a quarter full of them, and twice the square for one half full, each cascade above
 // being asked for about a quarter of the one below.
+[noinline]
 public uint splitPoolProbes(SplitStore shape, uint cascade)
 {
     if (cascade == 0u)
@@ -271,6 +277,7 @@ public uint splitPoolProbes(SplitStore shape, uint cascade)
 }
 
 // The first entry of cascade's pool, the pools laid out one after another from the finest.
+[noinline]
 public uint splitPoolFirst(SplitStore shape, uint cascade)
 {
     uint first = 0u;
@@ -286,6 +293,7 @@ public uint splitEntries(SplitStore shape)
 }
 
 // The cascade whose pool holds entry.
+[noinline]
 public uint splitCascadeOf(SplitStore shape, uint entry)
 {
     uint cascade = 0u;
@@ -375,6 +383,7 @@ public uint splitWays(uint cascade)
 
 // The first float4 of cascade's own light, each cascade's light every way of every entry of its
 // pool, the cascades one after another from the finest.
+[noinline]
 public uint splitLightFirst(SplitStore shape, uint cascade)
 {
     uint first = 0u;
@@ -400,6 +409,7 @@ public uint splitMergedWays(uint cascade)
 // pool, the cascades one after another from the finest, so the finest's merged light ends where
 // cascade 1's starts, the bound between the two buffers of merged light an engine on the least
 // device keeps (IStoreLight).
+[noinline]
 public uint splitMergedFirst(SplitStore shape, uint cascade)
 {
     uint first = 0u;
@@ -413,6 +423,7 @@ public uint splitMergedFirst(SplitStore shape, uint cascade)
 // the way one of its merged ways (splitMergedWays), which at the finest are cascade 1's. The
 // probes' own light of every cascade comes first (splitLightFirst) and the merged after it
 // (splitMergedFirst).
+[noinline]
 public uint splitLightAt(SplitStore shape, uint entry, uint way, bool merged)
 {
     uint cascade = splitCascadeOf(shape, entry);

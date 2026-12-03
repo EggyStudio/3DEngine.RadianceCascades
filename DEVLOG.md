@@ -10,6 +10,8 @@ names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit 
 
 Commits that day
 
+- `c15e295` The march of the field's sheets gains a form that leaves the face it starts on by the
+  same step the probes' rays take, so every binding starts its rays alike through either field.
 - `15b4624` The split store keeps the share of its rays that left the world apart from the share
   that passed, so its merge adds the sky by the one and the light above by the other.
 - `eb8ea94` The finest probes keep their merged light along each way of the second cascade within
