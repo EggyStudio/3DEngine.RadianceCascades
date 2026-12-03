@@ -10,6 +10,9 @@ names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit 
 
 Commits that day
 
+- `600c3cf` Seen points' rays start a thousandth of a unit off their face and the march from there
+  reads that face as no hit, with the lamp's edge test held until the gather reads the finest probes
+  at cascade 1's angular resolution.
 - `1903758` The traced bounce gathers each cell where the split store sees it, a thousandth off its
   face, so the ladder reads every merge against a reference of one convention.
 

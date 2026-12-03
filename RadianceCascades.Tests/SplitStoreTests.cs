@@ -144,18 +144,23 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
             Assert.Equal(shape.TableSlots, layout[3]);
             Assert.Equal(shape.Sums, layout[7]);
             Assert.Equal(32 + SplitStoreShape.AgeBins * (shape.Cascades + 1), layout[9]);
+            Assert.Equal(shape.OwnLights, layout[10]);
+            Assert.Equal(shape.OwnLights + shape.FinestMergedLights, layout[11]);
+            Assert.Equal(shape.Lights, shape.OwnLights + shape.MergedLights);
         }
         // A storage binding holds 2^27 bytes at most on the least device, and an engine binds the
-        // uints, each half of the sums and each half of the light whole, so each of the default
-        // shape's is held within it.
+        // uints, each half of the sums and the light in three parts whole, the own, the finest's
+        // merged and the coarse merged, so each of the default shape's is held within it.
         var defaults = new SplitStoreShape();
-        var (uints, sums, light, bound) = (4L * defaults.Uints, 4L * defaults.Sums, 16L * defaults.OwnLights, 1L << 27);
+        var (uints, sums, bound) = (4L * defaults.Uints, 4L * defaults.Sums, 1L << 27);
+        var (own, finest, coarse) = (16L * defaults.OwnLights, 16L * defaults.FinestMergedLights, 16L * defaults.CoarseMergedLights);
         var said = $"the default shape, {defaults.Slots} slots to its finest pool, its spacing {defaults.Spacing} and {defaults.Cascades} cascades, "
             + $"holds {defaults.Entries} probes in {defaults.Uints} uints, {defaults.Sums} uints in each half of its sums and {defaults.Lights} "
-            + $"float4 of light, {defaults.Bytes / 1048576.0:0.0} MB, the uints taking {uints} bytes, a half of the sums {sums} and a half of "
-            + $"the light {light} against the {bound} a binding holds";
+            + $"float4 of light, {defaults.Bytes / 1048576.0:0.0} MB, the uints taking {uints} bytes, a half of the sums {sums}, the own light "
+            + $"{own}, the finest's merged {finest} and the coarse merged {coarse} against the {bound} a binding holds, the merged in one "
+            + $"taking {finest + coarse}";
         output.WriteLine(said);
-        Assert.True(uints <= bound && sums <= bound && light <= bound, said);
+        Assert.True(uints <= bound && sums <= bound && own <= bound && finest <= bound && coarse <= bound, said);
         Assert.Throws<ArgumentOutOfRangeException>(() => (Shape with { Slots = 4000 }).Uints);
         Assert.Throws<ArgumentOutOfRangeException>(() => (Shape with { Slots = 32 }).Uints);
         Assert.Throws<ArgumentOutOfRangeException>(() => (Shape with { Cascades = 9, Slots = 1 << 16 }).Lights);
@@ -285,10 +290,10 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
     [CpuKernelFact]
     public void A_Split_Gather_Takes_The_Same_Light_At_A_Point_From_Wherever_The_Eye_Stands()
     {
-        // Points along a line out to 16 from the eye, each finest probe holding along every way a
-        // light that rises with its place, so a point takes pi times the probes' light about it by
-        // their trilinear weights. The eye at the line's start, at its middle and past its end
-        // reads each point the same, the probes standing on a grid fixed in the world, and the
+        // Points along a line out to 16 from the eye, each finest probe holding along every merged
+        // way a light that rises with its place, so a point takes pi times the probes' light about
+        // it by their trilinear weights. The eye at the line's start, at its middle and past its
+        // end reads each point the same, the probes standing on a grid fixed in the world, and the
         // light steps nowhere along the line.
         var line = Enumerable.Range(0, 1601).Select(i => (new Vector3(i * 0.01f, 1.5f, 0.2f), Vector3.UnitY)).ToArray();
         var points = Floats(line);
@@ -296,9 +301,9 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
         var store = new Store(Shape);
         store.Frame(eyes[0], 1, points);
         foreach (var (entry, place, _) in store.Probes(eyes[0], 1).Where(p => p.Cascade == 0))
-            for (int way = 0; way < SplitStoreShape.BaseWays; way++)
+            for (int way = 0; way < SplitStoreShape.MergedWays(0); way++)
             {
-                var at = 4 * (Shape.OwnLights + entry * SplitStoreShape.BaseWays + way);
+                var at = 4 * MergedAt(0, entry, way);
                 var light = 1 + place.X / 4;
                 (store.Light[at], store.Light[at + 1], store.Light[at + 2]) = (light, light, light);
             }
@@ -341,6 +346,13 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
     private static int LightAt(int cascade, int entry, int way) =>
         Enumerable.Range(0, cascade).Sum(Shape.CascadeLights)
         + (entry - Enumerable.Range(0, cascade).Sum(Shape.PoolProbes)) * (SplitStoreShape.BaseWays << 2 * cascade) + way;
+
+    // The index of the merged way of entry's probe of cascade in the store's light, past the
+    // probes' own light, the cascades below first, then its pool's entries in order, each its
+    // merged ways, cascade 1's at the finest.
+    private static int MergedAt(int cascade, int entry, int way) =>
+        Shape.OwnLights + Enumerable.Range(0, cascade).Sum(c => Shape.PoolProbes(c) * SplitStoreShape.MergedWays(c))
+        + (entry - Enumerable.Range(0, cascade).Sum(Shape.PoolProbes)) * SplitStoreShape.MergedWays(cascade) + way;
 
     [CpuKernelFact]
     public void A_Split_Points_Rays_Fall_Evenly_Over_The_Half_Their_Normal_Faces()
@@ -668,13 +680,15 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
     // along the way toward it and by none where no ray reached that way, the one at half its cell
     // rounded up by all of it, each other along each way above by how near its own share let
     // through lies to that one's, none where that one's way holds no ray, and where it lends light
-    // along the way by how much of the gap from the probe's interval's end along the way to its
-    // own interval's start the march among the store's boxes passes (GapSight), the sky of 1 above
-    // the coarsest cascade, and where through is set a way no ray reached letting all through in
-    // place of merging to none, with the count of the probes above at half a cell rounded up that
-    // do not stand, of the others about a probe standing toward which its rays let some through and
-    // let none through, of the ways of those others weighed by less than all for their share, and
-    // of the ways those others lend by less than all for the march.
+    // along the way by how much of the gap from the probe's interval's end along the way to its own
+    // interval's start the march among the store's boxes passes (GapSight), the sky of 1 above the
+    // coarsest cascade, the finest keeping its light along each of the four ways of cascade 1
+    // within each of its ways, each by the mean the probes above lend along it and by the mean over
+    // the four where none lends along it, and where through is set a way no ray reached letting all
+    // through in place of merging to none, with the count of the probes above at half a cell
+    // rounded up that do not stand, of the others about a probe standing toward which its rays let
+    // some through and let none through, of the ways of those others weighed by less than all for
+    // their share, and of the ways those others lend by less than all for the march.
     private static (Dictionary<(int, int), Vector4[]> Merged, int Missing, int Seen, int Unseen, int Apart, int Marched) MergedBy(
         Store store, List<(int Entry, Vector3 Place, int Cascade)> probes, bool through = false)
     {
@@ -725,7 +739,9 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
                     if (weight > 0)
                         corners.Add((lean * weight, above, corner == 0, new Vector3(place.Item1, place.Item2, place.Item3) * 2 * spacing));
                 }
-                var result = new Vector4[ways];
+                var result = new Vector4[SplitStoreShape.MergedWays(c)];
+                static Vector4 Of(Vector4 self, Vector4 up) => self.W < 0 ? new(0, 0, 0, -1) : up.W < 0 ? new(self.X, self.Y, self.Z, 0)
+                    : new(self.X + self.W * up.X, self.Y + self.W * up.Y, self.Z + self.W * up.Z, self.W * up.W);
                 for (int w = 0; w < ways; w++)
                 {
                     var i = 4 * LightAt(c, p.Entry, w);
@@ -733,15 +749,15 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
                     if (self.W < 0 && through)
                         self = new(0, 0, 0, 1);
                     var up = Vector4.One;
+                    var first = w / (side * side) * 4 * side * side + 2 * (w / side % side) * 2 * side + 2 * (w % side);
+                    var (sums, weights) = (new Vector4[4], new float[4]);
                     if (c + 1 < Shape.Cascades)
                     {
-                        var first = w / (side * side) * 4 * side * side + 2 * (w / side % side) * 2 * side + 2 * (w % side);
-                        var (sum, weights) = (Vector4.Zero, 0f);
                         var at = 4 * w;
                         var end = from + new Vector3(waysOf[c][at], waysOf[c][at + 1], waysOf[c][at + 2]) * waysOf[c][at + 3];
                         foreach (var (weight, e, isHigh, place) in corners)
                         {
-                            var (lent, lentWeights) = (Vector4.Zero, 0f);
+                            var (lent, lentWeights) = (new Vector4[4], new float[4]);
                             for (int k = 0; k < 4; k++)
                             {
                                 var toward = first + (k & 1) + (k >> 1) * 2 * side;
@@ -751,20 +767,32 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
                                     : Math.Clamp(1 - MathF.Abs(store.Light[4 * LightAt(c + 1, e, toward) + 3] - mine), 0, 1);
                                 apart += m.W >= 0 && agree < 1 ? 1 : 0;
                                 if (m.W >= 0 && agree > 0)
-                                    (lent, lentWeights) = (lent + m * weight * agree, lentWeights + weight * agree);
+                                    (lent[k], lentWeights[k]) = (m * weight * agree, weight * agree);
                             }
-                            if (!isHigh && lentWeights > 0)
+                            var sight = 1f;
+                            if (!isHigh && lentWeights.Any(x => x > 0))
                             {
-                                var sight = GapSight(store.Boxes, end, end + place - from, SeeingSlack * spacing);
+                                sight = GapSight(store.Boxes, end, end + place - from, SeeingSlack * spacing);
                                 marched += sight < 1 ? 1 : 0;
-                                (lent, lentWeights) = (lent * sight, lentWeights * sight);
                             }
-                            (sum, weights) = (sum + lent, weights + lentWeights);
+                            for (int k = 0; k < 4; k++)
+                                (sums[k], weights[k]) = (sums[k] + lent[k] * sight, weights[k] + lentWeights[k] * sight);
                         }
-                        up = weights > 0 ? sum / weights : new(0, 0, 0, -1);
+                        var all = weights.Sum();
+                        up = all > 0 ? (sums[0] + sums[1] + sums[2] + sums[3]) / all : new(0, 0, 0, -1);
                     }
-                    result[w] = self.W < 0 ? new(0, 0, 0, -1) : up.W < 0 ? new(self.X, self.Y, self.Z, 0)
-                        : new(self.X + self.W * up.X, self.Y + self.W * up.Y, self.Z + self.W * up.Z, self.W * up.W);
+                    if (c > 0)
+                    {
+                        result[w] = Of(self, up);
+                        continue;
+                    }
+                    // The finest keeps each of the four ways of cascade 1 within the way, the sky
+                    // of 1 along each where it is the coarsest.
+                    for (int k = 0; k < 4; k++)
+                    {
+                        var each = c + 1 < Shape.Cascades && weights[k] > 0 ? sums[k] / weights[k] : up;
+                        result[first + (k & 1) + (k >> 1) * 2 * side] = Of(self, each);
+                    }
                 }
                 merged[(c, p.Entry)] = result;
             }
@@ -872,7 +900,7 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
         foreach (var ((cascade, entry), want) in merged)
             for (int w = 0; w < want.Length; w++, ways++)
             {
-                var i = 4 * (Shape.OwnLights + LightAt(cascade, entry, w));
+                var i = 4 * MergedAt(cascade, entry, w);
                 var got = new Vector4(store.Light[i], store.Light[i + 1], store.Light[i + 2], store.Light[i + 3]);
                 worst = MathF.Max(worst, (got - want[w]).Length());
             }
@@ -888,12 +916,12 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
     public void A_Split_Gathers_Cause_Reads_Its_Weights_The_Probes_Behind_A_Points_Plane_And_Their_Age()
     {
         // Half the corridor's faces seen at the first frame and all of them four frames on, and
-        // each finest probe's own and merged light set along every way, a fifth of each reached by
-        // no ray, the reading at each face's point a tenth of a unit off it gives the weights the
-        // gather takes by how much of each probe the point sees and by the trilinear weights
-        // alone, the share of the first lent by probes behind the point's plane and the frames
-        // since its youngest probe was taken, as the rule read on the CPU gives them from the
-        // kernel's own sight of each probe (splitProbeSight).
+        // each finest probe's own light set along every way and its merged light along every way of
+        // cascade 1, a fifth of each reached by no ray, the reading at each face's point a tenth of
+        // a unit off it gives the weights the gather takes by how much of each probe the point sees
+        // and by the trilinear weights alone, the share of the first lent by probes behind the
+        // point's plane and the frames since its youngest probe was taken, as the rule read on the
+        // CPU gives them from the kernel's own sight of each probe (splitProbeSight).
         var faces = CorridorFaces();
         var eye = new Vector3(0, 1.5f, 0);
         var store = new Store(Shape, CorridorLitBoxes);
@@ -901,10 +929,10 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
         store.Frame(eye, 5, faces);
         var probes = store.Probes(eye, 5).Where(p => p.Cascade == 0).ToList();
         foreach (var (entry, _, _) in probes)
-            for (int w = 0; w < SplitStoreShape.BaseWays; w++)
-                foreach (var merged in new[] { false, true })
+            foreach (var merged in new[] { false, true })
+                for (int w = 0; w < (merged ? SplitStoreShape.MergedWays(0) : SplitStoreShape.BaseWays); w++)
                 {
-                    var i = 4 * ((merged ? Shape.OwnLights : 0) + LightAt(0, entry, w));
+                    var i = 4 * (merged ? MergedAt(0, entry, w) : LightAt(0, entry, w));
                     var h = (uint)HashCode.Combine(entry, w, merged);
                     var none = h % 5 == 0;
                     (store.Light[i], store.Light[i + 1], store.Light[i + 2]) = none ? (0, 0, 0) : ((h >> 4) % 97 / 96f, (h >> 11) % 89 / 88f, (h >> 18) % 83 / 82f);
@@ -941,8 +969,8 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
                 var weight = lerps.X * lerps.Y * lerps.Z;
                 var from = cell * spacing;
                 var sight = sights[4 * (8 * i + k)];
-                var facing = Enumerable.Range(0, SplitStoreShape.BaseWays).Any(w => store.Light[4 * (Shape.OwnLights + LightAt(0, entry, w)) + 3] >= 0
-                    && Vector3.Dot(n, new Vector3(ways[4 * w], ways[4 * w + 1], ways[4 * w + 2])) > 0);
+                var facing = Enumerable.Range(0, SplitStoreShape.MergedWays(0)).Any(w => store.Light[4 * MergedAt(0, entry, w) + 3] >= 0
+                    && Vector3.Dot(n, new Vector3(ways[4 * (32 + w)], ways[4 * (32 + w) + 1], ways[4 * (32 + w) + 2])) > 0);
                 if (weight <= 0 || !facing)
                     continue;
                 y += weight;
@@ -1007,7 +1035,7 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
         var brightest = finest.Max(p => through[(0, p.Entry)].Max(m => m.X));
         var said = $"{count} points gather pi times the walls' light within {worst:0.000000} of it, {Off(left)} of the finest cascade's "
             + $"{known} merged ways lying a hundredth off it, and had the ways no ray reached let all through, "
-            + $"{Off(through)} of {finest.Count * SplitStoreShape.BaseWays} would, the brightest at {brightest:0.000}";
+            + $"{Off(through)} of {finest.Count * SplitStoreShape.MergedWays(0)} would, the brightest at {brightest:0.000}";
         output.WriteLine(said);
         Assert.True(worst < 1e-4f && Off(left) == 0, said);
     }

@@ -75,7 +75,11 @@ public interface IRayHits
     // way, of unit length, from 0 to end, as along gives it with that face read as no hit. The
     // field's march meets nothing while the ray lies in the band it reads the face within, however
     // far it runs along the face, and a ray that goes into the face ends at the field's hit there
-    // (traceLeavingRay).
+    // (traceLeavingRay). A binding that traces its scene's meshes in place of the field reads the
+    // face alike, skipping the primitive the ray leaves and starting the trace MarchHit of the
+    // field's cell at origin along way, the band the march reads a face within, since far from the
+    // world's origin the seat lies under a float's precision and a ray from it would meet the
+    // faces about its own.
     ProbeRay offFace(float3 origin, float3 way, float end);
 }
 
@@ -148,9 +152,15 @@ public interface IStoreSums
     void addRays(uint index, uint value);
 }
 
-// The store's light, which an engine keeps in a buffer of float4 of its own. The passes lay out in
+// The store's light, which an engine keeps in buffers of float4 of its own. The passes lay out in
 // it each probe's light along each of its ways, the share let through in w, kept and blended from
-// frame to frame, and beside it the light merged from the cascades above, which the gather reads.
+// frame to frame, and past it the light merged from the cascades above, which the gather reads,
+// the finest's first (splitMergedFirst). A storage binding holds 2^27 bytes at most on the least
+// device, which the merged light passes at the default shape since the finest's keeps cascade 1's
+// ways, so an engine on such a device keeps three buffers, the own light below splitLightFirst
+// over every cascade, the finest's merged light below splitMergedFirst at cascade 1 past that, and
+// the coarse cascades' merged light after it, each bound whole, and one on a device that binds
+// more may keep the merged light in one.
 public interface IStoreLight
 {
     // The light at index.
@@ -372,20 +382,49 @@ public uint splitLightFirst(SplitStore shape, uint cascade)
     return first;
 }
 
+// The ways of a probe of cascade's merged light, cascade 1's at the finest and its own at each
+// cascade above. The gather reads the finest probes' merged light alone, each way by the cosine at
+// its middle, which stands for light falling unevenly across the way, and through the finest's 16
+// ways a half it reads a point by a lamp's edge under its trace past the bound of the lamp's edge
+// test even where each way holds its exact mean. So the merge into the finest keeps its light
+// along each of the four ways of cascade 1 within each of its ways (mergeSplitCascade), and the
+// gather weighs each of those by its own cosine.
+public uint splitMergedWays(uint cascade)
+{
+    return splitWays(max(cascade, 1u));
+}
+
+// The first float4 of cascade's merged light past the probes' own light (splitLightFirst over every
+// cascade), each cascade's merged light every merged way (splitMergedWays) of every entry of its
+// pool, the cascades one after another from the finest, so the finest's merged light ends where
+// cascade 1's starts, the bound between the two buffers of merged light an engine on the least
+// device keeps (IStoreLight).
+public uint splitMergedFirst(SplitStore shape, uint cascade)
+{
+    uint first = 0u;
+    for (uint c = 0u; c < cascade; c++)
+        first += splitPoolProbes(shape, c) * splitMergedWays(c);
+    return first;
+}
+
 // Where the light of entry's probe along its way lies in the store's light, its own as its rays
-// keep it or the light merged from the cascades above, the probes' own light of every cascade
-// first (splitLightFirst) and the merged after it, laid out the same.
+// keep it, the way one of its cascade's (splitWays), or the light merged from the cascades above,
+// the way one of its merged ways (splitMergedWays), which at the finest are cascade 1's. The
+// probes' own light of every cascade comes first (splitLightFirst) and the merged after it
+// (splitMergedFirst).
 public uint splitLightAt(SplitStore shape, uint entry, uint way, bool merged)
 {
     uint cascade = splitCascadeOf(shape, entry);
-    return (merged ? splitLightFirst(shape, shape.cascades) : 0u) + splitLightFirst(shape, cascade)
-        + (entry - splitPoolFirst(shape, cascade)) * splitWays(cascade) + way;
+    uint at = entry - splitPoolFirst(shape, cascade);
+    if (merged)
+        return splitLightFirst(shape, shape.cascades) + splitMergedFirst(shape, cascade) + at * splitMergedWays(cascade) + way;
+    return splitLightFirst(shape, cascade) + at * splitWays(cascade) + way;
 }
 
-// The float4 of light the store lays out.
+// The float4 of light the store lays out, the probes' own and the merged.
 public uint splitLights(SplitStore shape)
 {
-    return 2u * splitLightFirst(shape, shape.cascades);
+    return splitLightFirst(shape, shape.cascades) + splitMergedFirst(shape, shape.cascades);
 }
 
 // The spacing of the probes of cascade, the finest spacing twice over for each cascade above.
@@ -809,18 +848,21 @@ public int3 splitSeenCell<H : IRayHits>(H hits, SplitStore shape, float3 p, floa
     return best;
 }
 
-// The light the point facing n takes of the finest probe at entry, its merged light along its ways
-// weighed by the cosine of each way off n over their sum, a way merged to none (mergeSplitCascade)
-// left out and the cosines taken over those kept, with that sum in facing, 0 where it holds no way
-// facing n.
+// The light the point facing n takes of the finest probe at entry, its merged light along its
+// merged ways, cascade 1's (splitMergedWays), weighed by the cosine of each way's middle off n over
+// their sum, a way merged to none (mergeSplitCascade) left out and the cosines taken over those
+// kept, with that sum in facing, 0 where it holds no way facing n. A way facing away from n is
+// passed over before its light is read, which halves the reads.
 float3 splitProbeLight<L : IStoreLight>(L light, SplitStore shape, uint entry, float3 n, out float facing)
 {
     float3 taken = float3(0.0);
     facing = 0.0;
-    for (uint way = 0u; way < SplitBaseWays; way++)
+    for (uint way = 0u; way < splitMergedWays(0u); way++)
     {
+        float cosine = max(dot(n, splitWay(1u, way)), 0.0);
+        if (cosine <= 0.0)
+            continue;
         float4 merged = light.lightAt(splitLightAt(shape, entry, way, true));
-        float cosine = max(dot(n, splitWay(0u, way)), 0.0);
         if (merged.w >= 0.0)
         {
             taken += merged.xyz * cosine;
@@ -1765,13 +1807,14 @@ public void keepSplitLight<W : IStoreUints, S : IStoreSums, L : IStoreLight, C :
 // toward it lets it through, and the floor behind the wall took the light past the wall's top. The
 // one at half the cell holds the next parts of the probe's own points' rays, which crossed that
 // gap themselves, and a probe on a wall's plane would put either end of its gap inside the wall
-// along the ways beside it, where a march meets the wall at once.
+// along the ways beside it, where a march meets the wall at once. The mean is given over the four
+// ways, and each of the four's own in along0 to along3, -1 in w where no probe above lends along
+// it, which the merge into the finest keeps apart. The four are held apart rather than in an
+// array, which a thread keeps in its own memory, where one macOS device reads it wrong.
 float4 splitAboveLight<H : IRayHits, W : IStoreUints, L : IStoreLight>(H hits, W uints, L light, SplitFrame frame,
-    SplitStore shape, uint key, uint entry, uint cascade, uint way)
+    SplitStore shape, uint key, uint entry, uint cascade, uint way, out float4 along0, out float4 along1,
+    out float4 along2, out float4 along3)
 {
-    uint side = 4u << cascade;
-    uint above = 2u * side;
-    uint first = (way / (side * side)) * above * above + 2u * ((way / side) % side) * above + 2u * (way % side);
     int3 cell = splitCellOf(frame, shape, key);
     int3 high = (cell + 1) >> 1;
     int3 beyond = high + 1 - 2 * (cell & 1);
@@ -1781,9 +1824,9 @@ float4 splitAboveLight<H : IRayHits, W : IStoreUints, L : IStoreLight>(H hits, W
     uint own = findSplitProbe(uints, shape, splitKey(cascade + 1u, high));
     float4 mine = float4(-1.0);
     for (uint k = 0u; own != SplitNone && k < 4u; k++)
-        mine[k] = light.lightAt(splitLightAt(shape, own, first + (k & 1u) + (k >> 1u) * above, false)).w;
-    float4 sum = float4(0.0);
-    float weights = 0.0;
+        mine[k] = light.lightAt(splitLightAt(shape, own, splitChildWay(cascade, way, k), false)).w;
+    float4 sum0 = float4(0.0), sum1 = float4(0.0), sum2 = float4(0.0), sum3 = float4(0.0);
+    float4 weights = float4(0.0);
     for (uint corner = 0u; corner < 8u; corner++)
     {
         int3 offset = int3(int(corner & 1u), int((corner >> 1u) & 1u), int(corner >> 2u));
@@ -1792,33 +1835,73 @@ float4 splitAboveLight<H : IRayHits, W : IStoreUints, L : IStoreLight>(H hits, W
         uint upper = findSplitProbe(uints, shape, splitKey(cascade + 1u, place));
         float weight = upper == SplitNone ? 0.0 : lean.x * lean.y * lean.z * (corner == 0u ? 1.0
             : splitShareToward(light, shape, entry, cascade, float3(cell) * spacing, float3(place) * 2.0 * spacing, SeeingSlack * spacing, 0.0));
-        float4 lent = float4(0.0);
-        float lentWeights = 0.0;
-        for (uint k = 0u; weight > 0.0 && k < 4u; k++)
-        {
-            uint toward = first + (k & 1u) + (k >> 1u) * above;
-            float4 merged = light.lightAt(splitLightAt(shape, upper, toward, true));
-            float agree = corner == 0u || own == SplitNone ? 1.0 : mine[k] < 0.0 ? 0.0
-                : saturate(1.0 - abs(light.lightAt(splitLightAt(shape, upper, toward, false)).w - mine[k]));
-            if (merged.w >= 0.0 && agree > 0.0)
-            {
-                lent += merged * weight * agree;
-                lentWeights += weight * agree;
-            }
-        }
+        bool trusted = corner == 0u || own == SplitNone;
+        float weight0, weight1, weight2, weight3;
+        float4 lent0 = splitLentAlong(light, shape, upper, splitChildWay(cascade, way, 0u), weight, trusted, mine.x, weight0);
+        float4 lent1 = splitLentAlong(light, shape, upper, splitChildWay(cascade, way, 1u), weight, trusted, mine.y, weight1);
+        float4 lent2 = splitLentAlong(light, shape, upper, splitChildWay(cascade, way, 2u), weight, trusted, mine.z, weight2);
+        float4 lent3 = splitLentAlong(light, shape, upper, splitChildWay(cascade, way, 3u), weight, trusted, mine.w, weight3);
+        float4 lentWeights = float4(weight0, weight1, weight2, weight3);
         // The march runs last, where the probe above lends light, since it costs more than the
         // reads before it.
-        if (corner != 0u && lentWeights > 0.0)
+        float sight = 1.0;
+        if (corner != 0u && any(lentWeights > 0.0))
         {
             float3 end = float3(cell) * spacing + splitWay(cascade, way) * splitIntervalEnd(shape, cascade);
-            float sight = splitGapSight(hits, end, end + float3(place) * 2.0 * spacing - float3(cell) * spacing, SeeingSlack * spacing);
-            lent *= sight;
-            lentWeights *= sight;
+            sight = splitGapSight(hits, end, end + float3(place) * 2.0 * spacing - float3(cell) * spacing, SeeingSlack * spacing);
         }
-        sum += lent;
-        weights += lentWeights;
+        sum0 += lent0 * sight;
+        sum1 += lent1 * sight;
+        sum2 += lent2 * sight;
+        sum3 += lent3 * sight;
+        weights += lentWeights * sight;
     }
-    return weights > 0.0 ? sum / weights : float4(0.0, 0.0, 0.0, -1.0);
+    float4 none = float4(0.0, 0.0, 0.0, -1.0);
+    along0 = weights.x > 0.0 ? sum0 / weights.x : none;
+    along1 = weights.y > 0.0 ? sum1 / weights.y : none;
+    along2 = weights.z > 0.0 ? sum2 / weights.z : none;
+    along3 = weights.w > 0.0 ? sum3 / weights.w : none;
+    float all = weights.x + weights.y + weights.z + weights.w;
+    return all > 0.0 ? (sum0 + sum1 + sum2 + sum3) / all : none;
+}
+
+// The light the probe above at upper lends along toward, its merged light there by weight and by
+// how far the share it lets through along toward agrees with mine, the share the probe at half the
+// cell lets through along it, none where it holds no merged light or the two do not agree, and
+// its weight in lentWeight. A trusted probe, the one at half the cell or any where that one is
+// absent, lends by weight alone.
+float4 splitLentAlong<L : IStoreLight>(L light, SplitStore shape, uint upper, uint toward, float weight, bool trusted,
+    float mine, out float lentWeight)
+{
+    lentWeight = 0.0;
+    if (weight <= 0.0)
+        return float4(0.0);
+    float4 merged = light.lightAt(splitLightAt(shape, upper, toward, true));
+    float agree = trusted ? 1.0 : mine < 0.0 ? 0.0
+        : saturate(1.0 - abs(light.lightAt(splitLightAt(shape, upper, toward, false)).w - mine));
+    if (merged.w < 0.0 || agree <= 0.0)
+        return float4(0.0);
+    lentWeight = weight * agree;
+    return merged * weight * agree;
+}
+
+// The kth of the four ways of cascade + 1 within way of cascade, a way's square of texels halved
+// along each side at the cascade above (splitWay).
+uint splitChildWay(uint cascade, uint way, uint k)
+{
+    uint side = 4u << cascade;
+    uint above = 2u * side;
+    return (way / (side * side)) * above * above + 2u * ((way / side) % side) * above + 2u * (way % side) + (k & 1u) + (k >> 1u) * above;
+}
+
+// A way's merged light from its own and the light merged above along it, none where no ray reached
+// the way, its own alone where none is merged above, and otherwise its own and, by the share it
+// lets through, the light above, with the share let through to the sky in w.
+float4 splitMergedOf(float4 own, float4 above)
+{
+    if (own.w < 0.0)
+        return float4(0.0, 0.0, 0.0, -1.0);
+    return above.w < 0.0 ? float4(own.xyz, 0.0) : float4(own.xyz + own.w * above.xyz, own.w * above.w);
 }
 
 // Merges each way of cascade's probes into their merged light, a thread a way, once for each
@@ -1829,7 +1912,12 @@ float4 splitAboveLight<H : IRayHits, W : IStoreUints, L : IStoreLight>(H hits, W
 // tells of is not read as letting the sky through, and a way letting some through with none merged
 // above it takes none from above. Each probe above is read through the field's march across the gap
 // between the two intervals along the way (hits), so a binding passes the merge the hits its other
-// passes take.
+// passes take, and only where the way's own light holds rays, since a way no ray reached merges to
+// none whatever lies above. A way of the finest keeps its merged light along each of the four ways
+// of cascade 1 within it (splitMergedWays), each its own light and, by the share it lets through,
+// the light merged above along that way of cascade 1, the mean over the four where no probe above
+// lends along it, and the sky's along it where the finest is the coarsest, so a thread of the
+// finest keeps four, and an engine dispatches each cascade over its own ways alike.
 public void mergeSplitCascade<H : IRayHits, W : IStoreUints, L : IStoreLight, K : ISky>(H hits, W uints, L light, K sky,
     SplitFrame frame, SplitStore shape, uint cascade, uint index)
 {
@@ -1843,10 +1931,30 @@ public void mergeSplitCascade<H : IRayHits, W : IStoreUints, L : IStoreLight, K 
     if (key == 0u)
         return;
     float4 own = light.lightAt(splitLightAt(shape, entry, way, false));
-    float4 above = cascade + 1u < shape.cascades ? splitAboveLight(hits, uints, light, frame, shape, key, entry, cascade, way)
-        : float4(sky.skyAlong(splitWay(cascade, way)), 1.0);
-    float4 merged = float4(0.0, 0.0, 0.0, -1.0);
-    if (own.w >= 0.0)
-        merged = above.w < 0.0 ? float4(own.xyz, 0.0) : float4(own.xyz + own.w * above.xyz, own.w * above.w);
-    light.keepLight(splitLightAt(shape, entry, way, true), merged);
+    float4 none = float4(0.0, 0.0, 0.0, -1.0);
+    float4 along0 = none, along1 = none, along2 = none, along3 = none;
+    float4 above = none;
+    if (cascade + 1u >= shape.cascades)
+        above = float4(sky.skyAlong(splitWay(cascade, way)), 1.0);
+    else if (own.w >= 0.0)
+        above = splitAboveLight(hits, uints, light, frame, shape, key, entry, cascade, way, along0, along1, along2, along3);
+    if (cascade > 0u)
+    {
+        light.keepLight(splitLightAt(shape, entry, way, true), splitMergedOf(own, above));
+        return;
+    }
+    keepSplitFinestMerged(light, sky, shape, entry, splitChildWay(0u, way, 0u), own, along0, above);
+    keepSplitFinestMerged(light, sky, shape, entry, splitChildWay(0u, way, 1u), own, along1, above);
+    keepSplitFinestMerged(light, sky, shape, entry, splitChildWay(0u, way, 2u), own, along2, above);
+    keepSplitFinestMerged(light, sky, shape, entry, splitChildWay(0u, way, 3u), own, along3, above);
+}
+
+// Keeps a finest way's merged light along child, a way of cascade 1 within it, from its own light
+// and the light above along child, the sky's along child where the finest is the coarsest and the
+// mean over the four ways, above, where no probe above lends along child.
+void keepSplitFinestMerged<L : IStoreLight, K : ISky>(L light, K sky, SplitStore shape, uint entry, uint child,
+    float4 own, float4 along, float4 above)
+{
+    float4 up = shape.cascades <= 1u ? float4(sky.skyAlong(splitWay(1u, child)), 1.0) : along.w >= 0.0 ? along : above;
+    light.keepLight(splitLightAt(shape, entry, child, true), splitMergedOf(own, up));
 }

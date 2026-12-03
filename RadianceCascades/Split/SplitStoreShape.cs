@@ -10,11 +10,11 @@ namespace RadianceCascades;
 /// twice the probes of its spacing over the square the finest pool's slots cover with a row more
 /// along each edge (<see cref="PoolProbes"/>), and a table four times the finest pool's slots from
 /// each probe's key to its entry. Its light takes a float4 for each way of each entry, once for the
-/// probes' own light and once for the light merged from above, and the sums of the seen points'
-/// rays take three uints in each of two halves for each way of the probes' own light. A probe of a
-/// coarse cascade holds
-/// many ways, 32,768 at the sixth, so the coarse pools take most of the memory the rows past the
-/// square's edges add.
+/// probes' own light and once for the light merged from above, the finest's merged light at the
+/// second cascade's ways (<see cref="MergedWays"/>), and the sums of the seen points' rays take
+/// three uints in each of two halves for each way of the probes' own light. A probe of a coarse
+/// cascade holds many ways, 32,768 at the sixth, so the coarse pools take most of the memory the
+/// rows past the square's edges add.
 /// </para>
 /// <para>
 /// A probe's key keeps the low nine bits of its cell along each axis, which tell apart the probes
@@ -30,15 +30,18 @@ namespace RadianceCascades;
 /// </para>
 /// <para>
 /// A storage binding holds 2^27 bytes at most on the least device, and an engine binds each of the
-/// store's buffers whole, the uints, each half of the sums and each half of the light, the probes'
-/// own and the merged, so its passes reach each by its kind with no branch on an index. At the
-/// default 16,384 slots a half of the light takes 130,367,488 bytes, a half of the sums 97,775,616
-/// and the uints 2,857,764, each within that bound, and the shape's formulas put a half of the
-/// light past it from 16,385 slots and a half of the sums from 21,905, so a shape of 32,768 slots
-/// or more asks a device that binds more. The six uints of a way's sums in the uints put them past
-/// it from 9,217 slots, which is why the sums are buffers of their own. The store's test prints
-/// each binding's bytes beside the shape, so a change to the layout is read against the bound
-/// before an engine meets it.
+/// store's buffers whole, the uints, each half of the sums and the light in three parts, the
+/// probes' own (<see cref="OwnLights"/>), the finest's merged (<see cref="FinestMergedLights"/>)
+/// and the coarse cascades' merged (<see cref="CoarseMergedLights"/>), which the light's passes
+/// tell apart by its index. At the default 16,384 slots the own light takes 130,367,488 bytes, the
+/// finest's merged 33,554,432, the coarse merged 121,978,880, a half of the sums 97,775,616 and the
+/// uints 2,857,764, each within that bound, and the shape's formulas put the own light past it from
+/// 16,385 slots and a half of the sums from 21,905, so a shape of 32,768 slots or more asks a
+/// device that binds more. The merged light in one buffer passes it from 12,545 slots, so an engine
+/// on a device that binds more may keep it in one. The six uints of a way's sums in the uints put
+/// them past it from 9,217 slots, which is why the sums are buffers of their own. The store's test
+/// prints each binding's bytes beside the shape, so a change to the layout is read against the
+/// bound before an engine meets it.
 /// </para>
 /// </remarks>
 public sealed record SplitStoreShape
@@ -147,8 +150,43 @@ public sealed record SplitStoreShape
     public int CascadeLights(int cascade) => PoolProbes(cascade) * (BaseWays << (2 * cascade));
 
     /// <summary>
+    /// The ways of a probe of a cascade's merged light, as the Slang <c>splitMergedWays</c>, the
+    /// second cascade's at the finest and its own at each cascade above.
+    /// </summary>
+    /// <remarks>
+    /// The gather reads the finest probes' merged light alone, each way by the cosine at its
+    /// middle, and through the finest's 16 ways a half it reads a point by a lamp's edge under its
+    /// trace past the bound of the lamp's edge test, so the merge into the finest keeps its light
+    /// along each of the four ways of the second cascade within each of its ways, and the gather
+    /// weighs each of those by its own cosine. A thread of <c>mergeSplitCascade</c> at the finest
+    /// keeps four.
+    /// </remarks>
+    public static int MergedWays(int cascade) => BaseWays << (2 * Math.Max(cascade, 1));
+
+    /// <summary>
+    /// The float4 of the finest cascade's merged light, <see cref="MergedWays"/> a probe of its
+    /// pool, which lies first past <see cref="OwnLights"/>, ending where the Slang
+    /// <c>splitMergedFirst</c> at the second cascade does, and which an engine on the least device
+    /// binds as a buffer of its own.
+    /// </summary>
+    public int FinestMergedLights => PoolProbes(0) * MergedWays(0);
+
+    /// <summary>
+    /// The float4 of the coarse cascades' merged light, laid out as their own light is, which lies
+    /// past <see cref="FinestMergedLights"/> and which an engine on the least device binds as a
+    /// buffer of its own.
+    /// </summary>
+    public int CoarseMergedLights => OwnLights - CascadeLights(0);
+
+    /// <summary>
+    /// The float4 of the light merged from above, the finest's (<see cref="FinestMergedLights"/>)
+    /// and the coarse cascades' (<see cref="CoarseMergedLights"/>) after it.
+    /// </summary>
+    public int MergedLights => FinestMergedLights + CoarseMergedLights;
+
+    /// <summary>
     /// The float4 of every cascade's own light, which an engine dispatches <c>keepSplitLight</c>
-    /// over, a thread each, half of <see cref="Lights"/>.
+    /// over, a thread each, the first part of <see cref="Lights"/>.
     /// </summary>
     public int OwnLights => Enumerable.Range(0, Checked().Cascades).Sum(CascadeLights);
 
@@ -175,10 +213,10 @@ public sealed record SplitStoreShape
     public int Sums => SumUints * OwnLights;
 
     /// <summary>
-    /// The float4 of light the store lays out, its probes' own light and the light merged from
-    /// above, which the engine's buffer of light holds.
+    /// The float4 of light the store lays out, its probes' own light and past it the light merged
+    /// from above (<see cref="MergedLights"/>), which the engine's buffers of light hold.
     /// </summary>
-    public int Lights => 2 * OwnLights;
+    public int Lights => OwnLights + MergedLights;
 
     /// <summary>
     /// The bytes the store's buffers take, four a uint of <see cref="Uints"/> and of each half of
