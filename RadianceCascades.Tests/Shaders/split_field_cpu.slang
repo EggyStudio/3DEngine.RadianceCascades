@@ -274,7 +274,7 @@ void test(uint3 id : SV_DispatchThreadID)
     else if (pass == 3u)
         askCascadeProbes(store, frame, shape, cascade, index);
     else if (pass == 4u && index < uint(setup[12]))
-        traceSeenRays(points, hits, sky, store, sums, frame, shape, index, setup[55] > 0.0 ? uint(setup[55]) - 1u : SplitFreshFrames);
+        traceSeenRays(points, hits, store, sums, frame, shape, index, setup[55] > 0.0 ? uint(setup[55]) - 1u : SplitFreshFrames);
     else if (pass == 5u && setup[64] > 0.0)
     {
         SetupChanges changes;
@@ -285,7 +285,7 @@ void test(uint3 id : SV_DispatchThreadID)
     else if (pass == 5u)
         keepSplitLight(store, sums, kept, frame, shape, index);
     else if (pass == 6u)
-        mergeSplitCascade(hits, store, kept, sky, frame, shape, cascade, index);
+        mergeSplitCascade(hits, store, sums, kept, sky, frame, shape, cascade, index);
     else if (pass == 7u && index < uint(setup[13]))
         gatherSurface(hits, store, kept, frame, shape, surfaces, index);
     else if (pass == 8u && index < uint(setup[13]))
@@ -302,7 +302,7 @@ void test(uint3 id : SV_DispatchThreadID)
     else if (pass == 9u && index < uint(setup[13]))
         taken[index] = float4(splitHitLight(store, kept, frame, shape, surfaces.placeAt(index), surfaces.normalAt(index)), 1.0);
     else if (pass == 10u)
-        traceSeedRays(hits, sky, store, sums, frame, shape, index);
+        traceSeedRays(hits, store, sums, frame, shape, index);
     else if (pass == 11u)
         countSeedAsks(store, frame, shape, index);
     else if (pass == 12u)

@@ -63,8 +63,8 @@ public interface IVisiblePoints : ISurfacePoints
 // back along it, which the field's march gives (FieldHits) and an engine that traces rays its own
 // way gives as it finds them. The passes trace a seen point's ray once, from its start to the end
 // of the coarsest cascade's interval, and split it by where it ended, so a ray that meets nothing
-// ends as RayPast at that end and one that leaves the world as RayLeft, the sky's light then read
-// through ISky, and read a probe's sight of a point along the part between them.
+// ends as RayPast at that end and one that leaves the world as RayLeft, the sky's light past it
+// read through ISky at the merge, and read a probe's sight of a point along the part between them.
 public interface IRayHits
 {
     // The part of the ray from origin along way, of unit length, between start and end, how it
@@ -128,9 +128,9 @@ public interface IStoreUints
 // The sums the frame's rays add to each probe's ways, which an engine keeps in two buffers of uints
 // of its own apart from the store's uints, the light's sums in the first and the rays' in the
 // second, and changes atomically (splitSums). A storage binding holds 2^27 bytes at most on the
-// least device, which the six uints of a way's sums in one buffer pass at fewer slots than a way's
-// float4 of light does, so each half is a buffer of its own, bound whole and reached with no branch
-// on its index.
+// least device, which the eight uints of a way's sums in one buffer would pass at half the slots a
+// way's float4 of own light does, so each half is a buffer of its own, four uints a way as the own
+// light's float4, bound whole and reached with no branch on its index.
 public interface IStoreSums
 {
     // The uint at index of the light's sums.
@@ -354,13 +354,14 @@ public uint splitUints(SplitStore shape)
 }
 
 // The uints of each half of the sums the seen points' rays add to each probe's ways (IStoreSums),
-// SplitSumUints a way in each laid out as the probes' own light is (splitLightAt). The light's
-// half holds the light along the way in red, green and blue, and the rays' half the share let
-// through, the count of rays, and the mean of the squares of the light its frames brought with the
-// sum of its frames past its light in the low 8 bits, which the way keeps beside its light
-// (keepSplitLight). Each light and share is a whole number of SplitSumScale, and the count keeps
-// the frame's rays in its low SplitCountBits and above them the rays the way's kept light is the
-// mean of.
+// SplitSumUints a way in each laid out as the probes' own light is (splitLightAt). The light's half
+// holds the light along the way in red, green and blue and the share that left the world, and the
+// rays' half the share let through past the way's interval, the count of rays, the mean of the
+// squares of the light its frames brought with the sum of its frames past its light in the low 8
+// bits, and the share that left the world its kept light holds, as a float, the last two of which
+// the way keeps beside its light (keepSplitLight). Each light and share of a frame is a whole
+// number of SplitSumScale, and the count keeps the frame's rays in its low SplitCountBits and above
+// them the rays the way's kept light is the mean of.
 public uint splitSums(SplitStore shape)
 {
     return SplitSumUints * splitLightFirst(shape, shape.cascades);
@@ -1381,7 +1382,7 @@ public static const uint SplitKeptRays = 256u;
 public static const uint SplitCountBits = 20u;
 
 // The uints of each way in each half of the sums (splitSums).
-public static const uint SplitSumUints = 3u;
+public static const uint SplitSumUints = 4u;
 
 // How far a way's frames must lie from the light it keeps, summed over the frames running, before
 // the way lets its history go and starts again from the frame (keepSplitLight), in the spread of
@@ -1439,14 +1440,15 @@ public float3 splitRayOrigin(SplitFrame frame, SplitStore shape, float3 p, float
 }
 
 // Adds a part of a ray to the sums of entry's probe along its way, its light, the share it lets
-// through and a count of one.
-void addSplitLight<S : IStoreSums>(S sums, SplitStore shape, uint entry, uint way, float3 light, float through)
+// through past its interval's end, the share it lets leave the world and a count of one.
+void addSplitLight<S : IStoreSums>(S sums, SplitStore shape, uint entry, uint way, float3 light, float through, float left)
 {
     uint at = SplitSumUints * splitLightAt(shape, entry, way, false);
     uint3 parts = uint3(min(max(light, 0.0), 16384.0) * SplitSumScale + 0.5);
     sums.addLight(at, parts.x);
     sums.addLight(at + 1u, parts.y);
     sums.addLight(at + 2u, parts.z);
+    sums.addLight(at + 3u, uint(saturate(left) * SplitSumScale + 0.5));
     sums.addRays(at, uint(saturate(through) * SplitSumScale + 0.5));
     sums.addRays(at + 1u, 1u);
 }
@@ -1461,30 +1463,32 @@ public static const uint SplitFreshRays = 4u;
 // Sends the seen point at index its frame's rays (splitRayWay), a thread a point after
 // askCascadeProbes, SplitFreshRays where its probe of the finest (splitSeenCell) was taken within
 // the last SplitFreshFrames frames and one otherwise, as traceSeenRays with fresh frames gives.
-public void traceSeenRays<P : IVisiblePoints, H : IRayHits, K : ISky, W : IStoreUints, S : IStoreSums>(P points, H hits, K sky,
-    W uints, S sums, SplitFrame frame, SplitStore shape, uint index)
+public void traceSeenRays<P : IVisiblePoints, H : IRayHits, W : IStoreUints, S : IStoreSums>(P points, H hits, W uints, S sums,
+    SplitFrame frame, SplitStore shape, uint index)
 {
-    traceSeenRays(points, hits, sky, uints, sums, frame, shape, index, SplitFreshFrames);
+    traceSeenRays(points, hits, uints, sums, frame, shape, index, SplitFreshFrames);
 }
 
 // The same with the frames within which a probe is fresh given, 0 for one ray a point always. Each
 // ray is marched in parts, one over each cascade's interval, each added to the probe of its cascade
 // the point's probe of the finest leads up to (askCascadeProbes), at the way it falls in, as the
-// light it met, the sky's past what it crossed where it left the world, the share it lets through
-// where it reached its interval's end and the march from the point's start met no surface within
-// it, none otherwise, and a count of one. The finest's part starts at the point's start, and each
-// above's toward its probe's place where the way there and on to its interval is clear
-// (splitPartStart), so a probe takes the light of its interval about where it stands rather than
-// about each of its points, as the merge reads it. The ray goes on to the next cascade's part where
-// a part reached its interval's end and the march from the point's start met no surface within it,
-// and ends where either met a surface, the part left the world or it ended at the coarsest
-// interval's end, so a cascade's probe takes only the rays that reach its interval. A part whose
-// march was capped adds nothing and ends the ray, and a binding's cap counts each part's steps. A
-// fresh probe's point's further rays of a frame take the steps of its sequence a quarter of their
-// range past the frame's, each moving the step's point of the square a quarter across it and half
-// up it, so the frame's rays lie on a lattice of four over the square.
-public void traceSeenRays<P : IVisiblePoints, H : IRayHits, K : ISky, W : IStoreUints, S : IStoreSums>(P points, H hits, K sky,
-    W uints, S sums, SplitFrame frame, SplitStore shape, uint index, uint fresh)
+// light it met, the share it lets through where it reached its interval's end and the march from
+// the point's start met no surface within it, the share it lets leave the world where it left it,
+// none of either otherwise, and a count of one, so the sky's light past a part that left the world
+// enters its way at the merge (mergeSplitCascade), by the light the sky sends then. The finest's
+// part starts at the point's start, and each above's toward its probe's place where the way there
+// and on to its interval is clear (splitPartStart), so a probe takes the light of its interval
+// about where it stands rather than about each of its points, as the merge reads it. The ray goes
+// on to the next cascade's part where
+// interval's end and the march from the point's start met no surface within it, and ends where
+// either met a surface, the part left the world or it ended at the coarsest interval's end, so a
+// cascade's probe takes only the rays that reach its interval. A part whose march was capped adds
+// nothing and ends the ray, and a binding's cap counts each part's steps. A fresh probe's point's
+// further rays of a frame take the steps of its sequence a quarter of their range past the frame's,
+// each moving the step's point of the square a quarter across it and half up it, so the frame's
+// rays lie on a lattice of four over the square.
+public void traceSeenRays<P : IVisiblePoints, H : IRayHits, W : IStoreUints, S : IStoreSums>(P points, H hits, W uints, S sums,
+    SplitFrame frame, SplitStore shape, uint index, uint fresh)
 {
     if (!points.seenAt(index) || !splitHolds(frame, shape, points.placeAt(index)))
         return;
@@ -1496,7 +1500,7 @@ public void traceSeenRays<P : IVisiblePoints, H : IRayHits, K : ISky, W : IStore
     uint rays = finest != SplitNone && frame.frame - uints.load(splitPoolAt(shape) + SplitEntryUints * finest + 2u) < fresh
         ? SplitFreshRays : 1u;
     for (uint ray = 0u; ray < rays; ray++)
-        addSeenRay(hits, sky, uints, sums, shape, origin, n, splitRayWay(n, index, frame.frame + ray * 1073741824u), cell);
+        addSeenRay(hits, uints, sums, shape, origin, n, splitRayWay(n, index, frame.frame + ray * 1073741824u), cell);
 }
 
 // Where the part over cascade's interval of a ray along way whose point's start is origin, off a
@@ -1547,8 +1551,8 @@ float3 splitPartStart<H : IRayHits>(H hits, SplitStore shape, uint cascade, int3
 // closed room's rays hold its walls' light whichever start a part takes. A cascade standing no
 // probe at its cell takes the march from origin, so the ray goes on past it as far as it would
 // without the probe.
-void addSeenRay<H : IRayHits, K : ISky, W : IStoreUints, S : IStoreSums>(H hits, K sky, W uints, S sums, SplitStore shape,
-    float3 origin, float3 normal, float3 way, int3 cell)
+void addSeenRay<H : IRayHits, W : IStoreUints, S : IStoreSums>(H hits, W uints, S sums, SplitStore shape, float3 origin,
+    float3 normal, float3 way, int3 cell)
 {
     for (uint cascade = 0u; cascade < shape.cascades; cascade++)
     {
@@ -1570,9 +1574,8 @@ void addSeenRay<H : IRayHits, K : ISky, W : IStoreUints, S : IStoreSums>(H hits,
                 part = own;
         }
         if (entry != SplitNone)
-            addSplitLight(sums, shape, entry, splitWayOf(cascade, way),
-                part.light + (part.ended == RayLeft ? part.carried * sky.skyAlong(way) : float3(0.0)),
-                part.ended == RayPast ? part.carried : 0.0);
+            addSplitLight(sums, shape, entry, splitWayOf(cascade, way), part.light, part.ended == RayPast ? part.carried : 0.0,
+                part.ended == RayLeft ? part.carried : 0.0);
         if (part.ended != RayPast)
             return;
         cell = (cell + 1) >> 1;
@@ -1598,8 +1601,8 @@ public static const uint SplitSeedRays = SplitBaseWays;
 // seen point's do (addSeenRay). A face out of the eye's view so holds the light its hits read. A
 // binding's hitLight asks for no probe at the hits of these rays (askHitProbe), so the seeds stand
 // one step off the seen faces.
-public void traceSeedRays<H : IRayHits, K : ISky, W : IStoreUints, S : IStoreSums>(H hits, K sky, W uints, S sums, SplitFrame frame,
-    SplitStore shape, uint index)
+public void traceSeedRays<H : IRayHits, W : IStoreUints, S : IStoreSums>(H hits, W uints, S sums, SplitFrame frame, SplitStore shape,
+    uint index)
 {
     if (index >= splitPoolProbes(shape, 0u) * SplitSeedRays)
         return;
@@ -1615,7 +1618,7 @@ public void traceSeedRays<H : IRayHits, K : ISky, W : IStoreUints, S : IStoreSum
         return;
     float3 origin = splitRayOrigin(frame, shape, p, n);
     uint draw = splitSeedOrder(frame, shape, cell);
-    addSeenRay(hits, sky, uints, sums, shape, origin, n, splitRayWay(n, draw, frame.frame * SplitSeedRays + index % SplitSeedRays),
+    addSeenRay(hits, uints, sums, shape, origin, n, splitRayWay(n, draw, frame.frame * SplitSeedRays + index % SplitSeedRays),
         cell);
 }
 
@@ -1710,7 +1713,7 @@ public void keepSplitLight<W : IStoreUints, S : IStoreSums, L : IStoreLight, C :
     uint counts = sums.loadRays(summed + 1u);
     if (uints.load(at) == 0u)
     {
-        if (counts > 0u || sums.loadRays(summed + 2u) != 0u)
+        if (counts > 0u || sums.loadRays(summed + 2u) != 0u || sums.loadRays(summed + 3u) != 0u)
             for (uint k = 0u; k < SplitSumUints; k++)
             {
                 sums.storeLight(summed + k, 0u);
@@ -1722,6 +1725,7 @@ public void keepSplitLight<W : IStoreUints, S : IStoreSums, L : IStoreLight, C :
         && splitWayCrosses(changes, frame, shape, cascade, splitCellOf(frame, shape, uints.load(at)),
             (index - splitLightFirst(shape, cascade)) % splitWays(cascade));
     float4 kept = fresh ? float4(0.0, 0.0, 0.0, -1.0) : light.lightAt(index);
+    float left = fresh ? 0.0 : asfloat(sums.loadRays(summed + 3u));
     uint packed = fresh ? 0u : sums.loadRays(summed + 2u);
     float squares = asfloat(packed & 0xFFFFFF00u);
     float past = spread > 0.0 ? float(int(packed << 24u) >> 24) / 127.0 * spread : 0.0;
@@ -1751,6 +1755,7 @@ public void keepSplitLight<W : IStoreUints, S : IStoreSums, L : IStoreLight, C :
         held = min(held + count, SplitKeptRays);
         float share = min(float(count) / float(held), 1.0);
         kept = lerp(kept, mean, share);
+        left = lerp(left, float(sums.loadLight(summed + 3u)) / (SplitSumScale * float(count)), share);
         squares = lerp(squares, brought * brought, share);
         for (uint k = 0u; k < SplitSumUints; k++)
             sums.storeLight(summed + k, 0u);
@@ -1759,6 +1764,7 @@ public void keepSplitLight<W : IStoreUints, S : IStoreSums, L : IStoreLight, C :
     sums.storeRays(summed + 1u, held << SplitCountBits);
     int sum = spread > 0.0 ? int(round(clamp(past / spread, -1.0, 1.0) * 127.0)) : 0;
     sums.storeRays(summed + 2u, (asuint(squares) & 0xFFFFFF00u) | (uint(sum) & 0xFFu));
+    sums.storeRays(summed + 3u, asuint(left));
     light.keepLight(index, kept);
 }
 
@@ -1894,32 +1900,40 @@ uint splitChildWay(uint cascade, uint way, uint k)
     return (way / (side * side)) * above * above + 2u * ((way / side) % side) * above + 2u * (way % side) + (k & 1u) + (k >> 1u) * above;
 }
 
-// A way's merged light from its own and the light merged above along it, none where no ray reached
-// the way, its own alone where none is merged above, and otherwise its own and, by the share it
-// lets through, the light above, with the share let through to the sky in w.
-float4 splitMergedOf(float4 own, float4 above)
+// A way's merged light from its own, the share of it that left the world and the sky's light along
+// the way, and the light merged above along it, none where no ray reached the way and otherwise its
+// own, the sky's by the share that left, and by the share let through past its interval the light
+// above where any is merged there, with the share let through to the sky in w.
+float4 splitMergedOf(float4 own, float left, float3 sky, float4 above)
 {
     if (own.w < 0.0)
         return float4(0.0, 0.0, 0.0, -1.0);
-    return above.w < 0.0 ? float4(own.xyz, 0.0) : float4(own.xyz + own.w * above.xyz, own.w * above.w);
+    float4 merged = float4(own.xyz + left * sky, left);
+    return above.w < 0.0 ? merged : merged + own.w * above;
 }
 
 // Merges each way of cascade's probes into their merged light, a thread a way, once for each
-// cascade from the coarsest down after keepSplitLight. A way's merged light is its own light and,
-// by the share its own light lets through, the light merged above it (splitAboveLight), the sky's
-// along the way above the coarsest, with the share let through to the sky in w. A way no ray
-// reached merges to none, its w -1, which the ways below and the gather leave out, so a way no ray
-// tells of is not read as letting the sky through, and a way letting some through with none merged
-// above it takes none from above. Each probe above is read through the field's march across the gap
-// between the two intervals along the way (hits), so a binding passes the merge the hits its other
-// passes take, and only where the way's own light holds rays, since a way no ray reached merges to
-// none whatever lies above. A way of the finest keeps its merged light along each of the four ways
-// of cascade 1 within it (splitMergedWays), each its own light and, by the share it lets through,
-// the light merged above along that way of cascade 1, the mean over the four where no probe above
-// lends along it, and the sky's along it where the finest is the coarsest, so a thread of the
-// finest keeps four, and an engine dispatches each cascade over its own ways alike.
-public void mergeSplitCascade<H : IRayHits, W : IStoreUints, L : IStoreLight, K : ISky>(H hits, W uints, L light, K sky,
-    SplitFrame frame, SplitStore shape, uint cascade, uint index)
+// cascade from the coarsest down after keepSplitLight. A way's merged light is its own light, the
+// sky's along the way by the share of its rays that left the world, which its sums keep beside its
+// light (splitSums), and, by the share its own light lets through past its interval, the light
+// merged above it (splitAboveLight), the sky's along the way above the coarsest, with the share let
+// through to the sky in w, so the sky enters a way's light where its rays left the world and
+// nowhere else, by the light the sky sends at the frame, and w is the share of its rays that reach
+// the sky past every cascade, the sky's share a host reads. A way no ray reached merges to none,
+// its w -1, which the ways below and the gather leave out, so a way no ray tells of is not read as
+// letting the sky through, and a way letting some through past its interval with none merged above
+// it takes none from above, so a room whose probes above hold no ray along a way yet, as after a
+// change lets their history go, takes no sky there. Each probe above is read through the field's
+// march across the gap between the two intervals along the way (hits), so a binding passes the
+// merge the hits its other passes take, and only where the way's own light holds rays, since a way
+// no ray reached merges to none whatever lies above. A way of the finest keeps its merged light
+// along each of the four ways of cascade 1 within it (splitMergedWays), each its own light, the
+// sky's along that way of cascade 1 by the share that left, and, by the share it lets through, the
+// light merged above along that way, the mean over the four where no probe above lends along it,
+// and the sky's along it where the finest is the coarsest, so a thread of the finest keeps four,
+// and an engine dispatches each cascade over its own ways alike.
+public void mergeSplitCascade<H : IRayHits, W : IStoreUints, S : IStoreSums, L : IStoreLight, K : ISky>(H hits, W uints, S sums,
+    L light, K sky, SplitFrame frame, SplitStore shape, uint cascade, uint index)
 {
     if (cascade >= shape.cascades || index >= splitPoolProbes(shape, cascade) * splitWays(cascade))
         return;
@@ -1930,7 +1944,9 @@ public void mergeSplitCascade<H : IRayHits, W : IStoreUints, L : IStoreLight, K 
     uint key = uints.load(at);
     if (key == 0u)
         return;
-    float4 own = light.lightAt(splitLightAt(shape, entry, way, false));
+    uint ownAt = splitLightAt(shape, entry, way, false);
+    float4 own = light.lightAt(ownAt);
+    float left = own.w < 0.0 ? 0.0 : asfloat(sums.loadRays(SplitSumUints * ownAt + 3u));
     float4 none = float4(0.0, 0.0, 0.0, -1.0);
     float4 along0 = none, along1 = none, along2 = none, along3 = none;
     float4 above = none;
@@ -1940,21 +1956,24 @@ public void mergeSplitCascade<H : IRayHits, W : IStoreUints, L : IStoreLight, K 
         above = splitAboveLight(hits, uints, light, frame, shape, key, entry, cascade, way, along0, along1, along2, along3);
     if (cascade > 0u)
     {
-        light.keepLight(splitLightAt(shape, entry, way, true), splitMergedOf(own, above));
+        float3 skyLight = left > 0.0 ? sky.skyAlong(splitWay(cascade, way)) : float3(0.0);
+        light.keepLight(splitLightAt(shape, entry, way, true), splitMergedOf(own, left, skyLight, above));
         return;
     }
-    keepSplitFinestMerged(light, sky, shape, entry, splitChildWay(0u, way, 0u), own, along0, above);
-    keepSplitFinestMerged(light, sky, shape, entry, splitChildWay(0u, way, 1u), own, along1, above);
-    keepSplitFinestMerged(light, sky, shape, entry, splitChildWay(0u, way, 2u), own, along2, above);
-    keepSplitFinestMerged(light, sky, shape, entry, splitChildWay(0u, way, 3u), own, along3, above);
+    keepSplitFinestMerged(light, sky, shape, entry, splitChildWay(0u, way, 0u), own, left, along0, above);
+    keepSplitFinestMerged(light, sky, shape, entry, splitChildWay(0u, way, 1u), own, left, along1, above);
+    keepSplitFinestMerged(light, sky, shape, entry, splitChildWay(0u, way, 2u), own, left, along2, above);
+    keepSplitFinestMerged(light, sky, shape, entry, splitChildWay(0u, way, 3u), own, left, along3, above);
 }
 
-// Keeps a finest way's merged light along child, a way of cascade 1 within it, from its own light
-// and the light above along child, the sky's along child where the finest is the coarsest and the
-// mean over the four ways, above, where no probe above lends along child.
+// Keeps a finest way's merged light along child, a way of cascade 1 within it, from its own light,
+// the sky's along child by the share that left, and the light above along child, the mean over the
+// four ways, above, where no probe above lends along child, and the sky's along child where the
+// finest is the coarsest.
 void keepSplitFinestMerged<L : IStoreLight, K : ISky>(L light, K sky, SplitStore shape, uint entry, uint child,
-    float4 own, float4 along, float4 above)
+    float4 own, float left, float4 along, float4 above)
 {
-    float4 up = shape.cascades <= 1u ? float4(sky.skyAlong(splitWay(1u, child)), 1.0) : along.w >= 0.0 ? along : above;
-    light.keepLight(splitLightAt(shape, entry, child, true), splitMergedOf(own, up));
+    float3 skyLight = left > 0.0 || shape.cascades <= 1u ? sky.skyAlong(splitWay(1u, child)) : float3(0.0);
+    float4 up = shape.cascades <= 1u ? float4(skyLight, 1.0) : along.w >= 0.0 ? along : above;
+    light.keepLight(splitLightAt(shape, entry, child, true), splitMergedOf(own, left, skyLight, up));
 }

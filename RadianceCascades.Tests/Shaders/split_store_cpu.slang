@@ -183,11 +183,11 @@ void test(uint3 id : SV_DispatchThreadID)
         taken[index] = float4(index < 32u ? splitWay(0u, index) : splitWay(1u, index - 32u), 0.0);
     }
     else if (pass == 9u && index < uint(setup[12]))
-        traceSeenRays(seen, hits, sky, store, sums, frame, shape, index, uint(setup[16]));
+        traceSeenRays(seen, hits, store, sums, frame, shape, index, uint(setup[16]));
     else if (pass == 10u)
         keepSplitLight(store, sums, kept, frame, shape, index, setup[17]);
     else if (pass == 14u)
-        mergeSplitCascade(hits, store, kept, sky, frame, shape, uint(setup[11]), index);
+        mergeSplitCascade(hits, store, sums, kept, sky, frame, shape, uint(setup[11]), index);
     else if (pass == 11u && index < uint(setup[12]))
     {
         // The first point's ray at the frame of the thread's count, and the finest way it falls in.
@@ -268,7 +268,7 @@ void test(uint3 id : SV_DispatchThreadID)
             ProbeRay part = hits.along(start, way, from, end);
             bool refused = part.ended == RayPast && own.ended == RayMet;
             float ended = own.ended == RayCapped ? float(RayCapped) : refused ? 4.0 : float(part.ended);
-            float3 light = refused ? own.light : part.light + (part.ended == RayLeft ? part.carried * sky.skyAlong(way) : float3(0.0));
+            float3 light = refused ? own.light : part.light;
             taken[at + 2u * c] = float4(light, ended);
             taken[at + 2u * c + 1u] = float4(entry == SplitNone ? -1.0 : float(entry), float(splitWayOf(c, way)), part.carried, moved);
             cell = (cell + 1) >> 1;

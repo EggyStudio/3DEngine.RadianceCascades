@@ -76,8 +76,9 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
         // history always.
         public float AgreeSpread { get; init; }
 
-        // The uint k of way i's sums read as WayUints a way, its light in red, green and blue from
-        // the light's half, then the share let through, the count and the squares from the rays'.
+        // The uint k of way i's sums read as WayUints a way, its light in red, green and blue and
+        // the share that left the world from the light's half, then the share let through, the
+        // count, the squares and the kept share that left from the rays'.
         public ref uint Sum(int i, int k) => ref k < SplitStoreShape.SumUints ? ref LightSums[SplitStoreShape.SumUints * i + k]
             : ref RaySums[SplitStoreShape.SumUints * i + k - SplitStoreShape.SumUints];
 
@@ -405,14 +406,14 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
         // Each seen point's ray in the lit corridor is marched in parts, one over each cascade's
         // interval, the finest's from the point's start and each above's toward its probe's place,
         // raised off the point's surface to the point's start's height above the second cascade and
-        // kept at the point's start in the second where it would sink toward that surface, where
-        // no face lies on the way there or on from there to the interval's start, and adds
-        // to the probe of each cascade its finest probe leads up to the light its part met there or
-        // the sky's past where it left the world and the share it carries where it reached its
-        // interval's end, or where it passed and the march from the point's start met a face within
-        // the interval that face's light and none let through, and nothing past the part that let
-        // none through, as the same parts marched by the store's kernel from the starts the rule
-        // gives, and every part finds its probe.
+        // kept at the point's start in the second where it would sink toward that surface, where no
+        // face lies on the way there or on from there to the interval's start, and adds to the
+        // probe of each cascade its finest probe leads up to the light its part met there, the
+        // share it carries where it reached its interval's end and apart from it the share it
+        // carries where it left the world, or where it passed and the march from the point's start
+        // met a face within the interval that face's light and none let through, and nothing past
+        // the part that let none through, as the same parts marched by the store's kernel from the
+        // starts the rule gives, and every part finds its probe.
         var points = CorridorFaces();
         var count = points.Length / 8;
         var eye = new Vector3(0, 1.5f, 0);
@@ -442,8 +443,9 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
                     var sums = WayUints * LightAt(c, entry, way);
                     for (int i = 0; i < 3; i++)
                         expected[sums + i] += Parts(parts[at + i]);
-                    expected[sums + 3] += ended == 1 ? (uint)(Math.Clamp(carried, 0, 1) * 1024 + 0.5f) : 0;
-                    expected[sums + 4]++;
+                    expected[sums + 3] += ended == 2 ? (uint)(Math.Clamp(carried, 0, 1) * 1024 + 0.5f) : 0;
+                    expected[sums + 4] += ended == 1 ? (uint)(Math.Clamp(carried, 0, 1) * 1024 + 0.5f) : 0;
+                    expected[sums + 5]++;
                 }
                 stopped += ended == 4 ? 1 : 0;
                 if (ended != 1)
@@ -451,7 +453,7 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
             }
         var got = store.Sums(own);
         var off = Enumerable.Range(0, expected.Length).Count(i => got[i] != expected[i]);
-        var touched = Enumerable.Range(0, own).Count(i => expected[WayUints * i + 4] > 0);
+        var touched = Enumerable.Range(0, own).Count(i => expected[WayUints * i + 5] > 0);
         var said = $"{count} seen points' rays add {reached.Sum()} parts to {touched} ways, {string.Join(", ", reached)} reaching each "
             + $"cascade from the finest, those above starting {starts[1]} toward their probe's place, {starts[2]} at the point's start "
             + $"for a face on the way there, {starts[3]} for a face on from there to the interval's start, {starts[4]} of the second "
@@ -473,7 +475,7 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
         var eye = new Vector3(0, 1.5f, 0);
         var store = new Store(Shape, CorridorLitBoxes) { FreshFrames = 16 };
         var finest = Shape.CascadeLights(0);
-        int Rays() => Enumerable.Range(0, finest).Sum(i => (int)(store.Sum(i, 4) & 0xFFFFF));
+        int Rays() => Enumerable.Range(0, finest).Sum(i => (int)(store.Sum(i, 5) & 0xFFFFF));
         var rays = new List<int>();
         var standing = 0;
         for (uint frame = 1; frame <= 17; frame++)
@@ -497,12 +499,12 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
     [CpuKernelFact]
     public void A_Split_Ways_Keep_The_Mean_Of_Their_Rays_And_Follow_It_By_Their_Count()
     {
-        // Over two frames in the lit corridor each way its rays reach takes the mean of light and
-        // of the share let through of the rays its kept light is the mean of and the frame's, a
-        // way no ray reached keeps what it held, and the sums are emptied with the count of rays
-        // the kept light is the mean of left above the frame's. Over 32 frames the rays reach most
-        // of the finest cascade's ways, and a way whose count would pass the cap moves by a share
-        // of one over the cap a ray.
+        // Over two frames in the lit corridor each way its rays reach takes the mean of light, of
+        // the share let through and of the share that left the world of the rays its kept light is
+        // the mean of and the frame's, a way no ray reached keeps what it held, and the sums are
+        // emptied with the count of rays the kept light is the mean of left above the frame's. Over
+        // 32 frames the rays reach most of the finest cascade's ways, and a way whose count would
+        // pass the cap moves by a share of one over the cap a ray.
         var points = CorridorFaces();
         var eye = new Vector3(0, 1.5f, 0);
         var store = new Store(Shape, CorridorLitBoxes);
@@ -522,7 +524,7 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
                 for (int way = 0; way < SplitStoreShape.BaseWays << 2 * cascade; way++)
                 {
                     var i = LightAt(cascade, entry, way);
-                    var (n, rays) = (sums[WayUints * i + 4] & 0xFFFFF, takenNow.Contains(entry) ? 0 : sums[WayUints * i + 4] >> 20);
+                    var (n, rays) = (sums[WayUints * i + 5] & 0xFFFFF, takenNow.Contains(entry) ? 0 : sums[WayUints * i + 5] >> 20);
                     var after = n == 0 ? rays : Math.Min(rays + n, KeptRays);
                     worst = MathF.Max(worst, Kept(store, i, sums, before, takenNow.Contains(entry), after));
                     if (n == 0)
@@ -539,16 +541,17 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
         var known = finest.Sum(p => Enumerable.Range(0, SplitStoreShape.BaseWays).Count(w => store.Light[4 * LightAt(0, p.Entry, w) + 3] >= 0));
         var share = known / (float)(finest.Count * SplitStoreShape.BaseWays);
 
-        // Each known finest way handed sums of 10 rays of light 3 as though it were the mean of
-        // KeptRays less 4, so its count passes the cap.
+        // Each known finest way handed sums of 10 rays of light 3, half let through and a quarter
+        // let leave the world, as though it were the mean of KeptRays less 4, so its count passes
+        // the cap.
         store.Frame(eye, 33, points, keep: false);
         var capped = finest.SelectMany(p => Enumerable.Range(0, SplitStoreShape.BaseWays).Select(w => LightAt(0, p.Entry, w)))
             .Where(i => store.Light[4 * i + 3] >= 0).ToList();
         foreach (var i in capped)
         {
-            for (int k = 0; k < 4; k++)
-                store.Sum(i, k) = k < 3 ? 10 * 3 * 1024u : 10 * 512u;
-            store.Sum(i, 4) = (uint)(KeptRays - 4) << 20 | 10;
+            for (int k = 0; k < 5; k++)
+                store.Sum(i, k) = k < 3 ? 10 * 3 * 1024u : k == 3 ? 10 * 256u : 10 * 512u;
+            store.Sum(i, 5) = (uint)(KeptRays - 4) << 20 | 10;
         }
         var (capSums, capBefore) = (store.Sums(own), store.Light[..(4 * own)]);
         store.Keep(eye, 33);
@@ -588,20 +591,22 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
                 (store.Light[4 * i], store.Light[4 * i + 1], store.Light[4 * i + 2], store.Light[4 * i + 3]) = (1, 1, 1, 0.5f);
                 for (int k = 0; k < 3; k++)
                     store.Sum(i, k) = (uint)(rays * light * 1024);
-                store.Sum(i, 3) = rays * 512;
-                store.Sum(i, 4) = held << 20 | rays;
-                store.Sum(i, 5) = BitConverter.SingleToUInt32Bits(1.01f) & 0xFFFFFF00 | handed;
+                store.Sum(i, 3) = 0;
+                store.Sum(i, 4) = rays * 512;
+                store.Sum(i, 5) = held << 20 | rays;
+                store.Sum(i, 6) = BitConverter.SingleToUInt32Bits(1.01f) & 0xFFFFFF00 | handed;
+                store.Sum(i, 7) = 0;
             }
             store.Keep(eye, 2);
             var share = (float)rays / after;
             var (want, squares) = (1 + (light - 1) * share, 1.01f + (light * light - 1.01f) * share);
             var worst = ways.Max(i =>
             {
-                var kept = BitConverter.UInt32BitsToSingle(store.Sum(i, 5) & 0xFFFFFF00);
-                var sum = spread > 0 ? unchecked((sbyte)(store.Sum(i, 5) & 0xFF)) / 127f * spread : 0;
+                var kept = BitConverter.UInt32BitsToSingle(store.Sum(i, 6) & 0xFFFFFF00);
+                var sum = spread > 0 ? unchecked((sbyte)(store.Sum(i, 6) & 0xFF)) / 127f * spread : 0;
                 // The squares lose the low 8 bits the sum holds, a part in 32,768 at most, so
                 // they are held to ten times the light's bound.
-                return store.Sum(i, 4) != after << 20 || MathF.Abs(sum - wantPast) > Math.Max(spread, 1) / 127 ? float.PositiveInfinity
+                return store.Sum(i, 5) != after << 20 || MathF.Abs(sum - wantPast) > Math.Max(spread, 1) / 127 ? float.PositiveInfinity
                     : MathF.Max(MathF.Max(MathF.Abs(store.Light[4 * i] - want) / want, MathF.Abs(store.Light[4 * i + 3] - 0.5f)),
                         MathF.Abs(kept - squares) / squares / 10);
             });
@@ -631,17 +636,22 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
 
     // How far the light kept at way i lies from the mean of what it held, of no rays where fresh,
     // over the rays its sums' count kept above the frame's and of the frame's rays in its sums,
-    // those counted up to after, as a share of that mean, or infinity unless the store's sums of
-    // way i are emptied with after kept above the frame's count.
+    // those counted up to after, as a share of that mean, or the share that left the world it keeps
+    // in its sums from the same mean where that lies farther, or infinity unless the store's sums
+    // of way i are emptied with after kept above the frame's count.
     private static float Kept(Store store, int i, uint[] sums, float[] before, bool fresh, uint after)
     {
-        var (n, rays) = (sums[WayUints * i + 4] & 0xFFFFF, fresh ? 0 : sums[WayUints * i + 4] >> 20);
+        var (n, rays) = (sums[WayUints * i + 5] & 0xFFFFF, fresh ? 0 : sums[WayUints * i + 5] >> 20);
         var kept = fresh ? new Vector4(0, 0, 0, -1) : new Vector4(before[4 * i], before[4 * i + 1], before[4 * i + 2], before[4 * i + 3]);
-        var mean = new Vector4(sums[WayUints * i], sums[WayUints * i + 1], sums[WayUints * i + 2], sums[WayUints * i + 3]) / (1024f * Math.Max(n, 1));
-        var want = n == 0 ? kept : Vector4.Lerp(kept, mean, Math.Min(n / (float)Math.Max(after, 1), 1));
+        var mean = new Vector4(sums[WayUints * i], sums[WayUints * i + 1], sums[WayUints * i + 2], sums[WayUints * i + 4]) / (1024f * Math.Max(n, 1));
+        var share = Math.Min(n / (float)Math.Max(after, 1), 1);
+        var want = n == 0 ? kept : Vector4.Lerp(kept, mean, share);
+        var keptLeft = fresh ? 0 : BitConverter.UInt32BitsToSingle(sums[WayUints * i + 7]);
+        var wantLeft = n == 0 ? keptLeft : keptLeft + (sums[WayUints * i + 3] / (1024f * n) - keptLeft) * share;
         var got = new Vector4(store.Light[4 * i], store.Light[4 * i + 1], store.Light[4 * i + 2], store.Light[4 * i + 3]);
-        var emptied = Enumerable.Range(0, 4).All(k => store.Sum(i, k) == 0) && store.Sum(i, 4) == after << 20;
-        return emptied ? (got - want).Length() / MathF.Max(want.Length(), 1e-3f) : float.PositiveInfinity;
+        var emptied = Enumerable.Range(0, 5).All(k => store.Sum(i, k) == 0) && store.Sum(i, 5) == after << 20;
+        return emptied ? MathF.Max((got - want).Length() / MathF.Max(want.Length(), 1e-3f),
+            MathF.Abs(BitConverter.UInt32BitsToSingle(store.Sum(i, 7)) - wantLeft)) : float.PositiveInfinity;
     }
 
     [CpuKernelFact]
@@ -676,19 +686,20 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
     }
 
     // The merged light of each way of every standing probe as the merge's rule gives it from the
-    // store's own light, each probe above weighed by the share the probe's own rays let through
-    // along the way toward it and by none where no ray reached that way, the one at half its cell
-    // rounded up by all of it, each other along each way above by how near its own share let
-    // through lies to that one's, none where that one's way holds no ray, and where it lends light
-    // along the way by how much of the gap from the probe's interval's end along the way to its own
-    // interval's start the march among the store's boxes passes (GapSight), the sky of 1 above the
-    // coarsest cascade, the finest keeping its light along each of the four ways of cascade 1
-    // within each of its ways, each by the mean the probes above lend along it and by the mean over
-    // the four where none lends along it, and where through is set a way no ray reached letting all
-    // through in place of merging to none, with the count of the probes above at half a cell
-    // rounded up that do not stand, of the others about a probe standing toward which its rays let
-    // some through and let none through, of the ways of those others weighed by less than all for
-    // their share, and of the ways those others lend by less than all for the march.
+    // store's own light and the share that left the world its sums keep beside it, which takes the
+    // sky of 1, each probe above weighed by the share the probe's own rays let through along the
+    // way toward it and by none where no ray reached that way, the one at half its cell rounded up
+    // by all of it, each other along each way above by how near its own share let through lies to
+    // that one's, none where that one's way holds no ray, and where it lends light along the way by
+    // how much of the gap from the probe's interval's end along the way to its own interval's start
+    // the march among the store's boxes passes (GapSight), the sky of 1 above the coarsest cascade,
+    // the finest keeping its light along each of the four ways of cascade 1 within each of its
+    // ways, each by the mean the probes above lend along it and by the mean over the four where
+    // none lends along it, and where through is set a way no ray reached letting all through in
+    // place of merging to none, with the count of the probes above at half a cell rounded up that
+    // do not stand, of the others about a probe standing toward which its rays let some through and
+    // let none through, of the ways of those others weighed by less than all for their share, and
+    // of the ways those others lend by less than all for the march.
     private static (Dictionary<(int, int), Vector4[]> Merged, int Missing, int Seen, int Unseen, int Apart, int Marched) MergedBy(
         Store store, List<(int Entry, Vector3 Place, int Cascade)> probes, bool through = false)
     {
@@ -740,12 +751,13 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
                         corners.Add((lean * weight, above, corner == 0, new Vector3(place.Item1, place.Item2, place.Item3) * 2 * spacing));
                 }
                 var result = new Vector4[SplitStoreShape.MergedWays(c)];
-                static Vector4 Of(Vector4 self, Vector4 up) => self.W < 0 ? new(0, 0, 0, -1) : up.W < 0 ? new(self.X, self.Y, self.Z, 0)
-                    : new(self.X + self.W * up.X, self.Y + self.W * up.Y, self.Z + self.W * up.Z, self.W * up.W);
+                static Vector4 Of(Vector4 self, float left, Vector4 up) => self.W < 0 ? new(0, 0, 0, -1)
+                    : new Vector4(self.X + left, self.Y + left, self.Z + left, left) + (up.W < 0 ? Vector4.Zero : self.W * up);
                 for (int w = 0; w < ways; w++)
                 {
                     var i = 4 * LightAt(c, p.Entry, w);
                     var self = new Vector4(store.Light[i], store.Light[i + 1], store.Light[i + 2], store.Light[i + 3]);
+                    var left = self.W < 0 ? 0 : BitConverter.UInt32BitsToSingle(store.Sum(i / 4, 7));
                     if (self.W < 0 && through)
                         self = new(0, 0, 0, 1);
                     var up = Vector4.One;
@@ -783,7 +795,7 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
                     }
                     if (c > 0)
                     {
-                        result[w] = Of(self, up);
+                        result[w] = Of(self, left, up);
                         continue;
                     }
                     // The finest keeps each of the four ways of cascade 1 within the way, the sky
@@ -791,7 +803,7 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
                     for (int k = 0; k < 4; k++)
                     {
                         var each = c + 1 < Shape.Cascades && weights[k] > 0 ? sums[k] / weights[k] : up;
-                        result[first + (k & 1) + (k >> 1) * 2 * side] = Of(self, each);
+                        result[first + (k & 1) + (k >> 1) * 2 * side] = Of(self, left, each);
                     }
                 }
                 merged[(c, p.Entry)] = result;
@@ -867,8 +879,9 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
     [CpuKernelFact]
     public void A_Split_Merge_Takes_Each_Way_From_The_Probes_Above_That_Stand()
     {
-        // Each probe's own light set along every way, a fifth of them reached by no ray, the merge
-        // gives each way its own light and, by the share it lets through, the mean of the four ways
+        // Each probe's own light set along every way, a fifth of them reached by no ray, with a
+        // share that left the world beside it, the merge gives each way its own light, the sky's of
+        // 1 by the share that left, and, by the share it lets through, the mean of the four ways
         // above it that hold light at the eight probes of the cascade above about it, along each
         // axis the one at half its cell rounded up, which its rays' next parts are added to, and
         // the one past the cell's other side, each by the trilinear weight of the probe's place
@@ -892,6 +905,7 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
                 unknown += none ? 1 : 0;
                 (store.Light[i], store.Light[i + 1], store.Light[i + 2]) = none ? (0, 0, 0) : ((h >> 4) % 97 / 96f, (h >> 11) % 89 / 88f, (h >> 18) % 83 / 82f);
                 store.Light[i + 3] = none ? -1 : (h >> 25) % 65 / 64f;
+                store.Sum(i / 4, 7) = BitConverter.SingleToUInt32Bits(none ? 0 : (uint)HashCode.Combine(h) % 33 / 64f);
             }
         store.Merge(eye, 1);
         var (merged, missing, seen, unseen, apart, marched) = MergedBy(store, probes);

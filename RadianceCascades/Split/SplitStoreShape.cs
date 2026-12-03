@@ -34,12 +34,13 @@ namespace RadianceCascades;
 /// probes' own (<see cref="OwnLights"/>), the finest's merged (<see cref="FinestMergedLights"/>)
 /// and the coarse cascades' merged (<see cref="CoarseMergedLights"/>), which the light's passes
 /// tell apart by its index. At the default 16,384 slots the own light takes 130,367,488 bytes, the
-/// finest's merged 33,554,432, the coarse merged 121,978,880, a half of the sums 97,775,616 and the
-/// uints 2,857,764, each within that bound, and the shape's formulas put the own light past it from
-/// 16,385 slots and a half of the sums from 21,905, so a shape of 32,768 slots or more asks a
-/// device that binds more. The merged light in one buffer passes it from 12,545 slots, so an engine
-/// on a device that binds more may keep it in one. The six uints of a way's sums in the uints put
-/// them past it from 9,217 slots, which is why the sums are buffers of their own. The store's test
+/// finest's merged 33,554,432, the coarse merged 121,978,880, a half of the sums as much as the own
+/// light and the uints 2,857,764, each within that bound, and the shape's formulas put the own
+/// light and a half of the sums past it from 16,385 slots, so a shape of 32,768 slots or more asks
+/// a device that binds more. The merged light in one buffer passes it from 12,545 slots, so an
+/// engine on a device that binds more may keep it in one. The eight uints of a way's sums in the
+/// uints put them past it from 6,085 slots, which is why the sums are buffers of their own. The
+/// store's test
 /// prints each binding's bytes beside the shape, so a change to the layout is read against the
 /// bound before an engine meets it.
 /// </para>
@@ -82,11 +83,13 @@ public sealed record SplitStoreShape
 
     /// <summary>
     /// The uints of each probe's way in each half of the sums, as the Slang <c>SplitSumUints</c>,
-    /// the light's half holding its light in red, green and blue and the rays' half the share let
-    /// through, its count of rays and the mean of the squares of the light its frames brought, with
-    /// the sum of its frames past its light in that uint's low 8 bits.
+    /// the light's half holding its light in red, green and blue and the share that left the
+    /// world, and the rays' half the share let through past its interval, its count of rays, the
+    /// mean of the squares of the light its frames brought, with the sum of its frames past its
+    /// light in that uint's low 8 bits, and the share that left the world its kept light holds, as
+    /// a float, which the merge reads beside the light.
     /// </summary>
-    public const int SumUints = 3;
+    public const int SumUints = 4;
 
     /// <summary>
     /// The uints of the ask each slot of the table keeps beside it for a seed the hits ask for at
