@@ -36,12 +36,12 @@ public sealed partial class ProbeMergeTests
     // light the finest takes from above along each way of the second cascade follows the step as
     // the ways above each reach their spreads, and keeping those ways apart gives a point the
     // light of the way it looks along, a way still behind the step among them, where the mean over
-    // the four blended it with three others, so the 90th part steps from 0.670 to 0.498, 0.743 of
+    // the four blended it with three others, so the 90th part steps from 0.700 to 0.495, 0.707 of
     // its start (RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
     // FullyQualifiedName~The_Sun_Stepped, the hold lifted).
     [CpuKernelFact(Skip = "Held until the court's points follow the sun stepped given spreads to under 0.7 of their start by frame 16, "
         + "since the finest keeping the light above along each way of the second cascade apart gives a point a way still behind "
-        + "the step where the mean over the four blended it, at 0.743 of the start.")]
+        + "the step where the mean over the four blended it, at 0.707 of the start.")]
     public void The_Sun_Stepped_On_The_Split_Probes_Given_Spreads_Brings_The_Courts_Points_Under_0_7_Of_Their_Start_By_Frame_16_Where_RC_LADDER_Is_Set()
     {
         if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("RC_LADDER")))

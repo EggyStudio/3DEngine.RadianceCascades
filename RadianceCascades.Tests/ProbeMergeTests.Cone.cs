@@ -133,9 +133,9 @@ public sealed partial class ProbeMergeTests
         var lowFinest = new Level(new(-3.5f, 0.5f, -3.5f), 1, 8, 4, 8, NearTexels, 2);
         (string, (Vector3, Vector3)[])[] lowParts =
         [
-            ("floor", Grid(new(-3, 0.25f, -3), Vector3.UnitX, 7, Vector3.UnitZ, 7, Vector3.UnitY)),
-            ("walls", RoomWalls(0.5f, 1, 4)),
-            ("ceiling", Grid(new(-3, 3.75f, -3), Vector3.UnitX, 7, Vector3.UnitZ, 7, -Vector3.UnitY)),
+            ("floor", Grid(new(-3, OnFace, -3), Vector3.UnitX, 7, Vector3.UnitZ, 7, Vector3.UnitY)),
+            ("walls", RoomWalls(0.5f, 1, 4, OnFace)),
+            ("ceiling", Grid(new(-3, 4 - OnFace, -3), Vector3.UnitX, 7, Vector3.UnitZ, 7, -Vector3.UnitY)),
         ];
         // The low room closed on every side, the middle of its ceiling half a unit a side sending a
         // light of 32 and every other face a fiftieth.

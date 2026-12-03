@@ -115,14 +115,20 @@ public sealed partial class ProbeMergeTests
     private static (Vector3, Vector3)[] Grid(Vector3 origin, Vector3 a, int along, Vector3 b, int across, Vector3 normal) =>
         (from i in Enumerable.Range(0, along) from j in Enumerable.Range(0, across) select (origin + a * i + b * j, normal)).ToArray();
 
-    // The points a quarter of a unit off each of the four walls of a room from -4 to 4 along x and
-    // z, facing in, seven along each wall from -3 to 3 and rows from low up, a apart.
-    private static (Vector3, Vector3)[] RoomWalls(float low, float apart, int rows) =>
+    // How far the ladder's points stand off the faces they read, the seat a seen point's rays leave
+    // its face from (SplitSeat), so a point stands where the store's points on its face stand and
+    // the trace reads what they see, and no share of the light a quarter of a unit off the face,
+    // which the store's points never see, comes into the trace the store is read against.
+    private const float OnFace = 0.001f;
+
+    // The points off each of the four walls of a room from -4 to 4 along x and z by off, facing in,
+    // seven along each wall from -3 to 3 and rows from low up, a apart.
+    private static (Vector3, Vector3)[] RoomWalls(float low, float apart, int rows, float off) =>
     [
-        .. Grid(new(-3.75f, low, -3), Vector3.UnitY * apart, rows, Vector3.UnitZ, 7, Vector3.UnitX),
-        .. Grid(new(3.75f, low, -3), Vector3.UnitY * apart, rows, Vector3.UnitZ, 7, -Vector3.UnitX),
-        .. Grid(new(-3, low, -3.75f), Vector3.UnitX, 7, Vector3.UnitY * apart, rows, Vector3.UnitZ),
-        .. Grid(new(-3, low, 3.75f), Vector3.UnitX, 7, Vector3.UnitY * apart, rows, -Vector3.UnitZ),
+        .. Grid(new(-4 + off, low, -3), Vector3.UnitY * apart, rows, Vector3.UnitZ, 7, Vector3.UnitX),
+        .. Grid(new(4 - off, low, -3), Vector3.UnitY * apart, rows, Vector3.UnitZ, 7, -Vector3.UnitX),
+        .. Grid(new(-3, low, -4 + off), Vector3.UnitX, 7, Vector3.UnitY * apart, rows, Vector3.UnitZ),
+        .. Grid(new(-3, low, 4 - off), Vector3.UnitX, 7, Vector3.UnitY * apart, rows, -Vector3.UnitZ),
     ];
 
     // The closed room's coarser levels, below a finest level of the scene's own.
@@ -160,8 +166,8 @@ public sealed partial class ProbeMergeTests
     // The engine's setting beside a scene's own, its field about center, its caps of steps, its
     // probes moved off the field's surfaces to stand a tenth of a unit clear by at most 0.45 of
     // their spacing, and each point gathered from the finest level whose probes stand about it or
-    // within half its spacing past its edge probes, the level's own cells. A wall's points a
-    // quarter of a unit past the finest level's last probes would go to the level above, whose
+    // within half its spacing past its edge probes, the level's own cells. A wall's points on its
+    // face, half a unit past the finest level's last probes, would go to the level above, whose
     // probes stand a spacing off the wall and see what the wall does not.
     private static Setting EngineSetting(Setting setting, Vector3 center) => setting with
     {
@@ -234,9 +240,9 @@ public sealed partial class ProbeMergeTests
         var lowFinest = new Level(new(-3.5f, 0.5f, -3.5f), 1, 8, 4, 8, NearTexels, 2);
         var lowParts = new[]
         {
-            ("floor", Grid(new(-3, 0.25f, -3), Vector3.UnitX, 7, Vector3.UnitZ, 7, Vector3.UnitY)),
-            ("walls", RoomWalls(0.5f, 1, 4)),
-            ("ceiling", Grid(new(-3, 3.75f, -3), Vector3.UnitX, 7, Vector3.UnitZ, 7, -Vector3.UnitY)),
+            ("floor", Grid(new(-3, OnFace, -3), Vector3.UnitX, 7, Vector3.UnitZ, 7, Vector3.UnitY)),
+            ("walls", RoomWalls(0.5f, 1, 4, OnFace)),
+            ("ceiling", Grid(new(-3, 4 - OnFace, -3), Vector3.UnitX, 7, Vector3.UnitZ, 7, -Vector3.UnitY)),
         };
 
         // A room with a door 1.5 wide and 2.5 high in its wall at +x, the ground outside it lit to
@@ -257,7 +263,7 @@ public sealed partial class ProbeMergeTests
         var closedBoxes = LampBoxes;
         var lamp = new LadderScene("a closed box with one lamp", Field(closedTriangles), new Setting { CellLight = lampLight, SkyLight = 0 },
             LadderLevels(new(new(-3.5f, 0.5f, -3.5f), 1, 8, 8, 8, NearTexels, 2)), Floor,
-            [("floor", Grid(new(-3, 0.25f, -3), Vector3.UnitX, 7, Vector3.UnitZ, 7, Vector3.UnitY)), ("walls", RoomWalls(1, 2, 4))],
+            [("floor", Grid(new(-3, OnFace, -3), Vector3.UnitX, 7, Vector3.UnitZ, 7, Vector3.UnitY)), ("walls", RoomWalls(1, 2, 4, OnFace))],
             (p, n) => TracedAmongBoxes(closedBoxes, p, n, lampLight, 0)) { Bounce = BoxBounce(closedBoxes, lampLight, 0), Eye = new(0, 4, 0) };
         var lampCenter = new Vector3(0, 4, 0);
         lamp = lamp with
@@ -273,9 +279,9 @@ public sealed partial class ProbeMergeTests
         // The thin wall's rooms, read in the lit one, with the dark one's light as the leak.
         var thin = BoxScene("a lit room beside a dark one through a wall of one cell", ThinWallRooms, ThinWallLight, 0, ThinWallLevels[0],
             [
-                ("lit floor", Grid(new(-5.75f, 0.25f, -3.5f), Vector3.UnitX, 6, Vector3.UnitZ, 8, Vector3.UnitY)),
-                ("lit walls", Grid(new(-6.25f, 0.5f, -3.5f), Vector3.UnitY, 4, Vector3.UnitZ, 8, Vector3.UnitX)),
-            ], dark: DarkRoomPoints());
+                ("lit floor", Grid(new(-5.75f, OnFace, -3.5f), Vector3.UnitX, 6, Vector3.UnitZ, 8, Vector3.UnitY)),
+                ("lit walls", Grid(new(-6.5f + OnFace, 0.5f, -3.5f), Vector3.UnitY, 4, Vector3.UnitZ, 8, Vector3.UnitX)),
+            ], dark: DarkRoomPoints(OnFace));
 
         // The lintel's room, its faces lit by the sky, read at the finest level's probes facing the
         // opening, the columns nearest it, those between and the two deepest.
@@ -311,7 +317,7 @@ public sealed partial class ProbeMergeTests
         ];
         var open = BoxScene("an open box under a sky", openBoxes, p => p.Y < 0.25f ? 0.3f : 0.15f, 1,
             new(new(-3.5f, 0.5f, -3.5f), 1, 8, 8, 8, NearTexels, 2),
-            [("floor", Grid(new(-3, 0.25f, -3), Vector3.UnitX, 7, Vector3.UnitZ, 7, Vector3.UnitY)), ("walls", RoomWalls(1, 2, 4))],
+            [("floor", Grid(new(-3, OnFace, -3), Vector3.UnitX, 7, Vector3.UnitZ, 7, Vector3.UnitY)), ("walls", RoomWalls(1, 2, 4, OnFace))],
             center: new Vector3(0, 4, 0));
 
         // A hall 14.5 long, 2 wide from -2.5 to -0.5 along z and 3.5 high, so that the coarser
@@ -320,8 +326,8 @@ public sealed partial class ProbeMergeTests
         // along a wall in thirds.
         (Vector3, Vector3)[] Third(int column, int count) =>
         [
-            .. Grid(new(-6.5f + column, 0.25f, -2), Vector3.UnitX, count, Vector3.UnitZ, 2, Vector3.UnitY),
-            .. Grid(new(-6.5f + column, 1.5f, -2.25f), Vector3.UnitX, count, Vector3.UnitY, 1, Vector3.UnitZ),
+            .. Grid(new(-6.5f + column, OnFace, -2), Vector3.UnitX, count, Vector3.UnitZ, 2, Vector3.UnitY),
+            .. Grid(new(-6.5f + column, 1.5f, -2.5f + OnFace), Vector3.UnitX, count, Vector3.UnitY, 1, Vector3.UnitZ),
         ];
         var hall = BoxScene("a long hall", [
                 (new(-7.5f, -0.5f, -3), new(7.5f, 0, 0)), (new(-7.5f, 3.5f, -3), new(7.5f, 4, 0)),
@@ -341,12 +347,12 @@ public sealed partial class ProbeMergeTests
                 (new(-4.5f, 4, -4.5f), new(4.5f, 4.5f, 4.5f)), (new(-4.5f, 3, -4), new(-4, 4, 4)),
             ], p => p.X < -4.5f && p.Y < 0.25f ? 0.6f : p.X > 3.75f && MathF.Abs(p.Z) < 1 && p.Y < 3 ? 0 : 0.05f, 1, lowFinest,
             [
-                ("wall at -z", Grid(new(-3, 0.5f, -3.75f), Vector3.UnitX, 7, Vector3.UnitY, 4, Vector3.UnitZ)),
-                ("wall at +z", Grid(new(-3, 0.5f, 3.75f), Vector3.UnitX, 7, Vector3.UnitY, 4, -Vector3.UnitZ)),
-                ("beside the door", [.. Grid(new(3.75f, 0.5f, -3), Vector3.UnitY, 4, Vector3.UnitZ, 2, -Vector3.UnitX),
-                    .. Grid(new(3.75f, 0.5f, 2), Vector3.UnitY, 4, Vector3.UnitZ, 2, -Vector3.UnitX)]),
-                ("floor", Grid(new(-3, 0.25f, -3), Vector3.UnitX, 7, Vector3.UnitZ, 7, Vector3.UnitY)),
-                ("ceiling", Grid(new(-3, 3.75f, -3), Vector3.UnitX, 7, Vector3.UnitZ, 7, -Vector3.UnitY)),
+                ("wall at -z", Grid(new(-3, 0.5f, -4 + OnFace), Vector3.UnitX, 7, Vector3.UnitY, 4, Vector3.UnitZ)),
+                ("wall at +z", Grid(new(-3, 0.5f, 4 - OnFace), Vector3.UnitX, 7, Vector3.UnitY, 4, -Vector3.UnitZ)),
+                ("beside the door", [.. Grid(new(4 - OnFace, 0.5f, -3), Vector3.UnitY, 4, Vector3.UnitZ, 2, -Vector3.UnitX),
+                    .. Grid(new(4 - OnFace, 0.5f, 2), Vector3.UnitY, 4, Vector3.UnitZ, 2, -Vector3.UnitX)]),
+                ("floor", Grid(new(-3, OnFace, -3), Vector3.UnitX, 7, Vector3.UnitZ, 7, Vector3.UnitY)),
+                ("ceiling", Grid(new(-3, 4 - OnFace, -3), Vector3.UnitX, 7, Vector3.UnitZ, 7, -Vector3.UnitY)),
             ], albedo: p => p.X > 3.75f && MathF.Abs(p.Z) < 1 && p.Y < 3 ? 0 : Albedo);
 
         // Held out, a room with a window of 2 by 2 in its roof over the floor's middle and a pillar
@@ -363,7 +369,7 @@ public sealed partial class ProbeMergeTests
                 ("floor", lowParts[0].Item2.Where(p => !InPillar(p.Item1)).ToArray()),
                 ("walls", lowParts[1].Item2),
                 ("ceiling", lowParts[2].Item2.Where(p => !InPillar(p.Item1)).ToArray()),
-                ("pillar", Grid(new(1.25f, 0.5f, 1.75f), Vector3.UnitY, 4, Vector3.UnitZ * 0.5f, 2, -Vector3.UnitX)),
+                ("pillar", Grid(new(1.5f - OnFace, 0.5f, 1.75f), Vector3.UnitY, 4, Vector3.UnitZ * 0.5f, 2, -Vector3.UnitX)),
             ], heldOut: true);
         return [door, lamp, thin, lintel, open, hall, vestibule, ArcadeCourt(), WallUnderALamp(), FloorBehindAThinWall(), window];
     }

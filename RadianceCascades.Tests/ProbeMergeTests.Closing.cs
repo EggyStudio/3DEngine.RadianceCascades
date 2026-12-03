@@ -27,7 +27,7 @@ public sealed partial class ProbeMergeTests
         static float None(Vector3 p) => 0;
         var finest = new Level(new(-3.5f, 0.5f, -3.5f), 1, 8, 8, 8, NearTexels, 2);
         (string, (Vector3, Vector3)[])[] parts =
-            [("floor", Grid(new(-3, 0.25f, -3), Vector3.UnitX, 7, Vector3.UnitZ, 7, Vector3.UnitY)), ("walls", RoomWalls(1, 2, 4))];
+            [("floor", Grid(new(-3, 0.25f, -3), Vector3.UnitX, 7, Vector3.UnitZ, 7, Vector3.UnitY)), ("walls", RoomWalls(1, 2, 4, 0.25f))];
         var openScene = BoxScene("the open box", openBoxes, None, 1, finest, parts, center: new Vector3(0, 4, 0));
         var closedScene = BoxScene("the closed box", LampBoxes, None, 1, finest, parts, center: new Vector3(0, 4, 0));
         var whole = !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("RC_LADDER"));

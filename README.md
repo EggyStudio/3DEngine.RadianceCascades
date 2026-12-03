@@ -255,15 +255,15 @@ within 0.05 of the store's steady state by its parts from the 5th frame, 0.015 a
 switched off from the 9th, 0.028 at the 16th, while the parts of the scene held still move 0.009 and
 0.008 at most from frame to frame, where keeping each way's history the lamp lies 0.129 and 0.159
 off at the 16th frame and 0.034 and 0.051 at the 48th and the court's sunlit strip stepped a unit
-leaves its points' 90th part at 0.570 at the 16th (`RC_LADDER=.github/LADDER.md dotnet test
+leaves its points' 90th part at 0.640 at the 16th (`RC_LADDER=.github/LADDER.md dotnet test
 RadianceCascades.Tests --filter FullyQualifiedName~A_Lamp_Switched`). Given the spreads the strip
-stepped brings its points' 90th part from 0.670 to 0.498 by the 16th frame, 0.743 of its start, and
+stepped brings its points' 90th part from 0.700 to 0.495 by the 16th frame, 0.707 of its start, and
 its test is held under 0.7, since the finest keeping the light above along each way of the second
 cascade apart gives a point a way still behind the step where the mean over the four blended it with
 three others (`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
 FullyQualifiedName~The_Sun_Stepped`, the hold lifted). The build's run reads given the box alone
 over fewer frames, 16 before the change and 40 after, against whose last 8 the lamp lies within 0.05
-from the 2nd frame switched on and switched off and the strip's 90th part steps from 0.667 to 0.075
+from the 2nd frame switched on and switched off and the strip's 90th part steps from 0.765 to 0.084
 by the 16th (`dotnet test RadianceCascades.Tests --filter FullyQualifiedName~A_Lamp_Switched`).
 `keepSplitLight` with no spreads keeps each way's history always, since a way of the corridor's walk
 below, whose probes take 4.1 to 4.5 rays a frame over their 32 ways, meets by chance a run of frames
@@ -460,22 +460,23 @@ and the 10th frame and 2 and 6 read under a fifth at the first).
 
 Over the ladder's eleven scenes, each round of the bounce run by a store anew that sees the scene's
 points and the places of its bounce's cells for 64 frames, in the walk's store of 8,192 slots and 6
-cascades, the split store reads a part 0.058 from its trace on the mean and 0.361 at worst at the
-module's configuration and 0.065 and 0.452 at an engine's, against 0.093 and 0.332 and 0.116 and
+cascades, the split store reads a part 0.053 from its trace on the mean and 0.293 at worst at the
+module's configuration and 0.063 and 0.452 at an engine's, against 0.110 and 0.440 and 0.125 and
 0.719 by the merge at the ray's end on the dense grid, and the dark room beside the lit one takes
-none of the lit room's light through their wall of one cell, as on the dense grid. A scene's points
-stand about one to a probe of the finest cascade, each such probe taking 1.0 to 1.1 rays a frame, so
-they ask for nearly as many probes of the second cascade as of the finest, and the finest pool fills
-in the court lit in a strip, holding 8,192 with 265 more asked for at the module's configuration,
-while under the lintel the second and third pools hold the 4,516 and 1,176 asked for. It reads
-nearer than the dense grid at the module's configuration in the room with a door, 0.013 from its
-trace on the mean against 0.030, under the lintel, 0.010 against 0.299, in the long hall, 0.022
-against 0.037, each of whose parts reads above its trace, in the vestibule off the sunlit court,
-0.030 against 0.091, and in the court, whose high wall takes 0.946 of its trace, 0.048 against
-0.079, and farther in the closed box with one lamp, whose floor and walls take 0.815 and 0.697 of
-their trace, 0.283 from it on the mean against the dense grid's 0.141, and behind the thin wall,
-whose floor past it takes 0.802 of its trace, 0.220 against 0.129 (`RC_LADDER=.github/LADDER.md
-dotnet test RadianceCascades.Tests --filter FullyQualifiedName~The_Ladder`).
+0.00013 of the lit room's light through their wall of one cell at the module's configuration and
+0.00005 at an engine's, where the dense grid takes none. A scene's points stand about one to a probe
+of the finest cascade, each such probe taking 1.0 to 1.1 rays a frame, so they ask for nearly as
+many probes of the second cascade as of the finest, and the finest pool fills in the court lit in a
+strip, holding 8,192 with 181 more asked for at the module's configuration, while under the lintel
+the second and third pools hold the 4,516 and 1,176 asked for. It reads nearer than the dense grid
+at the module's configuration in the room with a door, 0.003 from its trace on the mean against
+0.030, under the lintel, 0.010 against 0.299, in the open box under a sky, 0.006 against 0.175, in
+the long hall, 0.016 against 0.063, each of whose parts reads above its trace, in the vestibule off
+the sunlit court, 0.045 against 0.088, in the court, whose high wall takes 0.993 of its trace, 0.006
+against 0.014, and in the closed box with one lamp, whose floor and walls take 0.823 and 0.746 of
+their trace, 0.244 against 0.249, and farther behind the thin wall, whose floor past it takes 0.802
+of its trace, 0.220 against 0.129 (`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests
+--filter FullyQualifiedName~The_Ladder`).
 
 `stampCell` takes the cascade's cell width, and stamps a box thinner than a cell along an axis of
 its own a cell across there. A march meets a surface within a tenth of a cell of it (`MarchHit`), so
@@ -699,12 +700,15 @@ The conventions the module stands on:
   `gatheredLevel` holds by a level a point that lies within half its spacing past its edge probes
   (`GatherRim`), the level's own cells, its edge probes taking it alone, and hands to the level
   above only a point past that rim, and `gatherSurface` gathers it there by `gatherAt`'s weights. A
-  wall's points a quarter of a unit past the finest level's last probes would otherwise go to the
-  level above, whose probes stand a spacing off the wall and see what the wall does not. In a court
-  lit in a strip between arcades at an engine's configuration, the high wall over the arcades' roof
-  reads 2.367 of its trace gathered from the level above, whose probes see past the roof's edge onto
-  the sunlit floor where the wall meets the roof, and 1.240 from the finest level's edge probes a
-  quarter of a unit off, as `ProbeMergeTests.Court.cs` reads it.
+  wall's points on its face, half a unit past the finest level's last probes, would otherwise go to
+  the level above, whose probes stand a spacing off the wall and see what the wall does not. In a
+  court lit in a strip between arcades at an engine's configuration, the high wall over the arcades'
+  roof reads 2.905 of its trace gathered from the level above, whose probes see past the roof's edge
+  onto the sunlit floor where the wall meets the roof, and 1.521 from the finest level's edge probes
+  half a unit off, which see the strip past the roof's edge where the wall's points on its face do
+  not, so `ProbeMergeTests.Court.cs` holds that gather's test until it reads the high wall under 1.3
+  of its trace (`dotnet test RadianceCascades.Tests --filter
+  FullyQualifiedName~A_Court_Wall_Past_The_Finest_Probes`, the hold lifted).
 - Where no probe of the level a point is gathered from counts, each standing inside a mesh or not
   seeing the point by its reach, `gatherSurface` takes the level above's, and goes no further. The
   floor of a slot 0.6 wide and 2 deep between blocks, whose finest probes about it stand inside the
@@ -857,14 +861,14 @@ the steady state, and the vestibule's walls round by round.
 
 | Configuration | Merge | Mean distance | Worst part | Leak | Steps a texel | Reads a texel | Most gain a round | Stands above | Held out, mean and worst |
 |---|---|---|---|---|---|---|---|---|---|
-| the module's | at the ray's end, `MergeAtRayEnd` | 0.093 | 0.332 | 5.46177 | 1.0 | 6.5 | 0.501 | by reach sight, about its own probe | 0.046 and 0.057 |
-| the module's | by reach sight, `MergeByReachSight` | 0.104 | 0.472 | 5.46386 | 1.1 | 6.9 | 0.501 | none | 0.081 and 0.160 |
-| the module's | about its own probe, `MergeAboutProbe` | 0.172 | 0.770 | 5.46339 | 0.0 | 7.6 | 0.501 | none | 0.080 and 0.186 |
-| the module's | by marched sight, `MergeByMarchedSight` | 0.437 | 1.787 | 5.45432 | 1.0 | 6.6 | 0.475 | none | 0.255 and 0.396 |
-| an engine's | at the ray's end, `MergeAtRayEnd` | 0.116 | 0.719 | 3.29763 | 0.6 | 15.1 | 0.501 | by reach sight, about its own probe | 0.048 and 0.057 |
-| an engine's | by reach sight, `MergeByReachSight` | 0.123 | 0.719 | 3.29930 | 2.2 | 15.9 | 0.501 | none | 0.058 and 0.071 |
-| an engine's | about its own probe, `MergeAboutProbe` | 0.239 | 0.720 | 3.30196 | 0.0 | 16.9 | 0.501 | none | 0.093 and 0.203 |
-| an engine's | by marched sight, `MergeByMarchedSight` | 0.292 | 0.837 | 3.29923 | 1.4 | 13.4 | 0.497 | none | 0.138 and 0.245 |
+| the module's | at the ray's end, `MergeAtRayEnd` | 0.110 | 0.440 | 5.46177 | 1.0 | 6.5 | 0.501 | by reach sight, about its own probe | 0.062 and 0.075 |
+| the module's | by reach sight, `MergeByReachSight` | 0.113 | 0.472 | 5.46386 | 1.1 | 6.9 | 0.501 | none | 0.095 and 0.173 |
+| the module's | about its own probe, `MergeAboutProbe` | 0.179 | 0.770 | 5.46339 | 0.0 | 7.6 | 0.501 | none | 0.095 and 0.200 |
+| the module's | by marched sight, `MergeByMarchedSight` | 0.455 | 1.787 | 5.45432 | 1.0 | 6.6 | 0.475 | none | 0.241 and 0.383 |
+| an engine's | at the ray's end, `MergeAtRayEnd` | 0.125 | 0.719 | 3.29763 | 0.6 | 15.1 | 0.501 | by reach sight, about its own probe | 0.055 and 0.069 |
+| an engine's | by reach sight, `MergeByReachSight` | 0.135 | 0.719 | 3.29930 | 2.2 | 15.9 | 0.501 | none | 0.061 and 0.094 |
+| an engine's | about its own probe, `MergeAboutProbe` | 0.244 | 0.720 | 3.30196 | 0.0 | 16.9 | 0.501 | none | 0.095 and 0.190 |
+| an engine's | by marched sight, `MergeByMarchedSight` | 0.299 | 0.837 | 3.29923 | 1.4 | 13.4 | 0.497 | none | 0.137 and 0.232 |
 
 No merge stands above every other at every configuration, so the default stays the merge at the ray's end, `MergeAtRayEnd`.
 
@@ -905,20 +909,20 @@ halves of rays differ by, the floor under which no difference is read.
 
 | Configuration | Roughness | Mean difference | Median scene | Worst part | Of it the cone widened | The trace's own noise | Reading less the trace | Leak | Reads a point |
 |---|---|---|---|---|---|---|---|---|---|
-| the module's | 0.1 | 0.579 | 0.232 | 4.785 | 0.398 | 0.000 | +0.167 | 0.00000 | 166 |
-| the module's | 0.2 | 0.460 | 0.180 | 4.091 | 0.269 | 0.003 | +0.142 | 0.00000 | 166 |
-| the module's | 0.3 | 0.318 | 0.162 | 2.769 | 0.078 | 0.009 | +0.134 | 0.00000 | 166 |
-| the module's | 0.5 | 0.380 | 0.118 | 4.171 | 0.000 | 0.016 | +0.160 | 0.00000 | 329 |
-| the module's | 0.7 | 0.791 | 0.103 | 14.161 | 0.000 | 0.014 | +0.592 | 0.00000 | 329 |
-| the module's | 1.0 | 1.883 | 0.070 | 37.290 | 0.000 | 0.020 | +1.648 | 0.00000 | 329 |
-| an engine's | 0.1 | 0.634 | 0.250 | 7.906 | 0.398 | 0.000 | -0.314 | 0.02060 | 170 |
-| an engine's | 0.2 | 0.610 | 0.290 | 7.221 | 0.269 | 0.003 | -0.339 | 0.02060 | 170 |
-| an engine's | 0.3 | 0.576 | 0.341 | 5.841 | 0.078 | 0.009 | -0.348 | 0.02060 | 170 |
-| an engine's | 0.5 | 0.289 | 0.183 | 1.334 | 0.000 | 0.016 | +0.043 | 0.00000 | 101 |
-| an engine's | 0.7 | 0.415 | 0.095 | 4.381 | 0.000 | 0.014 | +0.191 | 0.00000 | 101 |
-| an engine's | 1.0 | 0.708 | 0.082 | 9.330 | 0.000 | 0.020 | +0.477 | 0.00000 | 101 |
+| the module's | 0.1 | 0.608 | 0.263 | 4.785 | 0.399 | 0.000 | +0.191 | 0.00000 | 157 |
+| the module's | 0.2 | 0.484 | 0.214 | 4.091 | 0.263 | 0.003 | +0.171 | 0.00000 | 157 |
+| the module's | 0.3 | 0.348 | 0.162 | 2.769 | 0.074 | 0.009 | +0.157 | 0.00000 | 157 |
+| the module's | 0.5 | 0.411 | 0.147 | 4.171 | 0.000 | 0.017 | +0.157 | 0.00000 | 311 |
+| the module's | 0.7 | 0.823 | 0.154 | 14.161 | 0.000 | 0.014 | +0.579 | 0.00000 | 311 |
+| the module's | 1.0 | 1.919 | 0.141 | 37.290 | 0.000 | 0.021 | +1.631 | 0.00000 | 311 |
+| an engine's | 0.1 | 0.662 | 0.342 | 7.906 | 0.399 | 0.000 | -0.271 | 0.10871 | 164 |
+| an engine's | 0.2 | 0.629 | 0.332 | 7.221 | 0.263 | 0.003 | -0.291 | 0.10871 | 164 |
+| an engine's | 0.3 | 0.605 | 0.419 | 5.841 | 0.074 | 0.009 | -0.305 | 0.10871 | 164 |
+| an engine's | 0.5 | 0.320 | 0.279 | 1.334 | 0.000 | 0.017 | +0.024 | 0.00000 | 95 |
+| an engine's | 0.7 | 0.456 | 0.209 | 4.381 | 0.000 | 0.014 | +0.171 | 0.00000 | 95 |
+| an engine's | 1.0 | 0.754 | 0.185 | 9.330 | 0.000 | 0.021 | +0.462 | 0.00000 | 95 |
 
-The cones read within a tenth of their trace on the median scene from roughness 1.0 up at the module's configuration and from roughness 0.7 up at an engine's, and on the mean over every part at no roughness of the six and at no roughness of the six.
+The cones read within a tenth of their trace on the median scene at no roughness of the six at the module's configuration and at no roughness of the six at an engine's, and on the mean over every part at no roughness of the six and at no roughness of the six.
 
 ## The kernels without the library
 
