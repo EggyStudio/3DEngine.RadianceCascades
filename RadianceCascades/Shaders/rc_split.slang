@@ -151,6 +151,36 @@ public interface IRayHits
     // along way, the band the march reads a face within, since far from the world's origin the seat
     // lies under a float's precision and a ray from it would meet the faces about its own.
     ProbeRay offFace(float3 origin, float3 way, float end);
+
+    // The part of the ray as along gives it, how it ended, where along it and the share of light
+    // carried through it, with no light, for a march whose end alone is read, as the test and the
+    // stretch of a part's moved start (splitPartStart) and the merge's march across the gap
+    // (splitGapSight) are. A binding's shading of a surface the ray meets is kept out of these
+    // marches, so it compiles into the marches whose light a probe keeps alone (addSeenRay), and
+    // a hit here asks for no probe.
+    ProbeRay alongUnlit(float3 origin, float3 way, float start, float end);
+
+    // The part of the ray as offFace gives it with no light, for the same reason, for the test of
+    // a part's moved start and a point's sight of a probe (splitProbeSight).
+    ProbeRay offFaceUnlit(float3 origin, float3 way, float end);
+}
+
+// The field F with no light at the surfaces a march meets, its distances, its cells' shares of
+// light through and the rest read from F, so a march through it (traceProbeRay, traceLeavingRay)
+// ends where the same march through F does and carries the same share, and F's light compiles into
+// no such march.
+public struct UnlitField<F : IProbeField> : IProbeField
+{
+    public F field;
+
+    public int cascadeOf(float3 p, float margin) { return field.cascadeOf(p, margin); }
+    public float4 cornerAndCell(int cascade) { return field.cornerAndCell(cascade); }
+    public int size() { return field.size(); }
+    public float4 between(int cascade, float3 cells) { return field.between(cascade, cells); }
+    public float4 cellAt(int cascade, int3 cell) { return field.cellAt(cascade, cell); }
+    public float3 secondAt(int cascade, int3 cell) { return field.secondAt(cascade, cell); }
+    public float3 hitLight(float3 place, float3 way, int cascade, int3 cell) { return float3(0.0); }
+    public float throughAt(int cascade, int3 cell) { return field.throughAt(cascade, cell); }
 }
 
 // The parts of a ray the field's march gives (traceProbeRay, and traceLeavingRay from a seen
@@ -171,6 +201,20 @@ public struct FieldHits<F : IProbeField> : IRayHits
     {
         NoSteps steps;
         return traceLeavingRay(field, origin, way, end, cap, steps);
+    }
+
+    public ProbeRay alongUnlit(float3 origin, float3 way, float start, float end)
+    {
+        NoSteps steps;
+        UnlitField<F> unlit = { field };
+        return traceProbeRay(unlit, origin, way, start, end, cap, steps);
+    }
+
+    public ProbeRay offFaceUnlit(float3 origin, float3 way, float end)
+    {
+        NoSteps steps;
+        UnlitField<F> unlit = { field };
+        return traceLeavingRay(unlit, origin, way, end, cap, steps);
     }
 }
 
@@ -894,7 +938,7 @@ public float splitGapSight<H : IRayHits>(H hits, float3 origin, float3 place, fl
     float distance = length(toward);
     if (distance <= slack)
         return 1.0;
-    ProbeRay ray = hits.along(origin, toward / distance, 0.0, distance);
+    ProbeRay ray = hits.alongUnlit(origin, toward / distance, 0.0, distance);
     if (ray.ended == RayPast || ray.ended == RayLeft)
         return 1.0;
     if (ray.ended != RayMet)
@@ -910,7 +954,7 @@ public float splitGapSight<H : IRayHits>(H hits, float3 origin, float3 place, fl
 // take the light of the room beyond. A probe on the plane of the face the point lies on, or before
 // it, or behind it by less than half of slack, is marched to lifted off the face as the origin is
 // lifted off p, so the march runs beside the face, which it reads as no hit however far it runs
-// along it (IRayHits.offFace). A share that fell from all to none at one distance would move a
+// along it (IRayHits.offFaceUnlit). A share that fell from all to none at one distance would move a
 // probe's whole weight in or out of the gather as the march's end crossed it, which a step of the
 // field's cells as the eye moves carries it across.
 public float splitProbeSight<H : IRayHits>(H hits, float3 p, float3 origin, float3 place, float slack)
@@ -923,7 +967,7 @@ public float splitProbeSight<H : IRayHits>(H hits, float3 p, float3 origin, floa
     float distance = length(toward);
     if (distance <= slack)
         return 1.0;
-    ProbeRay ray = hits.offFace(origin, toward / distance, distance);
+    ProbeRay ray = hits.offFaceUnlit(origin, toward / distance, distance);
     if (ray.ended == RayPast || ray.ended == RayLeft)
         return 1.0;
     return ray.ended == RayMet ? saturate(2.0 * (ray.t - distance + slack) / slack) : 0.0;
@@ -1623,12 +1667,12 @@ public void traceSeenRays<P : IVisiblePoints, H : IRayHits, W : IStoreUints, S :
 // origin's height off it above the second cascade, and the second cascade's part keeps origin. A
 // start sunk toward its point's own surface reads that surface in the probe's place, which the move
 // never meant. The part starts at origin too where the march from origin to its start, which
-// reads the point's face as no hit (IRayHits.offFace), meets or crosses a surface, reaches the
-// field's edge or takes its cap, or where the march from its start
-// along way to the interval's start does. A part's march begins at its interval's start, so nothing
-// would march the stretch from a moved start to it, and a pane, a frame or a wall standing there
-// would let the part read what lies past it. The marches' hits are lit as any ray's are (IRayHits),
-// as the sight tests' are.
+// reads the point's face as no hit (IRayHits.offFaceUnlit), meets or crosses a surface, reaches
+// the field's edge or takes its cap, or where the march from its start along way to the interval's
+// start does. A part's march begins at its interval's start, so nothing would march the stretch
+// from a moved start to it, and a pane, a frame or a wall standing there would let the part read
+// what lies past it. The two marches read where they end and what they carry alone, as the sight
+// tests do, so they take no light (IRayHits.alongUnlit).
 float3 splitPartStart<H : IRayHits>(H hits, SplitStore shape, uint cascade, int3 cell, float3 origin, float3 normal, float3 way)
 {
     float spacing = splitSpacing(shape, cascade);
@@ -1646,10 +1690,10 @@ float3 splitPartStart<H : IRayHits>(H hits, SplitStore shape, uint cascade, int3
     float moved = length(move);
     if (moved <= 0.0)
         return origin;
-    ProbeRay test = hits.offFace(origin, move / moved, moved);
+    ProbeRay test = hits.offFaceUnlit(origin, move / moved, moved);
     if (test.ended != RayPast || test.carried < 1.0)
         return origin;
-    ProbeRay stretch = hits.along(start, way, 0.0, splitIntervalEnd(shape, cascade - 1u));
+    ProbeRay stretch = hits.alongUnlit(start, way, 0.0, splitIntervalEnd(shape, cascade - 1u));
     return stretch.ended == RayPast && stretch.carried >= 1.0 ? start : origin;
 }
 

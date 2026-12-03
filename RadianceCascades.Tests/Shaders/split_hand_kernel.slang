@@ -36,6 +36,10 @@ struct NoHits : IRayHits
     }
 
     ProbeRay offFace(float3 origin, float3 way, float end) { return along(origin, way, 0.0, end); }
+
+    ProbeRay alongUnlit(float3 origin, float3 way, float start, float end) { return along(origin, way, start, end); }
+
+    ProbeRay offFaceUnlit(float3 origin, float3 way, float end) { return along(origin, way, 0.0, end); }
 }
 
 // The uints as a buffer of atomics, since WGSL changes a uint atomically only in an array of

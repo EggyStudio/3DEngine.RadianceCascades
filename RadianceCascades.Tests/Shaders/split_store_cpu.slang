@@ -96,6 +96,16 @@ struct BoxHits : IRayHits
 
     // The box's faces are exact, so a ray leaving one meets it no more and is traced as along.
     ProbeRay offFace(float3 origin, float3 way, float end) { return along(origin, way, 0.0, end); }
+
+    // The same with no light, which a box's light, read where the ray ends, costs nothing to leave.
+    ProbeRay alongUnlit(float3 origin, float3 way, float start, float end)
+    {
+        ProbeRay ray = along(origin, way, start, end);
+        ray.light = float3(0.0);
+        return ray;
+    }
+
+    ProbeRay offFaceUnlit(float3 origin, float3 way, float end) { return alongUnlit(origin, way, 0.0, end); }
 }
 
 struct EvenSky : ISky

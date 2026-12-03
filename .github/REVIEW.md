@@ -534,6 +534,32 @@ pointer. One commit an engine, after item 3's first part.
     a scratch tree (the horizon ways cut at a cosine of 0.2, the band against the finest cell, both)
     and its figures join this item's reading.
 
+    Read on 2026-12-03 at 12:40 against `74d7c4f`, by readings not committed, the shape of a point's
+    own interval reaching farther along grazing ways (the finest end along a way the smaller of 1.6
+    spacings over the cosine and 8 spacings, cascade 1 starting there). The thin wall's shadow goes
+    from 0.182 to 0.0059 of the lit light at the module's configuration against a trace of 0.0047
+    and its floor past from 0.802 to 0.892; the open box walls' grazing bin from 0.930 to 0.954 and
+    the floor's with its points on the face from 0.914 to 0.968; the dark room 0 in both; but the
+    shape lengthens every way below a cosine of 1, so the lamp wall's top row falls (the top middle
+    0.920 to 0.891, its upright bin 0.726 to 0.688) and the module's still eye reads 0.010 against a
+    bound under 0.01, the trace a call 0.4 to 5 percent more. Ruled at 12:45 as the reach for
+    grazing ways alone, the finest end along a way the spacing times the larger of 1 and a knee
+    cosine over the way's cosine, capped at cascade 1's end, read at a knee of 0.5 and of 0.35 on
+    the same scenes, the walk and the trace cost; the knee that keeps the thin wall's and the
+    grazing bins' gain while the lamp wall's top row and the still eye return to the base is the
+    shape. On the door room's floor the gap read before was mostly the ladder's reading points
+    standing a quarter unit over the face the store is fed from; the ladder's floor points go onto
+    the face.
+
+    Read on 2026-12-03 at 13:30 at the two knees, by readings not committed. Either knee keeps the
+    grazing bins within 0.006 of the uniform reach (the floor at the seat 0.963 and 0.962 against
+    0.968, the open box walls 0.954 and 0.953), passes every walk bound (the module's still eye
+    0.007 against the uniform's 0.010) and costs the trace 4 to 8 percent, while the thin wall's
+    gain stays with the near-upright ways the knee keeps at their length (the shadow's middle 0.048
+    and 0.116 against the uniform's 0.0059) and the lamp wall's top row comes back a third of the
+    way. Ruled at 13:35 that the knee at 0.5 is the shape, built with the ladder's floor points on
+    the face and LADDER.md rerun; the thin wall's leak and the top row are item 47's.
+
 45. **The grazing face.** Written on 2026-12-03 from the same take. A ray leaving its face at a
     grazing angle meets that plane again in a coarser cascade's wider band and reads blocked, since
     the band is read against that cascade's cell; the shape reads the band against the finest cell
@@ -548,6 +574,16 @@ pointer. One commit an engine, after item 3's first part.
     own 32 ways, the mean of each way's four children kept beside them or formed on the read, while
     the gather of seen points keeps the 128; read on the ladder's bounce scenes and the walk, with
     the hit light's reads a point before and after. After item 44.
+
+47. **The lent light past a thin wall.** Written on 2026-12-03 from item 44's reading. A point
+    beside a thin wall reads light lent by probes beyond it; the thin wall's shadow reads 0.182 of
+    the lit light at the module's configuration against a trace of 0.0047, and under a uniform reach
+    of every way's own interval it reads 0.0059 with the floor past the wall rising from 0.802 to
+    0.892, while the same reach lowers the lamp wall's top row (its top middle 0.920 to 0.891) and
+    raises the still eye's noise past its bound. The shape to read is how a point's reach or its
+    lenders' sight stops at such a wall without lengthening every way; the first reading is whether
+    a probe's slot mixes the zero all-through parts that skipped ways add to cascade 1, which would
+    explain the top row's loss as well. After items 45 and 46.
 
 ## Verdicts
 
@@ -965,5 +1001,35 @@ it reads `splitUints`, `splitLights` and `splitSums`. BevyCSharp's `splitShape()
 `gi_split.slang` sets the three fields one by one, which the properties refuse, and becomes
 `SplitStore(split.x, split_numbers.x, split.y)`, and its `splitLight()`, which reads
 `splitLightFirst` at each kernel's entry, takes that first through its push constants. With the
+build clean under warnings as errors the suite passed 255 of 257 and skipped the two held tests in
+14 minutes on sixteen cores (`taskset -c 0-15 dotnet test RadianceCascades.Tests`).
+
+Item 43, in the commit carrying this line. `IRayHits` gains `alongUnlit`, the part of a ray as
+`along` gives it with no light, and `offFaceUnlit`, the same of `offFace`, since the test of a
+part's moved start and a point's sight of a probe march off the point's face and the stretch and the
+gap march along it, two calls where one would have to say which of the two marches it ran. The
+module calls them in the four places that read where a ray ends alone, `splitPartStart`'s test and
+stretch, `splitProbeSight`, which `askSeenProbes` and the gather call, and `splitGapSight` in the
+merge, so a host's shading compiles into `addSeenRay`'s own marches alone, the seed pass's included
+since `traceSeedRays` adds its rays through `addSeenRay`. `FieldHits` gives the two through
+`UnlitField`, a field reading every member of the one it holds but `hitLight`, which gives none, so
+the field's march compiles once with light and once without. In the tests' field kernel the hits of
+the test and the stretch asked for the probes they read through the field's light, and in this
+commit they ask for none, as a host's unlit hits do.
+
+The store's field kernel compiles to 1,948,276 bytes of SPIR-V and 130,901 instructions against
+2,613,968 and 171,593 at `74d7c4f`, a quarter under, and the hand kernel and the store's CPU kernel,
+whose hits shade nothing, to the same 267,884 and 18,201 and 360,060 and 24,413 (`slangc
+RadianceCascades.Tests/Shaders/split_field_cpu.slang -I RadianceCascades/Shaders -target spirv
+-entry test -stage compute`, and `-target spirv-asm` for the instructions between each function's
+start and end, slangc 2026.18.2). The hand kernel compiles to WGSL, HLSL and Metal and the field
+kernel to C++.
+
+What a host follows. 3DEngine's `WindowHits<Lit>` in `gi_split.slang` gives `alongUnlit` and
+`offFaceUnlit` from its `part` with the light left out, as `WindowHits<false>` gives `along` and
+`offFace`, and the `BoxHits` in the kernel text of `SplitStoreTests.cs` gains the two as the
+module's test kernels have them. BevyCSharp's `FieldRays` in `gi_split.slang`, whose `lit` and
+`asks` are fields read at run time, gives the two from a march that never calls `fieldHitLight`,
+beside the `offFace` its pin's move brings, so its shading compiles into `along` alone. With the
 build clean under warnings as errors the suite passed 255 of 257 and skipped the two held tests in
 14 minutes on sixteen cores (`taskset -c 0-15 dotnet test RadianceCascades.Tests`).
