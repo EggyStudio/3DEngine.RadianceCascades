@@ -31,21 +31,21 @@ public sealed class SplatTests
         return faces;
     }
 
-    private static float[] Splatted(IEnumerable<(Vector3 A, Vector3 B, Vector3 C, Vector3 Color)> triangles)
+    private static float[] Splatted(IEnumerable<(Vector3 A, Vector3 B, Vector3 C, Vector3 Color)> triangles, bool sided = false)
     {
         var all = triangles.ToList();
         var floats = new List<float> { all.Count };
         foreach (var (a, b, c, color) in all)
-            floats.AddRange([a.X, a.Y, a.Z, b.X, b.Y, b.Z, c.X, c.Y, c.Z, 1, 0, color.X, color.Y, color.Z]);
+            floats.AddRange([a.X, a.Y, a.Z, b.X, b.Y, b.Z, c.X, c.Y, c.Z, 1, sided ? 1 : 0, color.X, color.Y, color.Z]);
         return [.. floats];
     }
 
-    private static float[] Built(IEnumerable<(Vector3 A, Vector3 B, Vector3 C, Vector3 Color)> triangles)
+    private static float[] Built(IEnumerable<(Vector3 A, Vector3 B, Vector3 C, Vector3 Color)> triangles, bool sided = false)
     {
         var all = triangles.ToList();
         var floats = new List<float> { all.Count };
         foreach (var (a, b, c, _) in all)
-            floats.AddRange([a.X, a.Y, a.Z, b.X, b.Y, b.Z, c.X, c.Y, c.Z, 1, 0]);
+            floats.AddRange([a.X, a.Y, a.Z, b.X, b.Y, b.Z, c.X, c.Y, c.Z, 1, sided ? 1 : 0]);
         return [.. floats];
     }
 
@@ -77,6 +77,40 @@ public sealed class SplatTests
     }
 
     [CpuKernelFact]
+    public void A_Tilted_Sheet_Splatted_And_Painted_Keeps_At_Every_Cell_The_Plane_The_Cells_Built_One_At_A_Time_Keep()
+    {
+        // The paint keeps the way of the sheet whose code a cell kept, the least where two of its
+        // triangles give the cell one code, as the cells built one at a time keep it.
+        var normal = Vector3.Normalize(new Vector3(0.3f, 1, 0.2f));
+        var (u, at, color) = (Vector3.Normalize(Vector3.Cross(normal, Vector3.UnitZ)), new Vector3(0, 0.08f, 0), new Vector3(0.5f));
+        var v = Vector3.Cross(normal, u);
+        var (a, b, c, d) = (at + (-u - v) * 3, at + (u - v) * 3, at + (u + v) * 3, at + (-u + v) * 3);
+        var sheet = new List<(Vector3, Vector3, Vector3, Vector3)> { (a, b, c, color), (a, c, d, color) };
+        var (codes, behind) = (Empty(), Empty());
+        var triangles = Splatted(sheet, sided: true);
+        CpuKernel.Run("splat_cpu.slang", ((uint)sheet.Count, 1, 1), triangles, codes, behind);
+        var (paints, glosses, planes) = (new float[4 * Size * Size * Size], new uint[Size * Size * Size], new float[3 * Size * Size * Size]);
+        CpuKernel.Run("splat_paint_cpu.slang", ((uint)sheet.Count, 1, 1), triangles, codes, paints, glosses, Empty(), planes);
+
+        var (distances, halves, sheets) = (new float[Size * Size * Size], new float[2 * Size * Size * Size], new float[3 * Size * Size * Size]);
+        CpuKernel.Run("field_code_cpu.slang", (Size / 4, Size / 4, Size / 4), Built(sheet, sided: true), distances, halves, sheets);
+        int kept = 0, faults = 0;
+        string first = "";
+        for (int i = 0; i < Size * Size * Size; i++)
+        {
+            var (painted, built) = (new Vector3(planes[i * 3], planes[i * 3 + 1], planes[i * 3 + 2]), new Vector3(sheets[i * 3], sheets[i * 3 + 1], sheets[i * 3 + 2]));
+            if (built != Vector3.Zero)
+                kept++;
+            if (painted == built)
+                continue;
+            if (faults++ == 0)
+                first = $"cell {i} keeps the plane {painted} where the cells built one at a time keep {built}";
+        }
+        Assert.True(kept > 1_000, $"only {kept} cells kept a plane");
+        Assert.True(faults == 0, $"{faults} cells differ, the first {first}");
+    }
+
+    [CpuKernelFact]
     public void Each_Cell_Is_Painted_By_The_Triangle_Whose_Code_It_Kept_Its_Color_And_Gloss()
     {
         var box = Box();
@@ -84,7 +118,7 @@ public sealed class SplatTests
         var triangles = Splatted(box);
         CpuKernel.Run("splat_cpu.slang", ((uint)box.Count, 1, 1), triangles, codes, behind);
         var (paints, glosses) = (new float[4 * Size * Size * Size], new uint[Size * Size * Size]);
-        CpuKernel.Run("splat_paint_cpu.slang", ((uint)box.Count, 1, 1), triangles, codes, paints, glosses);
+        CpuKernel.Run("splat_paint_cpu.slang", ((uint)box.Count, 1, 1), triangles, codes, paints, glosses, Empty(), new float[3 * Size * Size * Size]);
 
         // A cell a cell outside the middle of each face takes that face's color, painted whole.
         for (int axis = 0; axis < 3; axis++)

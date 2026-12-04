@@ -519,87 +519,7 @@ pointer. One commit an engine, after item 3's first part.
     and part; the hosts' declarations and the kernel's SPIR-V size before and after in the reply.
     After item 42.
 
-44. **The horizon ways.** Written on 2026-12-03 from a host's take of `eb8ea94` and `15b4624`. The
-    finest probes' light merged along cascade 1's ways within about 12 degrees of the face's plane
-    reads under the light above it, so a floor's points read 0.986 of their trace where a cut of
-    those ways at a cosine of 0.2 in `splitProbeLight` reads 0.9995 to 1.0000 and mends a ledge hung
-    in the air and six emitters. The shape is read here, whether the grazing children take their
-    parent's light, are weighed out by their cosine, or are read from the probe above, with the
-    ladder before and after and the host's three readings in the reply. After items 41 to 43.
 
-    Moved ahead of items 42 and 43 on 2026-12-03 at 05:20: at a host's pin move to `15b4624`
-    Sponza's door's left wall reads 0.65 of its reference against 1.03 at the pin while the far
-    doorway reads 0.96 against 1.39 and the rooms' mean nearer, the store right where the light
-    comes direct and under where it comes grazing along a face; the host reads the wall by cause in
-    a scratch tree (the horizon ways cut at a cosine of 0.2, the band against the finest cell, both)
-    and its figures join this item's reading.
-
-    Read on 2026-12-03 at 12:40 against `74d7c4f`, by readings not committed, the shape of a point's
-    own interval reaching farther along grazing ways (the finest end along a way the smaller of 1.6
-    spacings over the cosine and 8 spacings, cascade 1 starting there). The thin wall's shadow goes
-    from 0.182 to 0.0059 of the lit light at the module's configuration against a trace of 0.0047
-    and its floor past from 0.802 to 0.892; the open box walls' grazing bin from 0.930 to 0.954 and
-    the floor's with its points on the face from 0.914 to 0.968; the dark room 0 in both; but the
-    shape lengthens every way below a cosine of 1, so the lamp wall's top row falls (the top middle
-    0.920 to 0.891, its upright bin 0.726 to 0.688) and the module's still eye reads 0.010 against a
-    bound under 0.01, the trace a call 0.4 to 5 percent more. Ruled at 12:45 as the reach for
-    grazing ways alone, the finest end along a way the spacing times the larger of 1 and a knee
-    cosine over the way's cosine, capped at cascade 1's end, read at a knee of 0.5 and of 0.35 on
-    the same scenes, the walk and the trace cost; the knee that keeps the thin wall's and the
-    grazing bins' gain while the lamp wall's top row and the still eye return to the base is the
-    shape. On the door room's floor the gap read before was mostly the ladder's reading points
-    standing a quarter unit over the face the store is fed from; the ladder's floor points go onto
-    the face.
-
-    Read on 2026-12-03 at 13:30 at the two knees, by readings not committed. Either knee keeps the
-    grazing bins within 0.006 of the uniform reach (the floor at the seat 0.963 and 0.962 against
-    0.968, the open box walls 0.954 and 0.953), passes every walk bound (the module's still eye
-    0.007 against the uniform's 0.010) and costs the trace 4 to 8 percent, while the thin wall's
-    gain stays with the near-upright ways the knee keeps at their length (the shadow's middle 0.048
-    and 0.116 against the uniform's 0.0059) and the lamp wall's top row comes back a third of the
-    way. Ruled at 13:35 that the knee at 0.5 is the shape, built with the ladder's floor points on
-    the face and LADDER.md rerun; the thin wall's leak and the top row are item 47's.
-
-    Read on 2026-12-03 at 16:50 on the ladder's correction, by readings not committed. The knee as
-    built fails two tests. The closed room over a coarse field reads 0.9474 at its darkest point
-    against 1, mended by marching the finest part off the face to the finest's own end and along
-    past it; and the corridor's lamp's edge fed by every face falls from 0.964 and 0.893 to 0.894
-    and 0.798 against an eighth, while fed by its own rays alone it comes to 1.040 and 1.033 inside
-    its twentieth and that hold lifts. A form keeping every part on the cascades' grid (a grazing
-    way owned through cascade 1's end whole, with or without cascade 2 read past the long parts)
-    reads the edge 0.864 and 0.799, so the fall is not the merge's one interval a way but the long
-    parts' own light mixing in a finest probe's way from the origins of points facing other ways.
-    Ruled at 16:55 that the knee with the two-march finest part is read on the bins, the walk and
-    the cost and committed after the correction's ladder with the every-face test held under its
-    bound naming that cause, item 47's ground; the host's door wall at its pin move decides whether
-    the knee stays.
-
-    Done at `589a4bc`, closed with the commit carrying this line. What remains is a lender's part
-    starting within a quarter cell of the point, which sees a different share of a low opening along
-    a grazing way than the point does, and the probes' spacing cannot resolve it; the reach along
-    grazing ways was read at the knee and taken out, since it lifted a host's door wall by 0.022
-    with a third of that an overshoot while it raised the still eye's noise, worsened the ladder's
-    mean and failed two of the host's floor tests, and its figures stand in the reply as the record
-    of what a reach does and costs; the thin wall's gain under it is item 47's lead.
-
-45. **The grazing face.** Written on 2026-12-03 from the same take. A ray leaving its face at a
-    grazing angle meets that plane again in a coarser cascade's wider band and reads blocked, since
-    the band is read against that cascade's cell; the shape reads the band against the finest cell
-    or the face's own plane where the ray leaves it, with the walk and the thin wall before and
-    after. After item 44.
-
-    Closed on 2026-12-03 on its readings with no change, at `589a4bc`'s tree. Of 80 million seen
-    rays 4.6 percent end at a part that met its own face's plane, nearly all at a march's first or
-    second step on ways under a cosine of 0.1, about one percent of a cosine-weighted gather; the
-    item's stated case, a met in a coarser field cascade's wider band, is 0.10 percent of the
-    finest's parts and none at the module's configuration outside the lintel. The band against the
-    finest cell breaks coarse walls (the closed box's floor at an engine's configuration 0.473
-    against 0.768), and the band against the face's own plane removes every own-face met but raises
-    the scenes already over their trace and worsens the ladder's mean at both configurations (the
-    ten scenes' parts 0.0411 to 0.0439 and 0.0416 to 0.0445) for walk and thin wall gains inside the
-    noise; what the self-met ways balance is the long parts' mixing that item 47 reads, where the
-    case returns if that reading asks for it. The reply carries the counts, the rows under the three
-    shapes and the walks.
 
 46. **The hit's light read at the finest's own ways.** Written on 2026-12-03 from a host's reading
     at `eb8ea94`. Every hit's light reads eight finest probes through `splitProbeLight`, which walks
@@ -623,6 +543,16 @@ pointer. One commit an engine, after item 3's first part.
     host's frame, the stride declared as splitMergedSlots beside splitMergedWays so a host looping
     the ways keeps 128.
 
+    Done at `0364ff3`, pending its run. The finest keeps 160 float4 a probe, the 128 merged ways and
+    then the mean of each own way's four children, `splitMergedSlots` and
+    `SplitStoreShape.MergedSlots` the stride, `splitHitLight` reading the 32 means weighed by the
+    cosine at each way's middle, the gather and its fallback on the 128; the reads at a hit 65 to 17
+    a probe; the ladder's mean 0.053 to 0.058 at the module's configuration and 0.063 to 0.069 at an
+    engine's, the court's high wall 0.993 to 0.963, the closed box's walls 0.746 to 0.724 as the
+    cost, the lamp wall's over parts 1.112 to 1.096 and the held-out room 0.013 to 0.006 as the
+    gains, the walk unchanged; the store 532.0 MB at the default shape. The engine's pin moves to it
+    when its run is green.
+
 47. **The lent light past a thin wall.** Written on 2026-12-03 from item 44's reading. A point
     beside a thin wall reads light lent by probes beyond it; the thin wall's shadow reads 0.182 of
     the lit light at the module's configuration against a trace of 0.0047, and under a uniform reach
@@ -643,6 +573,54 @@ pointer. One commit an engine, after item 3's first part.
     (the first step's band the larger of the distance clamped under zero and the cell's negative hit
     band) the room reads 0.0331, the edge 0 and the pool 1.076. One line, read on the ladder's sheet
     and box scenes, the walk and the thin wall before and after. After item 46, before 47.
+
+    Read on 2026-12-04 at 05:30 in both marches, since the store's rays go through traceLeavingRay
+    and marchProbeRay under the same band rule and the leave test holds the two alike. The clamp as
+    written ends every ray leaving a sheet's own face at once, since a double-sided sheet is held a
+    quarter cell either side of its plane and the first read lies under the clamp's floor (192 of
+    192 rays at three places against 3, 5 and 0 under the band); it clears the concave edge's deep
+    ends at 0.025 to 0.04 from a block (0 against 12 to 15) but ends every ray at 0.02 or nearer,
+    half of them heading away, and passes 48 of 185 rays to a sheet lying 0.1 above a floor against
+    185. A band following the highest read under zero keeps the sheets' faces and cuts the concave
+    edge part way (15 against 24 at 0.01) but passes 33 to the 0.1 sheet. Neither lands. The third
+    shape to read ends the band on a falling read, a step whose distance falls under the step before
+    by more than a tolerance while under the hit distance, which a ray's own face never gives and a
+    second face within the band does; read on the same scenes and counts, then the ladder, the walk
+    and the thin wall, the two shapes above its record. A sheet standing on a floor (78 of 96 floor
+    rays unmet or past it at 0.01 away) is a separate fault, its item once its unmet rays are split
+    from the ones out of steps.
+
+    Read on 2026-12-04 at 18:40, the band ending on a falling read at tolerances of 0.1, 0.03 and
+    0.3 of the hit distance. It catches every second face (no ray ends deeper than 0.35 cell at the
+    concave edge at any distance, the leave test catching 14 more rays into the box) and no open
+    floor ray falsely, but it ends 72, 107 and 59 of 288 rays leaving a sheet's own face against 11
+    under the band, all under about 9 degrees over the face, and passes none of 212 to a sheet 0.1
+    above a floor. The cause lies in the field itself. A cell keeps a sheet's plane along the middle
+    of its way's octahedral square from the 8-bit way code, so a level sheet's plane leans 3.8
+    degrees, the read along it saws by 0.66 of the hit distance at each cell's side, and every
+    sheet's hold is uneven by 0.008 about its plane. Ruled at 18:45 that the sheet's way is kept
+    exact through the code pass and the falling read is read again at 0.1 on it, the own face's
+    false ends against the band's 11 the figure that decides, the cell's bytes and the build's time
+    before and after recorded for the hosts; 0.3 as it stands is not taken. A standing sheet's unmet
+    rays cross within the seam pass that a real build runs and the scratch build skipped, so no item
+    is opened for it.
+
+    Read on 2026-12-04 at 19:05 with the sheet's way kept exact (the cell's own triangle's way in 32
+    bits, a level sheet's cells keeping (0, -2.180, 0) against (0.145, -2.175, 0)). A sheet's own
+    face ends 0 of 288 rays under the falling read at 0.1 and 0 under the band, whose 11 came from
+    the lean too. Counted as the rays that pass through a sheet they should meet, the band lets
+    through all 212 to a sheet 0.1 above a floor, 15 of 236 to one 0.05 above and 12 of 139 from a
+    point 0.01 off a standing sheet, the falling read 6, 0 and 0, and the falling read clears the
+    concave edge's deep ends (0 against 12 to 39); it loses only the sheet in a floor's band, whose
+    hold a floor point starts inside (139 of 262 through against the band's 262). The reading of
+    19:10 here had the counts inverted and was corrected by the coder at 19:30. A crossing shape
+    read on top, a ray still leaving its face ending where it crosses a plane its cell keeps unless
+    that plane passes within a fifth of the hit of its start, reads whole with the falling read on
+    every sheet (0 through everywhere, 0 of 288 on the own face, the edge 0, the marches agreeing,
+    the leave test passing). Ruled at 19:35 in two parts, the exact way first (4 bytes a cell during
+    the build, 8 to 12, 1,048,576 bytes at a 64 cubed cascade, the build 2712 against 2707 ms over
+    21 builds), then the falling read at 0.1 with the crossing in both marches once the ladder, the
+    walk and the thin wall rows read within noise of the band's.
 
 49. **Small emitters sampled by too few rays at a hit.** Written on 2026-12-04 from a host's
     reading. Where a host carries its glow lights' light at the split's hits through rays that trace
@@ -829,211 +807,6 @@ With the build clean under warnings as errors the suite passed 251 of 253 and sk
 tests in 29 minutes on sixteen cores beside the ladder (`taskset -c 12-27 dotnet test
 RadianceCascades.Tests`).
 
-Item 44, the ladder's points, in the commit carrying this line. Every reading point of the ladder
-stands 0.001 off its face, at the seat a seen point's rays leave from (`OnFace` in
-`ProbeMergeTests.Ladder.cs`), where it stood a quarter of a unit off, so a point reads what the
-store's points on its face see and its trace takes none of the light a quarter of a unit off the
-face, which those points never see. The room with a door, the closed box, the lit room beside the
-dark one and the dark room, the open box, the long hall, the vestibule, the court's walls and the
-roof window's room and pillar take it, and so do the cone scenes' rooms, whose points are the low
-room's. The door's two wall points at z 0, 0.5 and 1.5 high, stand 0.001 inside the doorway and the
-roof window's ceiling point at (0, 3.999, 0) 0.001 under the window, with no face under them, and
-the lintel's points stand in its room's air at the finest level's probes as before. The room closed
-after being seen open and the dark room read on the dense grid keep their own points a quarter of a
-unit off, since they are not the ladder's.
-
-Each scene's rows before and after, store over trace on the split probes at the module's
-configuration and then at an engine's, and the mean distance by the merge at the ray's end on the
-dense grid, as LADDER.md has them on 9537a2e and on this commit's tree (`RC_LADDER=.github/LADDER.md
-dotnet test RadianceCascades.Tests --filter FullyQualifiedName~The_Ladder`). The room with a door,
-floor 0.976 to 0.999, walls 0.999 to 1.002 and ceiling 0.988 to 0.993, mean 0.013 to 0.003, and
-floor 0.967 to 1.001, walls 0.996 to 1.001 and ceiling 0.984 to 0.990, mean 0.018 to 0.004, at the
-ray's end 0.030 to 0.030 and 0.010 to 0.013. The closed box with one lamp, floor 0.815 to 0.823 and
-walls 0.697 to 0.746, mean 0.283 to 0.244, and floor 0.817 to 0.768 and walls 0.701 to 0.736, mean
-0.279 to 0.286, at the ray's end 0.141 to 0.249, its walls 0.831 to 0.644, and 0.397 to 0.366. The
-lit room beside the dark one, mean 0.047 to 0.046 and 0.047 to 0.047, its lit parts within 0.002 of
-before, the dark room taking 0.00013 and 0.00005 of the lit room's light where it took none, at the
-ray's end 0.052 and 0.049 as before and the dark room none. The open box under a sky, floor 1.007 to
-1.003 and walls 0.988 to 0.990, mean 0.009 to 0.006, and 0.008 to 0.007, at the ray's end 0.006 to
-0.175, its walls 1.001 to 0.717, and 0.006 to 0.006. The long hall, by the opening 1.038 to 1.032,
-middle 1.020 to 1.012 and far end 1.010 to 1.005, mean 0.022 to 0.016, and 0.020 to 0.016, at the
-ray's end 0.037 to 0.063 and 0.031 to 0.078, every part falling 0.02 to 0.08. The vestibule off a
-sunlit court, mean 0.030 to 0.045, its floor 1.023 to 1.051 and ceiling 1.047 to 1.071, and 0.025 to
-0.039, its floor 1.022 to 1.054 and ceiling 1.037 to 1.059, at the ray's end 0.091 to 0.088 and
-0.012 to 0.011. The court lit in a strip, low wall 1.042 to 1.005 and high wall 0.946 to 0.993, mean
-0.048 to 0.006, and low wall 1.038 to 1.001 and high wall 0.942 to 0.975, mean 0.049 to 0.013, at
-the ray's end 0.079 to 0.014 and 0.174 to 0.266, the engine's high wall 1.199 to 1.366. The roof
-window's room, held out, floor 0.976 to 1.014 and ceiling 0.995 to 1.021, mean 0.009 to 0.013, and
-0.013 to 0.006, at the ray's end 0.046 to 0.062 and 0.048 to 0.055, the engine's pillar 1.058 to
-0.974. The room under a lintel, the wall under a lamp and the floor behind a thin wall read the rows
-they read before. Over every scene the split probes read 0.058 to 0.053 on the mean and 0.361 to
-0.293 at worst at the module's configuration and 0.065 to 0.063 and 0.452 at an engine's, the merge
-at the ray's end 0.093 to 0.110 and 0.332 to 0.440 and 0.116 to 0.125 and 0.719, and the module's
-merges by reach sight, about its own probe and by marched sight 0.104 to 0.113, 0.172 to 0.179 and
-0.437 to 0.455 on the mean.
-
-Two tests are held as ruled. The dark room's test on the split probes keeps its 0.001 bound and is
-held, its points on the wall's dark face taking 0.00502 of the lit room's light at the seat where
-the same points a quarter of a unit off take none, item 47's ground (`dotnet test
-RadianceCascades.Tests --filter FullyQualifiedName~Into_The_Dark_Room_On_The_Split_Probes`, the hold
-lifted). The court's rim test keeps its 1.3 bound and is held, the high wall gathered from the
-finest level within half its spacing reading 1.521 of its trace, since the edge probes half a unit
-off the wall see the sunlit strip past the roof's edge that its points on the face do not, and it is
-read again at the knee's commit (`dotnet test RadianceCascades.Tests --filter
-FullyQualifiedName~A_Court_Wall_Past_The_Finest_Probes`, the hold lifted). The README's court
-paragraph takes 1.521 with the hold named. The court read by the merge at the ray's end at an
-engine's configuration reads its high wall 1.521 and 1.366 of its trace after one gather and at the
-steady state against 1.240 and 1.177 before, the low wall 1.295 and 1.246 against 1.175 and 1.137,
-and the merges blending the far probes 2.05 to 2.19 after one gather against 1.67 to 1.78 (`dotnet
-test RadianceCascades.Tests --filter FullyQualifiedName~A_Court_Lit_In_A_Strip`, and LADDER.md). The
-switch's figures are remeasured, with each way's history kept the court's strip stepped a unit
-leaving its points' 90th part at 0.640 at the 16th frame against 0.570, and given the spreads
-stepping from 0.700 to 0.495, 0.707 of its start, against 0.670 to 0.498 and 0.743, its hold under
-0.7 kept with that figure, and in the build's run from 0.765 to 0.084 against 0.667 to 0.075
-(`dotnet test RadianceCascades.Tests --filter FullyQualifiedName~A_Lamp_Switched`, and
-`FullyQualifiedName~The_Sun_Stepped` under `RC_LADDER`). The README's paragraph on the split store
-over the ladder takes the rows above.
-
-What a host follows. Nothing, since only the tests' reading points and the figures read at them
-move, and a host's points stand where its surfaces are. With the build clean under warnings as
-errors the suite passed 253 of 257 and skipped the four held tests in 13 minutes on sixteen cores
-(`taskset -c 0-15 dotnet test RadianceCascades.Tests`).
-
-Item 44, closed on 589a4bc, the ladder's correction. What remains is a lender's part starting within
-a quarter cell of the point, which sees a different share of a low opening along a grazing way than
-the point does, and the probes' spacing cannot resolve it. A knee was read at f4d572a on a local
-branch, deleted when the engine's reading took the knee out, and its figures stand here as the
-record of what a reach does and costs. Along a way at a cosine to its point's face under a half
-(`SplitReachKnee`), the finest's part ran past the finest's end to that end times the half over the
-cosine, at most to the second cascade's end (`splitFinestEnd(shape, way, normal)`), and the second
-cascade's part started there, since a way grazing the face leaves the finest's interval a fraction
-of a spacing off it, and the light it meets along the face would fall in the parts the probes above
-hold from places standing off the face. The finest's part marched `offFace` to the finest's own end
-and `along` past it (`splitFinestPart`), crossing no wall standing on the face, where marching off
-the face the whole length left the closed room over a coarse field at 0.9474 at its darkest point. A
-second cascade whose interval the finest's part covered took a part of no light that lets all
-through, so its probe counts the ray and passes the light above on as the ray does. `splitPartStart`
-stretched to the second cascade's start where the finest's part ended, and `splitWayCrosses` read a
-finest way against the second cascade's end.
-
-With the knee the closed room over a coarse field read 1.0000 at every point (`dotnet test
-RadianceCascades.Tests --filter FullyQualifiedName~Over_A_Coarse_Field`), and a split point's rays
-added 467 parts of the second cascade whose interval the finest's part covers (`dotnet test
-RadianceCascades.Tests --filter FullyQualifiedName~A_Split_Points_Rays_Add_Each_Part`). The
-corridor's lamp's edge fed by its own rays alone read 1.033 and 1.032 of its trace at the module's
-configuration and an engine's against 1.182 and 1.192, within its twentieth, which would lift its
-hold. Fed by every face it read 0.885 and 0.793 against 0.964 and 0.893 in the build's run and 0.876
-and 0.799 against 0.959 and 0.900 under `RC_LADDER`, and it would be held under its eighth naming a
-long part of a finest probe's way grazing its own point's face, which lends that point's light to
-every point the probe serves, item 47's ground (`dotnet test RadianceCascades.Tests --filter
-FullyQualifiedName~The_Corridors_Wall_Point`, the hold lifted). The dark room's points on the thin
-wall's dark face took 0.00000 of the lit room's light at most against the 0.00502 589a4bc holds, the
-lit room reading 0.954 of its trace in the build's frames and the ladder's, which would lift that
-hold (`dotnet test RadianceCascades.Tests --filter
-FullyQualifiedName~Into_The_Dark_Room_On_The_Split_Probes`). The court's high wall gathered from the
-finest level within half its spacing read 1.521 of its trace as at 589a4bc, since that gather reads
-the dense levels, which the knee left as they are, so its test stays held as item 47's second scene
-with that figure (`dotnet test RadianceCascades.Tests --filter
-FullyQualifiedName~A_Court_Wall_Past_The_Finest_Probes`, the hold lifted).
-
-By readings not committed, against 589a4bc's tree in the same run, the grazing bin of ways at a
-cosine of 0.1 to 0.2 to the face, store over trace at the module's configuration and an engine's,
-reads on the room with a door's floor 0.905 to 0.934 and 0.940 to 0.954, on the open box's walls
-0.898 to 0.927 and 0.897 to 0.926 and its floor 1.083 to 1.035 and 1.082 to 1.034, on the roof
-window's floor 1.214 to 1.095 and 1.103 to 1.048 and its pillar 0.873 to 0.912 and 0.864 to 0.904,
-and on the lamp wall's top middle 1.154 to 1.028 and 1.145 to 1.013. The thin wall's shadow's middle
-takes 0.182 to 0.042 and 0.164 to 0.033 of the lit light against 0.0047 traced. The lamp wall's
-whole parts move 0.02 at most, its top left 1.100 to 1.080 and 1.100 to 1.074 and its top right
-0.920 to 0.907 and 0.919 to 0.902.
-
-Walked over the whole corridor with the knee, a fixed point's light stepped 0.012 of its mean at
-worst and 0.005 at the 99th part at an engine's configuration against 0.011 and 0.004, moved over
-the walk 0.035 and 0.018 against 0.024 and 0.015 and with the eye still 0.008 and 0.006 against
-0.007 and 0.005, and at the module's configuration stepped 0.010 and 0.004 against 0.005 and 0.003,
-moves 0.014 and 0.007 against 0.011 and 0.006 and with the eye still 0.007 and 0.004 against 0.006
-and 0.003, the same in two runs (`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests
---filter FullyQualifiedName~On_The_Split_Probes`). The engine's step bound moved to under 0.013 on
-the branch with that measurement and stays under 0.012 at 589a4bc. In the build's run, walking the
-first 2 units at an engine's configuration, the still eye read 0.048 at worst against its bound
-under 0.048, from 0.025 at 589a4bc in four runs, and 0.044 against 0.023 at the module's, the knee
-doubling the noise a still eye sees, so the branch's suite failed that test and the bound stayed as
-it is (`dotnet test RadianceCascades.Tests --filter FullyQualifiedName~On_The_Split_Probes`). By
-readings not committed, an eye's four frames side by side on equal cores in two rounds take 0.994
-and 0.999 of the time without the knee at the module's configuration and 0.989 and 0.986 at an
-engine's, a gather 1.1 and 0.9 ms in each, so the trace a call costs no more past the rounds'
-spread.
-
-Over the ladder's eleven scenes the split store with the knee read a part 0.057 from its trace on
-the mean and 0.296 at worst at the module's configuration against 0.053 and 0.293 at 589a4bc, and
-0.068 and 0.528 at an engine's against 0.063 and 0.452. At the steady state, the module's
-configuration first, the thin wall's shadow's middle took 0.042 and 0.033 of the lit light against
-0.182 and 0.164, and the floor past the wall read 0.743 and 0.590 of its trace against 0.802 and
-0.636. The court's high wall read 0.951 and 0.935 against 0.993 and 0.975, the scene 0.030 and 0.040
-from its trace against 0.006 and 0.013, farther than the dense grid's 0.014 at the module's. The
-long hall's parts read 1.036, 1.020 and 1.015 against 1.032, 1.012 and 1.005 at the module's, the
-scene 0.023 from its trace against 0.016. The room with a door read 0.007 against 0.003, the open
-box 0.011 against 0.006, the vestibule 0.037 against 0.045 and the closed box 0.239 against 0.244 at
-the module's, and the lamp wall's top row 1.080, 0.917 and 0.907 against 1.100, 0.920 and 0.920. The
-dark room beside the lit one took 0.00000 of the lit room's light at either configuration against
-0.00013 and 0.00005 (`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
-FullyQualifiedName~The_Ladder` on the branch, LADDER.md standing at 589a4bc's rows).
-
-By the engine's reading at a scratch pin on f4d572a, not committed, its door's left wall rose from
-0.647 to 0.669 of its reference, a third of that rise an overshoot to 1.92 at one patch, its walk's
-still eye read 0.008 and 0.006 against 0.007 and 0.005, and two of its floor tests under an even sky
-read 0.983 against 1 within 0.015. So the knee came out, the thin wall's gain going to item 47 to be
-read there without lengthening every way, the knee's patch and its ladder rows kept in the session's
-scratch for that reading.
-
-What a host follows. Nothing, since the knee never reached main and 589a4bc stands as the last green
-commit for the engines' pins, its `SplitStoreTests.cs` and `FieldReadCopiesTests.cs` taking
-589a4bc's shaders as they are. The branch's suite ran 257 tests in 25 minutes on sixteen cores, 253
-passing, 3 held and the short walk failing (`taskset -c 16-31 dotnet test RadianceCascades.Tests`),
-and with the build clean under warnings as errors 589a4bc's suite, whose tree this commit leaves as
-it is, passed 253 of 257 and skipped the four held tests in 13 minutes on sixteen cores (`taskset -c
-0-15 dotnet test RadianceCascades.Tests`).
-
-Item 45, closed on its readings with no change to the module's code, all of them by readings not
-committed on 589a4bc's tree, where a scratch shape behind a setup slot read the march's band three
-ways, shape 0 as the module reads it, shape 1 against the field's finest cell and shape 2 against
-the face's own plane at the ray's height over it, and shape 0 read every row of LADDER.md as
-written. Counted over every scene at both configurations, 4.6 percent of 80.0 million seen rays end
-at a part that met its own face's plane. Nearly every such met lies at a march's first or second
-step along a way under a cosine of 0.1 to the face, 70 to 94 percent of the ways under 0.05 and 10
-to 16 percent of those from 0.05 to 0.1, where a part above the finest starts at 0.4 at a height
-under the cell's tenth, and ways under 0.1 carry about one percent of a cosine-weighted gather. A
-met in a coarser field cascade's wider band, the item's stated case, is 0.10 percent of the finest's
-parts, and none at the module's configuration outside the lintel, whose field holds coarser cascades
-at either.
-
-The steady rows' mean distance from their trace under shapes 0, 1 and 2 reads at the module's
-configuration and then an engine's on the closed box 0.216, 0.216 and 0.223 and 0.248, 0.568 and
-0.256, shape 1 dropping an engine's floor and walls to 0.473 and 0.391 against 0.768 and 0.736 as
-rays pass the coarse cells' walls, under the lintel 0.010, 0.034 and 0.011 and 0.009, 0.034 and
-0.010, in the long hall 0.016, 0.016 and 0.026 and 0.016, 0.020 and 0.023, its opening rising from
-1.032 to 1.045 under shape 2, in the vestibule 0.046, 0.046 and 0.057 and 0.040, 0.049 and 0.048, on
-the lamp wall 0.066, 0.066 and 0.068 and 0.065, 0.066 and 0.067, its top row under shape 2 reading
-1.077, 0.900 and 0.910 against 1.100, 0.920 and 0.920, in the room with a door 0.003, 0.003 and
-0.005 and 0.004, 0.005 and 0.005, in the court 0.006, 0.006 and 0.006 and 0.013, 0.023 and 0.018, in
-the open box 0.006, 0.006 and 0.004 and 0.007, 0.005 and 0.004, in the held out room with a roof
-window 0.013, 0.013 and 0.008 and 0.006, 0.006 and 0.005, and in the lit room beside the dark one
-0.045, 0.045 and 0.046 and 0.046, 0.046 and 0.047. The ten scenes' 32 parts read 0.0411, 0.0434 and
-0.0439 on the mean at the module's configuration and 0.0416, 0.0664 and 0.0445 at an engine's.
-Behind the thin wall the shadow's middle takes 0.182, 0.182 and 0.177 of the lit light and 0.164,
-0.162 and 0.161, and the floor past the wall reads 0.802, 0.802 and 0.789 and 0.636, 0.560 and 0.626
-of its trace.
-
-Under shape 2 against shape 0, the build's run of the corridor reads the still eye 0.023 against
-0.025 at an engine's configuration and 0.022 against 0.023 at the module's, and the light over the
-walk 0.025 against 0.029 and 0.031 against 0.034. The whole walk under `RC_LADDER` reads over the
-walk 0.021 against 0.024 and 0.010 against 0.011, an engine's step at worst 0.012 against 0.011, and
-the still eye 0.007 at an engine's and 0.006 at the module's under both. The thin wall's dark face
-takes 0.00480 of the lit light against 0.00502 and a hold under 0.001. Shape 1 moves an engine's
-short walk within its noise and leaves the module's and the thin wall as they are.
-
-What a host follows. Nothing, since the module's code stays as 589a4bc has it, and the case returns
-under item 47 if the long parts' reading asks for it.
-
 Item 46, in the commit carrying this line. The finest's merged light keeps past its 128 merged ways
 the mean of the four within each of its own 32 ways, 160 float4 a probe (`splitMergedSlots`,
 `SplitStoreShape.MergedSlots`), which `mergeSplitCascade` keeps beside the four, and a ray's hit
@@ -1094,3 +867,47 @@ finest probe's merged ways, as a pass reading the finest's light for fog does, k
 `splitMergedSlots`. `splitFinestLight` takes `byMeans` after `byShare`, false for a seen point's
 light. A host takes it with its next pin. The suite reads 253 passed and 4 skipped of 257 in 26 m 47
 s, on the E-cores beside the ladder's reading (`dotnet test RadianceCascades.Tests`).
+
+Item 48's first part, in the commit carrying this line. A cell keeps beside its code the way of the
+sheet whose code it kept in 32 bits (`sheetWayCode`, `sheetWayOf`), which the paint keeps by an
+atomic minimum where the code holds a sheet's plane (`holdsSheet`, `IPaintCells.keepSheet`), and the
+resolve reads the plane along it (`sheetOf(code, way)`), each cell's way `EmptySheetWay` before the
+paint and the code's eight bits read where it kept none. A sheet's way reads back within 0.0343
+degrees of itself over 65,536 ways against 14.15 along the eight bits, and a level and a tilted
+sheet keep their plane within 0.00066 and 0.00089 of a cell at every corner of every cell they pass,
+against 0.035 and 0.025 along the eight bits (`dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~FieldCodeTests`, the eight bits' planes by a reading not committed), and a tilted
+sheet splatted and painted keeps at every cell the plane its cells built one at a time keep, where
+along the eight bits 1,161 cells kept another (`dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~SplatTests`, the eight bits' count by a reading not committed). On it a ray
+leaving a sheet's own face ends on it along none of 288 ways at each of three places against 11, 9
+and 10, and the leave test reads 101 rays meeting the sheet, 409 going into the box meeting it, 570
+leaving the field and 1 out of steps, as on 0364ff3 (by readings not committed on 0364ff3's tree
+with the seam pass, the leave test by `dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~A_Ray_Off_A_Face`).
+
+The record of the shapes not taken, by readings not committed on 0364ff3's tree. The first read
+clamped to the cell's negative hit band ends every ray leaving a sheet's own face at once, 288 of
+288 at each place, and every ray from a floor 0.02 or nearer a block standing on it, and passes 42
+of 212 rays to a sheet 0.1 above a floor. Its LADDER.md moves the thin wall's rows alone, the split
+store's shadow 0.16839 of the lit light against 0.18305 and the module's dense grid's 0.15119
+against 0.16405, and under it the corridor's whole walk moves a fixed point 0.024 of its mean at
+worst at an engine's configuration and 0.011 at the module's, 0.011 and 0.005 between steps and
+0.007 and 0.006 with the eye still, its store 321.4 MB (`RC_LADDER=.github/LADDER.md dotnet test
+RadianceCascades.Tests --filter FullyQualifiedName~The_Ladder` and `--filter
+FullyQualifiedName~On_The_Split_Probes` in a scratch tree). The band following the highest read
+under zero keeps a sheet's own face, ends 6 to 30 rays deeper than 0.35 of a cell at the concave
+edge against 12 to 39 and passes 36 of the 0.1 sheet's 212. A sheet standing on a floor read unmet
+only in a build that skipped the seam pass a field's build runs, so no item is opened for it.
+
+What a host follows. A host's paint implements `IPaintCells.keepSheet` over a buffer of a uint a
+cell, filled with `EmptySheetWay` before the paint as its codes are filled before the splat, and its
+resolve reads the plane as `sheetOf(code, way)`, 4 bytes a cell beside the code and the code behind
+it while the field builds, 8 to 12, 1,048,576 bytes at a cascade of 64 cubed, the field's images as
+they are. A second plane a host keeps of its own reads `sheetOf` of its code along the eight bits
+unless it keeps that plane's way too. The module's field build reads 2,712 ms against 2,707 on the
+median of 21 builds each of a cascade of 64 cubed holding a box and three sheets, within their
+spread of about 80 (by readings not committed), and the ladder's, the walk's and the thin wall's
+scenes hold no double-sided face, so their rows stand. A host takes it with its next pin. The suite
+reads 259 passed and 4 skipped of 263 in 24 m 16 s, on the E-cores beside two readings (`dotnet test
+RadianceCascades.Tests`).

@@ -92,6 +92,32 @@ public float3 wayOf(uint bits)
     return normalize(n);
 }
 
+// The way a cell keeps of the sheet whose plane it keeps before the paint gives it one, the most a
+// uint holds, which no way sheetWayCode gives reaches, so the least of a cell's ways is a sheet's.
+public static const uint EmptySheetWay = 0xFFFFFFFFu;
+
+// A sheet's way in 32 bits, 16 along each side of the octahedron the sphere is folded onto, an
+// axis's way kept whole. A cell keeps a sheet's plane through its own middle, and eight bits read
+// at their square's middle lean a plane, so two cells beside each other along one sheet would hold
+// planes standing apart where they meet.
+public uint sheetWayCode(float3 n)
+{
+    n /= abs(n.x) + abs(n.y) + abs(n.z);
+    float2 o = n.z >= 0.0 ? n.xy : (1.0 - abs(n.yx)) * float2(n.x >= 0.0 ? 1.0 : -1.0, n.y >= 0.0 ? 1.0 : -1.0);
+    uint2 q = uint2(round(saturate(o * 0.5 + 0.5) * 65534.0));
+    return q.x | (q.y << 16);
+}
+
+// The way the 32 bits of sheetWayCode stand for.
+public float3 sheetWayOf(uint bits)
+{
+    float2 o = float2(float(bits & 0xFFFFu), float(bits >> 16)) / 65534.0 * 2.0 - 1.0;
+    float3 n = float3(o, 1.0 - abs(o.x) - abs(o.y));
+    if (n.z < 0.0)
+        n.xy = (1.0 - abs(n.yx)) * float2(n.x >= 0.0 ? 1.0 : -1.0, n.y >= 0.0 ? 1.0 : -1.0);
+    return normalize(n);
+}
+
 // Whether the triangle abc holds a surface. One of next to no area beside its longest side, as a
 // sphere's last row has at a pole whose corners the rounding of sin(pi) leaves apart, has a face
 // turned whichever way that rounding took it, which at a distance the triangles about it share
@@ -207,8 +233,23 @@ public bool pinched<R : IResolvedCells>(R cells, int3 c)
 // cell, from either side, wherever the sheet lies between the cells' middles.
 public float3 sheetOf(uint code)
 {
-    float offset = float(code >> DistanceShift) / 1024.0;
-    if ((code & (Rim | DoubleSided)) != DoubleSided || offset >= 1.0)
+    if (!holdsSheet(code))
         return float3(0.0);
+    float offset = float(code >> DistanceShift) / 1024.0;
     return wayOf(code >> WayShift) * (((code & Front) != 0u ? -offset : offset) + SheetLength);
+}
+
+// Whether a code is of a double-sided face whose plane a cell keeps (sheetOf).
+public bool holdsSheet(uint code)
+{
+    return (code & (Rim | DoubleSided)) == DoubleSided && (code >> DistanceShift) < 1024u;
+}
+
+// The plane of the double-sided face a code is of (sheetOf) along the way the paint kept of the
+// sheet whose code the cell kept (sheetWayCode), or along the code's own eight bits where it kept
+// none, so a sheet's cells keep one plane and a march along it reads its distance even.
+public float3 sheetOf(uint code, uint way)
+{
+    float3 coded = sheetOf(code);
+    return way == EmptySheetWay ? coded : sheetWayOf(way) * length(coded);
 }

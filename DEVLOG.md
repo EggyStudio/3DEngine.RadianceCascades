@@ -6,6 +6,14 @@ kept under `.github/assets/readings` as WebP files named by their day, each on t
 says, and the notes written beside them as Markdown files named the same way. A line under Done
 names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit that closed it.
 
+## 2026-12-04
+
+Commits that day
+
+- `0364ff3` The finest probes keep past their merged ways the mean of the four within each of their
+  own ways, which a ray's hit reads at a quarter of the reads, and the ladder is written again on
+  it.
+
 ## 2026-12-03
 
 Commits that day

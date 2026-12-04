@@ -1,5 +1,6 @@
 // The cells splat_cpu.slang kept painted by the triangle whose code each kept, a group a triangle,
-// with the triangle's color times its corners' colors blended at the cell's nearest point.
+// with the triangle's color times its corners' colors blended at the cell's nearest point, and the
+// way each kept of the sheet whose code it kept with the plane it resolves to along it.
 import rc_field_splat;
 
 RWStructuredBuffer<float> triangles;
@@ -7,6 +8,11 @@ RWStructuredBuffer<uint> codes;
 // For each cell, its paint, four floats, and its face's gloss.
 RWStructuredBuffer<float> paints;
 RWStructuredBuffer<uint> glosses;
+// For each cell, the way it kept of its sheet, EmptySheetWay before the paint, and the plane it
+// resolves to (sheetOf), three floats, which the last triangle to keep the cell's way writes,
+// since the CPU runs the groups one at a time.
+RWStructuredBuffer<uint> ways;
+RWStructuredBuffer<float> sheets;
 
 static const int Size = 32;
 
@@ -20,6 +26,14 @@ struct PaintedCells : IPaintCells
         paints[index * 4 + 2] = paint.b;
         paints[index * 4 + 3] = paint.a;
         glosses[index] = gloss;
+    }
+    void keepSheet(uint index, uint way)
+    {
+        ways[index] = min(ways[index], way);
+        float3 sheet = sheetOf(codes[index], ways[index]);
+        sheets[index * 3] = sheet.x;
+        sheets[index * 3 + 1] = sheet.y;
+        sheets[index * 3 + 2] = sheet.z;
     }
 };
 

@@ -24,7 +24,7 @@ void test(uint3 id : SV_DispatchThreadID)
 {
     float3 origin = float3(-Size * Cell * 0.5);
     float3 p = origin + (float3(id) + 0.5) * Cell;
-    uint code = EmptyCode, behind = EmptyCode;
+    uint code = EmptyCode, behind = EmptyCode, way = EmptySheetWay;
     int count = int(triangles[0]);
     for (int t = 0; t < count; t++)
     {
@@ -39,6 +39,10 @@ void test(uint3 id : SV_DispatchThreadID)
         uint given = cellCode(p, a, b, c, bool3(false), triangles[at + 10] > 0.5, uint(triangles[at + 9]), Cell, d, back);
         if (d >= Band * Cell)
             continue;
+        // The way of the sheet whose code the cell keeps, the least of the ways of the sheets that
+        // give it that code, as the paint keeps it (splatPaint).
+        uint sheetWay = holdsSheet(given) ? sheetWayCode(cross(b - a, c - a)) : EmptySheetWay;
+        way = given < code ? sheetWay : given == code ? min(way, sheetWay) : way;
         code = min(code, given);
         behind = min(behind, back);
     }
@@ -46,7 +50,7 @@ void test(uint3 id : SV_DispatchThreadID)
     distances[index] = resolvedDistance(code, behind, Cell, Band, Cell * 0.5);
     codes[index * 2] = float(code & 0xFFFFu);
     codes[index * 2 + 1] = float(code >> 16u);
-    float3 sheet = sheetOf(code);
+    float3 sheet = sheetOf(code, way);
     sheets[index * 3] = sheet.x;
     sheets[index * 3 + 1] = sheet.y;
     sheets[index * 3 + 2] = sheet.z;

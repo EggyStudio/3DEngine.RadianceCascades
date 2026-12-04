@@ -30,6 +30,12 @@ public interface IPaintCells
     // Paints a cell its nearest surface's color times the paint's alpha, with the alpha, the
     // surface's emission and the gloss it keeps above its face's way (glossBits).
     void paint(uint index, float4 paint, float3 emission, uint gloss);
+
+    // Keeps the least of the way a cell keeps of the sheet whose code it kept and the one given
+    // (sheetWayCode), an atomic minimum on a GPU, where two triangles of one sheet give a cell one
+    // code. The resolve reads the cell's plane along it (sheetOf), each cell's way EmptySheetWay
+    // before the paint.
+    void keepSheet(uint index, uint way);
 }
 
 // A triangle of a mesh in the world, its corners, which of its edges no other triangle shares,
@@ -143,7 +149,8 @@ public void splatCodes<C : ISplatCells>(C cells, SplatTriangle t, SplatCascade c
 // from lane on in steps of lanes, each its surface's color times its corners' colors blended at
 // the cell's nearest point, times the paint's alpha, with the alpha, its emission and its gloss.
 // Two triangles give a cell one code only where they are alike in every bit, the instance's among
-// them, so one alone paints it.
+// them, so one alone paints it. A cell that keeps a sheet's plane (holdsSheet) keeps the sheet's
+// way from it too.
 public void splatPaint<C : IPaintCells>(C cells, SplatTriangle t, SplatCascade cascade, SplatSurface surface, uint lane, uint lanes)
 {
     if (!holdsSurface(t.a, t.b, t.c))
@@ -169,5 +176,7 @@ public void splatPaint<C : IPaintCells>(C cells, SplatTriangle t, SplatCascade c
         float3 weights = barycentric(q, t.a, t.b, t.c);
         float3 painted = surface.color * mul(weights, surface.corners);
         cells.paint(index, float4(saturate(painted) * coverage, coverage), surface.emission, surface.gloss);
+        if (holdsSheet(code))
+            cells.keepSheet(index, sheetWayCode(cross(t.b - t.a, t.c - t.a)));
     }
 }

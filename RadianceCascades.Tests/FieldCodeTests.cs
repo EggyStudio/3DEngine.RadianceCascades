@@ -109,6 +109,63 @@ public sealed class FieldCodeTests
     }
 
     [CpuKernelFact]
+    public void A_Sheets_Way_Read_Back_From_Its_32_Bits_Lies_Within_Four_Hundredths_Of_A_Degree_Of_It()
+    {
+        // The largest over 65,536 ways is 0.0343 degrees, where a face's eight bits read back 14.15
+        // at most (wayCode).
+        var degrees = Enumerable.Repeat(180f, 256 * 256).ToArray();
+        CpuKernel.Run("sheet_way_cpu.slang", (16, 16, 1), degrees);
+        Assert.True(degrees.Max() <= 0.04f, $"a sheet's way read back {degrees.Max():F5} degrees from itself");
+    }
+
+    [CpuKernelFact]
+    public void A_Level_And_A_Tilted_Sheet_Keep_Their_Plane_In_Every_Cell_They_Pass_Within_A_1024th_Of_A_Cell_At_Its_Corners()
+    {
+        // Each cell keeps the plane through its own middle, so two cells beside each other that
+        // kept planes along unlike ways would stand apart where they meet, and a ray leaving the
+        // sheet's face would read its distance rise and fall cell by cell. The two read 0.00066
+        // and 0.00089 of a cell off at most, within the 1024ths the code keeps the offset in, where
+        // the planes along the code's eight bits of way lay 0.035 and 0.025 off (by a reading not
+        // committed).
+        var readings = new List<(Vector3 Normal, int Kept, float Worst)>();
+        foreach (var normal in new[] { Vector3.UnitY, Vector3.Normalize(new Vector3(0.3f, 1, 0.2f)) })
+        {
+            var (u, at) = (Vector3.Normalize(Vector3.Cross(normal, Vector3.UnitZ)), new Vector3(0, 0.08f, 0));
+            var v = Vector3.Cross(normal, u);
+            var (a, b, c, d) = (at + (-u - v) * 3, at + (u - v) * 3, at + (u + v) * 3, at + (-u + v) * 3);
+            var (_, _, sheets) = Build(Triangles([(a, b, c, 1, true), (a, c, d, 1, true)]));
+            int kept = 0;
+            float worst = 0;
+            for (int z = 0; z < Size; z++)
+                for (int y = 0; y < Size; y++)
+                    for (int x = 0; x < Size; x++)
+                    {
+                        var index = (z * Size + y) * Size + x;
+                        var plane = new Vector3(sheets[index * 3], sheets[index * 3 + 1], sheets[index * 3 + 2]);
+                        if (plane == Vector3.Zero)
+                            continue;
+                        kept++;
+                        // The plane passes the points whose offset from the cell's middle along its
+                        // way is its length less two cells, read against the sheet at each corner.
+                        var (way, middle) = (Vector3.Normalize(plane), Middle(x, y, z));
+                        var side = MathF.Sign(Vector3.Dot(way, normal));
+                        for (int k = 0; k < 8; k++)
+                        {
+                            var corner = middle + new Vector3((k & 1) - 0.5f, (k >> 1 & 1) - 0.5f, (k >> 2) - 0.5f) * Cell;
+                            var off = Vector3.Dot(way, corner - middle) - (plane.Length() - 2) * Cell - side * Vector3.Dot(normal, corner - at);
+                            worst = MathF.Max(worst, MathF.Abs(off) / Cell);
+                        }
+                    }
+            readings.Add((normal, kept, worst));
+        }
+        foreach (var (normal, kept, worst) in readings)
+        {
+            Assert.True(kept > 1_000, $"the sheet along {normal} kept its plane in only {kept} cells");
+            Assert.True(worst <= 1f / 1024, $"the sheets kept a plane {string.Join(" and ", readings.Select(r => $"{r.Worst:F6}"))} of a cell off them at a cell's corner, of {string.Join(" and ", readings.Select(r => r.Kept))} cells");
+        }
+    }
+
+    [CpuKernelFact]
     public void Two_Meshes_Coplanar_Faces_Give_A_Cell_Two_Codes_Of_Which_The_Lesser_Instance_Keeps_It()
     {
         // Two squares in one plane, of instances 9 and 4, overlapping over the cells about the

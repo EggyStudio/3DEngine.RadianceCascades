@@ -48,7 +48,7 @@ void test(uint3 id : SV_DispatchThreadID)
     float cell = setup[3];
     float3 p = float3(setup[0], setup[1], setup[2]) + (float3(id) + 0.5) * cell;
     float reach = Band * cell;
-    uint code = EmptyCode, behind = EmptyCode;
+    uint code = EmptyCode, behind = EmptyCode, way = EmptySheetWay;
     float through = 0.0;
     int count = int(triangles[0]);
     for (int t = 0; t < count; t++)
@@ -66,6 +66,9 @@ void test(uint3 id : SV_DispatchThreadID)
         uint given = cellCode(p, a, b, c, bool3(false), triangles[at + 10] > 0.5, uint(triangles[at + 9]), cell, d, back);
         if (d >= reach)
             continue;
+        // The way of the sheet whose code the cell keeps, as field_code_cpu.slang keeps it.
+        uint sheetWay = holdsSheet(given) ? sheetWayCode(cross(b - a, c - a)) : EmptySheetWay;
+        way = given < code ? sheetWay : given == code ? min(way, sheetWay) : way;
         if (given < code)
         {
             code = given;
@@ -83,7 +86,7 @@ void test(uint3 id : SV_DispatchThreadID)
         seams[index * 3 + 2] = seam.z;
         return;
     }
-    float3 sheet = sheetOf(code);
+    float3 sheet = sheetOf(code, way);
     cells[index * 5] = resolvedDistance(code, behind, cell, Band, cell * 0.5);
     cells[index * 5 + 1] = sheet.x;
     cells[index * 5 + 2] = sheet.y;

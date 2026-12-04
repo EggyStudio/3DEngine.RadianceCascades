@@ -103,7 +103,7 @@ library's functions, and the engine keeps its bindings, its threads and its atom
 | Slang interface | What the engine's struct reads or writes | Read or written by |
 |---|---|---|
 | `ISplatCells` | Keeps a cell's least code and the least code of a face it lies straight behind, an atomic minimum on a GPU | `splatCodes` |
-| `IPaintCells` | Reads the code a cell kept and paints it its nearest surface's color, emission and gloss | `splatPaint` |
+| `IPaintCells` | Reads the code a cell kept and paints it its nearest surface's color, emission and gloss, and keeps the least way of the sheet whose code it kept, an atomic minimum on a GPU | `splatPaint` |
 | `IResolvedCells` | Reads a cascade's resolved distances about a cell | `pinched` |
 | `IStampShapes` | Reads the shapes of a brick's run, each as `FieldShape.WriteStamp` writes it | `stampCell` |
 | `IFieldCells` | Reads a cascade's cells' paint, faces and distances | `paintFacing`, `paintAt` |
@@ -665,6 +665,18 @@ The conventions the module stands on:
   CPU read a sunlit wall whose hits take a quarter of their probes' light 29 percent over and with
   the share 0.6 percent under. A held light gives up the gloss toward the eye a hit's own shading
   weighs.
+- A field's resolve reads a cell's sheet plane from its code and the way the paint kept of the sheet
+  whose code it is (`sheetOf(code, way)`), each cell's way `EmptySheetWay` before the paint, 4 bytes
+  a cell beside its code and the code of the face behind it while the field builds, the field's
+  images keeping the plane in the three channels they keep it in. Each cell keeps the plane through
+  its own middle, and the eight bits of way a code keeps, read at their square's middle, lean a
+  level sheet's plane 3.8 degrees, so a level sheet's cells kept planes 0.035 of a cell off it at
+  their corners and a tilted one's 0.025, where along the kept way they lie 0.00066 and 0.00089 off,
+  within the 1024ths the code keeps the offset in (`dotnet test RadianceCascades.Tests --filter
+  FullyQualifiedName~FieldCodeTests`, the eight bits' figures by a reading not committed). A ray
+  leaving a sheet's face read those planes' steps as a second face, and ended on its own face along
+  9 to 11 of 288 ways at three places along it and along none on the kept way (by readings not
+  committed).
 - A field's build runs `seamSheet` over its resolved cells, as it runs the pinch, and keeps the
   plane it gives in the cell, whose distance stays its own. A sheet thinner than a cell resting on a
   solid's top passes over the cells in front of the solid's face, which keep the solid's code, and
