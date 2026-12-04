@@ -11,7 +11,8 @@ namespace RadianceCascades;
 /// along each edge (<see cref="PoolProbes"/>), and a table four times the finest pool's slots from
 /// each probe's key to its entry. Its light takes a float4 for each way of each entry, once for the
 /// probes' own light and once for the light merged from above, the finest's merged light at the
-/// second cascade's ways (<see cref="MergedWays"/>), and the sums of the seen points' rays take
+/// second cascade's ways and past them the mean of the four within each of its own
+/// (<see cref="MergedSlots"/>), and the sums of the seen points' rays take
 /// three uints in each of two halves for each way of the probes' own light. A probe of a coarse
 /// cascade holds many ways, 32,768 at the sixth, so the coarse pools take most of the memory the
 /// rows past the square's edges add.
@@ -34,10 +35,10 @@ namespace RadianceCascades;
 /// probes' own (<see cref="OwnLights"/>), the finest's merged (<see cref="FinestMergedLights"/>)
 /// and the coarse cascades' merged (<see cref="CoarseMergedLights"/>), which the light's passes
 /// tell apart by its index. At the default 16,384 slots the own light takes 130,367,488 bytes, the
-/// finest's merged 33,554,432, the coarse merged 121,978,880, a half of the sums as much as the own
+/// finest's merged 41,943,040, the coarse merged 121,978,880, a half of the sums as much as the own
 /// light and the uints 2,857,764, each within that bound, and the shape's formulas put the own
 /// light and a half of the sums past it from 16,385 slots, so a shape of 32,768 slots or more asks
-/// a device that binds more. The merged light in one buffer passes it from 12,545 slots, so an
+/// a device that binds more. The merged light in one buffer passes it from 11,877 slots, so an
 /// engine on a device that binds more may keep it in one. The eight uints of a way's sums in the
 /// uints put them past it from 6,085 slots, which is why the sums are buffers of their own. The
 /// store's test
@@ -162,17 +163,32 @@ public sealed record SplitStoreShape
     /// trace past the bound of the lamp's edge test, so the merge into the finest keeps its light
     /// along each of the four ways of the second cascade within each of its ways, and the gather
     /// weighs each of those by its own cosine. A thread of <c>mergeSplitCascade</c> at the finest
-    /// keeps four.
+    /// keeps four and their mean past them (<see cref="MergedSlots"/>).
     /// </remarks>
     public static int MergedWays(int cascade) => BaseWays << (2 * Math.Max(cascade, 1));
 
     /// <summary>
-    /// The float4 of the finest cascade's merged light, <see cref="MergedWays"/> a probe of its
+    /// The float4 a probe of a cascade's merged light holds, as the Slang
+    /// <c>splitMergedSlots</c>, its merged ways (<see cref="MergedWays"/>) and at the finest past
+    /// them the mean of the four within each of its own ways, 160 there and its merged ways above.
+    /// </summary>
+    /// <remarks>
+    /// A ray's hit reads the finest's means, each by the cosine at its own way's middle, which
+    /// reads a quarter of the merged light the gather reads at a probe, and the light a hit takes
+    /// is the light its face reflects. A pass that reads a probe's merged ways loops over
+    /// <see cref="MergedWays"/>, and the merged light is laid out a probe every
+    /// <see cref="MergedSlots"/>, so an engine sizing its buffers by
+    /// <see cref="FinestMergedLights"/> holds the means.
+    /// </remarks>
+    public static int MergedSlots(int cascade) => MergedWays(cascade) + (cascade == 0 ? BaseWays : 0);
+
+    /// <summary>
+    /// The float4 of the finest cascade's merged light, <see cref="MergedSlots"/> a probe of its
     /// pool, which lies first past <see cref="OwnLights"/>, ending where the Slang
     /// <c>splitMergedFirst</c> at the second cascade does, and which an engine on the least device
     /// binds as a buffer of its own.
     /// </summary>
-    public int FinestMergedLights => PoolProbes(0) * MergedWays(0);
+    public int FinestMergedLights => PoolProbes(0) * MergedSlots(0);
 
     /// <summary>
     /// The float4 of the coarse cascades' merged light, laid out as their own light is, which lies

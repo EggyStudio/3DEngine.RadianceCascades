@@ -1,6 +1,6 @@
 # The ladder of merges
 
-Measured on 2026-12-03 on the tree of 9537a2e with the changes committed beside it, every merge the
+Measured on 2026-12-04 on the tree of 9f38922 with the changes committed beside it, every merge the
 passes take by name (`IMerge`) run over 11 scenes on the CPU at 2 configurations, as `dotnet test
 RadianceCascades.Tests` writes it with `RC_LADDER` naming this file. The module's configuration is
 its tests' chain of four levels in one cascade of the field of 64 cells of 0.25. An engine's is one
@@ -178,7 +178,7 @@ Its two walls' light each round over the first round's, traced and by each merge
 
 The split store, `ProbeLayout.Split`, runs over each scene at each configuration on the field, the
 light and the bounce the merges run on, at its default shape with 8,192 slots to its finest pool and
-6 cascades on grids fixed in the world, the finest 0.25 apart and each above twice as far, in 317.4
+6 cascades on grids fixed in the world, the finest 0.25 apart and each above twice as far, in 321.4
 MB. Each round a store anew sees the scene's points and the places of the bounce's cells, runs 64
 frames with each hit taking its surface's own light and what the surface reflects of the light the
 round before's store gives the hit half a finest spacing off its face, `splitHitLight`, and gathers
@@ -189,35 +189,35 @@ and the rays a frame each of those takes, a ray a seen point, at the mean.
 
 | Configuration | Merge | Mean distance | Worst part | Leak | Most gain a round | Held out, mean and worst |
 |---|---|---|---|---|---|---|
-| the module's | the split store's, `mergeSplitCascade` | 0.053 | 0.293 | 0.18161 | 0.500 | 0.013 and 0.020 |
+| the module's | the split store's, `mergeSplitCascade` | 0.058 | 0.322 | 0.18305 | 0.506 | 0.006 and 0.013 |
 | the module's | at the ray's end, `MergeAtRayEnd` | 0.110 | 0.440 | 5.46177 | 0.501 | 0.062 and 0.075 |
-| an engine's | the split store's, `mergeSplitCascade` | 0.063 | 0.452 | 0.16362 | 0.502 | 0.006 and 0.014 |
+| an engine's | the split store's, `mergeSplitCascade` | 0.069 | 0.449 | 0.16488 | 0.496 | 0.007 and 0.010 |
 | an engine's | at the ray's end, `MergeAtRayEnd` | 0.125 | 0.719 | 3.29763 | 0.501 | 0.055 and 0.069 |
 
 | Configuration | Scene | Each part's ratio after one gather | Each part's ratio at the steady state | Rounds | Gain a round | Mean distance | Worst part | Leak | The dense grid's mean and worst | Probes standing by cascade | Asked with no entry by cascade | The finest asked | Rays a probe |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| the module's | a room with a door | floor 0.999, walls 1.002, ceiling 0.992 | floor 0.999, walls 1.002, ceiling 0.993 | 7 | 0.486 | 0.003 | 0.007 |  | 0.030 and 0.040 | 4597, 1262, 327, 85, 24, 8 | 0, 0, 0, 0, 0, 0 | 4597 | 1.1 |
-| the module's | a closed box with one lamp | floor 0.880, walls 0.726 | floor 0.823, walls 0.746 | 7 | 0.500 | 0.244 | 0.293 |  | 0.249 and 0.440 | 5525, 1489, 361, 85, 19, 8 | 0, 0, 0, 0, 0, 0 | 5525 | 1.1 |
+| the module's | a room with a door | floor 0.999, walls 1.002, ceiling 0.992 | floor 0.995, walls 0.999, ceiling 0.990 | 7 | 0.490 | 0.006 | 0.010 |  | 0.030 and 0.040 | 4597, 1262, 327, 85, 24, 8 | 0, 0, 0, 0, 0, 0 | 4597 | 1.1 |
+| the module's | a closed box with one lamp | floor 0.880, walls 0.726 | floor 0.806, walls 0.724 | 7 | 0.506 | 0.269 | 0.322 |  | 0.249 and 0.440 | 5525, 1489, 361, 85, 19, 8 | 0, 0, 0, 0, 0, 0 | 5525 | 1.1 |
 | the module's | a lit room beside a dark one through a wall of one cell | lit floor 0.952, lit walls 0.955 | lit floor 0.954, lit walls 0.957 | 7 | 0.497 | 0.046 | 0.047 | 0.00013 | 0.052 and 0.061 | 6094, 1665, 406, 100, 20, 8 | 0, 0, 0, 0, 0, 0 | 6094 | 1.1 |
-| the module's | a room under a lintel | by the opening 0.971, between 0.923, deepest 0.927 | by the opening 1.003, between 0.996, deepest 1.023 | 5 | 0.257 | 0.010 | 0.023 |  | 0.299 and 0.332 | 4532, 4516, 1176, 272, 64, 24 | 0, 0, 0, 0, 0, 0 | 4532 | 1.0 |
-| the module's | an open box under a sky | floor 1.009, walls 0.981 | floor 1.003, walls 0.990 | 6 | 0.406 | 0.006 | 0.010 |  | 0.175 and 0.332 | 4747, 1264, 312, 76, 18, 8 | 0, 0, 0, 0, 0, 0 | 4747 | 1.1 |
-| the module's | a long hall | by the opening 1.033, middle 1.011, far end 1.007 | by the opening 1.032, middle 1.012, far end 1.005 | 7 | 0.479 | 0.016 | 0.031 |  | 0.063 and 0.089 | 2242, 629, 183, 48, 8, 4 | 0, 0, 0, 0, 0, 0 | 2242 | 1.1 |
-| the module's | a vestibule off a sunlit court | wall at -z 1.032, wall at +z 1.037, beside the door 1.015, floor 1.073, ceiling 1.047 | wall at -z 1.036, wall at +z 1.050, beside the door 1.024, floor 1.051, ceiling 1.071 | 7 | 0.439 | 0.045 | 0.069 |  | 0.088 and 0.126 | 5922, 1602, 379, 108, 36, 8 | 0, 0, 0, 0, 0, 0 | 5922 | 1.1 |
-| the module's | a court lit in a strip between arcades | low wall 1.007, high wall 1.040 | low wall 1.005, high wall 0.993 | 6 | 0.411 | 0.006 | 0.007 |  | 0.014 and 0.027 | 8192, 2253, 565, 126, 30, 8 | 181, 0, 0, 0, 0, 0 | 8192 | 1.1 |
-| the module's | a wall under a lamp | top left 1.095, top middle 0.888, top right 0.859, bottom left 1.136, bottom middle 0.957, bottom right 0.973 | top left 1.100, top middle 0.920, top right 0.920, bottom left 1.112, bottom middle 0.984, bottom right 0.992 | 6 | 0.487 | 0.065 | 0.106 |  | 0.079 and 0.323 | 3561, 985, 237, 55, 12, 8 | 0, 0, 0, 0, 0, 0 | 3561 | 1.1 |
-| the module's | a floor behind a thin wall beside a lamp | the shadow's middle 0.16405 of the lit light, traced 0.00000, the shadow's edge 0.09211 of the lit light, traced 0.00000, the floor past it 0.785, the wall's back 0.00000 of the lit light, traced 0.00000 | the shadow's middle 0.18161 of the lit light, traced 0.00473, the shadow's edge 0.10131 of the lit light, traced 0.00359, the floor past it 0.802, the wall's back 0.07186 of the lit light, traced 0.06387 | 4 | 0.123 | 0.220 | 0.220 | 0.18161 | 0.129 and 0.129 | 2739, 898, 264, 68, 20, 8 | 0, 0, 0, 0, 0, 0 | 2739 | 1.0 |
-| the module's | held out, a room with a roof window and a pillar | floor 1.007, walls 1.000, ceiling 1.016, pillar 0.996 | floor 1.014, walls 1.013, ceiling 1.021, pillar 1.006 | 7 | 0.489 | 0.013 | 0.020 |  | 0.062 and 0.075 | 3742, 1043, 256, 60, 16, 8 | 0, 0, 0, 0, 0, 0 | 3742 | 1.1 |
-| an engine's | a room with a door | floor 1.005, walls 1.002, ceiling 0.987 | floor 1.001, walls 1.001, ceiling 0.990 | 7 | 0.486 | 0.004 | 0.010 |  | 0.013 and 0.022 | 4598, 1262, 327, 85, 24, 8 | 0, 0, 0, 0, 0, 0 | 4598 | 1.1 |
-| an engine's | a closed box with one lamp | floor 0.798, walls 0.725 | floor 0.768, walls 0.736 | 7 | 0.502 | 0.286 | 0.307 |  | 0.366 and 0.385 | 5525, 1489, 361, 85, 19, 8 | 0, 0, 0, 0, 0, 0 | 5525 | 1.1 |
-| an engine's | a lit room beside a dark one through a wall of one cell | lit floor 0.951, lit walls 0.953 | lit floor 0.953, lit walls 0.955 | 7 | 0.497 | 0.047 | 0.049 | 0.00005 | 0.049 and 0.052 | 6158, 1665, 406, 100, 20, 8 | 0, 0, 0, 0, 0, 0 | 6158 | 1.1 |
-| an engine's | a room under a lintel | by the opening 0.964, between 0.921, deepest 0.927 | by the opening 1.000, between 0.995, deepest 1.023 | 5 | 0.260 | 0.009 | 0.023 |  | 0.077 and 0.126 | 4532, 4516, 1176, 272, 64, 24 | 0, 0, 0, 0, 0, 0 | 4532 | 1.0 |
-| an engine's | an open box under a sky | floor 1.009, walls 0.977 | floor 1.002, walls 0.988 | 6 | 0.406 | 0.007 | 0.012 |  | 0.006 and 0.011 | 4747, 1264, 312, 76, 18, 8 | 0, 0, 0, 0, 0, 0 | 4747 | 1.1 |
-| an engine's | a long hall | by the opening 1.026, middle 1.014, far end 1.007 | by the opening 1.029, middle 1.014, far end 1.006 | 7 | 0.477 | 0.016 | 0.028 |  | 0.078 and 0.105 | 2304, 629, 183, 48, 8, 4 | 0, 0, 0, 0, 0, 0 | 2304 | 1.1 |
-| an engine's | a vestibule off a sunlit court | wall at -z 1.030, wall at +z 1.027, beside the door 0.975, floor 1.086, ceiling 1.018 | wall at -z 1.033, wall at +z 1.046, beside the door 1.007, floor 1.054, ceiling 1.059 | 7 | 0.443 | 0.039 | 0.058 |  | 0.011 and 0.043 | 5922, 1602, 379, 108, 36, 8 | 0, 0, 0, 0, 0, 0 | 5922 | 1.1 |
-| an engine's | a court lit in a strip between arcades | low wall 1.007, high wall 1.009 | low wall 1.001, high wall 0.975 | 6 | 0.412 | 0.013 | 0.026 |  | 0.266 and 0.312 | 8192, 2253, 565, 126, 30, 8 | 243, 0, 0, 0, 0, 0 | 8192 | 1.1 |
-| an engine's | a wall under a lamp | top left 1.102, top middle 0.894, top right 0.864, bottom left 1.133, bottom middle 0.961, bottom right 0.975 | top left 1.100, top middle 0.922, top right 0.919, bottom left 1.103, bottom middle 0.982, bottom right 0.988 | 6 | 0.487 | 0.065 | 0.098 |  | 0.164 and 0.366 | 3561, 985, 237, 55, 12, 8 | 0, 0, 0, 0, 0, 0 | 3561 | 1.1 |
-| an engine's | a floor behind a thin wall beside a lamp | the shadow's middle 0.15333 of the lit light, traced 0.00000, the shadow's edge 0.06758 of the lit light, traced 0.00000, the floor past it 0.636, the wall's back 0.00000 of the lit light, traced 0.00000 | the shadow's middle 0.16362 of the lit light, traced 0.00473, the shadow's edge 0.07389 of the lit light, traced 0.00359, the floor past it 0.636, the wall's back 0.05996 of the lit light, traced 0.06387 | 4 | 0.078 | 0.452 | 0.452 | 0.16362 | 0.719 and 0.719 | 2748, 919, 264, 68, 20, 8 | 0, 0, 0, 0, 0, 0 | 2748 | 1.0 |
-| an engine's | held out, a room with a roof window and a pillar | floor 0.991, walls 0.992, ceiling 1.016, pillar 0.987 | floor 1.003, walls 1.004, ceiling 1.015, pillar 0.998 | 7 | 0.489 | 0.006 | 0.014 |  | 0.055 and 0.069 | 3760, 1043, 256, 60, 16, 8 | 0, 0, 0, 0, 0, 0 | 3760 | 1.1 |
+| the module's | a room under a lintel | by the opening 0.971, between 0.923, deepest 0.927 | by the opening 1.004, between 1.002, deepest 1.036 | 5 | 0.268 | 0.014 | 0.035 |  | 0.299 and 0.332 | 4532, 4516, 1176, 272, 64, 24 | 0, 0, 0, 0, 0, 0 | 4532 | 1.0 |
+| the module's | an open box under a sky | floor 1.009, walls 0.981 | floor 1.002, walls 0.989 | 6 | 0.407 | 0.007 | 0.011 |  | 0.175 and 0.332 | 4747, 1264, 312, 76, 18, 8 | 0, 0, 0, 0, 0, 0 | 4747 | 1.1 |
+| the module's | a long hall | by the opening 1.033, middle 1.011, far end 1.007 | by the opening 1.044, middle 1.029, far end 1.015 | 7 | 0.477 | 0.029 | 0.043 |  | 0.063 and 0.089 | 2242, 629, 183, 48, 8, 4 | 0, 0, 0, 0, 0, 0 | 2242 | 1.1 |
+| the module's | a vestibule off a sunlit court | wall at -z 1.032, wall at +z 1.037, beside the door 1.015, floor 1.073, ceiling 1.047 | wall at -z 1.036, wall at +z 1.050, beside the door 1.025, floor 1.049, ceiling 1.073 | 7 | 0.445 | 0.046 | 0.070 |  | 0.088 and 0.126 | 5922, 1602, 379, 108, 36, 8 | 0, 0, 0, 0, 0, 0 | 5922 | 1.1 |
+| the module's | a court lit in a strip between arcades | low wall 1.007, high wall 1.040 | low wall 0.996, high wall 0.963 | 6 | 0.421 | 0.021 | 0.038 |  | 0.014 and 0.027 | 8192, 2253, 565, 126, 30, 8 | 181, 0, 0, 0, 0, 0 | 8192 | 1.1 |
+| the module's | a wall under a lamp | top left 1.095, top middle 0.888, top right 0.859, bottom left 1.136, bottom middle 0.957, bottom right 0.973 | top left 1.089, top middle 0.916, top right 0.909, bottom left 1.096, bottom middle 0.968, bottom right 0.980 | 6 | 0.485 | 0.069 | 0.096 |  | 0.079 and 0.323 | 3561, 985, 237, 55, 12, 8 | 0, 0, 0, 0, 0, 0 | 3561 | 1.1 |
+| the module's | a floor behind a thin wall beside a lamp | the shadow's middle 0.16405 of the lit light, traced 0.00000, the shadow's edge 0.09211 of the lit light, traced 0.00000, the floor past it 0.785, the wall's back 0.00000 of the lit light, traced 0.00000 | the shadow's middle 0.18305 of the lit light, traced 0.00473, the shadow's edge 0.10269 of the lit light, traced 0.00359, the floor past it 0.806, the wall's back 0.07638 of the lit light, traced 0.06387 | 4 | 0.133 | 0.215 | 0.215 | 0.18305 | 0.129 and 0.129 | 2739, 898, 264, 68, 20, 8 | 0, 0, 0, 0, 0, 0 | 2739 | 1.0 |
+| the module's | held out, a room with a roof window and a pillar | floor 1.007, walls 1.000, ceiling 1.016, pillar 0.996 | floor 1.005, walls 1.005, ceiling 1.013, pillar 0.999 | 7 | 0.494 | 0.006 | 0.013 |  | 0.062 and 0.075 | 3742, 1043, 256, 60, 16, 8 | 0, 0, 0, 0, 0, 0 | 3742 | 1.1 |
+| an engine's | a room with a door | floor 1.005, walls 1.002, ceiling 0.987 | floor 0.997, walls 0.999, ceiling 0.987 | 7 | 0.491 | 0.006 | 0.013 |  | 0.013 and 0.022 | 4598, 1262, 327, 85, 24, 8 | 0, 0, 0, 0, 0, 0 | 4598 | 1.1 |
+| an engine's | a closed box with one lamp | floor 0.798, walls 0.725 | floor 0.750, walls 0.714 | 7 | 0.494 | 0.312 | 0.336 |  | 0.366 and 0.385 | 5525, 1489, 361, 85, 19, 8 | 0, 0, 0, 0, 0, 0 | 5525 | 1.1 |
+| an engine's | a lit room beside a dark one through a wall of one cell | lit floor 0.951, lit walls 0.953 | lit floor 0.953, lit walls 0.955 | 7 | 0.496 | 0.047 | 0.049 | 0.00006 | 0.049 and 0.052 | 6158, 1665, 406, 100, 20, 8 | 0, 0, 0, 0, 0, 0 | 6158 | 1.1 |
+| an engine's | a room under a lintel | by the opening 0.964, between 0.921, deepest 0.927 | by the opening 1.001, between 1.001, deepest 1.035 | 5 | 0.271 | 0.012 | 0.035 |  | 0.077 and 0.126 | 4532, 4516, 1176, 272, 64, 24 | 0, 0, 0, 0, 0, 0 | 4532 | 1.0 |
+| an engine's | an open box under a sky | floor 1.009, walls 0.977 | floor 1.001, walls 0.987 | 6 | 0.408 | 0.007 | 0.013 |  | 0.006 and 0.011 | 4747, 1264, 312, 76, 18, 8 | 0, 0, 0, 0, 0, 0 | 4747 | 1.1 |
+| an engine's | a long hall | by the opening 1.026, middle 1.014, far end 1.007 | by the opening 1.041, middle 1.032, far end 1.016 | 7 | 0.475 | 0.029 | 0.041 |  | 0.078 and 0.105 | 2304, 629, 183, 48, 8, 4 | 0, 0, 0, 0, 0, 0 | 2304 | 1.1 |
+| an engine's | a vestibule off a sunlit court | wall at -z 1.030, wall at +z 1.027, beside the door 0.975, floor 1.086, ceiling 1.018 | wall at -z 1.034, wall at +z 1.048, beside the door 1.010, floor 1.053, ceiling 1.063 | 7 | 0.443 | 0.040 | 0.061 |  | 0.011 and 0.043 | 5922, 1602, 379, 108, 36, 8 | 0, 0, 0, 0, 0, 0 | 5922 | 1.1 |
+| an engine's | a court lit in a strip between arcades | low wall 1.007, high wall 1.009 | low wall 0.991, high wall 0.944 | 6 | 0.421 | 0.033 | 0.057 |  | 0.266 and 0.312 | 8192, 2253, 565, 126, 30, 8 | 243, 0, 0, 0, 0, 0 | 8192 | 1.1 |
+| an engine's | a wall under a lamp | top left 1.102, top middle 0.894, top right 0.864, bottom left 1.133, bottom middle 0.961, bottom right 0.975 | top left 1.085, top middle 0.914, top right 0.904, bottom left 1.083, bottom middle 0.962, bottom right 0.972 | 6 | 0.487 | 0.070 | 0.101 |  | 0.164 and 0.366 | 3561, 985, 237, 55, 12, 8 | 0, 0, 0, 0, 0, 0 | 3561 | 1.1 |
+| an engine's | a floor behind a thin wall beside a lamp | the shadow's middle 0.15333 of the lit light, traced 0.00000, the shadow's edge 0.06758 of the lit light, traced 0.00000, the floor past it 0.636, the wall's back 0.00000 of the lit light, traced 0.00000 | the shadow's middle 0.16488 of the lit light, traced 0.00473, the shadow's edge 0.07479 of the lit light, traced 0.00359, the floor past it 0.638, the wall's back 0.06392 of the lit light, traced 0.06387 | 4 | 0.094 | 0.449 | 0.449 | 0.16488 | 0.719 and 0.719 | 2748, 919, 264, 68, 20, 8 | 0, 0, 0, 0, 0, 0 | 2748 | 1.0 |
+| an engine's | held out, a room with a roof window and a pillar | floor 0.991, walls 0.992, ceiling 1.016, pillar 0.987 | floor 0.993, walls 0.995, ceiling 1.005, pillar 0.990 | 7 | 0.489 | 0.007 | 0.010 |  | 0.055 and 0.069 | 3760, 1043, 256, 60, 16, 8 | 0, 0, 0, 0, 0, 0 | 3760 | 1.1 |
 
 ## The corridor walked
 
@@ -250,7 +250,7 @@ world, the points it sees the corridor's faces within 16 of the eye along it.
 
 ## The cones by roughness
 
-Measured on 2026-12-03 on the tree of 9537a2e with the changes committed beside it, the cone a rough
+Measured on 2026-12-04 on the tree of 9f38922 with the changes committed beside it, the cone a rough
 surface reflects read from the cascades by `ConeAtProbes` (`IConeRead`) over 13 scenes, the ladder's
 and two of their own, on the CPU at 2 configurations after one gather, as `dotnet test
 RadianceCascades.Tests` writes it with `RC_LADDER` naming this file. Each point of a scene reflects

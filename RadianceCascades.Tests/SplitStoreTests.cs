@@ -348,12 +348,13 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
         Enumerable.Range(0, cascade).Sum(Shape.CascadeLights)
         + (entry - Enumerable.Range(0, cascade).Sum(Shape.PoolProbes)) * (SplitStoreShape.BaseWays << 2 * cascade) + way;
 
-    // The index of the merged way of entry's probe of cascade in the store's light, past the
+    // The index of the merged slot of entry's probe of cascade in the store's light, past the
     // probes' own light, the cascades below first, then its pool's entries in order, each its
-    // merged ways, cascade 1's at the finest.
+    // merged slots, cascade 1's ways at the finest and the mean of the four within each of its own
+    // ways past them.
     private static int MergedAt(int cascade, int entry, int way) =>
-        Shape.OwnLights + Enumerable.Range(0, cascade).Sum(c => Shape.PoolProbes(c) * SplitStoreShape.MergedWays(c))
-        + (entry - Enumerable.Range(0, cascade).Sum(Shape.PoolProbes)) * SplitStoreShape.MergedWays(cascade) + way;
+        Shape.OwnLights + Enumerable.Range(0, cascade).Sum(c => Shape.PoolProbes(c) * SplitStoreShape.MergedSlots(c))
+        + (entry - Enumerable.Range(0, cascade).Sum(Shape.PoolProbes)) * SplitStoreShape.MergedSlots(cascade) + way;
 
     [CpuKernelFact]
     public void A_Split_Points_Rays_Fall_Evenly_Over_The_Half_Their_Normal_Faces()
@@ -695,11 +696,12 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
     // the march among the store's boxes passes (GapSight), the sky of 1 above the coarsest cascade,
     // the finest keeping its light along each of the four ways of cascade 1 within each of its
     // ways, each by the mean the probes above lend along it and by the mean over the four where
-    // none lends along it, and where through is set a way no ray reached letting all through in
-    // place of merging to none, with the count of the probes above at half a cell rounded up that
-    // do not stand, of the others about a probe standing toward which its rays let some through and
-    // let none through, of the ways of those others weighed by less than all for their share, and
-    // of the ways those others lend by less than all for the march.
+    // none lends along it, and the mean of the four it keeps past its merged ways, and where
+    // through is set a way no ray reached letting all through in place of merging to none, with the
+    // count of the probes above at half a cell rounded up that do not stand, of the others about a
+    // probe standing toward which its rays let some through and let none through, of the ways of
+    // those others weighed by less than all for their share, and of the ways those others lend by
+    // less than all for the march.
     private static (Dictionary<(int, int), Vector4[]> Merged, int Missing, int Seen, int Unseen, int Apart, int Marched) MergedBy(
         Store store, List<(int Entry, Vector3 Place, int Cascade)> probes, bool through = false)
     {
@@ -750,7 +752,7 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
                     if (weight > 0)
                         corners.Add((lean * weight, above, corner == 0, new Vector3(place.Item1, place.Item2, place.Item3) * 2 * spacing));
                 }
-                var result = new Vector4[SplitStoreShape.MergedWays(c)];
+                var result = new Vector4[SplitStoreShape.MergedSlots(c)];
                 static Vector4 Of(Vector4 self, float left, Vector4 up) => self.W < 0 ? new(0, 0, 0, -1)
                     : new Vector4(self.X + left, self.Y + left, self.Z + left, left) + (up.W < 0 ? Vector4.Zero : self.W * up);
                 for (int w = 0; w < ways; w++)
@@ -799,12 +801,16 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
                         continue;
                     }
                     // The finest keeps each of the four ways of cascade 1 within the way, the sky
-                    // of 1 along each where it is the coarsest.
+                    // of 1 along each where it is the coarsest, and their mean past its merged
+                    // ways.
+                    var mean = Vector4.Zero;
                     for (int k = 0; k < 4; k++)
                     {
                         var each = c + 1 < Shape.Cascades && weights[k] > 0 ? sums[k] / weights[k] : up;
                         result[first + (k & 1) + (k >> 1) * 2 * side] = Of(self, left, each);
+                        mean += Of(self, left, each) / 4;
                     }
+                    result[SplitStoreShape.MergedWays(0) + w] = mean;
                 }
                 merged[(c, p.Entry)] = result;
             }
@@ -1043,10 +1049,12 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
         var finest = probes.Where(p => p.Cascade == 0).ToList();
         var (through, _, _, _, _, _) = MergedBy(store, probes, through: true);
         var (left, _, _, _, _, _) = MergedBy(store, probes);
+        static IEnumerable<Vector4> Ways(Dictionary<(int, int), Vector4[]> merged, int entry) =>
+            merged[(0, entry)].Take(SplitStoreShape.MergedWays(0));
         int Off(Dictionary<(int, int), Vector4[]> merged) =>
-            finest.Sum(p => merged[(0, p.Entry)].Count(m => m.W >= 0 && MathF.Abs(m.X - held) > 0.01f * held));
-        var known = finest.Sum(p => left[(0, p.Entry)].Count(m => m.W >= 0));
-        var brightest = finest.Max(p => through[(0, p.Entry)].Max(m => m.X));
+            finest.Sum(p => Ways(merged, p.Entry).Count(m => m.W >= 0 && MathF.Abs(m.X - held) > 0.01f * held));
+        var known = finest.Sum(p => Ways(left, p.Entry).Count(m => m.W >= 0));
+        var brightest = finest.Max(p => Ways(through, p.Entry).Max(m => m.X));
         var said = $"{count} points gather pi times the walls' light within {worst:0.000000} of it, {Off(left)} of the finest cascade's "
             + $"{known} merged ways lying a hundredth off it, and had the ways no ray reached let all through, "
             + $"{Off(through)} of {finest.Count * SplitStoreShape.MergedWays(0)} would, the brightest at {brightest:0.000}";
