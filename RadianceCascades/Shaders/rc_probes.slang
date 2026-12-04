@@ -145,7 +145,10 @@ public ProbeRay traceProbeRay<F : IProbeField, S : IMarchSteps>(F field, float3 
 // march does. The field reads a face within its band about it, so a march begun a thousandth off it
 // would meet that face at once along every way. A ray still in the band a cell of its first step
 // along, ended there as met, moved the store's light as the eye moved, since the field's cells
-// about a point change with the eye's snap and the place of that end changed with them.
+// about a point change with the eye's snap and the place of that end changed with them. A sheet
+// lying within the band ends the ray where the ray crosses the plane its cells keep
+// (leavingCrossing), since a march reading the band alone passes the sheet and a host lights the
+// ray's end with the far side's light.
 public ProbeRay traceLeavingRay<F : IProbeField, S : IMarchSteps>(F field, float3 origin, float3 way, float end, uint cap, inout S steps)
 {
     return marchProbeRay(field, origin, way, 0.0, end, 0.0, cap, true, steps);
@@ -160,16 +163,67 @@ bool offTheFace(float d, float cell, float band)
     return d < cell * MarchHit && d > band - cell * MarchHit;
 }
 
+// The cell of cascade i a point p lies in, the one whose plane fieldDistanceSheetIn reads at p.
+int3 cellHolding<F : IFieldVolume>(F field, int i, float3 p)
+{
+    float4 oc = field.cornerAndCell(i);
+    return int3(min(floor(clamp((p - oc.xyz) / oc.w, 0.5, float(field.size()) - 0.5)), float(field.size()) - 1.0));
+}
+
+// How far p lies along its way from the plane of a double-sided face the cell at of cascade i
+// keeps, below zero behind it, or 1e6 where the cell keeps none.
+float sheetSide<F : IFieldVolume>(F field, int i, int3 at, float3 p)
+{
+    float4 oc = field.cornerAndCell(i);
+    float3 sheet = field.cellAt(i, at).yzw;
+    float kept = length(sheet);
+    return kept < 0.5 ? 1e6 : dot(p - oc.xyz - (float3(at) + 0.5) * oc.w, sheet) / kept - (kept - SheetLength) * oc.w;
+}
+
+// Where along way a march's step from ta to tb crosses the plane the cell at of cascade i keeps,
+// or -1 where it crosses none, the plane passes within a fifth of MarchHit of a cell of origin,
+// the face the ray leaves, or the cell the crossing lies in keeps no plane through it within a
+// 64th of a cell. A seam cell keeps a sheet's plane a cell past the sheet's rim (seamSheet), and a
+// ray crossing that plane there passes beside the sheet.
+float crossingIn<F : IFieldVolume>(F field, int i, int3 at, float3 origin, float3 way, float ta, float tb)
+{
+    float cell = field.cornerAndCell(i).w;
+    float own = sheetSide(field, i, at, origin);
+    if (own > 1e5 || abs(own) < cell * MarchHit * 0.2)
+        return -1.0;
+    float a = sheetSide(field, i, at, origin + way * ta), b = sheetSide(field, i, at, origin + way * tb);
+    if (a * b > 0.0 || a == b)
+        return -1.0;
+    float t = ta + a / (a - b) * (tb - ta);
+    float3 x = origin + way * t;
+    return abs(sheetSide(field, i, cellHolding(field, i, x), x)) <= cell / 64.0 ? t : -1.0;
+}
+
+// Where a march leaving its surface crosses a sheet's plane between its step at ta and its step
+// at tb in cascade i, the nearer of the planes the cells at either end of the step keep
+// (crossingIn), or -1 where it crosses none or ta is below zero, the march's first step. A ray
+// that starts within a sheet's hold, as one from a floor a fiftieth of a unit under a sheet does,
+// reads every step within the band where it passes the sheet, so the plane it crosses ends it.
+float leavingCrossing<F : IFieldVolume>(F field, int i, float3 origin, float3 way, float ta, float tb)
+{
+    if (ta < 0.0)
+        return -1.0;
+    float a = crossingIn(field, i, cellHolding(field, i, origin + way * ta), origin, way, ta, tb);
+    float b = crossingIn(field, i, cellHolding(field, i, origin + way * tb), origin, way, ta, tb);
+    return a < 0.0 ? b : b < 0.0 ? a : min(a, b);
+}
+
 // The march of the field's sheets from a point on a surface, from origin along way to tMax, as
 // traceFieldSheets marches it with the surface it starts on read as no hit by the step
-// traceLeavingRay takes (offTheFace), so a binding whose field is the sheets' starts its rays as
-// the probes' rays start. Each step, those within the band among them, counts against MarchSteps
-// and is handed to steps, so a march that count cuts short is told by its steps from one that left
-// every cascade, where either reads -1.
+// traceLeavingRay takes (offTheFace, leavingCrossing), so a binding whose field is the sheets'
+// starts its rays as the probes' rays start. Each step, those within the band among them, counts
+// against MarchSteps and is handed to steps, so a march that count cuts short is told by its steps
+// from one that left every cascade, where either reads -1.
 public float traceLeavingSheets<F : IFieldVolume, S : IMarchSteps>(F field, float3 origin, float3 way, float tMax, inout S steps)
 {
     float t = 0.0;
-    float band = 0.0;
+    // The band, and where the step before lay, below zero before the first.
+    float band = 0.0, previous = -1.0;
     bool leaving = true;
     for (int i = 0; i < MarchSteps && t < tMax; i++)
     {
@@ -180,6 +234,19 @@ public float traceLeavingSheets<F : IFieldVolume, S : IMarchSteps>(F field, floa
         float cell = field.cornerAndCell(c).w;
         float d = fieldDistanceSheetIn(field, c, p);
         steps.at(t, d);
+        if (leaving)
+        {
+            // The step after a crossing reads the field at the plane crossed, within its hold, as
+            // the probes' march takes it.
+            float crossed = leavingCrossing(field, c, origin, way, previous, t);
+            if (crossed >= 0.0)
+            {
+                t = crossed;
+                leaving = false;
+                continue;
+            }
+        }
+        previous = t;
         band = i == 0 ? min(d, 0.0) : band;
         leaving = leaving && offTheFace(d, cell, band);
         if (!leaving && d < cell * MarchHit)
@@ -281,8 +348,9 @@ ProbeRay marchProbeRay<F : IProbeField, S : IMarchSteps>(F field, float3 origin,
     bool again = false;
     uint taken = 0u;
     // The distance a march leaving its surface read at its first step, or zero where that is above
-    // zero, below which by MarchHit of a cell the ray has gone into that surface.
-    float band = -1e30;
+    // zero, below which by MarchHit of a cell the ray has gone into that surface, and where the
+    // step before lay, below zero before the first (leavingCrossing).
+    float band = -1e30, previous = -1.0;
     // The steps take the inner loop, which reads the field alone and leaves where a step takes the
     // light of a surface, and the outer loop shades the surface there once and goes on, since a
     // driver inlines an engine's shading at its call and a call in the steps' loop is paid for at
@@ -357,6 +425,14 @@ ProbeRay marchProbeRay<F : IProbeField, S : IMarchSteps>(F field, float3 origin,
             again = false;
             if (leaving)
             {
+                float crossed = leavingCrossing(field, c, origin, way, previous, t);
+                if (crossed >= 0.0)
+                {
+                    t = crossed;
+                    leaving = false;
+                    continue;
+                }
+                previous = t;
                 band = band > -1e29 ? band : min(d, 0.0);
                 if (offTheFace(d, cell, band))
                 {

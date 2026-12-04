@@ -194,8 +194,13 @@ each step stands for an equal share of it. It starts a thousandth of a unit off 
 the normal, as a traced reference starts its rays (`splitRayOrigin`, `SplitSeat`), and the march
 from there reads the face it leaves as no hit while it lies in the band the field reads that face
 within, however far it runs along the face, a ray that goes into the face ending at the field's hit
-there (`IRayHits.offFace`). The ray is marched in parts, one over each cascade's interval, the
-finest 1.6 of the finest spacing long and each above reaching four times as far past the one below.
+there (`IRayHits.offFace`). A ray meeting a sheet within that band ends where it crosses the plane a
+cell keeps of that sheet, one other than the sheet it leaves, so none of the rays off a floor at
+three places passes a sheet lying 0.02, 0.05 or 0.1 above the floor or standing 0.01 or 0.03 off its
+start, and none off a sheet's own face or an open floor ends near it (`dotnet test
+RadianceCascades.Tests --filter FullyQualifiedName~FieldReadTests`). The ray is marched in parts,
+one over each cascade's interval, the finest 1.6 of the finest spacing long and each above reaching
+four times as far past the one below.
 The finest's part starts at the point's start. Each part above starts on the segment from the
 point's start toward its probe's place, a quarter of that probe's spacing short of it
 (`SplitPartReach`), or at the point's start where that lies nearer. A start lying nearer the point's

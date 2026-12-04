@@ -10,6 +10,8 @@ names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit 
 
 Commits that day
 
+- `2c46a72` A cell keeps beside its code the exact way of the sheet whose plane it holds, so the
+  plane lies within a thousandth of a cell of the sheet through every cell it passes.
 - `0364ff3` The finest probes keep past their merged ways the mean of the four within each of their
   own ways, which a ray's hit reads at a quarter of the reads, and the ladder is written again on
   it.

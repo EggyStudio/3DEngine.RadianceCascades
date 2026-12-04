@@ -34,8 +34,22 @@ public sealed class FieldReadTests
         yield return (new(-2, at, -2), new(2, at, 2), new(-2, at, 2), true);
     }
 
-    // The cells the triangles resolve to, each its distance and its plane.
-    private static float[] Cells(IEnumerable<(Vector3 A, Vector3 B, Vector3 C, bool DoubleSided)> triangles)
+    // A box from low to high, and a double-sided quad through a, b, c and d.
+    private static IEnumerable<(Vector3 A, Vector3 B, Vector3 C, bool DoubleSided)> Cuboid(Vector3 low, Vector3 high)
+    {
+        Vector3 Placed(Vector3 q) => (low + high) / 2 + q * (high - low) / 2;
+        return Box(1).Select(t => (Placed(t.A), Placed(t.B), Placed(t.C), false));
+    }
+
+    private static IEnumerable<(Vector3 A, Vector3 B, Vector3 C, bool DoubleSided)> Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d)
+    {
+        yield return (a, b, c, true);
+        yield return (a, c, d, true);
+    }
+
+    // The cells the triangles resolve to, each its distance and its plane, with the plane the seam
+    // pass lends where seam is set, as a field's build runs it.
+    private static float[] Cells(IEnumerable<(Vector3 A, Vector3 B, Vector3 C, bool DoubleSided)> triangles, bool seam = false)
     {
         var all = triangles.ToList();
         var floats = new List<float> { all.Count };
@@ -46,6 +60,14 @@ public sealed class FieldReadTests
         var cells = new float[4 * Size * Size * Size];
         for (int i = 0; i < distances.Length; i++)
             (cells[i * 4], cells[i * 4 + 1], cells[i * 4 + 2], cells[i * 4 + 3]) = (distances[i], sheets[i * 3], sheets[i * 3 + 1], sheets[i * 3 + 2]);
+        if (seam)
+        {
+            var seams = new float[3 * Size * Size * Size];
+            CpuKernel.Run("field_seam_cpu.slang", (Size / 4, Size / 4, Size / 4), cells, codes, seams);
+            for (int i = 0; i < distances.Length; i++)
+                if (seams[i * 3] != 0 || seams[i * 3 + 1] != 0 || seams[i * 3 + 2] != 0)
+                    (cells[i * 4 + 1], cells[i * 4 + 2], cells[i * 4 + 3]) = (seams[i * 3], seams[i * 3 + 1], seams[i * 3 + 2]);
+        }
         return cells;
     }
 
@@ -64,6 +86,38 @@ public sealed class FieldReadTests
     {
         var q = Vector3.Abs(p) - Vector3.One;
         return Vector3.Max(q, Vector3.Zero).Length() + MathF.Min(MathF.Max(q.X, MathF.Max(q.Y, q.Z)), 0);
+    }
+
+    // Each ray's end through the sheets' leaving march and through the probes', -1 where it met
+    // nothing, from a thousandth off a face along the ways given, marched three and a half units.
+    private static (float Sheets, float Probes)[] Leave(float[] cells, List<(Vector3 Origin, Vector3 Way)> rays)
+    {
+        var r = new List<float> { rays.Count };
+        foreach (var (origin, way) in rays) r.AddRange([origin.X, origin.Y, origin.Z, way.X, way.Y, way.Z, 3.5f, 0]);
+        var hits = new float[8 * rays.Count];
+        CpuKernel.Run("field_leave_cpu.slang", ((uint)rays.Count, 1, 1), cells, r.ToArray(), hits);
+        return [.. Enumerable.Range(0, rays.Count).Select(k => (hits[k * 8 + 1], hits[k * 8 + 4] == 0 ? hits[k * 8 + 3] : -1f))];
+    }
+
+    // 64 ways spread over the half of the sphere n faces and 32 a quarter of a degree to five over
+    // the face, about it every 45 degrees.
+    private static List<Vector3> Over(Vector3 n)
+    {
+        var u = Vector3.Normalize(Vector3.Cross(MathF.Abs(n.Y) < 0.9f ? Vector3.UnitY : Vector3.UnitX, n));
+        var v = Vector3.Cross(n, u);
+        var ways = Enumerable.Range(0, 64).Select(k =>
+        {
+            var (z, turn) = (1 - (k + 0.5f) / 64, k * MathF.PI * (3 - MathF.Sqrt(5)));
+            var r = MathF.Sqrt(1 - z * z);
+            return Vector3.Normalize(n * z + u * (r * MathF.Cos(turn)) + v * (r * MathF.Sin(turn)));
+        }).ToList();
+        foreach (var degrees in new[] { 0.25f, 1f, 2f, 5f })
+            for (int k = 0; k < 8; k++)
+            {
+                var (e, a) = (degrees * MathF.PI / 180, k * MathF.PI / 4 + 0.1f);
+                ways.Add(Vector3.Normalize(n * MathF.Sin(e) + (u * MathF.Cos(a) + v * MathF.Sin(a)) * MathF.Cos(e)));
+            }
+        return ways;
     }
 
     [CpuKernelFact]
@@ -190,6 +244,68 @@ public sealed class FieldReadTests
             + $"{left} leave the field and {capped} run out of steps";
         Console.WriteLine(said);
         Assert.True(unlike == 0 && own == 0 && sheet > 0 && into > 0 && left > 0 && capped > 0, said);
+    }
+
+    [CpuKernelFact]
+    public void A_Ray_Leaving_A_Face_Ends_On_A_Sheet_Within_The_Band_About_It_And_On_None_Of_Its_Own()
+    {
+        // Rays a thousandth off a face at three places, through the sheets' leaving march and the
+        // probes', over cells built with the seam pass. A floor's ray meets a sheet lying 0.02,
+        // 0.05 or 0.1 above it or standing 0.01 or 0.03 off its start, each within the band about
+        // the floor, where marched on through the band 262, 15, 212, 144 and 84 of them passed it
+        // (by readings not committed). A sheet's own face and an open floor end no ray.
+        var (floorLow, floorHigh) = (new Vector3(-3.5f, -1, -3.5f), new Vector3(3.5f, 0, 3.5f));
+        var floor = Cuboid(floorLow, floorHigh).ToList();
+        var places = new[] { -0.4f, 0.13f, 0.7f };
+        var (unlike, faults) = (0, new List<string>());
+        void Read(string name, float[] cells, Vector3 n, Func<float, Vector3> origin, Func<Vector3, Vector3, float, bool> fault,
+            Func<Vector3, Vector3, bool> meets)
+        {
+            var rays = places.SelectMany(z => Over(n).Select(w => (origin(z), w))).ToList();
+            var ends = Leave(cells, rays);
+            var (wrong, met) = (0, 0);
+            for (int k = 0; k < rays.Count; k++)
+            {
+                var (sheets, probes) = ends[k];
+                if (MathF.Abs(sheets - probes) > 1e-5f)
+                    unlike++;
+                met += meets(rays[k].Item1, rays[k].w) ? 1 : 0;
+                wrong += fault(rays[k].Item1, rays[k].w, sheets) ? 1 : 0;
+            }
+            faults.Add($"{name} {wrong} of {(met > 0 ? met : rays.Count)}");
+        }
+        foreach (var at in new[] { 0.02f, 0.05f, 0.1f })
+        {
+            var lying = Cells(floor.Concat(Quad(new(-2, at, -2), new(2, at, -2), new(2, at, 2), new(-2, at, 2))), true);
+            bool Meets(Vector3 o, Vector3 w)
+            {
+                var x = o + w * ((at - o.Y) / w.Y);
+                return MathF.Abs(x.X) <= 2 && MathF.Abs(x.Z) <= 2;
+            }
+            Read($"a floor's ray passing a sheet {at} above it", lying, Vector3.UnitY, z => new(-0.57f, 0.001f, z),
+                (o, w, t) => Meets(o, w) && (t < 0 || (o + w * t).Y > at + 0.35f * Cell), Meets);
+        }
+        var standing = Cells(floor.Concat(Quad(new(0, 0, -2), new(0, 2, -2), new(0, 2, 2), new(0, 0, 2))), true);
+        bool Stands(Vector3 o, Vector3 w)
+        {
+            if (w.X <= 0)
+                return false;
+            var x = o + w * (-o.X / w.X);
+            return x.Y <= 2 && MathF.Abs(x.Z) <= 2;
+        }
+        foreach (var off in new[] { 0.01f, 0.03f })
+            Read($"a floor's ray {off} off a standing sheet passing it", standing, Vector3.UnitY, z => new(-off, 0.001f, z),
+                (o, w, t) => Stands(o, w) && (t < 0 || (o + w * t).X > 0.35f * Cell), Stands);
+        var sheet = Cells(Sheet(0.08f), true);
+        foreach (var along in new[] { 0f, 0.6f, 1.2f })
+            Read($"a sheet's ray ending on it {along} along it", sheet, Vector3.UnitY, z => new(-0.57f + along, 0.081f, z),
+                (o, w, t) => t >= 0, (o, w) => false);
+        Read("an open floor's ray ending", Cells(floor, true), Vector3.UnitY, z => new(-0.57f, 0.001f, z), (o, w, t) => t >= 0,
+            (o, w) => false);
+        var said = $"{unlike} rays end otherwise through the sheets than as the probes' rays, and of each scene's rays at three "
+            + "places, " + string.Join(", ", faults);
+        Console.WriteLine(said);
+        Assert.True(unlike == 0 && faults.All(f => f.Contains(" 0 of ")), said);
     }
 
     [Fact]
