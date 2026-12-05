@@ -246,6 +246,21 @@ public sealed record SplitStoreShape
     /// </summary>
     public long Bytes => 4L * Uints + 8L * Sums + 16L * Lights;
 
+    /// <summary>
+    /// The probes of a cascade asked for in a frame that its pool had no free entry for, read from
+    /// the store's uints after the frame's last pass and before the next frame's first, the takes
+    /// asked of the pool past the entries it freed at the frame's start.
+    /// </summary>
+    /// <remarks>
+    /// A probe asked for in the frame or for the frame after is never let go, the Slang
+    /// <c>splitKeptBins</c> keeping the two first bins of the ages whatever room they leave, so a
+    /// pool too small for the probes the eye's points read and the probes above lending them light
+    /// shows as this count above 0 and not as light that steps. A probe refused is asked for again
+    /// at the frames after and stands once an entry is freed, and the probes below it take no light
+    /// through it while it does not.
+    /// </remarks>
+    public static int Refused(ReadOnlySpan<uint> uints, int cascade) => (int)Math.Max(0L, (long)uints[4 * cascade + 1] - uints[4 * cascade]);
+
     // This shape, or the setting out of its bounds thrown.
     private SplitStoreShape Checked()
     {

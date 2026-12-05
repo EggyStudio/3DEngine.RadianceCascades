@@ -203,6 +203,7 @@ int PoolProbes(int cascade);                             // The entries of a cas
 int CascadeLights(int cascade);                          // The float4 of a cascade's own light, a way of each entry of its pool, which an engine dispatches mergeSplitCascade over for that cascade, a thread each
 int MergedWays(int cascade);                             // The ways of a probe of a cascade's merged light, as the Slang splitMergedWays, the second cascade's at the finest and its own at each cascade above
 int MergedSlots(int cascade);                            // The float4 a probe of a cascade's merged light holds, as the Slang splitMergedSlots, its merged ways (MergedWays) and at the finest past them the mean of the four within each of its own ways, 160 there and its merged ways above
+int Refused(ReadOnlySpan<uint> uints, int cascade);      // The probes of a cascade asked for in a frame that its pool had no free entry for, read from the store's uints after the frame's last pass and before the next frame's first, the takes asked of the pool past the entries it freed at the frame's start
 
 enum ProbeLayout                                         // Which probes light the surfaces the eye sees, the dense levels by default, which an engine keeps until the split cascades read its scenes nearer their trace
 Dense = 0,                                               // Levels of probes on a grid about the eye, every probe of each level standing whether a surface is near it or not, gathered through the levels an engine hands as IGatherLevels

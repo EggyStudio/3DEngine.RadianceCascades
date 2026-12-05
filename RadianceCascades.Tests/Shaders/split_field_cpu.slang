@@ -297,8 +297,8 @@ void test(uint3 id : SV_DispatchThreadID)
         float weights, behind, plainWeights;
         float3 n = surfaces.normalAt(index);
         SplitStore laid = splitLaidOut(shape);
-        float3 seen = splitSeenLight(hits, store, kept, frame, laid, p, n, weights, behind);
-        float3 plain = splitFinestLight(store, kept, laid, p, n, false, false, plainWeights);
+        float3 seen = splitSeenLight(hits, store, kept, frame, laid, p, n, false, weights, behind);
+        float3 plain = splitFinestLight(store, kept, frame, laid, p, n, false, false, false, plainWeights);
         taken[index] = float4(seen.x, plain.x, weights, plainWeights);
     }
     else if (pass == 9u && index < uint(setup[13]))

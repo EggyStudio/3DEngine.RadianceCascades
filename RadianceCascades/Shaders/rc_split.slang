@@ -917,13 +917,13 @@ public void askSeenProbes<P : IVisiblePoints, H : IRayHits, W : IStoreUints>(P p
 }
 
 // Asks for the probe of the cascade above nearest each probe of cascade asked for in the frame or,
-// by a ray's hit, for the frame after (askHitProbe), a thread an entry of cascade's pool, after
-// askSeenProbes for the finest cascade and after this pass of the cascade below for each above, so
-// each probe asked for has its nearest probe above asked for in turn. The hits of askSeenProbes'
-// own sight tests ask for the frame after before this pass runs, so a seeded probe they reach
-// holds the frame after here at every frame and would otherwise never have its probe above. A
-// probe of the cascade above stands at every other probe's place along each axis, the nearest of a
-// probe between two the one past it.
+// by a ray's hit, a point's gather or the merge of a probe it lends light to, for the frame after
+// (askHitProbe, splitAskRead), a thread an entry of cascade's pool, after askSeenProbes for the
+// finest cascade and after this pass of the cascade below for each above, so each probe asked for
+// has its nearest probe above asked for in turn. The hits of askSeenProbes' own sight tests ask for
+// the frame after before this pass runs, so a seeded probe they reach holds the frame after here at
+// every frame and would otherwise never have its probe above. A probe of the cascade above stands
+// at every other probe's place along each axis, the nearest of a probe between two the one past it.
 public void askCascadeProbes<W : IStoreUints>(W uints, SplitFrame frame, SplitStore shape, uint cascade, uint index)
 {
     uint side = splitSquareSide(shape.slots);
@@ -1095,15 +1095,31 @@ float3 splitProbeMeanLight<L : IStoreLight>(L light, SplitStore shape, uint entr
     return facing > 0.0 ? taken / facing : float3(0.0);
 }
 
+// Asks for the probe at entry, which a point's gather reads in the frame or which lends light to a
+// probe asked for (splitAboveLight), for the frame after, as a ray's hit asks for a seed
+// (askHitProbe), so the probe is kept at that frame and asks for its probe above there
+// (askCascadeProbes), and that one for its own. No seen point asks for a probe of the finest beside
+// the one it adds its rays to, so its age would count from its take (keepSplitProbes), and a pool
+// that presses would let it or a probe above lending it light go and take it again, the point
+// reading dark while it stood empty and taking the light of a probe holding few rays after. The
+// asked frame is written only where it differs, since every point about a probe reads it.
+void splitAskRead<W : IStoreUints>(W uints, SplitFrame frame, SplitStore shape, uint entry)
+{
+    uint at = splitPoolAt(shape) + SplitEntryUints * entry + 1u;
+    if (uints.load(at) != frame.frame + 1u)
+        uints.store(at, frame.frame + 1u);
+}
+
 // The light the point at p facing n takes from the finest probes about it, each standing probe by
 // its light toward n, the means within its own ways (splitProbeMeanLight) where byMeans is true and
 // its merged ways (splitProbeLight) where it is false, and by its trilinear weight times the share
 // its own rays let through along the way toward p (splitShareToward, all of it within SeeingSlack
 // of the spacing) where byShare is true and alone where it is false, over the sum of those weights
 // of the probes standing that hold a way facing n, with the sum in weights, 0 where none of the
-// eight does.
-public float3 splitFinestLight<W : IStoreUints, L : IStoreLight>(W uints, L light, SplitStore shape, float3 p, float3 n,
-    bool byShare, bool byMeans, out float weights)
+// eight does. Where asks is true it asks for each probe it reads for the frame after
+// (splitAskRead).
+public float3 splitFinestLight<W : IStoreUints, L : IStoreLight>(W uints, L light, SplitFrame frame, SplitStore shape, float3 p,
+    float3 n, bool byShare, bool byMeans, bool asks, out float weights)
 {
     float spacing = shape.spacing;
     float3 q = p / spacing;
@@ -1125,6 +1141,8 @@ public float3 splitFinestLight<W : IStoreUints, L : IStoreLight>(W uints, L ligh
         float3 taken = byMeans ? splitProbeMeanLight(light, shape, entry, n, facing) : splitProbeLight(light, shape, entry, n, facing);
         if (weight <= 0.0 || facing <= 0.0)
             continue;
+        if (asks)
+            splitAskRead(uints, frame, shape, entry);
         sum += taken * weight;
         weights += weight;
     }
@@ -1141,9 +1159,10 @@ public float3 splitFinestLight<W : IStoreUints, L : IStoreLight>(W uints, L ligh
 // face whose rays along that way meet the face the point lies on within their interval, which see
 // the point, and lets all through where no ray reached the way, as it reaches none of the ways of
 // a probe behind the face toward it, so a point weighed by it takes its light from past the face
-// and reads dark where those probes hold none.
+// and reads dark where those probes hold none. Where asks is true it asks for each probe it reads
+// for the frame after (splitAskRead).
 public float3 splitSeenLight<H : IRayHits, W : IStoreUints, L : IStoreLight>(H hits, W uints, L light, SplitFrame frame,
-    SplitStore shape, float3 p, float3 n, out float weights, out float behind)
+    SplitStore shape, float3 p, float3 n, bool asks, out float weights, out float behind)
 {
     float spacing = shape.spacing;
     float slack = SeeingSlack * spacing;
@@ -1170,6 +1189,8 @@ public float3 splitSeenLight<H : IRayHits, W : IStoreUints, L : IStoreLight>(H h
         weight *= splitProbeSight(hits, p, origin, place, slack);
         if (weight <= 0.0)
             continue;
+        if (asks)
+            splitAskRead(uints, frame, shape, entry);
         sum += taken * weight;
         weights += weight;
         behind += dot(place - p, n) < 0.0 ? weight : 0.0;
@@ -1186,7 +1207,9 @@ public float3 splitSeenLight<H : IRayHits, W : IStoreUints, L : IStoreLight>(H h
 // point the store does not hold (splitHolds) takes none. The light kept is pi times the
 // cosine-weighted mean, the irradiance, as the dense passes' gather keeps it, so a binding reads
 // the same light whichever layout it takes. A binding passes the hits its other passes take, which
-// the gather marches toward each of the eight probes about a point that holds a way facing it.
+// the gather marches toward each of the eight probes about a point that holds a way facing it. It
+// asks for each probe it reads with any weight for the frame after (splitAskRead), so the probes a
+// point reads, and the probes above lending them their light, stand while it reads them.
 public void gatherSurface<H : IRayHits, W : IStoreUints, L : IStoreLight, A : ISurfacePoints>(H hits, W uints, L light,
     SplitFrame frame, SplitStore shape, A surfaces, uint index)
 {
@@ -1199,9 +1222,9 @@ public void gatherSurface<H : IRayHits, W : IStoreUints, L : IStoreLight, A : IS
     shape = splitLaidOut(shape);
     float3 n = surfaces.normalAt(index);
     float weights, behind;
-    float3 taken = splitSeenLight(hits, uints, light, frame, shape, p, n, weights, behind);
+    float3 taken = splitSeenLight(hits, uints, light, frame, shape, p, n, true, weights, behind);
     if (weights <= 0.0)
-        taken = splitFinestLight(uints, light, shape, p, n, false, false, weights);
+        taken = splitFinestLight(uints, light, frame, shape, p, n, false, false, true, weights);
     surfaces.keepTaken(index, taken * 3.14159265);
 }
 
@@ -1222,9 +1245,9 @@ public float3 splitHitLight<W : IStoreUints, L : IStoreLight>(W uints, L light, 
         return float3(0.0);
     shape = splitLaidOut(shape);
     float weights;
-    float3 taken = splitFinestLight(uints, light, shape, q, n, true, true, weights);
+    float3 taken = splitFinestLight(uints, light, frame, shape, q, n, true, true, false, weights);
     if (weights <= 0.0)
-        taken = splitFinestLight(uints, light, shape, q, n, false, true, weights);
+        taken = splitFinestLight(uints, light, frame, shape, q, n, false, true, false, weights);
     return taken * 3.14159265;
 }
 
@@ -1493,8 +1516,8 @@ public float4 splitGatherCause<H : IRayHits, W : IStoreUints, L : IStoreLight>(H
     if (!splitHolds(frame, shape, p))
         return float4(0.0, 0.0, 0.0, -1.0);
     float weights, behind, plainWeights;
-    splitSeenLight(hits, uints, light, frame, shape, p, n, weights, behind);
-    splitFinestLight(uints, light, shape, p, n, false, false, plainWeights);
+    splitSeenLight(hits, uints, light, frame, shape, p, n, false, weights, behind);
+    splitFinestLight(uints, light, frame, shape, p, n, false, false, false, plainWeights);
     float spacing = shape.spacing;
     int3 base = int3(floor(p / spacing));
     float youngest = -1.0;
@@ -2122,6 +2145,12 @@ float4 splitAboveLight<H : IRayHits, W : IStoreUints, L : IStoreLight>(H hits, W
     // passes, kept over the way's frames for a probe of the finest and all of it above, read once
     // at the first probe above that needs it, -1 before.
     float4 reaches = float4(-1.0);
+    // Whether the probe is asked for in the frame or for the frame after, as askCascadeProbes reads
+    // it, so each probe above lending it light along a way is asked for the frame after
+    // (splitAskRead). The ask askCascadeProbes carries up reaches the probe at half the cell alone,
+    // and as a pool pressed the others lending light to a probe a point reads would be let go and
+    // taken again, its light moving with each.
+    bool asked = uints.load(splitPoolAt(shape) + SplitEntryUints * entry + 1u) - frame.frame <= 1u;
     for (uint corner = 0u; corner < 8u; corner++)
     {
         int3 offset = int3(int(corner & 1u), int((corner >> 1u) & 1u), int(corner >> 2u));
@@ -2166,6 +2195,8 @@ float4 splitAboveLight<H : IRayHits, W : IStoreUints, L : IStoreLight>(H hits, W
         sum2 += lent2 * sights.z;
         sum3 += lent3 * sights.w;
         weights += lentWeights * sights;
+        if (asked && any(lentWeights * sights > 0.0))
+            splitAskRead(uints, frame, shape, upper);
     }
     float4 none = float4(0.0, 0.0, 0.0, -1.0);
     along0 = weights.x > 0.0 ? sum0 / weights.x : none;

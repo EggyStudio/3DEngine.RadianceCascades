@@ -5333,6 +5333,119 @@ which the read raises by 2.6 percent at the first eye easing to 1.7 at the last,
 the point passes between the field's cascades, its mean gain 0.0021, 0.0029 and 0.0010 in the finest
 three, so the drift widens to 0.030 over and 0.021 under.
 
+Item 47, in the commit carrying this line. A probe of the finest weighs the light each probe above
+it other than the one at half the cell lends by how much of its own interval along the way the march
+from its place passes (`splitPlaceSight`), beside the gap's sight (`splitGapSight`), its place the
+middle of the finest cells whose rays it holds and the march reading the face that place lies on as
+no hit, as a seen point's rays read theirs (`IRayHits.offFaceUnlit`). The sight is kept over the
+way's frames (`splitKeptSight`) in a uint a way of the finest past the free lists (`splitSightAt`),
+the sight in its upper bits and the count of its frames in its low five, the mean of the marches
+over the probe's 16 fresh frames and moving by a sixteenth a frame past them, and `keepSplitLight`
+lets it go where the way is fresh, as it lets the way's light go. A probe above the finest takes its
+lenders' light by the gap's sight alone, as on 4902be5. The store's uints take 4,954,916 bytes at
+the default shape against 2,857,764, the store 534.0 MB against 532.0 (`dotnet test
+RadianceCascades.Tests --filter FullyQualifiedName~A_Split_Stores_Layout`), and 322.4 MB at the
+walk's 8,192 slots against 321.4.
+
+LADDER.md, written again on it in 1 h 51 m (`RC_LADDER=.github/LADDER.md dotnet test
+RadianceCascades.Tests --filter FullyQualifiedName~The_Ladder`), reads the thin wall's shadow at the
+steady state 0.07055 of the lit light at its middle and 0.09168 at its edge at the module's
+configuration and 0.02688 and 0.06082 at an engine's, against 0.18305 and 0.10269 and 0.16488 and
+0.07479 on 4902be5 and the trace's 0.00473 and 0.00359, the wall's back 0.07283 and 0.05998 against
+0.07638 and 0.06392 beside its trace's 0.06387, and the floor past it 0.806 and 0.638 of its trace
+as on 4902be5. After one gather the shadow's middle takes 0.05503 and 0.01919 against 0.16405 and
+0.15333. The dark room beside the lit one takes 0.00002 and 0.00001 of the lit room's light through
+their wall of one cell against 0.00013 and 0.00006. Every other part reads as on 4902be5, the ten
+scenes' 32 parts with the thin wall apart 0.0446 and 0.0469 from their trace on the mean and 0.276
+and 0.286 at worst, the split store's rows 0.058 and 0.322 and 0.069 and 0.449, and the most gain a
+round moves at the thin wall, 0.149 and 0.092 against 0.133 and 0.094, and at the vestibule, 0.444
+at the module's configuration against 0.445. The README's figures of the thin wall's shadow and of
+the dark room are this LADDER.md's, and its merge paragraph and the store's sizes follow the shape.
+
+The corridor's whole walk at an engine's configuration moves a fixed point 0.024 of its mean at
+worst and 0.016 at the 99th part against 0.024 and 0.015, steps 0.011 and 0.004 and moves 0.007 and
+0.005 with the eye still, and at the module's 0.011 and 0.006, 0.005 and 0.003, and 0.006 and 0.003,
+the store standing as on 4902be5 (`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests
+--filter FullyQualifiedName~On_The_Split_Probes`). The 99th part's 0.016 is the place sight's, the
+sight marched afresh each frame reading it too, and stepping 0.0226 at worst, where the march meets
+a surface near the corridor's corners in one of the field's cascades and passes in the next as they
+snap about the eye. With the keep the worst step reads 0.01088 against the test's bound of 0.012 and
+4902be5's 0.01088 (by readings not committed at full precision).
+
+The record of every cascade's lenders weighed by their own place's sight, by readings not committed
+on 4902be5's tree. A uint a way of every cascade takes 31.1 MB at the default shape against the
+finest's 2.0. Its LADDER.md, read with the sight marched afresh, since the keep leaves a still
+scene's rows as they are, as the finest's alone shows above, reads the ten scenes' 32 parts 0.0442
+and 0.0465 from their trace on the mean against 0.0446 and 0.0469 and 0.279 and 0.289 at worst
+against 0.276 and 0.286, the closed box's walls 0.721 and 0.711 of their trace against 0.724 and
+0.714, the lamp wall's top middle 0.938 and 0.936 against 0.916 and 0.914 and its top left 1.103 and
+1.101 against 1.089 and 1.085, the thin wall's floor past it 0.834 and 0.664 against 0.806 and 0.638
+and its shadow's middle 0.07038 and 0.02678 against 0.07055 and 0.02688. With the keep its walk at
+an engine's configuration steps 0.01218 at worst against the bound of 0.012, at the back wall under
+the roof at (5.5, 2.5, -1.25) as the eye goes from -5.25 to -5.00. That remainder and the remaining
+0.039 of cascade 1's far side are the item's next reading.
+
+What a host follows. A host that sizes its uints by `SplitStoreShape.Uints` holds a uint more a way
+of the finest, 2,097,152 bytes at the default shape, and a host that lays out the uints by the
+module's functions finds the kept sights at `splitSightAt`, past the free lists. The kernels a host
+takes from the module keep and read the sight themselves. A host takes it with its next pin. The
+suite reads 260 passed and 4 skipped of 264 in 25 m 13 s on the E-cores beside the ladder's reading
+(`dotnet test RadianceCascades.Tests`).
+
+Item 47's general form, in the commit carrying this line. Each way of the finest keeps four sights
+past the free lists (`splitSightAt`), one along each of the four ways of cascade 1 within it
+(`splitChildWay`), each the march over the way's own interval from the probe's place along that way
+(`splitPlaceSight`), kept over the way's frames (`splitKeptSight`) and let go together where the way
+is fresh (`keepSplitLight`). Each probe above but the one at half the cell lends along each of the
+four ways by that way's kept sight times the gap's sight (`splitGapSight`), the gap marched along
+that way from where the probe's interval ends from its place to where the lender's starts from its
+place, or from its cell where the march from its cell to its place meets a face, read once a lender.
+A probe above the finest weighs its lenders by those gaps alone, and the share toward stays at the
+cells. The rule read on the CPU matches the kernel within 0.000000 over 328,672 ways of 1,622
+probes, 97,607 ways of cascade 1 within the finest's ways cut by their own interval's march and
+240,973 probes above lending from their cells (`dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~A_Split_Merge_Takes_Each_Way`). The store's uints take 11,246,372 bytes at the
+default shape against 4,954,916, the store 540.0 MB against 534.0 (`dotnet test
+RadianceCascades.Tests --filter FullyQualifiedName~A_Split_Stores_Layout`), and 325.4 MB at the
+walk's 8,192 slots against 322.4.
+
+LADDER.md, written again on it in 3 h 24 m on 16 of a desktop's cores (`RC_LADDER=.github/LADDER.md
+dotnet test RadianceCascades.Tests --filter FullyQualifiedName~The_Ladder`), reads the thin wall's
+shadow at the steady state 0.01720 of the lit light at its middle and 0.04700 at its edge at the
+module's configuration and 0.00759 and 0.02583 at an engine's, against 0.07055 and 0.09168 and
+0.02688 and 0.06082 on e453486 and the trace's 0.00473 and 0.00359, the wall's back 0.06349 and
+0.05810 against 0.07283 and 0.05998 beside its trace's 0.06387, and the floor past it 0.808 and
+0.641 of its trace against 0.806 and 0.638. After one gather the shadow's middle takes 0.00683 and
+0.00064 against 0.05503 and 0.01919. The dark room beside the lit one takes 0.00001 of the lit
+room's light at either configuration against 0.00002 and 0.00001. The split store reads a part 0.058
+and 0.069 from its trace on the mean as on e453486 and 0.321 and 0.445 at worst against 0.322 and
+0.449. No part of another scene moves further from its trace by more than 0.0040, the module's long
+hall by its opening at 1.048 against 1.044, and the lamp wall's twelve parts lie within 0.003 of
+e453486's. Every split row reads as the reading recorded under the item. The README's figures of the
+thin wall's shadow, the dark room and the ladder's scenes are this LADDER.md's.
+
+The corridor's whole walk at an engine's configuration moves a fixed point 0.022 of its mean at
+worst and 0.015 at the 99th part against 0.024 and 0.016, steps 0.011 and 0.004 against the bound of
+0.012 and moves 0.007 and 0.005 with the eye still, and at the module's 0.011 and 0.006, 0.005 and
+0.003, and 0.006 and 0.003, the store standing as on e453486, in 28 m 52 s on eight of a desktop's
+cores beside the suite's run (`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests
+--filter FullyQualifiedName~On_The_Split_Probes`).
+
+The tests' comments give this tree's times, the whole walk 29 minutes and, within the suite's run on
+four of a desktop's cores in 23 m 6 s (`taskset -c 0,2,4,6 dotnet test RadianceCascades.Tests`), the
+short walk 284 seconds, the surface turned into view 107 and the lamp switched 99. The surface
+turned into view reads 4 and 13 points dark at the first frame in the build's run and settles by
+frames 9 and 12 with 7 and 12 dark in the whole, the wall point at the lamp's edge reads 0.960 and
+0.901 of its trace where `RC_LADDER` is set, and the lamp switched keeping each way's history lies
+0.128 and 0.159 off at the 16th frame and 0.034 and 0.052 at the 48th, which the comments and the
+README give. The sun stepped given spreads reads 0.707 of its start as on e453486 and stays held.
+
+What a host follows. A host that sizes its uints by `SplitStoreShape.Uints` holds four uints a way
+of the finest at `splitSightAt` where it held one, 6,291,456 bytes more at the default shape. The
+kernels a host takes from the module keep and read the four sights themselves and march each probe
+above from its cell to its place once a probe. A host takes it with its next pin, whose device reads
+the frame's cost. The suite reads 260 passed and 4 skipped of 264 in 21 m 45 s (`dotnet test
+RadianceCascades.Tests`).
 
 ## Decisions
 
@@ -5644,3 +5757,153 @@ Items closed with their notes as they stood on the review's page when they moved
     cascade, the engine's added drift at a floor point beside a wall that drifts without it), so its
     trade is its own light at the edge, and no shape for the edge is read under this item. The
     figures in the coder's reply.
+
+47. **The lent light past a thin wall.** Written on 2026-12-03 from item 44's reading. A point
+    beside a thin wall reads light lent by probes beyond it; the thin wall's shadow reads 0.182 of
+    the lit light at the module's configuration against a trace of 0.0047, and under a uniform reach
+    of every way's own interval it reads 0.0059 with the floor past the wall rising from 0.802 to
+    0.892, while the same reach lowers the lamp wall's top row (its top middle 0.920 to 0.891) and
+    raises the still eye's noise past its bound. The shape to read is how a point's reach or its
+    lenders' sight stops at such a wall without lengthening every way; the first reading is whether
+    a probe's slot mixes the zero all-through parts that skipped ways add to cascade 1, which would
+    explain the top row's loss as well. After items 45 and 46.
+
+    Read on 2026-12-05 at 00:05 on `4902be5`. The thin wall's shadow (0.183) is in place before any
+    bounce, 0.164 at the first round, 0.134 of it from cascade 1 probes standing past the wall's
+    back whose ways toward the lamp hold the wall top's rays; the light reaches the shadow through
+    the floor's finest probes a quarter unit behind the wall, whose merged ways toward the lamp take
+    0.04 to 0.11 from one lender, the corner beyond them at half the cell along y, whose gap lies
+    wholly inside the wall and whose march meets the wall at the gap's start, which the sight counts
+    as all of it. The zero all-through parts cost about 0.015 of the lamp wall's top row's 0.035,
+    the rest cascade 1's parts starting later. Ruled that the shape read first weighs a lender other
+    than the probe at half the cell by the gap sight from the probe's own place to its interval end
+    along the way, so a probe whose own march meets a wall inside its interval takes no lent light
+    past it; read on the thin wall and the lamp wall, then every scene's rows and the walk, the zero
+    parts the item's second reading after it.
+
+    Read on 2026-12-05 at 01:30. As first worded the shape read the base to the last digit, since a
+    probe standing on its face meets that face at the march's start, which the slack reads as all
+    seen; with the face a probe starts on read as no hit, the way a seen point's rays march, the
+    thin wall's shadow falls from 0.183 to 0.071 at the module's configuration and from 0.165 to
+    0.027 at an engine's against a trace of 0.0047, cascade 1's far side at the first round from
+    0.134 to 0.033 and 0.151 to 0.019, the floor past unchanged and the lamp wall standing, with the
+    finest's lenders alone weighed; with every cascade's lenders weighed the shadow reads the same,
+    the floor past rises 0.806 to 0.834 and the lamp wall's top row 0.916 to 0.938 at its middle.
+    Ruled at 01:35 that every cascade's lenders are weighed, the commit on its ladder and walk rows
+    if no part moves away from its reference by more than the finest-alone shape's, else the finest
+    alone with the other rows as the record; the remaining 0.039 of cascade 1's far side and the
+    zero parts the item's next reading.
+
+    Read on 2026-12-05 at 02:20. The place sight fails the whole walk at an engine's configuration,
+    the worst step 0.023 against the bound 0.012 (the base 0.011), the finest alone and every
+    cascade alike, the module's configuration at the base. The steps past the base's own lie on the
+    back wall at the eyes where the field's 0.25 cascade snaps past the point, so the point changes
+    field cascade there, and the march from the probe's place meets a surface short of its
+    interval's end in one field cascade and not in the other, the ramp half the slack wide switching
+    a lender whole. Ruled that the next reading marches the place sight at the two eyes' fields for
+    the probes about the point, which ways switch and what the march meets, before any shape; no
+    shape lands while the walk's step bound fails.
+
+    Read on 2026-12-05 at 03:00. The walk's step is the place march meeting surfaces differently in
+    the field cascades of 0.25 and 0.5 cells within half a cell of the corridor's corners, 174 of
+    2,400 probe-ways changing about one point and 61 of 3,360 about another, every change where the
+    probe's place passes between the two field cascades, the coarser meeting a surface early in the
+    air near a corner, or the finer meeting the probe's own face or the face beside it 0.03 deep
+    past the band where the coarser passes. A ramp widened to the coarser cell covers the first kind
+    in part and the second not at all; a march held to one field cascade moves the step to another
+    eye. Ruled at 03:05 that the place sight is kept in the store over the fresh frames as a way's
+    own rays' light is, one float a finest way, read on the walk and the thin wall, then the
+    ladders; the widened ramp read only as its fallback.
+
+    Read on 2026-12-05 at 04:00. With the place sight kept in the store over the fresh frames, one
+    uint a finest way with its frame count in the low bits, the walk holds at the finest's lenders
+    alone (the worst step 0.01088 against the base's 0.01088 and the bound 0.012, the thin wall's
+    shadow 0.071 and 0.027 and the lamp wall unmoved, 2.0 MB on the default store) and fails by
+    0.0002 with every cascade's lenders (0.01218 at the back wall under the roof, 31.1 MB). Ruled at
+    04:05 that the finest's lenders alone with the kept sight is the shape that lands, built in the
+    repository and committed on its ladder, the every-cascade rows the record; the wall-roof
+    corner's remainder and cascade 1's far side's 0.039 the item's next reading together.
+
+    Read on 2026-12-05 at 07:20 from a host's pin to e453486 on its device. Every held case, the
+    three views, the thin wall's cases and both suites read as at 4902be5 but one, a still scene at
+    a Low setting whose capture after 60 frames past the settle moves one pixel of 15,360 by 1.787
+    of its mean against a bound of 1.5 (1.285 at 4902be5), the same with no pin move and in two
+    runs; the store takes 2,097,152 bytes more and the frame about 1.25 ms (the merge 0.41, the
+    gather 0.65). Ruled that the pin waits and the host changes no bound and holds no case, since a
+    still scene stepping after the settle is the kept sight's; the host gives the finest probes and
+    ways the pixel gathers and their kept sight uints over those frames, and the module reads the
+    cause first where the keep's index written by the fresh reset meets the index the merge reads
+    and writes, where the merge reads a way's sight more than once a frame, and where an entry
+    retaken after the settle starts its sight again; a ladder case of a still scene at few rays with
+    two captures apart after the settle beside it.
+
+    Read on 2026-12-05 at 07:45 from the host's dump of the pixel. The pixel reads a sloped texel
+    whose two held probes are taken at frames 8 and 9 and never let go, every kept sight 1.0 or 0.0
+    at the full count with none moving past frame 55; the gather there wanders by up to 2 percent a
+    frame from frame 33 on and jumps 4.3 percent at e453486 and 5.0 at 4902be5 between the two
+    captures, one to two 8-bit steps of a dark pixel at both, the bound of 1.5 falling between them.
+    The step is the held probe's own light and not its sight, so the pin goes in with that case held
+    under item 52, which takes the wandering; the three places named at 07:20 need no reading.
+
+    Read on 2026-12-05 at 08:00, by readings not committed. The wall-roof corner's remainder is
+    cascade 2's own light stepping at one eye and passed in larger share by fewer lenders, 2 of
+    10,240 cascade 1 place marches switching about the point, so the finest's lenders alone stand
+    and the remainder is the record. The far side's 0.039 is the finest's 32 ways being wider than
+    the 128 child ways the lend goes along, the gap and the place sight marched along the finest
+    way's middle, which clears a wall's top where the child way carrying the lend meets its back.
+    Marching each child way's gap from true places and each child way's own place sight, unkept,
+    reads the shadow's middle 0.0134 and 0.0071 against 0.0706 and 0.0269 and its edge 0.0338 and
+    0.0226 against 0.0917 and 0.0608, the floor past 0.830 and 0.637 against 0.806 and 0.638 and the
+    lamp wall's six parts within 0.009 of the head; the share toward from true places added reads
+    the shadow at the trace (0.0064 and 0.0068, 0.0066 and 0.0058) and the floor past 0.886 and
+    0.702, the lamp wall's top middle 0.978 and 0.976 but its top left 1.121 and 1.115 against 1.089
+    and 1.085. Ruled that the form read through the walk and the ladder is each child way's gap and
+    place sight kept, four uints a finest way (8 MB at a host's 16,384 slots), landing if the walk's
+    step holds its bound and no ladder part moves away from its reference by more than 0.01; the
+    share toward from true places read beside it on the same rows as the record, since its top left
+    moves away. The zero parts and the uniform reach are the reading after.
+
+    Read on 2026-12-05 at 09:30, by readings not committed. The kept child-way form holds every
+    split row (no part more than 0.0063 further from its trace, the thin wall's middle 0.0134 and
+    0.0071 and edge 0.0338 and 0.0226) but steps the whole walk 0.023 at an engine's configuration
+    against the bound of 0.012, at a floor point where the field cascade under it changes, and the
+    unkept walks read the same with either sight, so the step is the child gaps from true places. Of
+    the finest probes' child-way gaps about the point 4,617 of 67,200 switch between the two eyes
+    against 559 of 16,800 at e453486, the switches toward probes above whose true place lies under
+    the floor, which the field's snap moves past or short of. The share toward from true places
+    steps 0.013 and moves the vestibule 0.055, the held-out pillar 0.038 and the lamp wall 0.032
+    further from their traces, and is the record. A check reading the gaps toward probes above whose
+    true place lies inside a solid from their cell places and the rest from true places steps the
+    point 0.0085 against e453486's 0.0100 and reads the thin wall's middle 0.0172 and 0.0076 and
+    edge 0.0469 and 0.0258 against 0.0706 and 0.0269 and 0.0917 and 0.0608, its back 0.0635 and
+    0.0579 nearer the trace's 0.0639, the floor past and the lamp wall unchanged. Ruled that the
+    shape read next is that check in a general form, a probe above lending from its true place
+    unless a march from its cell place to its true place meets a face, when it lends from its cell
+    place, the choice read once a probe above and not a child way; read on the whole walk and the
+    ladder, landing if the walk's step holds its bound and no part moves away from its reference by
+    more than 0.01, else item 47 closes at e453486 with these rows as the record.
+
+    Reading, 2026-12-05 11:20. The general form holds both conditions in scratch. The whole walk's
+    worst step is 0.011 in the engine's shape and 0.005 in the module's against bounds 0.012 and
+    0.011, the 99th 0.004 and 0.003, the still 0.007/0.005 and 0.006/0.003, the swing 0.022/0.015
+    and 0.011/0.006 (0.024/0.016 at e453486); no split row moves further from its trace by more than
+    0.0040 (the module's long hall), then 0.0020 and 0.0019 (the engine's long hall and thin wall),
+    every other part within 0.001. The thin wall, module/engine, reads middle 0.0172/0.0076 from
+    0.0706/0.0269, edge 0.0470/0.0258 from 0.0917/0.0608, back 0.0635/0.0581 from 0.0728/0.0600
+    against the trace's 0.0639, the floor past 0.808/0.641 from 0.806/0.638; the lamp wall's six
+    parts within 0.003. The form keeps four sights a finest way at splitSightAt, one along each of
+    cascade 1's four ways within it; each lender other than the half-cell one is weighed per child
+    way by that way's kept sight times its gap, the gap marched along the child way from the probe's
+    true place to the lender's true place, or to its cell place where a march from its cell place to
+    its true place meets a face, read once a lender; the share toward stays at cell places. The CPU
+    mirror matches the box kernel. Store 540.0 MB at the default shape against 534.0, a host
+    6,291,456 bytes more at 16,384 slots. The whole walk takes 1.6 times e453486's time on the CPU;
+    the test comments' times are read on the committed tree. The form lands when the ladder and the
+    suite pass; the engine's pin then reads the frame's cost on the device.
+
+    Done at f6878cc, green on the three systems on 2026-12-05 (run 47523495390). The general form
+    keeps four sights a finest way at splitSightAt, and each lender is weighed per child way by the
+    kept sight times its gap from place to place, or to the lender's cell where a face lies between
+    its cell and its place; the walk's step 0.011 against 0.012, the thin wall's shadow
+    0.0172/0.0470 and 0.0076/0.0258, no part more than 0.0040 further from its trace; the engine's
+    pin reads the device's cost.

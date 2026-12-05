@@ -76,6 +76,7 @@ public sealed partial class ProbeMergeTests
         private uint[] beforeUints = [0];
         private Vector3 eye;
         private uint frame;
+        private int asked;
 
         public SplitRun(SplitStoreShape shape, (Vector3 Place, Vector3 Normal)[] points, float[] light, float sky, Vector4? bounceGrid = null)
         {
@@ -173,6 +174,7 @@ public sealed partial class ProbeMergeTests
                 for (int c = Shape.Cascades - 1; c >= 0; c--)
                     Run(6, Shape.CascadeLights(c), c);
             }
+            asked = AskedAtFrame();
         }
 
         // Each point's gathered light.
@@ -202,16 +204,46 @@ public sealed partial class ProbeMergeTests
         // The probes standing in each cascade, the store's count of them.
         public int[] Standing() => [.. Enumerable.Range(0, Shape.Cascades).Select(c => (int)Uints[4 * c + 2])];
 
+        // The probes of each cascade asked for at the last frame that its pool had no entry for
+        // (SplitStoreShape.Refused).
+        public int[] Refused() => [.. Enumerable.Range(0, Shape.Cascades).Select(c => SplitStoreShape.Refused(Uints, c))];
+
         // The probes of the finest cascade the seen points asked for at the last frame, read from
-        // the pool's entries, which begin past the counts, the ages' counts of both parities, the
-        // table, its asks and the seeds' counts, as splitPoolAt lays them.
-        public int Asked()
+        // the pool's entries at the frame's end (AskedAtFrame), before a gather asks for the probes
+        // it reads for the frame after.
+        public int Asked() => asked;
+
+        // The probes of the finest cascade asked for at the frame, read from the pool's entries.
+        private int AskedAtFrame() => Enumerable.Range(0, Shape.PoolProbes(0)).Count(e => Uints[PoolAt + SplitStoreShape.EntryUints * e] != 0
+            && Uints[PoolAt + SplitStoreShape.EntryUints * e + 1] == frame);
+
+        // The first uint of the pool's entries, past the counts, the ages' counts of both
+        // parities, the table, its asks and the seeds' counts, as splitPoolAt lays them.
+        private int PoolAt => 32 + 2 * SplitStoreShape.AgeBins * (Shape.Cascades + 1) + (2 + SplitStoreShape.AskUints) * 4 * Shape.Slots
+            + SplitStoreShape.SeedBins + 1;
+
+        // The first entry of a cascade's pool, the pools laid one after another from the finest.
+        private int FirstEntry(int cascade) => Enumerable.Range(0, cascade).Sum(Shape.PoolProbes);
+
+        // Each probe standing in a cascade's pool by its cell, with its entry, the frame it was
+        // asked for and the frame it was taken at, an entry's first uint its key, its second and
+        // third those frames and its fifth to seventh its cell.
+        public Dictionary<(int X, int Y, int Z), (int Entry, uint Asked, uint Taken)> Entries(int cascade)
         {
-            var pool = 32 + 2 * SplitStoreShape.AgeBins * (Shape.Cascades + 1) + (2 + SplitStoreShape.AskUints) * 4 * Shape.Slots
-                + SplitStoreShape.SeedBins + 1;
-            return Enumerable.Range(0, Shape.PoolProbes(0)).Count(e => Uints[pool + SplitStoreShape.EntryUints * e] != 0
-                && Uints[pool + SplitStoreShape.EntryUints * e + 1] == frame);
+            var entries = new Dictionary<(int X, int Y, int Z), (int Entry, uint Asked, uint Taken)>();
+            for (int e = FirstEntry(cascade); e < FirstEntry(cascade + 1); e++)
+            {
+                var at = PoolAt + SplitStoreShape.EntryUints * e;
+                if (Uints[at] != 0)
+                    entries[((int)Uints[at + 4], (int)Uints[at + 5], (int)Uints[at + 6])] = (e, Uints[at + 1], Uints[at + 2]);
+            }
+            return entries;
         }
+
+        // The probes standing in each cascade asked for at the last frame or for the frame after,
+        // as askCascadeProbes reads an ask.
+        public int[] AskedNow() => [.. Enumerable.Range(0, Shape.Cascades).Select(c => Enumerable.Range(FirstEntry(c), Shape.PoolProbes(c))
+            .Count(e => Uints[PoolAt + SplitStoreShape.EntryUints * e] != 0 && Uints[PoolAt + SplitStoreShape.EntryUints * e + 1] - frame <= 1))];
 
         // The probes of each cascade asked for at the last frame that found no entry left in its
         // pool, or seeds their pool would shed at the next frame (takeSplitProbe), read from the

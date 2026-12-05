@@ -10,6 +10,9 @@ names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit 
 
 Commits that day
 
+- `f6878cc` Each way of the finest keeps a sight along each of the four ways of the second cascade
+  within it, and each probe above lends along those ways by that sight and the gap from the probe's
+  place to its own, or to its cell where a face lies between its cell and its place.
 - `e453486` A probe of the finest weighs each probe above it that lends to it by how much of its own
   interval the march from its place passes, the sight kept over the way's frames in a uint a way of
   the store.
