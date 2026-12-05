@@ -10,6 +10,8 @@ names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit 
 
 Commits that day
 
+- `4902be5` A ray leaving a face ends where its step crosses the plane a cell keeps of another sheet
+  lying within the band about that face.
 - `2c46a72` A cell keeps beside its code the exact way of the sheet whose plane it holds, so the
   plane lies within a thousandth of a cell of the sheet through every cell it passes.
 - `0364ff3` The finest probes keep past their merged ways the mean of the four within each of their

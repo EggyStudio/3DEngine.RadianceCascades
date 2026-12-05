@@ -219,10 +219,12 @@ public sealed record SplitStoreShape
     /// <summary>
     /// The uints the store lays out, its counts, the ages' counts of both parities, its table, the
     /// asks beside it, <see cref="AskUints"/> a slot, the counts of the seeds asked for by their
-    /// order, its pools and its free lists, which the engine's buffer of uints holds.
+    /// order, its pools, its free lists and the sight each way of the finest keeps over its frames,
+    /// a uint a way of <see cref="CascadeLights"/> of the finest, which the engine's buffer of
+    /// uints holds.
     /// </summary>
     public int Uints => Counts + 2 * AgeBins * (Checked().Cascades + 1) + (2 + AskUints) * TableSlots + SeedBins + 1
-        + (EntryUints + 1) * Entries;
+        + (EntryUints + 1) * Entries + CascadeLights(0);
 
     /// <summary>
     /// The uints of each half of the sums the seen points' rays add to each way of the probes' own

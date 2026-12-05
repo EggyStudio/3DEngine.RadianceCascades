@@ -161,7 +161,10 @@ public interface IRayHits
     ProbeRay alongUnlit(float3 origin, float3 way, float start, float end);
 
     // The part of the ray as offFace gives it with no light, for the same reason, for the test of
-    // a part's moved start and a point's sight of a probe (splitProbeSight).
+    // a part's moved start, a point's sight of a probe (splitProbeSight) and a probe's sight over
+    // its own interval from its place (splitPlaceSight). A probe's place may lie on a face, as a
+    // probe of the finest does on its points' floor, and a face whose plane lies within the band
+    // behind origin is read as no hit there as at a seen point's start.
     ProbeRay offFaceUnlit(float3 origin, float3 way, float end);
 }
 
@@ -498,10 +501,18 @@ public uint splitFreeAt(SplitStore shape)
     return splitPoolAt(shape) + SplitEntryUints * splitEntries(shape);
 }
 
+// The first uint of the finest's kept sights, a uint a way of the finest's own light laid out as
+// that light is (splitLightAt), each the sight over the way's own interval from its probe's place
+// kept over the way's fresh frames (splitKeptSight).
+public uint splitSightAt(SplitStore shape)
+{
+    return splitFreeAt(shape) + splitEntries(shape);
+}
+
 // The uints the store lays out.
 public uint splitUints(SplitStore shape)
 {
-    return splitFreeAt(shape) + splitEntries(shape);
+    return splitSightAt(shape) + shape.slots * splitWays(0u);
 }
 
 // The uints of each half of the sums the seen points' rays add to each probe's ways (IStoreSums),
@@ -961,6 +972,22 @@ public float splitGapSight<H : IRayHits>(H hits, float3 origin, float3 place, fl
     if (ray.ended != RayMet)
         return 0.0;
     return max(saturate(2.0 * (slack - ray.t) / slack), saturate(2.0 * (ray.t - distance + slack) / slack));
+}
+
+// How much of a probe's interval along way, from place to end along it, the field's march passes,
+// all of it where the march meets no surface or meets one within half of slack of the interval's
+// end, none where it meets one short of the end by slack or more, and a share rising evenly
+// between. The march reads the face the place lies on as no hit (IRayHits.offFaceUnlit), since a
+// probe of the finest stands on the face of the points whose rays it holds, where a march meets
+// that face at once along every way, and a way into the face meets it there.
+public float splitPlaceSight<H : IRayHits>(H hits, float3 place, float3 way, float end, float slack)
+{
+    ProbeRay ray = hits.offFaceUnlit(place, way, end);
+    if (ray.ended == RayPast || ray.ended == RayLeft)
+        return 1.0;
+    if (ray.ended != RayMet)
+        return 0.0;
+    return saturate(2.0 * (ray.t - end + slack) / slack);
 }
 
 // How much of the probe at place a point at p whose rays start at origin sees, all of it where its
@@ -1861,11 +1888,12 @@ public bool splitWayCrosses<C : ISplitChanges>(C changes, SplitFrame frame, Spli
 // those rays counted up to SplitKeptRays, so it holds the mean of all its rays until that many
 // and moves by a share of one over SplitKeptRays a ray after. A way no ray reached keeps its light
 // and its count, and a probe taken this frame first reads none along each way, its w -1, of no
-// rays, so the light its entry kept for the probe before is let go. A way keeps its history
-// always, as keepSplitLight with spreads of 0 does, since a way that takes about a ray in several
-// frames meets by chance a run of frames of one ray each past its spread often enough to start
-// again on noise, and an engine whose ways take many rays a frame, a ray a pixel of its window,
-// passes SplitAgreeSpread to keepSplitLight with spreads so a lamp switched shows within frames.
+// rays, so the light its entry kept for the probe before is let go, and a way of the finest lets
+// its kept sight go with it (splitKeptSight). A way keeps its history always, as keepSplitLight
+// with spreads of 0 does, since a way that takes about a ray in several frames meets by chance a
+// run of frames of one ray each past its spread often enough to start again on noise, and an engine
+// whose ways take many rays a frame, a ray a pixel of its window, passes SplitAgreeSpread to
+// keepSplitLight with spreads so a lamp switched shows within frames.
 public void keepSplitLight<W : IStoreUints, S : IStoreSums, L : IStoreLight>(W uints, S sums, L light, SplitFrame frame,
     SplitStore shape, uint index)
 {
@@ -1934,6 +1962,8 @@ public void keepSplitLight<W : IStoreUints, S : IStoreSums, L : IStoreLight, C :
     bool fresh = uints.load(at + 2u) == frame.frame || changes.changes() > 0u
         && splitWayCrosses(changes, frame, shape, cascade, splitCellOf(frame, shape, uints.load(at)),
             (index - lights) % splitWays(cascade));
+    if (fresh && cascade == 0u)
+        uints.store(splitSightAt(splitLaidOut(shape)) + index, 0u);
     float4 kept = fresh ? float4(0.0, 0.0, 0.0, -1.0) : light.lightAt(index);
     float left = fresh ? 0.0 : asfloat(sums.loadRays(summed + 3u));
     uint packed = fresh ? 0u : sums.loadRays(summed + 2u);
@@ -1976,6 +2006,28 @@ public void keepSplitLight<W : IStoreUints, S : IStoreSums, L : IStoreLight, C :
     sums.storeRays(summed + 2u, (asuint(squares) & 0xFFFFFF00u) | (uint(sum) & 0xFFu));
     sums.storeRays(summed + 3u, asuint(left));
     light.keepLight(index, kept);
+}
+// The sight over a finest way's own interval from its probe's place (splitPlaceSight), kept over
+// the way's frames, which the merge weighs the probes above by in place of the frame's march alone.
+// An engine's field snaps its cascades about the eye, and where its cascade about a probe near a
+// corner changes, the march meets a surface in one cascade that the other passes, so a probe above
+// would lend whole at one frame and not at all at the next. The way's uint at splitSightAt holds
+// the sight kept, a float whose low 5 bits hold the frames it is kept over, up to SplitFreshFrames,
+// and each frame's march moves it by a share of one over those frames, so it is the mean of the
+// marches over the probe's fresh frames and moves by one part in SplitFreshFrames a frame past
+// them, and such a switch comes in over about as many frames as a fresh probe takes to fill in.
+// keepSplitLight empties it where the way's light starts again, and the first frame's march after
+// is kept whole.
+float splitKeptSight<H : IRayHits, W : IStoreUints>(H hits, W uints, SplitStore shape, uint entry, uint way, float3 place)
+{
+    float spacing = splitSpacing(shape, 0u);
+    float march = splitPlaceSight(hits, place, splitWay(0u, way), splitIntervalEnd(shape, 0u), SeeingSlack * spacing);
+    uint at = splitSightAt(shape) + splitLightAt(shape, entry, way, false);
+    uint packed = uints.load(at);
+    uint frames = min((packed & 31u) + 1u, SplitFreshFrames);
+    float kept = lerp(asfloat(packed & ~31u), march, 1.0 / float(frames));
+    uints.store(at, (asuint(kept) & ~31u) | frames);
+    return kept;
 }
 
 // The light merged above the way of cascade of the probe of key, the mean of the four ways of the
@@ -2023,10 +2075,19 @@ public void keepSplitLight<W : IStoreUints, S : IStoreSums, L : IStoreLight, C :
 // toward it lets it through, and the floor behind the wall took the light past the wall's top. The
 // one at half the cell holds the next parts of the probe's own points' rays, which crossed that
 // gap themselves, and a probe on a wall's plane would put either end of its gap inside the wall
-// along the ways beside it, where a march meets the wall at once. The mean is given over the four
-// ways, and each of the four's own in along0 to along3, -1 in w where no probe above lends along
-// it, which the merge into the finest keeps apart. The four are held apart rather than in an
-// array, which a thread keeps in its own memory, where one macOS device reads it wrong.
+// along the ways beside it, where a march meets the wall at once. A probe a step behind a wall
+// thinner than its spacing puts its interval's end inside the wall as well, so its gap toward the
+// probe above over the wall passes, and that probe's light past the wall's top comes in by the
+// share of the probe's rays that pass. Each probe above but the one at half the cell is weighed
+// too, where it lends light to a probe of the finest, by how much of the probe's own interval along
+// the way the march from the probe's place passes, kept over the way's frames (splitKeptSight), so
+// a probe whose march meets a wall within its interval takes no light lent from past it, and the
+// one at half the cell still lends the next parts of the rays that passed. The finest's ways alone
+// keep it, a uint a way, since the ways of the cascades above number about fifteen times the
+// finest's. The mean is given over the four ways, and each of the four's own in along0 to along3,
+// -1 in w where no probe above lends along it, which the merge into the finest keeps apart. The
+// four are held apart rather than in an array, which a thread keeps in its own memory, where one
+// macOS device reads it wrong.
 float4 splitAboveLight<H : IRayHits, W : IStoreUints, L : IStoreLight>(H hits, W uints, L light, SplitFrame frame,
     SplitStore shape, uint key, uint entry, uint cascade, uint way, out float4 along0, out float4 along1,
     out float4 along2, out float4 along3)
@@ -2043,6 +2104,10 @@ float4 splitAboveLight<H : IRayHits, W : IStoreUints, L : IStoreLight>(H hits, W
         mine[k] = light.lightAt(splitLightAt(shape, own, splitChildWay(cascade, way, k), false)).w;
     float4 sum0 = float4(0.0), sum1 = float4(0.0), sum2 = float4(0.0), sum3 = float4(0.0);
     float4 weights = float4(0.0);
+    // How much of its own interval along the way the march from the probe's place passes, kept
+    // over the way's frames for a probe of the finest and all of it above, read once at the first
+    // probe above that needs it, -1 before.
+    float reach = -1.0;
     for (uint corner = 0u; corner < 8u; corner++)
     {
         int3 offset = int3(int(corner & 1u), int((corner >> 1u) & 1u), int(corner >> 2u));
@@ -2058,13 +2123,17 @@ float4 splitAboveLight<H : IRayHits, W : IStoreUints, L : IStoreLight>(H hits, W
         float4 lent2 = splitLentAlong(light, shape, upper, splitChildWay(cascade, way, 2u), weight, trusted, mine.z, weight2);
         float4 lent3 = splitLentAlong(light, shape, upper, splitChildWay(cascade, way, 3u), weight, trusted, mine.w, weight3);
         float4 lentWeights = float4(weight0, weight1, weight2, weight3);
-        // The march runs last, where the probe above lends light, since it costs more than the
-        // reads before it.
+        // The marches run last, where the probe above lends light, since they cost more than the
+        // reads before them, and the gap's only where the probe's own interval passes.
         float sight = 1.0;
         if (corner != 0u && any(lentWeights > 0.0))
         {
             float3 end = float3(cell) * spacing + splitWay(cascade, way) * splitIntervalEnd(shape, cascade);
-            sight = splitGapSight(hits, end, end + float3(place) * 2.0 * spacing - float3(cell) * spacing, SeeingSlack * spacing);
+            if (reach < 0.0)
+                reach = cascade == 0u ? splitKeptSight(hits, uints, shape, entry, way, float3(cell) * spacing - 0.5 * (spacing - shape.spacing))
+                    : 1.0;
+            sight = reach > 0.0
+                ? reach * splitGapSight(hits, end, end + float3(place) * 2.0 * spacing - float3(cell) * spacing, SeeingSlack * spacing) : 0.0;
         }
         sum0 += lent0 * sight;
         sum1 += lent1 * sight;

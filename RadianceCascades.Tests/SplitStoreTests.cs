@@ -692,22 +692,24 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
     // way toward it and by none where no ray reached that way, the one at half its cell rounded up
     // by all of it, each other along each way above by how near its own share let through lies to
     // that one's, none where that one's way holds no ray, and where it lends light along the way by
+    // how much of the probe's own interval along the way the march among the store's boxes passes
+    // from the probe's place (PlaceSight), all of it above the finest, and, where any of it does,
     // how much of the gap from the probe's interval's end along the way to its own interval's start
-    // the march among the store's boxes passes (GapSight), the sky of 1 above the coarsest cascade,
-    // the finest keeping its light along each of the four ways of cascade 1 within each of its
-    // ways, each by the mean the probes above lend along it and by the mean over the four where
-    // none lends along it, and the mean of the four it keeps past its merged ways, and where
-    // through is set a way no ray reached letting all through in place of merging to none, with the
-    // count of the probes above at half a cell rounded up that do not stand, of the others about a
-    // probe standing toward which its rays let some through and let none through, of the ways of
-    // those others weighed by less than all for their share, and of the ways those others lend by
-    // less than all for the march.
-    private static (Dictionary<(int, int), Vector4[]> Merged, int Missing, int Seen, int Unseen, int Apart, int Marched) MergedBy(
+    // it passes (GapSight), the sky of 1 above the coarsest cascade, the finest keeping its light
+    // along each of the four ways of cascade 1 within each of its ways, each by the mean the probes
+    // above lend along it and by the mean over the four where none lends along it, and the mean of
+    // the four it keeps past its merged ways, and where through is set a way no ray reached letting
+    // all through in place of merging to none, with the count of the probes above at half a cell
+    // rounded up that do not stand, of the others about a probe standing toward which its rays let
+    // some through and let none through, of the ways of those others weighed by less than all for
+    // their share, of the ways those others lend by less than all for the gap's march, and of the
+    // finest probes' ways whose own interval's march passes less than all where another lends.
+    private static (Dictionary<(int, int), Vector4[]> Merged, int Missing, int Seen, int Unseen, int Apart, int Marched, int Short) MergedBy(
         Store store, List<(int Entry, Vector3 Place, int Cascade)> probes, bool through = false)
     {
         var standing = probes.ToDictionary(p => (p.Cascade, CellOf(p)), p => p.Entry);
         var merged = new Dictionary<(int, int), Vector4[]>();
-        var (missing, seen, unseen, apart, marched) = (0, 0, 0, 0, 0);
+        var (missing, seen, unseen, apart, marched, cut) = (0, 0, 0, 0, 0, 0);
         // The way of each cascade that each step of the lattice of cells falls in, by the kernel's
         // own reading of a way, a probe above standing up to two steps from the probe below along
         // each axis, one where the probe below lies between two and two past the one its rays go
@@ -768,7 +770,12 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
                     if (c + 1 < Shape.Cascades)
                     {
                         var at = 4 * w;
-                        var end = from + new Vector3(waysOf[c][at], waysOf[c][at + 1], waysOf[c][at + 2]) * waysOf[c][at + 3];
+                        var along = new Vector3(waysOf[c][at], waysOf[c][at + 1], waysOf[c][at + 2]);
+                        var end = from + along * waysOf[c][at + 3];
+                        // The probe's place, the middle of the finest cells whose rays its chain
+                        // holds, and its march over its interval, marched for the finest where
+                        // another lends, the store's first frame keeping its march whole.
+                        var reach = -1f;
                         foreach (var (weight, e, isHigh, place) in corners)
                         {
                             var (lent, lentWeights) = (new Vector4[4], new float[4]);
@@ -786,8 +793,15 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
                             var sight = 1f;
                             if (!isHigh && lentWeights.Any(x => x > 0))
                             {
-                                sight = GapSight(store.Boxes, end, end + place - from, SeeingSlack * spacing);
-                                marched += sight < 1 ? 1 : 0;
+                                if (reach < 0)
+                                {
+                                    reach = c > 0 ? 1 : PlaceSight(store.Boxes, from - new Vector3(0.5f * (spacing - Shape.Spacing)), along,
+                                        waysOf[c][at + 3], SeeingSlack * spacing);
+                                    cut += reach < 1 ? 1 : 0;
+                                }
+                                var gap = reach > 0 ? GapSight(store.Boxes, end, end + place - from, SeeingSlack * spacing) : 1;
+                                marched += gap < 1 ? 1 : 0;
+                                sight = reach > 0 ? reach * gap : 0;
                             }
                             for (int k = 0; k < 4; k++)
                                 (sums[k], weights[k]) = (sums[k] + lent[k] * sight, weights[k] + lentWeights[k] * sight);
@@ -814,7 +828,7 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
                 }
                 merged[(c, p.Entry)] = result;
             }
-        return (merged, missing, seen, unseen, apart, marched);
+        return (merged, missing, seen, unseen, apart, marched, cut);
     }
 
     // The seeing slack of the library's shaders, an eighth of a probe's spacing, within which a
@@ -831,22 +845,41 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
         var distance = toward.Length();
         if (distance <= slack)
             return 1;
-        var way = toward / distance;
+        var nearest = Nearest(boxes, end, toward / distance, distance);
+        return nearest < distance
+            ? MathF.Max(Math.Clamp(2 * (slack - nearest) / slack, 0, 1), Math.Clamp(2 * (nearest - distance + slack) / slack, 0, 1)) : 1;
+    }
+
+    // How much of a probe's interval along way from place to end the box kernel's march passes, as
+    // splitPlaceSight reads it, all of it where the march meets no box or meets one within half of
+    // slack of the end, none where it meets one short of the end by slack or more and a share
+    // rising evenly between. The box kernel's faces are exact, so its march leaving a face reads no
+    // face as one it starts on, and a place on a box's face meets that box at once along every way.
+    private static float PlaceSight(float[] boxes, Vector3 place, Vector3 way, float end, float slack)
+    {
+        var nearest = Nearest(boxes, place, way, end);
+        return nearest < end ? Math.Clamp(2 * (nearest - end + slack) / slack, 0, 1) : 1;
+    }
+
+    // Where along way from origin the box kernel's march meets the nearest box it enters within
+    // distance, or that it starts within, or distance where it meets none, the boxes within the
+    // world's cube.
+    private static float Nearest(float[] boxes, Vector3 origin, Vector3 way, float distance)
+    {
         static float Inverse(float a) => 1 / (MathF.Abs(a) < 1e-8f ? 1e-8f : a);
         var inverse = new Vector3(Inverse(way.X), Inverse(way.Y), Inverse(way.Z));
         var nearest = distance;
         for (int b = 0; b < boxes.Length / 8; b++)
         {
             var (low, high) = (new Vector3(boxes[8 * b], boxes[8 * b + 1], boxes[8 * b + 2]), new Vector3(boxes[8 * b + 4], boxes[8 * b + 5], boxes[8 * b + 6]));
-            var (t0, t1) = ((low - end) * inverse, (high - end) * inverse);
+            var (t0, t1) = ((low - origin) * inverse, (high - origin) * inverse);
             var enter = MathF.Max(MathF.Max(MathF.Min(t0.X, t1.X), MathF.Min(t0.Y, t1.Y)), MathF.Min(t0.Z, t1.Z));
             var leave = MathF.Min(MathF.Min(MathF.Max(t0.X, t1.X), MathF.Max(t0.Y, t1.Y)), MathF.Max(t0.Z, t1.Z));
             var t = MathF.Max(enter, 0);
             if (enter <= leave && leave >= 0 && t < nearest)
                 nearest = t;
         }
-        return nearest < distance
-            ? MathF.Max(Math.Clamp(2 * (slack - nearest) / slack, 0, 1), Math.Clamp(2 * (nearest - distance + slack) / slack, 0, 1)) : 1;
+        return nearest;
     }
 
     // The inside faces of a closed room 8 by 4 by 6 about the eye at (0, 2, 0), a quarter of a
@@ -893,9 +926,10 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
         // the one past the cell's other side, each by the trilinear weight of the probe's place
         // among theirs, each but the one at half the cell by the share the probe's own rays let
         // through along the way toward it, along each way above by how near its own share let
-        // through lies to that one's and, where it lends light, by how much of the gap from the
-        // probe's interval's end to its own interval's start the march among the corridor's boxes
-        // passes, as the rule read on the CPU gives it.
+        // through lies to that one's and, where it lends light, by how much of the probe's own
+        // interval along the way the march among the corridor's boxes passes from the probe's
+        // place, for a probe of the finest, and by how much of the gap from the probe's interval's
+        // end to its own interval's start it passes, as the rule read on the CPU gives it.
         var points = CorridorFaces();
         var eye = new Vector3(0, 1.5f, 0);
         var store = new Store(Shape, CorridorLitBoxes);
@@ -914,7 +948,7 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
                 store.Sum(i / 4, 7) = BitConverter.SingleToUInt32Bits(none ? 0 : (uint)HashCode.Combine(h) % 33 / 64f);
             }
         store.Merge(eye, 1);
-        var (merged, missing, seen, unseen, apart, marched) = MergedBy(store, probes);
+        var (merged, missing, seen, unseen, apart, marched, cut) = MergedBy(store, probes);
         float worst = 0;
         var ways = 0;
         foreach (var ((cascade, entry), want) in merged)
@@ -926,10 +960,10 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
             }
         var said = $"over {ways} ways of {probes.Count} probes, {unknown} reached by no ray, {missing} probes above them "
             + $"not standing and {seen} others about them toward which their own rays let some through and {unseen} none, {apart} ways of those "
-            + $"others weighed by less than all for their share and {marched} lent by less than all for the march, the merge lies within "
-            + $"{worst:0.000000} of its rule";
+            + $"others weighed by less than all for their share, {marched} lent by less than all for the gap's march and {cut} finest probes' ways "
+            + $"whose own interval's march passes less than all, the merge lies within {worst:0.000000} of its rule";
         output.WriteLine(said);
-        Assert.True(worst < 1e-5f && unknown > 0 && seen > 0 && unseen > 0 && apart > 0 && marched > 0, said);
+        Assert.True(worst < 1e-5f && unknown > 0 && seen > 0 && unseen > 0 && apart > 0 && marched > 0 && cut > 0, said);
     }
 
     [CpuKernelFact]
@@ -1047,8 +1081,8 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
         var worst = Enumerable.Range(0, count).Max(k => MathF.Abs(taken[4 * k] / MathF.PI - held) / held);
         var probes = store.Probes(eye, 4);
         var finest = probes.Where(p => p.Cascade == 0).ToList();
-        var (through, _, _, _, _, _) = MergedBy(store, probes, through: true);
-        var (left, _, _, _, _, _) = MergedBy(store, probes);
+        var (through, _, _, _, _, _, _) = MergedBy(store, probes, through: true);
+        var (left, _, _, _, _, _, _) = MergedBy(store, probes);
         static IEnumerable<Vector4> Ways(Dictionary<(int, int), Vector4[]> merged, int entry) =>
             merged[(0, entry)].Take(SplitStoreShape.MergedWays(0));
         int Off(Dictionary<(int, int), Vector4[]> merged) =>
