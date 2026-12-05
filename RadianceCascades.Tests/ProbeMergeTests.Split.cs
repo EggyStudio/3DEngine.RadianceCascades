@@ -329,10 +329,10 @@ public sealed partial class ProbeMergeTests
         // keep the step while the ladder's room under the lintel takes little of the light past the
         // lintel's edge (RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
         // FullyQualifiedName~The_Ladder). The whole walk runs where RC_LADDER is set, as in the
-        // ladder's run, in 11 minutes on a desktop (RC_LADDER=.github/LADDER.md dotnet test
+        // ladder's run, in 29 minutes on a desktop (RC_LADDER=.github/LADDER.md dotnet test
         // RadianceCascades.Tests --filter FullyQualifiedName~On_The_Split_Probes). Elsewhere, as in
         // the build's run, the walk warms 32 frames, reads 4 times with the eye still and walks the
-        // first 2 units at an engine's configuration, in 199 seconds within the suite's run on four
+        // first 2 units at an engine's configuration, in 284 seconds within the suite's run on four
         // of a desktop's cores (taskset -c 0,2,4,6 dotnet test RadianceCascades.Tests), since the
         // build's slowest system takes several times what a desktop takes and an engine's field is
         // built anew at each eye. The two configurations run side by side, since each runs on about
@@ -377,9 +377,9 @@ public sealed partial class ProbeMergeTests
         // FullyQualifiedName~A_Surface_Turned_Into_View). Elsewhere, as in the build's run, the eye
         // sees the faces toward -x for 16 frames and each face newly seen is read against its light
         // 24 frames on, against which the faces settle at frames 8 and 10 at the module's
-        // configuration and an engine's and 9 and 26 points read dark at the first frame, where the
-        // whole reads 9 and 10 and 4 and 14 (RC_LADDER=.github/LADDER.md dotnet test
-        // RadianceCascades.Tests --filter FullyQualifiedName~A_Surface_Turned_Into_View), in 91
+        // configuration and an engine's and 4 and 13 points read dark at the first frame, where the
+        // whole reads 9 and 12 and 7 and 12 (RC_LADDER=.github/LADDER.md dotnet test
+        // RadianceCascades.Tests --filter FullyQualifiedName~A_Surface_Turned_Into_View), in 107
         // seconds within the suite's run on four of a desktop's cores (taskset -c 0,2,4,6 dotnet
         // test RadianceCascades.Tests).
         var eye = new Vector3(0, 1.5f, 0);

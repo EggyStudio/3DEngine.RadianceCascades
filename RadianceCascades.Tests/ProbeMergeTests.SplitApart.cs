@@ -79,7 +79,7 @@ public sealed partial class ProbeMergeTests
             // run, where the probes read 0.964 and 0.893 of the trace at the module's configuration
             // and an engine's (dotnet test RadianceCascades.Tests --filter
             // FullyQualifiedName~The_Corridors_Wall_Point), and CorridorSplitWarm frames where
-            // RC_LADDER is set, as in the ladder's run, where they read 0.959 and 0.900
+            // RC_LADDER is set, as in the ladder's run, where they read 0.960 and 0.901
             // (RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
             // FullyQualifiedName~The_Corridors_Wall_Point).
             Read(alone: false, bound: 0.125f);

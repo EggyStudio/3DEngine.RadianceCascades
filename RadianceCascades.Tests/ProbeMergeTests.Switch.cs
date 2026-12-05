@@ -23,7 +23,7 @@ public sealed partial class ProbeMergeTests
     // (RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
     // FullyQualifiedName~A_Lamp_Switched). Elsewhere, as in the build's run, it reads given the box
     // alone after 16 frames in the light before, over 24 frames' gather against the mean of the
-    // last 8 of 40 frames in the light after, in 98 seconds within the suite's run on four of a
+    // last 8 of 40 frames in the light after, in 99 seconds within the suite's run on four of a
     // desktop's cores (taskset -c 0,2,4,6 dotnet test RadianceCascades.Tests), since the build's
     // slowest system takes many times what a desktop takes over the 16 by 16 points of each lit
     // point.
