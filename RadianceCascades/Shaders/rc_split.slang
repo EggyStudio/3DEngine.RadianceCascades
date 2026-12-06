@@ -242,12 +242,15 @@ public interface IStoreUints
     uint compareExchange(uint index, uint expected, uint desired);
 }
 
-// The sums the frame's rays add to each probe's ways, which an engine keeps in two buffers of uints
-// of its own apart from the store's uints, the light's sums in the first and the rays' in the
-// second, and changes atomically (splitSums). A storage binding holds 2^27 bytes at most on the
-// least device, which the eight uints of a way's sums in one buffer would pass at half the slots a
-// way's float4 of own light does, so each half is a buffer of its own, four uints a way as the own
-// light's float4, bound whole and reached with no branch on its index.
+// The sums the frame's rays add to each probe's ways, which an engine keeps in buffers of uints of
+// its own apart from the store's uints, the light's sums and the rays' apart, and changes
+// atomically (splitSums). A storage binding holds 2^27 bytes at most on the least device, which
+// the eight uints of a way's sums in one buffer would pass at half the slots a way's float4 of own
+// light does, so each half is kept apart, four uints a way as the own light's float4. Each half
+// passes the bound at the default shape as the own light does, so an engine on such a device binds
+// each in two parts, below SplitSumUints times splitLightFirst at splitLightCut and from there,
+// and branches on the index between them, and one on a device that binds more may keep each half
+// in one.
 public interface IStoreSums
 {
     // The uint at index of the light's sums.
@@ -273,11 +276,12 @@ public interface IStoreSums
 // it each probe's light along each of its ways, the share let through in w, kept and blended from
 // frame to frame, and past it the light merged from the cascades above, which the gather reads,
 // the finest's first (splitMergedFirst). A storage binding holds 2^27 bytes at most on the least
-// device, which the merged light passes at the default shape since the finest's keeps cascade 1's
-// ways, so an engine on such a device keeps three buffers, the own light below splitLightFirst
-// over every cascade, the finest's merged light below splitMergedFirst at cascade 1 past that, and
-// the coarse cascades' merged light after it, each bound whole, and one on a device that binds
-// more may keep the merged light in one.
+// device (SplitBindingLights), which the own light and the coarse cascades' merged light each pass
+// at the default shape, so an engine on such a device keeps five buffers and branches on the
+// index between them, the own light below splitLightFirst at splitLightCut and from there to
+// splitLightFirst over every cascade, past that the finest's merged light below splitMergedFirst
+// at cascade 1, and past the own light the coarse cascades' merged light below splitMergedFirst
+// at splitLightCut and from there, and one on a device that binds more may keep fewer.
 public interface IStoreLight
 {
     // The light at index.
@@ -353,7 +357,7 @@ public static const uint SplitAgeBins = 32u;
 public static const uint SplitEntryUints = 8u;
 
 // How many slots of the table a key's search passes along from its own before it gives up, which
-// at a table four times the finest pool's slots is past any run a key meets but one built to meet
+// at a table eight times the finest pool's slots is past any run a key meets but one built to meet
 // it.
 static const uint SplitSearch = 32u;
 
@@ -391,19 +395,26 @@ uint splitFirstOf(uint4 low, uint4 high, uint cascade)
     return cascade == 0u ? 0u : first;
 }
 
-// The entries of cascade's pool, the store's slots for the finest, and for each above twice the
-// probes of its spacing over the square the finest pool's slots cover (splitPoolSide) with a row
-// more along each edge, no more than the slots. The probes a surface's points ask for of a cascade
-// above run past the surface's edges and across its thickness, so a quarter of the pool below, as
-// the probes of a surface at twice the spacing are, leaves the coarse pools short where a side
-// holds few probes beside those rows. Probes of the finest standing apart, as a room's points seen
-// sparsely and the seeds a ray's hits ask for are, each ask for a probe of the second cascade of
-// their own rather than one for four, so the square alone holds the second cascade's probes for a
-// finest pool a quarter full of them, and twice the square for one half full, each cascade above
-// being asked for about a quarter of the one below.
+// The entries of cascade's pool, the store's slots for the finest, and for cascades 1 to 5 a
+// share of the square of the probes of its spacing across the square the finest pool's slots
+// cover (splitPoolSide) with six rows more along each edge, in hundredths (splitPoolHundredths),
+// no more than the slots, and for cascades 6 and 7 twice that square with a row more along each
+// edge. The probes a surface's points ask for of a cascade above run past the surface's edges and
+// across its thickness, and probes of the finest standing apart, as a room's points seen sparsely
+// and the seeds a ray's hits ask for are, each ask for a probe of the cascade above of their own
+// rather than one for four, so a small store asks more of its coarse pools against the square
+// than a large one, which the six rows hold with one share at every count of slots.
+// SplitStoreShape.PoolProbes holds the readings each share is set from.
 public uint splitPoolProbes(SplitStore shape, uint cascade)
 {
     return splitPoolProbesOf(shape.slots, shape.poolSide, cascade);
+}
+
+// The hundredths of the square with six rows more along each edge that the pool of cascade 1 to 5
+// holds (splitPoolProbes), a quarter past the most probes read asked of the cascade against it.
+uint splitPoolHundredths(uint cascade)
+{
+    return cascade == 1u ? 237u : cascade == 2u ? 278u : cascade == 3u ? 213u : cascade == 4u ? 154u : 88u;
 }
 
 // The entries of cascade's pool for a store of slots whose square has side probes along a side
@@ -412,8 +423,11 @@ uint splitPoolProbesOf(uint slots, uint side, uint cascade)
 {
     if (cascade == 0u)
         return slots;
-    uint along = ((side + (1u << cascade) - 1u) >> cascade) + 2u;
-    return min(2u * along * along, slots);
+    uint across = (side + (1u << cascade) - 1u) >> cascade;
+    uint wide = across + 6u;
+    uint along = across + 2u;
+    uint probes = cascade < 6u ? (splitPoolHundredths(cascade) * wide * wide + 99u) / 100u : 2u * along * along;
+    return min(probes, slots);
 }
 
 // The entries of cascade's pool, none past the count of cascades, as splitLaidOut sums them.
@@ -452,11 +466,13 @@ public uint splitCascadeOf(SplitStore shape, uint entry)
     return min(past.x + past.y + past.z + past.w, shape.cascades - 1u);
 }
 
-// The slots of the table, four for each of the finest pool's entries, so the pools fill under two
-// fifths of them from 1,024 slots and a key's search meets short runs.
+// The slots of the table, eight for each of the finest pool's entries, so the pools' entries fill
+// under two fifths of them from 1,024 slots and a key's search meets short runs, since a probe
+// whose key meets every slot its search passes held by other keys as the store keeps it is let go
+// though asked for (keepSplitProbes).
 public uint splitTableSlots(SplitStore shape)
 {
-    return 4u * shape.slots;
+    return 8u * shape.slots;
 }
 
 // The first uint of the ages' counts of a frame, SplitAgeBins for each cascade and SplitAgeBins
@@ -573,6 +589,29 @@ public uint splitMergedSlots(uint cascade)
 public uint splitMergedFirst(SplitStore shape, uint cascade)
 {
     return splitFirstOf(shape.mergedLow, shape.mergedHigh, cascade);
+}
+
+// The float4 of light a storage binding holds on the least device, its 2^27 bytes, which each part
+// of the store's light and of each half of its sums an engine binds holds within (splitLightCut).
+public static const uint SplitBindingLights = 1u << 23;
+
+// The cascade at which an engine on the least device cuts the probes' own light, each half of the
+// sums and the coarse cascades' merged light into two bindings each, the own light and the sums
+// below splitLightFirst at it and from there, and the coarse merged light below splitMergedFirst
+// at it and from there, so the light's passes branch on the index at those two bounds. It is the
+// least cascade from 2 whose own light with every cascade's above it holds within a binding
+// (SplitBindingLights), and no further than the coarsest, so each part of the coarse merged light
+// holds a cascade where the store has three or more. A cascade's merged light above the finest
+// takes as many float4 as its own, and a way's sums in either half take four uints, as many bytes
+// as its float4, so the own light's cut bounds the sums' and the coarse merged light's.
+// SplitStoreShape.LightCut gives it an engine's buffers are sized by.
+public uint splitLightCut(SplitStore shape)
+{
+    uint own = splitLightFirst(shape, shape.cascades);
+    uint cut = min(2u, shape.cascades - 1u);
+    while (cut + 1u < shape.cascades && own - splitLightFirst(shape, cut) > SplitBindingLights)
+        cut++;
+    return cut;
 }
 
 // Where the light of entry's probe along its way lies in the store's light, its own as its rays

@@ -22,9 +22,10 @@ public sealed partial class ProbeMergeTests
     // merge's LadderRow reads it, the rounds its loop took and whether it settled within
     // MostRounds, the gain a round, the leak at the steady state and the store at the last round's
     // last frame, the probes standing in each cascade, the finest asked for and the rays a frame
-    // each of those takes at the mean.
+    // each of those takes at the mean, with the most probes of each cascade refused at a frame past
+    // a round's first frames.
     private sealed record SplitRow(Configuration Configuration, LadderScene Scene, PartRead[] First, PartRead[] Ratios, int Rounds, bool Settles,
-        float Gain, float Leak, (int[] Standing, int[] Short, int Asked, float Rays) Store)
+        float Gain, float Leak, (int[] Standing, int[] Short, int Asked, float Rays, int[] Refused) Store)
     {
         public float[] Distances => Ratios.Where(r => !r.Dim).Select(r => MathF.Abs(MathF.Log(r.Value))).ToArray();
         public bool Leaks => Scene.Dark is not null || Ratios.Any(r => r.Dim);
@@ -41,9 +42,11 @@ public sealed partial class ProbeMergeTests
     // changes by under a hundredth, with the first round's light, each point's light at the last,
     // the rounds it took, whether it settled within MostRounds, the gain a round and the store at
     // the last round's last frame, the probes standing in each cascade, the finest asked for and
-    // the rays a frame each of those takes at the mean. The store takes the walk's shape unless
+    // the rays a frame each of those takes at the mean, with the most probes of each cascade
+    // refused at a frame past a round's first frames. The store takes the walk's shape unless
     // another is given.
-    private static (float[] First, float[] Light, int Rounds, bool Settles, float Gain, (int[] Standing, int[] Short, int Asked, float Rays) Store) SplitLoop(
+    private static (float[] First, float[] Light, int Rounds, bool Settles, float Gain,
+        (int[] Standing, int[] Short, int Asked, float Rays, int[] Refused) Store) SplitLoop(
         LadderScene scene, Transport transport,
         (Vector3, Vector3)[] points, int lit, SplitStoreShape? shape = null)
     {
@@ -53,6 +56,7 @@ public sealed partial class ProbeMergeTests
         // The share of its light each bounce cell's surface reflects, its albedo over pi.
         var share = Spread(transport, [.. transport.Albedo.Select(_ => 1f)]);
         var (sums, each) = (new List<double>(), new List<float[]>());
+        var refused = new int[(shape ?? CorridorSplitShape).Cascades];
         SplitRun? before = null;
         while (true)
         {
@@ -65,13 +69,14 @@ public sealed partial class ProbeMergeTests
             if (before is not null)
                 store.LitBy(before, share);
             store.Frames(LadderSplitFrames);
+            refused = [.. refused.Zip(store.RefusedPast(), Math.Max)];
             var light = store.Gather();
             sums.Add(light[..lit].Sum());
             each.Add(light);
             if (sums.Count == MostRounds || HasSettled(sums))
             {
                 var asked = store.Asked();
-                return (each[0], light, sums.Count, HasSettled(sums), Gain(sums), (store.Standing(), store.Short(), asked, store.Rays / (float)Math.Max(asked, 1)));
+                return (each[0], light, sums.Count, HasSettled(sums), Gain(sums), (store.Standing(), store.Short(), asked, store.Rays / (float)Math.Max(asked, 1), refused));
             }
             before = store;
         }

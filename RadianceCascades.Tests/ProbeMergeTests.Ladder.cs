@@ -503,7 +503,8 @@ public sealed partial class ProbeMergeTests
         });
         foreach (var r in split)
             output.WriteLine($"{r.Configuration}, {r.Scene.Name}, split, {string.Join(", ", r.First.Select(q => q.Said))} after one gather, "
-                + $"{string.Join(", ", r.Ratios.Select(q => q.Said))} at the steady state in {r.Rounds} rounds, leak {Invariant(r.Leak, "0.00000")}");
+                + $"{string.Join(", ", r.Ratios.Select(q => q.Said))} at the steady state in {r.Rounds} rounds, leak {Invariant(r.Leak, "0.00000")}, "
+                + $"at most {string.Join(", ", r.Store.Refused)} probes refused by cascade at a frame past a round's first {SplitFirstFrames}");
         foreach (var r in rows)
             output.WriteLine($"{r.Configuration}, {r.Scene.Name}, {r.Merge}, {string.Join(", ", r.First.Select(q => q.Said))} after one gather, "
                 + $"{string.Join(", ", r.Ratios.Select(q => q.Said))} at the steady state in {r.Rounds} rounds, gain {Invariant(r.Gain, "0.000")}, "
@@ -688,5 +689,12 @@ public sealed partial class ProbeMergeTests
         output.WriteLine(file.ToString());
         Assert.True(rows.Length == configurations.Length * merges.Length * scenes.Length && split.Length == configurations.Length * scenes.Length,
             "every merge and the split store read every scene at every configuration");
+        // The split store's pools above the finest hold every probe a scene's points read and the
+        // probes above lending them light past a round's first frames (SplitStoreShape.PoolProbes).
+        // The finest pool holds the store's slots, which an engine sets, and the court lit in a
+        // strip asks for more probes of the finest than the 8,192 of the ladder's shape hold.
+        var refusing = split.Where(r => r.Store.Refused.Skip(1).Any(n => n > 0)).ToArray();
+        Assert.True(refusing.Length == 0, string.Join("; ", refusing.Select(r => $"at {r.Configuration}'s configuration {r.Scene.Name} refuses "
+            + $"at most {string.Join(", ", r.Store.Refused)} probes by cascade at a frame past a round's first {SplitFirstFrames}")));
     }
 }

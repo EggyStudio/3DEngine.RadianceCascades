@@ -7,15 +7,16 @@ namespace RadianceCascades;
 /// <remarks>
 /// <para>
 /// The store keeps a pool of entries for each cascade, the slots for the finest, and for each above
-/// twice the probes of its spacing over the square the finest pool's slots cover with a row more
-/// along each edge (<see cref="PoolProbes"/>), and a table four times the finest pool's slots from
+/// a share of the square of its spacing's probes across the square the finest pool's slots cover
+/// with six rows more along each edge (<see cref="PoolProbes"/>), and a table four times the finest
+/// pool's slots from
 /// each probe's key to its entry. Its light takes a float4 for each way of each entry, once for the
 /// probes' own light and once for the light merged from above, the finest's merged light at the
 /// second cascade's ways and past them the mean of the four within each of its own
 /// (<see cref="MergedSlots"/>), and the sums of the seen points' rays take
 /// three uints in each of two halves for each way of the probes' own light. A probe of a coarse
-/// cascade holds many ways, 32,768 at the sixth, so the coarse pools take most of the memory the
-/// rows past the square's edges add.
+/// cascade holds many ways, 32,768 at the sixth, so the coarse pools take most of the store's
+/// memory.
 /// </para>
 /// <para>
 /// A probe's key keeps the low nine bits of its cell along each axis, which tell apart the probes
@@ -30,20 +31,22 @@ namespace RadianceCascades;
 /// a seed, for each frame's parity, so where the finest pool presses its seeds go first.
 /// </para>
 /// <para>
-/// A storage binding holds 2^27 bytes at most on the least device, and an engine binds each of the
-/// store's buffers whole, the uints, each half of the sums and the light in three parts, the
-/// probes' own (<see cref="OwnLights"/>), the finest's merged (<see cref="FinestMergedLights"/>)
-/// and the coarse cascades' merged (<see cref="CoarseMergedLights"/>), which the light's passes
-/// tell apart by its index. At the default 16,384 slots the own light takes 130,367,488 bytes, the
-/// finest's merged 41,943,040, the coarse merged 121,978,880, a half of the sums as much as the own
-/// light and the uints 2,857,764, each within that bound, and the shape's formulas put the own
-/// light and a half of the sums past it from 16,385 slots, so a shape of 32,768 slots or more asks
-/// a device that binds more. The merged light in one buffer passes it from 11,877 slots, so an
-/// engine on a device that binds more may keep it in one. The eight uints of a way's sums in the
-/// uints put them past it from 6,085 slots, which is why the sums are buffers of their own. The
-/// store's test
-/// prints each binding's bytes beside the shape, so a change to the layout is read against the
-/// bound before an engine meets it.
+/// A storage binding holds 2^27 bytes at most on the least device (<see cref="BindingBytes"/>). An
+/// engine binds the store's uints whole and the light merged into the finest
+/// (<see cref="FinestMergedLights"/>) whole, and cuts the probes' own light
+/// (<see cref="OwnLights"/>), each half of the sums and the coarse cascades' merged light
+/// (<see cref="CoarseMergedLights"/>) into two bindings each at one cascade
+/// (<see cref="LightCut"/>), ten bindings in all, which the light's passes tell apart by their
+/// index. At the default 16,384 slots the cut falls at the fourth cascade, the own light takes
+/// 65,062,912 bytes below it and 119,504,896 from it, a half of the sums as much, the coarse merged
+/// light 56,674,304 below it and 119,504,896 from it, the finest's merged light 41,943,040 and the
+/// uints 13,265,160, each within that bound, and at 32,768 slots the own light below the cut passes
+/// it, so such a shape asks a device that binds more. The store's test asserts each part within the
+/// bound at 1,024, 2,048, 8,192 and 16,384 slots, the counts an engine ships, and names the part
+/// and the count that passes it, since a store that outgrows two parts asks for its layout to be
+/// read anew rather than a third cut (<c>dotnet test RadianceCascades.Tests --filter
+/// FullyQualifiedName~SplitStoreTests</c>). The eight uints of a way's sums in the uints would pass
+/// the bound at half the slots the own light does, which is why the sums are buffers of their own.
 /// </para>
 /// </remarks>
 public sealed record SplitStoreShape
@@ -112,24 +115,33 @@ public sealed record SplitStoreShape
 
     /// <summary>
     /// The entries of a cascade's pool, as the Slang <c>splitPoolProbes</c>, the slots for the
-    /// finest, and for each above twice the probes of its spacing over the square of the finest's
-    /// probes the slots cover, the fewest a side whose square holds them, with a row more along
-    /// each edge, no more than the slots.
+    /// finest, for the second to the sixth cascade a share of the square of its spacing's probes
+    /// across the square of the finest's probes the slots cover, the fewest a side whose square
+    /// holds them, with six rows more along each edge, and for the seventh and eighth twice that
+    /// square with a row more along each edge, no more than the slots.
     /// </summary>
     /// <remarks>
     /// <para>
     /// The probes a surface's points ask for of a cascade above run past the surface's edges and
-    /// across its thickness, so a quarter of the pool below, as the probes of a surface at twice
-    /// the spacing are, would leave the coarse pools short where a side holds few probes beside
-    /// those rows.
+    /// across its thickness, and probes of the finest standing apart, as a room's points seen
+    /// sparsely and the seeds a ray's hits ask for are, each ask for a probe of the cascade above
+    /// of their own rather than one for four, so a small store asks more of its coarse pools
+    /// against the square than a large one, and the six rows hold both with one share a cascade.
     /// </para>
     /// <para>
-    /// Probes of the finest standing apart, as a room's points seen sparsely and the seeds a ray's
-    /// hits ask for are, each ask for a probe of the second cascade of their own rather than one
-    /// for four, so the square alone holds the second cascade's probes for a finest pool a quarter
-    /// full of them, and twice the square for one half full, each cascade above being asked for
-    /// about a quarter of the one below. A pool short of the probes asked of it leaves some probes
-    /// below without the probe above, which then take no light from past their own interval.
+    /// Each share, 2.37, 2.78, 2.13, 1.54 and 0.88 of the square from the second cascade up, is a
+    /// quarter past the most probes asked of its cascade against the square at any frame of any
+    /// reading, each read with pools that held every ask, at the ladder's scenes and the
+    /// corridor's walk at both configurations, the lamp box held still at 1,024 and 2,048 slots,
+    /// and an engine's three views and its eye moved across its world at 16,384 slots, the last
+    /// asking the most of each cascade above the finest, 9,278, 3,203, 823, 241 and 70, by
+    /// readings not committed. At the default 16,384 slots the pools hold 16,384, 11,613, 4,015,
+    /// 1,031, 302 and 88 probes. A pool short of the probes asked of it refuses the takes past the
+    /// entries it frees (<see cref="Refused"/>) and leaves probes below without the probe above,
+    /// which then take no light from past their own interval, and the ladder's scenes, the still
+    /// box and the walk each hold that no cascade refuses past a store's first 8 frames
+    /// (<c>RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
+    /// FullyQualifiedName~The_Ladder</c>).
     /// </para>
     /// </remarks>
     public int PoolProbes(int cascade)
@@ -140,9 +152,14 @@ public sealed record SplitStoreShape
         var side = (int)Math.Sqrt(slots);
         while (side * side < slots)
             side++;
-        var along = ((side + (1 << cascade) - 1) >> cascade) + 2;
-        return Math.Min(2 * along * along, slots);
+        long across = (side + (1 << cascade) - 1) >> cascade;
+        var probes = cascade < 6 ? (PoolHundredths(cascade) * (across + 6) * (across + 6) + 99) / 100 : 2 * (across + 2) * (across + 2);
+        return (int)Math.Min(probes, slots);
     }
+
+    // The hundredths of the square with six rows more along each edge that the pool of the second
+    // to the sixth cascade holds, as the Slang splitPoolHundredths.
+    private static long PoolHundredths(int cascade) => cascade switch { 1 => 237, 2 => 278, 3 => 213, 4 => 154, _ => 88 };
 
     /// <summary>The entries of every pool.</summary>
     public int Entries => Enumerable.Range(0, Checked().Cascades).Sum(PoolProbes);
@@ -152,6 +169,58 @@ public sealed record SplitStoreShape
     /// dispatches <c>mergeSplitCascade</c> over for that cascade, a thread each.
     /// </summary>
     public int CascadeLights(int cascade) => PoolProbes(cascade) * (BaseWays << (2 * cascade));
+
+    /// <summary>
+    /// The first float4 of a cascade's own light, as the Slang <c>splitLightFirst</c>, the own
+    /// light of every cascade below it, <see cref="OwnLights"/> at the count of cascades.
+    /// </summary>
+    public int LightFirst(int cascade) => Enumerable.Range(0, Math.Min(cascade, Checked().Cascades)).Sum(CascadeLights);
+
+    /// <summary>
+    /// The first float4 of a cascade's merged light past <see cref="OwnLights"/>, as the Slang
+    /// <c>splitMergedFirst</c>, the merged light of every cascade below it,
+    /// <see cref="FinestMergedLights"/> at the second cascade and <see cref="MergedLights"/> at the
+    /// count of cascades.
+    /// </summary>
+    public int MergedFirst(int cascade) => Enumerable.Range(0, Math.Min(cascade, Checked().Cascades)).Sum(c => PoolProbes(c) * MergedSlots(c));
+
+    /// <summary>
+    /// The most bytes a storage binding holds on the least device, 2^27, as many as the Slang
+    /// <c>SplitBindingLights</c> float4 take, which each part of the store an engine binds holds
+    /// within (<see cref="LightCut"/>).
+    /// </summary>
+    public const long BindingBytes = 1L << 27;
+
+    /// <summary>
+    /// The cascade at which an engine on the least device cuts the probes' own light, each half of
+    /// the sums and the coarse cascades' merged light into two bindings each, as the Slang
+    /// <c>splitLightCut</c>, the least from the third whose own light with every cascade's above
+    /// it holds within <see cref="BindingBytes"/>, and no further than the coarsest.
+    /// </summary>
+    /// <remarks>
+    /// The own light's part below the cut holds the float4 below <see cref="LightFirst"/> at it and
+    /// the part from it the rest of <see cref="OwnLights"/>, and each half of the sums
+    /// <see cref="SumUints"/> uints for each of those float4, as many bytes. The coarse merged
+    /// light, which a cascade above the finest lays out as its own light, holds the float4 from
+    /// <see cref="MergedFirst"/> at the second cascade to it at the cut in its part below it and as
+    /// many as the own light's in its part from it. The light's passes branch on the index at those
+    /// bounds, each past <see cref="OwnLights"/> for the merged light, and an engine binds
+    /// the uints, four parts of the sums, two of the own light, the finest's merged light and two
+    /// of the coarse merged light. The cut falls no lower than the third cascade, so each part of
+    /// the coarse merged light holds a cascade where the store has three or more, and an engine on
+    /// a device that binds more may keep each in one.
+    /// </remarks>
+    public int LightCut
+    {
+        get
+        {
+            var (cascades, own) = (Checked().Cascades, OwnLights);
+            var cut = Math.Min(2, cascades - 1);
+            while (cut + 1 < cascades && 16L * (own - LightFirst(cut)) > BindingBytes)
+                cut++;
+            return cut;
+        }
+    }
 
     /// <summary>
     /// The ways of a probe of a cascade's merged light, as the Slang <c>splitMergedWays</c>, the
@@ -210,11 +279,17 @@ public sealed record SplitStoreShape
     public int OwnLights => Enumerable.Range(0, Checked().Cascades).Sum(CascadeLights);
 
     /// <summary>
-    /// The slots of the table, four for each of the finest pool's entries, which an engine
+    /// The slots of the table, eight for each of the finest pool's entries, which an engine
     /// dispatches <c>clearSplitTable</c>, <c>countSeedAsks</c> and <c>takeSeedAsks</c> over, a
     /// thread each.
     /// </summary>
-    public int TableSlots => 4 * Checked().Slots;
+    /// <remarks>
+    /// A probe whose key meets every slot its search passes held by other keys as the store keeps
+    /// its probes at a frame's start is let go though asked for, so the table holds the pools'
+    /// entries under two fifths of its slots from 1,024 slots, where the runs a key meets are
+    /// short.
+    /// </remarks>
+    public int TableSlots => 8 * Checked().Slots;
 
     /// <summary>
     /// The uints the store lays out, its counts, the ages' counts of both parities, its table, the

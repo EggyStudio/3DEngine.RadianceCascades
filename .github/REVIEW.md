@@ -551,111 +551,17 @@ pointer. One commit an engine, after item 3's first part.
     cell size) and whether the merge's weights can hide the grid, figures before any shape. After
     item 50.
 
-52. **A held probe's light wanders in a still scene at few rays.** In a host's still scene at a
-    Low setting a probe of the finest taken at frame 9 and never let go moves the light it holds by
-    up to 2 percent a frame from frame 33 on and by 4 to 5 percent between frames 69 and 70, after
-    the scene's settle, so a dark pixel steps one or two 8-bit levels between two captures; the same
-    at 4902be5. The merged light keeps the mean of its rays up to SplitKeptRays and moves by one
-    part in that many a ray after, so a way taking a ray in some frames and none in others should
-    settle, and the jump reads as a way's light starting again or as the parent's lent light moving.
-    Read on the ladder with a still scene at few rays a probe, a probe's way lights frame by frame
-    past the settle from the host's dump, which way moves and why (a fresh start, a parent let go
-    and retaken, or the lent light's weights), figures before any shape; a case of a still scene
-    with two captures apart after the settle beside the mend. The coder's next item.
-
-    Read on 2026-12-05 at 08:00. The module's still corridor over 256 frames and two gathers 60
-    frames apart reads its worst point's move 0.0124 of its mean at an engine's configuration and
-    0.0153 at the module's at e453486, the same within 0.0001 with the place sight off, and none of
-    the finest's 262,144 sight uints change at an engine's configuration; the host's dump shows the
-    held probes' sights standing and nothing retaken, so the kept sight is clear. Ruled that this
-    item's reading carries a ladder test of a still scene at few rays with two captures 60 frames
-    apart past the settle and a measured bound, read with and without the sight, and reads why the
-    gathered light wanders by up to 2 percent a frame past the settle when a way's kept light moves
-    by one part in SplitKeptRays a ray.
-
-    Read on 2026-12-05 at 15:20, from a host's pin to f6878cc. The host's world move case at High
-    fails at f6878cc, a pixel stepping 1.9278 8-bit levels between two frames against its bound of
-    1.5, with the scene still as with the move (2.1404 and 1.9278 still), where e453486 steps at
-    most 1.0000 in both forms; at Low the same pixel kind steps 2.0000 against 1.7874. The pixel
-    drifts by up to 11.36 levels over the later captures at both pins, so its light wanders at both
-    and f6878cc makes its one-frame step about two levels in place of one. The host's thin walls
-    read as before (the lamp outside the closed room 1.5860 against 1.5433, the lit board at Medium
-    0.1688 against 0.1681) and its field, norm and lavapipe suites pass. Ruled that the host's pin
-    to f6878cc waits on this item, since the host's own test fails and a hold over its High case
-    would skip the whole theory; this item's reading takes the host's figures first and reads why
-    the form of f6878cc doubles the step, the lends along each of the four ways weighed apart being
-    the likely cause, since each way's light then rests on fewer lenders, and a move in one lender's
-    kept light moves the way further. The still test asked for above reads each form at the finest
-    in 8-bit levels a pixel, at the module's and a host's configuration and at few and many rays, so
-    the figure the host reads has a row on the ladder. The host's one-process suite run held 4,203
-    MB against 3,287 at e453486 and stopped at its memory limit, read again there; the store itself
-    grew by 6 MB.
-
-    Read on 2026-12-05 at 16:00, from the module's reading by probe. The fewer lenders are refuted.
-    The effective lenders, the square of the weights' sum over the sum of their squares, read about
-    1.6 to 1.8 in both forms; the ladder's still corridor, thin wall and lamp box read the same to
-    the third digit in both forms, and the two forms' gathers differ by 0.012 percent at the median
-    and 0.68 at most. The held pixel's step comes from a finest probe's corner losing its one
-    lender. Corner 7 holds 0.144 of the 0.353 trilinear weight the pixel's probes hold, its kept
-    sights stay at 0, its light is lent by the cascade 1 probe at (13,3,-24) alone, and it reads
-    dark at frames 16 to 18, 35 to 49 and 86 to 134 at both pins, relighting from a fresh mean each
-    time. The corner was taken at frame 13 and asked last at frame 14, so that parent is unasked,
-    the pool lets it go when it presses and a later ask takes it again. The readings 1.9278 and
-    1.0000 are steps of two and one 8-bit levels a channel, so both pins step by one to two levels
-    in truth and the High case reads the same fault at another frame; capture 0 at frames 69 to 70
-    falls 6.13 percent at f6878cc against 4.87 at e453486, mostly corner 7's way 6. On the ladder no
-    probe is let go past frame 33, and the ways are still filling there (the lamp box's corner ways
-    hold a median of 7 rays at frame 33 and 26 at 320, its cascade 1 ways 0 and 4, against a bound
-    that holds from 256), so captures 60 frames apart from frame 33 move by a signed mean of +14.9
-    percent as the light fills in, not as it wanders. Ruled that the ladder's still test runs with a
-    pool that presses whatever the host reads, since a host's configuration lets a parent go and the
-    ladder never does past frame 33, and that its captures start past the fill, set by the rays each
-    way holds and not by a frame count. The host's four runs at both pins confirm it. The probe is
-    taken at frames 13, 19 and 50 and let go at 16, 35 and 86 in every run, and corner 7 reads dark
-    on exactly the frames it is gone. Its asked frame never moves while it is held, since only a
-    finest probe asked in the frame asks for its parent and corner 7 stays unasked though the gather
-    reads it every frame. Cascade 1's pool stands at 8,170 to 8,196 against the 8,168 it holds
-    before letting go, its kept bins fall to 2, 16 and 17, and the probe's age reaches them at 16,
-    35 and 86. Ruled that the mend asks every probe the gather reads with any weight in the frame it
-    reads it, the ask carried up the chain, so a lender stays held and its light fresh while a pixel
-    reads through it; weighing the corners again over the lit ones would hide the fault and is not
-    the mend. Read with the host's world move case at High and Low, corner 7's dark frames, the asks
-    a frame and cascade 1's standing against its pool before and after, and the ladder's still test
-    with a pool that presses. Capture 0 at frames 69 to 70 lies where the parent is held but unasked
-    past frame 50, so the forms' fall there, 20 percent of corner 7's summed means at f6878cc
-    against 13 at e453486, is a parent's light 20 frames old taken through different gap ends (one
-    march a lender from cell to cell against four from the probe's place to the lender's); the
-    host's read of the parent's own, held and merged light along corner 7's sixteen child ways over
-    frames 50 to 90 splits it, and is read again after the mend. The host's pin to f6878cc stays
-    held until this item's mend, with no hold over its High case.
-
-    Read on 2026-12-05 at 17:00, from the mend's figures before its commit. The gather asks every
-    finest probe it reads with any weight for the next frame and the merge asks every lender with
-    weight of an asked probe, so the ask reaches all eight lenders; the read corners alone left a
-    step p99 of 3.6 to 4.0 levels. In the lamp box at 2048 slots and nine points a lit point the lit
-    corners without their probe above fall from 38 to 65 a frame to 0 from frame 20, the step p99
-    from 11.4 to 0.28 levels and the captures 60 frames apart from 10.5 to 2.13 at an engine's
-    configuration against 2.01 with a pool that never presses. The asks a frame rise to 650 to 675,
-    1,034 to 1,060 and 385 to 389 at cascades 0 to 2, cascade 2 standing at its 392 and letting one
-    or two go a frame; at 1024 slots the asks pass what cascades 1 and 2 hold and the captures stay
-    at 9.0 levels. The host's ways at frames 69 to 70 put the whole capture 0 gap in corner 7's way
-    21, lent by cascade 2 and falling to 0 at f6878cc, the parent's own light equal at both pins.
-    Ruled that the mend's shape stands; no pool is raised to pass a test; the still test's CI case
-    runs at a pool that holds every asked probe and still lets the unasked go, read from the asks a
-    frame, with the 1024 case kept as a read of asks past the pool; the module gives a host a figure
-    a cascade of the asked probes let go a frame, so a pool too small for its view reads as a count
-    and not as light that steps; and cascade 2's one or two let go a frame at 2048 are read as asked
-    or unasked before the commit.
-
-    Read on 2026-12-05 at 17:50, on the still test's pool. No asked probe is let go at 1024, 2048 or
-    4096 slots, since the kept bins keep the two first ages; a pool short of its asks refuses new
-    takes instead, cascade 2 at 2048 refusing about 40 asks a frame with all 392 standing asked and
-    its one to four let go a frame unasked, and 4096 presses no cascade, so a test there cannot fail
-    without the mend. Ruled that the CI case runs at 2048, the one size that presses, bounding asked
-    probes let go and asked corners without their probe above at 0 and printing the refused asks a
-    cascade; the 1024 case stays an unbounded read; the library gives a host the refused asks a
-    cascade; and the commit's reply gives the light the refused asks cost at 2048 against 4096 at
-    the lit points, mean and p99 in levels, and the CI step's time against 2,695 seconds at f6878cc.
+53. **The pools' sizing at a host's High views.** Written on 2026-12-05 from a host's reading at its
+    pin to `e716ed5`. With 16,384 slots and pools of 16,384, 8,712, 2,312, 648, 200 and 72 probes,
+    cascade 2's pool stands full and refuses nearly every take asked of it at the host's first view
+    of its atrium, 257.5 a frame of 258.2 on all 300 frames, 116.7 of 120.8 at its gallery and about
+    140 a frame from frame 30 on in a scene standing still, where at `e453486` it refused over the
+    first frames alone; cascades 1, 3 and 4 refuse over the first frames and cascades 0 and 5 none.
+    `PoolProbes`' rule read against the probes the gather and the merge ask of each cascade at the
+    host's views and changed so that no cascade refuses past its first frames there, with the
+    store's bytes before and after and the CPU walk's figures beside, or the rule kept with the
+    figures where the host's reading shows the refusals cost no light past a second run's. The host
+    reads that light first. After item 50, or next where that reading shows a loss.
 
 ## Verdicts
 
@@ -832,62 +738,113 @@ With the build clean under warnings as errors the suite passed 251 of 253 and sk
 tests in 29 minutes on sixteen cores beside the ladder (`taskset -c 12-27 dotnet test
 RadianceCascades.Tests`).
 
-Item 52, in the commit carrying this line. The gather asks for each probe of the finest it reads
-with any weight for the frame after (`splitAskRead`), and the merge asks for the frame after each
-probe above lending light along a way to a probe asked for in the frame or for the frame after
-(`splitAboveLight`), so the ask reaches all eight lenders and not the probe at half the cell alone,
-which `askCascadeProbes` carries up. A probe asked for in the frame or for the frame after is never
-let go, since the kept bins keep the two first ages, so a pool short of its asks refuses the takes
-past the entries it frees, and `SplitStoreShape.Refused(uints, cascade)` gives a host that count a
-cascade from the uints after a frame's last pass. By readings not committed of the lamp box at nine
-points a lit point over 90 frames, no asked probe is let go at 1,024, 2,048 or 4,096 slots, 4,096
-refuses no ask, and 8,192 reads the same light as 4,096.
+Item 50's reading, by readings not committed in a scratch tree at `e716ed5`, on which the item
+closes. The reading runs the ladder's split loop beside its trace on every ladder scene at the
+module's and an engine's configuration, counts each round's bounce part apart as the light past the
+first round's against the trace's, carries the store's hit light at the bounce cells through the
+traced transport, and gives a store the traced hit light exactly, which parts the hit light's error
+from the store's own carry of it.
 
-The still test (`A_Still_Lamp_Box_Gathered_At_Every_Frame`) runs the lamp box at 2,048 slots,
-gathered at every frame, from the frame the lit corners' read ways hold a fill of rays at the
-median, and holds asked probes let go and asked corners without their probe above at 0, with the
-step and move bounds below. In the build's form it fills to 64 rays at frame 35 and reads 16 frames,
-and a point's light steps 1.422 and 1.392 8-bit levels at the 99th part at an engine's configuration
-and the module's and moves 4.479 and 3.777, held under 2 and 6, against 12.741 and 13.165 and 15.974
-and 10.745 without the gather's asks, which lose 483 and 451 probes above under asked corners and
-fail it, in 138 to 166 seconds on four of a desktop's cores (`taskset -c 0,2,4,6 dotnet test
-RadianceCascades.Tests --filter FullyQualifiedName~A_Still_Lamp_Box`). Its refused asks a frame are
-0, 0, 47, 0, 0 and 0 a cascade past the fill and 0, 90, 44, 0, 0 and 0 before it at an engine's
-configuration, and 0, 0, 52 and 0, 104, 53 at the module's, the second cascade refusing until the
-probes it lets go free their entries at about frame 20 and the third about 50 a frame throughout,
-the store standing 1,920, 1,209, 392, 104, 20 and 8 probes of pools of 2,048, 1,250, 392, 128, 50
-and 32, no asked probe let go of the 1,794 and 1,953 let go.
+No ladder scene gains past the first bounce as the host's room does. At an engine's configuration
+the last round's bounce part reads 0.988 to 0.996 of the trace's in the room with a door, 0.992 to
+0.998 in the held out room, 0.990 and 1.003 in the open box, 1.024 to 1.061 in the long hall and
+1.011 to 1.098 in the vestibule, its ceiling the most, and the second round's reads within 0.03 of
+the last's in each, so the later bounces add nothing the first lacks. The closed box reads short,
+0.675 and 0.702, the lit room beside the dark one 0.954 and 0.957, and the court's high wall 0.869.
 
-Where `RC_LADDER` is set the test fills to 128 rays at frame 67 at nine points a lit point and 32 at
-frames 418 and 414 at one, reads 60 frames, and steps 0.625 and 0.662 levels at nine points and
-0.130 and 0.129 at one, held under 1 and 0.3, and moves 4.311, 4.195, 1.526 and 2.711, held under 6
-and 4, against 12.125, 11.632, 4.390 and 4.297 and 12.653, 13.160, 6.244 and 6.992 without the
-gather's asks, which lose 626, 619, 16 and 9 probes above under asked corners where the mend loses
-none, the third cascade refusing up to 47, 54, 13 and 14 asks a frame past the fill. Its 1,024 slots
-are a read without a bound, filling at frames 168 and 166, stepping 1.047 and 1.053 and moving 5.546
-and 5.826, and refusing up to 28, 159 and 16 and 28, 168 and 18 asks a frame at the second to fourth
-cascades past the fill, in 23 to 25 minutes on sixteen of a desktop's cores
+Where the bounce errs, the hit light's mean carries most of it. The store's hit light carried
+through the traced transport reads 0.670 and 0.697 in the closed box against the store's 0.675 and
+0.702, 1.022 to 1.054 in the long hall against 1.024 to 1.061 and 0.952 and 0.954 beside the dark
+room against 0.954 and 0.957, while the store given the traced hit light reads 1.010 and 1.012,
+0.998 to 1.000 and 0.999 to 1.000 there. The hit light at the cells follows the direct light, 0.695
+of the trace's in the closed box against its direct parts' 0.797 and 0.726 and 1.042 in the long
+hall against 1.008 to 1.027. The store's own carry errs past 0.02 in the vestibule's ceiling at
+1.042, the lamp wall's top at 1.034 to 1.070, the court's walls at 1.048 and 0.957 and the lintel at
+0.952 to 1.037, and this reading does not part the merge's shares from the lent light within it. The
+lintel's bounce part reads 1.086 to 1.220 where its hit light through the trace reads 1.008 to 1.057
+and its own carry 0.952 to 1.037, its total 1.001 to 1.036, so the rest lies in how the store's rays
+take the hit light at their hits, which the reading does not part either.
+
+The store lit by itself over its frames, as a host runs it, rises toward the trace from below and
+has not reached it at 1,024 frames, its direct part within 0.03 of the trace's from the first. At an
+engine's configuration its bounce part reads 0.839 to 0.854 of the trace's steady bounce in the held
+out room at 128 frames, 0.879 to 0.890 at 256, 0.912 to 0.920 at 512 and 0.938 to 0.945 at 1,024, in
+the room with a door 0.834 to 0.842, 0.876 to 0.884, 0.909 to 0.918 and 0.936 to 0.944, in the long
+hall 0.868 to 0.936 at 128 and 0.971 to 1.029 at 1,024 and in the vestibule 0.856 to 0.967 at 128
+and 0.959 to 1.052 at 1,024. Its probes draw 1.14 to 1.67 rays a frame there against the 256 a way
+keeps. The ladder's scenes show the slow settling the item names and no gain over the trace, so the
+gain lies in what the host's room has that they lack, and a host's reading of its room's hit light
+at the cells against its trace's, as this reading parts it, names which.
+
+Item 53, in the commit carrying this line. A cascade's pool from the second to the sixth holds a
+share of the square of its spacing's probes across the square of the finest's probes the slots cover
+with six rows more along each edge, 2.37, 2.78, 2.13, 1.54 and 0.88 of it, each share a quarter past
+the most probes asked of its cascade against that square at any frame, read with pools that held
+every ask at the ladder's scenes and the corridor's walk at both configurations, the lamp box held
+still at 1,024 and 2,048 slots and a host's three views and its eye moved across its world at 16,384
+slots, by readings not committed. The seventh and eighth keep twice the square with a row more along
+each edge (`splitPoolProbes`, `SplitStoreShape.PoolProbes`). The pools hold 1,024, 1,024, 545, 213,
+99 and 44 probes at 1,024 slots, 2,048, 1,994, 901, 307, 125 and 57 at 2,048, 8,192, 6,409, 2,338,
+691, 222 and 72 at 8,192 and 16,384, 11,613, 4,015, 1,031, 302 and 88 at 16,384, against 16,384,
+8,712, 2,312, 648, 200 and 72 at 16,384 at `e716ed5`.
+
+The store takes 203,401,784 bytes at 1,024 slots, 281,266,020 at 2,048, 527,303,700 at 8,192 and
+785,090,824 at 16,384, 748.7 MB, against 80,733,164, 142,995,444, 341,250,932 and 566,270,756, 540.0
+MB, at `e716ed5` (`dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~A_Split_Stores_Layout_Is_The_Size_The_Library_Gives`, its output, and
+`SplitStoreShape.Bytes` at `e716ed5`). An engine binds ten storage buffers against six at `e716ed5`,
+the uints and the finest's merged light whole and the own light, each half of the sums and the
+coarse merged light in two parts each, cut at the cascade `splitLightCut` and
+`SplitStoreShape.LightCut` give, the third at 1,024, 2,048 and 8,192 slots and the fourth at 16,384,
+so `IStoreLight` takes five buffers and `IStoreSums` four. The largest part at 16,384 slots is the
+own light from the cut, each half of the sums from it and the coarse merged light from it,
+119,504,896 bytes each, 0.89 of the 134,217,728 a binding holds on the least device, and the uints
+take 13,265,160. The layout test asserts each of the eight parts within that bound at 1,024, 2,048,
+8,192 and 16,384 slots and fails naming the part and the count past it, and at 32,768 slots the own
+light below the cut passes it. Ten buffers pass WebGPU's default maxStorageBuffersPerShaderStage of
+8, so on WebGPU a pass that binds more than 8 of them asks a device made with that limit raised.
+
+The table holds eight slots for each of the finest pool's entries against four at `e716ed5`
+(`splitTableSlots`, `SplitStoreShape.TableSlots`). Under the larger pools a probe whose key met 32
+slots held by other keys as `keepSplitProbes` put it back was let go though asked for, one probe of
+the third cascade at frame 5 of the 57 the lamp box held still reads at nine points a lit point in
+1,024 slots at an engine's configuration, and none with eight slots, by readings not committed. The
+pools' entries fill 0.36, 0.33, 0.27 and 0.26 of the table at 1,024, 2,048, 8,192 and 16,384 slots
+against 0.72, 0.66, 0.55 and 0.51 with four, and the layout test holds them under two fifths, which
+four fails. A host dispatches the table's passes over `TableSlots`, so it grows with no host change,
+by 112 bytes a slot of the finest pool, 1,835,008 at 16,384.
+
+The ladder's test holds that no pool above the finest refuses a take past a store's first 8 frames
+(`SplitFirstFrames`), and the walk and the still box that no pool does. The ladder's 22 split rows,
+11 scenes at both configurations, read as `.github/LADDER.md` records them in each part, the probes
+standing and the asks with no entry, by readings not committed of the rows alone on this commit's
+store, in 79 minutes, so `.github/LADDER.md` is not rewritten here and its 325.4 MB stays the
+store's at its date. The court lit in a strip refuses at the finest alone, 181 and 243 a frame,
+since it asks for more probes of the finest than 8,192 slots hold.
+
+The still test
+(`A_Still_Lamp_Box_Gathered_At_Every_Frame_Asks_For_The_Probes_Its_Points_Read_And_Keeps_Their_Light`)
+held the gather's asks by the press of the third cascade's pool at 2,048 slots, which these pools
+take away, so it holds the asks themselves, no corner a lit point reads by a weight above 0 standing
+unasked for the frame after, nor a probe above at half its cell, no probe asked for let go and no
+pool refusing from the fill, beside the bounds on its steps and moves. Without the gather's asks it
+fails in the build's form with up to 246 and 238 corners and 209 and 210 probes above standing
+unasked at a frame at an engine's configuration and the module's, its light the same, by readings
+not committed. In the build's form a point's light steps 1.086 and 1.214 8-bit levels at the 99th
+part and moves 4.452 and 3.918, held under 2 and 6, in 171 seconds on four cores (`taskset -c
+0,2,4,6 dotnet test RadianceCascades.Tests --filter FullyQualifiedName~A_Still_Lamp_Box`). The whole
+form, in 28 minutes on sixteen cores (`RC_LADDER=.github/LADDER.md dotnet test
+RadianceCascades.Tests --filter FullyQualifiedName~A_Still_Lamp_Box`), steps 0.569 and 0.553 at nine
+points and 0.118 and 0.115 at one in 2,048 slots, moving 3.521, 4.446, 1.519 and 2.318, and 0.706
+and 0.707 at nine points in 1,024, moving 4.402 and 3.800, the 1,024 cases held under 1 and 6 with
+the rest.
+
+The walk's whole form passes in 502.9 MB with its figures as before, a fixed point stepping 0.011
+and 0.004 of its mean at an engine's configuration and 0.005 and 0.003 at the module's, the store
+standing 7,665, 2,316, 684, 150, 52 and 28 and 3,009, 756, 222, 48, 16 and 8 probes at the last eye
+and no pool refusing past the first 8 frames, in 24 minutes on sixteen cores
 (`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
-FullyQualifiedName~A_Still_Lamp_Box`). The figures without the gather's asks are this test's on a
-tree of f6878cc's shaders, by readings not committed.
-
-The light the refused asks cost, by readings not committed of the lamp box at nine points a lit
-point at frames 61 to 90, is 3.535 and 3.608 levels on the mean and 7.010 and 7.444 at the 99th part
-at 2,048 slots against 4,096 at an engine's configuration and the module's, against 3.623 and 3.535
-and 8.826 and 9.374 without the gather's asks. The third cascade's refused asks alone, read at 2,048
-slots with that cascade's pool at the 648 probes 4,096 slots give it, which refuses none, cost 0.521
-and 0.640 on the mean and 2.343 and 2.991 at the 99th part, the summed light at 0.988 and 0.984 of
-it. The rest, 3.136 and 3.052 and 6.200 and 6.785, is not attributed, the finest standing at 1,920
-of 2,048 against 2,093 at 4,096 and the second cascade taking about 55 probes a frame.
-
-The host's capture 0 at frames 69 to 70 lies in corner 7's way 21, lent from the third cascade
-through a parent unasked past frame 50, which the merge's asks hold. A host reads
-`SplitStoreShape.Refused` a cascade at its own configuration, and at its pin reads the world move at
-High and Low, corner 7's dark frames, the asks a frame, the second cascade's standing against its
-pool, the parent's light along corner 7's sixteen child ways over frames 50 to 90, and capture 0.
-The suite read 260 passed, 4 skipped and 1 failed of 265 in 18 m 39 s on sixteen of a desktop's
-cores (`taskset -c 0-15 dotnet test RadianceCascades.Tests`), the failure two of the still test's
-comment lines at 101 columns, rewrapped, the source and module checks passing after (`dotnet test
-RadianceCascades.Tests --filter "FullyQualifiedName~SourceTests|FullyQualifiedName~ModuleTests"`).
-The still test's build form adds about twice its four-core time to the Linux step's 2,695 seconds at
-f6878cc, about 2,970 to 3,030 seconds, read on the commit's run.
+FullyQualifiedName~A_Corridors_Fixed_Point_Moves_Between_Steps_Of_The_Eye_On_The_Split_Probes`). The
+commit changes no host code, and a host takes it in one commit with the pointer, its `IStoreLight`
+over five buffers and its `IStoreSums` over four, the parts cut where `SplitStoreShape.LightFirst`
+and `SplitStoreShape.MergedFirst` give at `SplitStoreShape.LightCut`.

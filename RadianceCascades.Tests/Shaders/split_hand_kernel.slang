@@ -9,8 +9,14 @@ RWStructuredBuffer<float4> points;
 RWStructuredBuffer<float4> taken;
 RWStructuredBuffer<Atomic<uint>> uints;
 RWStructuredBuffer<Atomic<uint>> lightSums;
+RWStructuredBuffer<Atomic<uint>> lightSumsPast;
 RWStructuredBuffer<Atomic<uint>> raySums;
-RWStructuredBuffer<float4> light;
+RWStructuredBuffer<Atomic<uint>> raySumsPast;
+RWStructuredBuffer<float4> ownLight;
+RWStructuredBuffer<float4> ownLightPast;
+RWStructuredBuffer<float4> finestMerged;
+RWStructuredBuffer<float4> coarseMerged;
+RWStructuredBuffer<float4> coarseMergedPast;
 RWStructuredBuffer<float4> written;
 
 // A pixel's place in xyz and its depth in w, its normal in the next, and w 0 where it sees the sky.
@@ -53,15 +59,47 @@ struct BufferUints : IStoreUints
     uint compareExchange(uint index, uint expected, uint desired) { return uints[index].compareExchange(expected, desired); }
 }
 
-// The sums as two buffers of atomics, each bound whole, as the uints are.
+// The sums as buffers of atomics, as the uints are, each half in two parts cut where the own
+// light is (splitLightCut), as an engine on the least device binds them.
 struct BufferSums : IStoreSums
 {
-    uint loadLight(uint index) { return lightSums[index].load(); }
-    void storeLight(uint index, uint value) { lightSums[index].store(value); }
-    void addLight(uint index, uint value) { lightSums[index].add(value); }
-    uint loadRays(uint index) { return raySums[index].load(); }
-    void storeRays(uint index, uint value) { raySums[index].store(value); }
-    void addRays(uint index, uint value) { raySums[index].add(value); }
+    uint cut;
+
+    uint loadLight(uint index) { return index < cut ? lightSums[index].load() : lightSumsPast[index - cut].load(); }
+
+    void storeLight(uint index, uint value)
+    {
+        if (index < cut)
+            lightSums[index].store(value);
+        else
+            lightSumsPast[index - cut].store(value);
+    }
+
+    void addLight(uint index, uint value)
+    {
+        if (index < cut)
+            lightSums[index].add(value);
+        else
+            lightSumsPast[index - cut].add(value);
+    }
+
+    uint loadRays(uint index) { return index < cut ? raySums[index].load() : raySumsPast[index - cut].load(); }
+
+    void storeRays(uint index, uint value)
+    {
+        if (index < cut)
+            raySums[index].store(value);
+        else
+            raySumsPast[index - cut].store(value);
+    }
+
+    void addRays(uint index, uint value)
+    {
+        if (index < cut)
+            raySums[index].add(value);
+        else
+            raySumsPast[index - cut].add(value);
+    }
 }
 
 struct OneSky : ISky
@@ -69,10 +107,35 @@ struct OneSky : ISky
     float3 skyAlong(float3 way) { return float3(1.0); }
 }
 
+// The light in five buffers, the own light and the coarse cascades' merged light each cut at
+// splitLightCut and the finest's merged light whole, as an engine on the least device binds it,
+// each index counted from where its part starts.
 struct BufferLight : IStoreLight
 {
-    float4 lightAt(uint index) { return light[index]; }
-    void keepLight(uint index, float4 value) { light[index] = value; }
+    uint ownCut;
+    uint own;
+    uint coarse;
+    uint coarseCut;
+
+    float4 lightAt(uint index)
+    {
+        return index < ownCut ? ownLight[index] : index < own ? ownLightPast[index - ownCut] : index < coarse ? finestMerged[index - own]
+            : index < coarseCut ? coarseMerged[index - coarse] : coarseMergedPast[index - coarseCut];
+    }
+
+    void keepLight(uint index, float4 value)
+    {
+        if (index < ownCut)
+            ownLight[index] = value;
+        else if (index < own)
+            ownLightPast[index - ownCut] = value;
+        else if (index < coarse)
+            finestMerged[index - own] = value;
+        else if (index < coarseCut)
+            coarseMerged[index - coarse] = value;
+        else
+            coarseMergedPast[index - coarseCut] = value;
+    }
 }
 
 float4 handed<P : IVisiblePoints, H : IRayHits, W : IStoreUints, S : IStoreSums, L : IStoreLight>(P seen, H hits, W store,
@@ -109,11 +172,18 @@ void test(uint3 id : SV_DispatchThreadID)
     BufferPoints seen;
     NoHits hits;
     BufferUints store;
-    BufferSums sums;
-    BufferLight kept;
     SplitFrame frame;
     frame.eye = float3(0.0, 1.5, 0.0);
     frame.frame = id.y;
     SplitStore shape = SplitStore(1024u, 0.25, 6u);
+    SplitStore laid = splitLaidOut(shape);
+    uint cut = splitLightCut(laid);
+    BufferSums sums;
+    sums.cut = SplitSumUints * splitLightFirst(laid, cut);
+    BufferLight kept;
+    kept.ownCut = splitLightFirst(laid, cut);
+    kept.own = splitLightFirst(laid, laid.cascades);
+    kept.coarse = kept.own + splitMergedFirst(laid, 1u);
+    kept.coarseCut = kept.own + splitMergedFirst(laid, cut);
     written[id.x] = handed(seen, hits, store, sums, kept, frame, shape, id.x);
 }

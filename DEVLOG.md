@@ -10,6 +10,9 @@ names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit 
 
 Commits that day
 
+- `e716ed5` The gather asks for each probe it reads and the probes above lending it light for the
+  frame after, so a pool that presses refuses new takes, which the store shape counts a cascade, and
+  never lets go a probe a point reads.
 - `f6878cc` Each way of the finest keeps a sight along each of the four ways of the second cascade
   within it, and each probe above lends along those ways by that sight and the gap from the probe's
   place to its own, or to its cell where a face lies between its cell and its place.

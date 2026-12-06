@@ -159,13 +159,16 @@ void test(uint3 id : SV_DispatchThreadID)
     {
         // The layout, which the tests hold the library's sizes to, each uint's bits in a float,
         // since a float holds a whole number exactly only up to 2 to the 24th and the default
-        // shape's uints run past it, with the light's two bounds last, where its own light ends
-        // and where the finest's merged light does.
+        // shape's uints run past it, with the light's two bounds, where its own light ends and
+        // where the finest's merged light does, and last the cascade the bindings are cut at and
+        // the cut's bounds in the own light and in the light past it.
         SplitStore laid = splitLaidOut(shape);
         uint own = splitLightFirst(laid, laid.cascades);
+        uint cut = splitLightCut(laid);
         taken[0] = asfloat(uint4(splitUints(laid), splitLights(laid), splitEntries(laid), splitTableSlots(laid)));
         taken[1] = asfloat(uint4(splitTableAt(laid), splitPoolAt(laid), splitFreeAt(laid), splitSums(laid)));
         taken[2] = asfloat(uint4(splitAgesAt(laid, 0u), splitAgesAt(laid, 1u), own, own + splitMergedFirst(laid, 1u)));
+        taken[3] = asfloat(uint4(cut, splitLightFirst(laid, cut), own + splitMergedFirst(laid, cut), 0u));
     }
     else if (pass == 6u && index < uint(setup[12]))
     {

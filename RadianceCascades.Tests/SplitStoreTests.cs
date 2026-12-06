@@ -44,7 +44,7 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
         // the seen points' rays traced into them, their sums kept and merged where keep is set.
         public void Frame(Vector3 eye, uint frame, float[] points, bool rays = false, bool keep = true)
         {
-            Run(0, eye, frame, points, 4 * shape.Slots);
+            Run(0, eye, frame, points, shape.TableSlots);
             Run(1, eye, frame, points, shape.Entries);
             Run(2, eye, frame, points, points.Length / 8);
             for (int c = 0; c + 1 < shape.Cascades; c++)
@@ -87,9 +87,11 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
 
         // The layout the library gives the store, its uints, its float4 of light, its entries and
         // its table's slots, then where its table, its pools and its free lists begin and the
-        // uints of each half of its sums, then where the ages' counts of each parity begin, each
+        // uints of each half of its sums, then where the ages' counts of each parity begin, where
+        // its own light ends and where the finest's merged light does, then the cascade its light
+        // is cut at and where the cut falls in its own light and in the coarse merged light, each
         // passed as a uint's bits.
-        public int[] Layout() => [.. Run(5, Vector3.Zero, 0, [], 1)[..12].Select(BitConverter.SingleToInt32Bits)];
+        public int[] Layout() => [.. Run(5, Vector3.Zero, 0, [], 1)[..15].Select(BitConverter.SingleToInt32Bits)];
 
         // Each entry's probe standing, its place and its cascade.
         public List<(int Entry, Vector3 Place, int Cascade)> Probes(Vector3 eye, uint frame)
@@ -148,20 +150,44 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
             Assert.Equal(shape.OwnLights, layout[10]);
             Assert.Equal(shape.OwnLights + shape.FinestMergedLights, layout[11]);
             Assert.Equal(shape.Lights, shape.OwnLights + shape.MergedLights);
+            var cut = shape.LightFirst(shape.LightCut);
+            Assert.Equal(shape.LightCut, layout[12]);
+            Assert.Equal(cut, layout[13]);
+            Assert.Equal(shape.OwnLights + shape.MergedFirst(shape.LightCut), layout[14]);
+            Assert.Equal(shape.FinestMergedLights, shape.MergedFirst(Math.Min(1, shape.Cascades)));
         }
         // A storage binding holds 2^27 bytes at most on the least device, and an engine binds the
-        // uints, each half of the sums and the light in three parts whole, the own, the finest's
-        // merged and the coarse merged, so each of the default shape's is held within it.
-        var defaults = new SplitStoreShape();
-        var (uints, sums, bound) = (4L * defaults.Uints, 4L * defaults.Sums, 1L << 27);
-        var (own, finest, coarse) = (16L * defaults.OwnLights, 16L * defaults.FinestMergedLights, 16L * defaults.CoarseMergedLights);
-        var said = $"the default shape, {defaults.Slots} slots to its finest pool, its spacing {defaults.Spacing} and {defaults.Cascades} cascades, "
-            + $"holds {defaults.Entries} probes in {defaults.Uints} uints, {defaults.Sums} uints in each half of its sums and {defaults.Lights} "
-            + $"float4 of light, {defaults.Bytes / 1048576.0:0.0} MB, the uints taking {uints} bytes, a half of the sums {sums}, the own light "
-            + $"{own}, the finest's merged {finest} and the coarse merged {coarse} against the {bound} a binding holds, the merged in one "
-            + $"taking {finest + coarse}";
-        output.WriteLine(said);
-        Assert.True(uints <= bound && sums <= bound && own <= bound && finest <= bound && coarse <= bound, said);
+        // uints and the finest's merged light whole and the own light, each half of the sums and
+        // the coarse merged light in two parts each, cut at a cascade (SplitStoreShape.LightCut),
+        // so each part is held within it at every count of slots an engine ships. A part past it
+        // fails the test by its name and the count, since a store that outgrows two parts asks for
+        // its layout to be read anew rather than a third cut.
+        foreach (var slots in new[] { 1024, 2048, 8192, 16384 })
+        {
+            var shape = new SplitStoreShape { Slots = slots };
+            var cut = shape.LightFirst(shape.LightCut);
+            (string Name, long Bytes)[] parts =
+            [
+                ("the uints", 4L * shape.Uints), ("the own light below the cut", 16L * cut), ("the own light from the cut", 16L * (shape.OwnLights - cut)),
+                ("a half of the sums below the cut", 4L * SplitStoreShape.SumUints * cut),
+                ("a half of the sums from the cut", 4L * SplitStoreShape.SumUints * (shape.OwnLights - cut)),
+                ("the finest's merged light", 16L * shape.FinestMergedLights), ("the coarse merged light below the cut", 16L * (shape.MergedFirst(shape.LightCut) - shape.FinestMergedLights)),
+                ("the coarse merged light from the cut", 16L * (shape.MergedLights - shape.MergedFirst(shape.LightCut))),
+            ];
+            Assert.Equal(16L * shape.CoarseMergedLights, parts[^2].Bytes + parts[^1].Bytes);
+            Assert.Equal(4L * shape.Sums, parts[3].Bytes + parts[4].Bytes);
+            output.WriteLine($"{slots} slots to the finest pool, its spacing {shape.Spacing} and {shape.Cascades} cascades, pools of "
+                + $"{string.Join(", ", Enumerable.Range(0, shape.Cascades).Select(shape.PoolProbes))} probes, {shape.Bytes} bytes, the light "
+                + $"cut at cascade {shape.LightCut}, " + string.Join(", ", parts.Select(p => $"{p.Name} {p.Bytes}")));
+            foreach (var (name, bytes) in parts)
+                Assert.True(bytes <= SplitStoreShape.BindingBytes,
+                    $"at {slots} slots {name} takes {bytes} bytes, past the {SplitStoreShape.BindingBytes} a binding holds on the least device");
+            // A probe whose key meets every slot its search passes held by other keys as the store
+            // keeps its probes is let go though asked for, so the pools' entries fill under two
+            // fifths of the table (SplitStoreShape.TableSlots).
+            Assert.True(5L * shape.Entries < 2L * shape.TableSlots,
+                $"at {slots} slots the pools' {shape.Entries} entries fill two fifths of the table's {shape.TableSlots} slots or more");
+        }
         Assert.Throws<ArgumentOutOfRangeException>(() => (Shape with { Slots = 4000 }).Uints);
         Assert.Throws<ArgumentOutOfRangeException>(() => (Shape with { Slots = 32 }).Uints);
         Assert.Throws<ArgumentOutOfRangeException>(() => (Shape with { Cascades = 9, Slots = 1 << 16 }).Lights);

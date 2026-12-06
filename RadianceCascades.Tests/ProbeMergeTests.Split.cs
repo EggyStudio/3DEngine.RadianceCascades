@@ -31,6 +31,11 @@ public sealed partial class ProbeMergeTests
     private const int CorridorShortStill = 4;
     private const int CorridorShortEngineEyes = 9;
 
+    // The first frames of a store anew, which ask for every probe of an eye's view at once, past
+    // which the walk holds that no pool refuses a probe asked of it and the ladder's scenes that no
+    // pool above the finest does (SplitStoreShape.PoolProbes).
+    private const int SplitFirstFrames = 8;
+
     // The module's one cascade of the corridor's field, built once for every store over it.
     private static readonly Lazy<float[]> CorridorModuleCells =
         new(() => Field(CorridorBoxes.SelectMany((box, i) => Cuboid(box.Low, box.High, i + 1)).ToList()));
@@ -77,6 +82,7 @@ public sealed partial class ProbeMergeTests
         private Vector3 eye;
         private uint frame;
         private int asked;
+        private readonly List<int[]> refusals = [];
 
         public SplitRun(SplitStoreShape shape, (Vector3 Place, Vector3 Normal)[] points, float[] light, float sky, Vector4? bounceGrid = null)
         {
@@ -157,14 +163,14 @@ public sealed partial class ProbeMergeTests
             for (int f = 0; f < count; f++)
             {
                 frame++;
-                Run(0, 4 * Shape.Slots);
+                Run(0, Shape.TableSlots);
                 Run(1, Shape.Entries);
                 Run(2, seen.Length / 8);
                 for (int c = 0; c + 1 < Shape.Cascades; c++)
                     Run(3, Shape.PoolProbes(c), c);
                 Run(4, seen.Length / 8);
-                Run(11, 4 * Shape.Slots);
-                Run(12, 4 * Shape.Slots);
+                Run(11, Shape.TableSlots);
+                Run(12, Shape.TableSlots);
                 Run(10, Shape.CascadeLights(0));
                 // The frame's rays in the low 20 bits of each finest way's count (SplitCountBits),
                 // the second uint of the way's rays' sums.
@@ -173,6 +179,7 @@ public sealed partial class ProbeMergeTests
                 setup[64] = 0;
                 for (int c = Shape.Cascades - 1; c >= 0; c--)
                     Run(6, Shape.CascadeLights(c), c);
+                refusals.Add(Refused());
             }
             asked = AskedAtFrame();
         }
@@ -208,6 +215,11 @@ public sealed partial class ProbeMergeTests
         // (SplitStoreShape.Refused).
         public int[] Refused() => [.. Enumerable.Range(0, Shape.Cascades).Select(c => SplitStoreShape.Refused(Uints, c))];
 
+        // The most probes of each cascade refused at a frame past the store's first frames
+        // (SplitFirstFrames), the frames from a store anew within which every probe its points
+        // read is asked for at once.
+        public int[] RefusedPast() => [.. Enumerable.Range(0, Shape.Cascades).Select(c => refusals.Skip(SplitFirstFrames).Select(r => r[c]).DefaultIfEmpty(0).Max())];
+
         // The probes of the finest cascade the seen points asked for at the last frame, read from
         // the pool's entries at the frame's end (AskedAtFrame), before a gather asks for the probes
         // it reads for the frame after.
@@ -219,7 +231,7 @@ public sealed partial class ProbeMergeTests
 
         // The first uint of the pool's entries, past the counts, the ages' counts of both
         // parities, the table, its asks and the seeds' counts, as splitPoolAt lays them.
-        private int PoolAt => 32 + 2 * SplitStoreShape.AgeBins * (Shape.Cascades + 1) + (2 + SplitStoreShape.AskUints) * 4 * Shape.Slots
+        private int PoolAt => 32 + 2 * SplitStoreShape.AgeBins * (Shape.Cascades + 1) + (2 + SplitStoreShape.AskUints) * Shape.TableSlots
             + SplitStoreShape.SeedBins + 1;
 
         // The first entry of a cascade's pool, the pools laid one after another from the finest.
@@ -253,7 +265,7 @@ public sealed partial class ProbeMergeTests
         {
             var table = 32 + 2 * SplitStoreShape.AgeBins * (Shape.Cascades + 1);
             var shortOf = new int[Shape.Cascades];
-            for (int s = 0; s < 4 * Shape.Slots; s++)
+            for (int s = 0; s < Shape.TableSlots; s++)
                 if (Uints[table + 2 * s] != 0 && Uints[table + 2 * s + 1] == uint.MaxValue)
                     shortOf[(int)(Uints[table + 2 * s] >> 27) - 1]++;
             return shortOf;
@@ -316,8 +328,10 @@ public sealed partial class ProbeMergeTests
     // walk as an engine keeps it (SplitCorridor). The store runs warm frames at the first eye and
     // CorridorSplitFrames at each, and each point is gathered after an eye's last frame, with still
     // readings at the first eye, and at the last eye the probes standing in each cascade, the
-    // finest asked for at its last frame and the rays a frame each takes at the mean.
-    private static (float[][] Walk, float[][] Still, int[] Standing, int[] Short, int Asked, float Rays) CorridorSplitWalk(Configuration configuration,
+    // finest asked for at its last frame and the rays a frame each takes at the mean, with the
+    // most probes of each cascade refused at a frame past the first frames.
+    private static (float[][] Walk, float[][] Still, int[] Standing, int[] Short, int Asked, float Rays, int[] Refused) CorridorSplitWalk(
+        Configuration configuration,
         float[] eyes, int warm = CorridorSplitWarm, int stillReadings = CorridorSplitStill)
     {
         var store = new SplitCorridor(configuration, CorridorPoints);
@@ -338,7 +352,7 @@ public sealed partial class ProbeMergeTests
             walk[e] = store.Gather();
         }
         var asked = store.Asked();
-        return (walk, [.. still], store.Standing(), store.Short(), asked, store.Rays / (float)Math.Max(asked, 1));
+        return (walk, [.. still], store.Standing(), store.Short(), asked, store.Rays / (float)Math.Max(asked, 1), store.RefusedPast());
     }
 
     [CpuKernelFact]
@@ -378,7 +392,7 @@ public sealed partial class ProbeMergeTests
         {
             var (configuration, bound, partBound, stillBound, stillPartBound) = bounds[j];
             var eyes = CorridorEyes(configuration);
-            var (walk, still, standing, shortOf, asked, rays) = whole ? CorridorSplitWalk(configuration, eyes)
+            var (walk, still, standing, shortOf, asked, rays, refused) = whole ? CorridorSplitWalk(configuration, eyes)
                 : CorridorSplitWalk(configuration, configuration == Configuration.Engine ? eyes[..CorridorShortEngineEyes] : eyes, CorridorShortWarm, CorridorShortStill);
             var (worst, part, worstStep, stepPart) = CorridorSwings(walk);
             var (_, _, stillStep, stillPart) = CorridorSwings(still);
@@ -386,8 +400,9 @@ public sealed partial class ProbeMergeTests
                 + $"at worst and {part:0.000} at the 99th part, between steps {worstStep:0.000} at worst and {stepPart:0.000} at the 99th part, "
                 + $"with the eye still between readings {stillStep:0.000} at worst and {stillPart:0.000} at the 99th part, the store standing "
                 + $"{string.Join(", ", standing)} probes by cascade at the last eye, {string.Join(", ", shortOf)} asked for at its last frame with no "
-                + $"entry left in their pool, {asked} of the finest asked for and taking {rays:0.0} rays a frame each at the mean, in {CorridorSplitShape.Bytes / 1048576.0:0.0} MB";
-            read[j] = (said, worstStep < bound && stepPart < partBound && stillStep < stillBound && stillPart < stillPartBound);
+                + $"entry left in their pool, {asked} of the finest asked for and taking {rays:0.0} rays a frame each at the mean, in {CorridorSplitShape.Bytes / 1048576.0:0.0} MB, "
+                + $"at most {string.Join(", ", refused)} refused at a frame past the first {SplitFirstFrames}";
+            read[j] = (said, worstStep < bound && stepPart < partBound && stillStep < stillBound && stillPart < stillPartBound && refused.All(r => r == 0));
         });
         foreach (var (said, _) in read)
             output.WriteLine(said);
