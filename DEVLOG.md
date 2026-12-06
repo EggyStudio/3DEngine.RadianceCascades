@@ -10,6 +10,8 @@ names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit 
 
 Commits that day
 
+- `fe9b68d` The merge reads both halves of a probe's ways at their seam for the probes above in its
+  own layer of cells, so a lit line on a wall facing down z falls as smoothly as on one facing up z.
 - `2028895` The split store sizes its pools above the finest from the probes each cascade is asked
   for at the ladder, the walk, the still lamp box and an engine's views, binds its light and sums in
   two parts each cut at one cascade, and keeps eight slots of its table for each entry of the finest

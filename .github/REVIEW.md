@@ -565,6 +565,15 @@ pointer. One commit an engine, after item 3's first part.
     the trace on both, and the seam read as item 51 reads it where the figures show the tie. After
     item 51.
 
+    Closed on 2026-12-06 with no commit of its own. A hit's read stands half the finest spacing off
+    its face, so a face at a whole spacing in z reads from midway between two layers of probes, and
+    a way with z 0 would need a face at an odd eighth and a march stopping on it exactly. With the
+    hit's share set to 0.123 wherever that way is met, all 11 ladder scenes at both configurations
+    read the same to the bit over 32 frames, where halving every share in the half above moves all
+    161 of the closed box's points by up to 0.0009 of their light. Outside the merge's share,
+    `splitWayOf` reads only a ray's own direction, so item 51's mend is the only one the seam needs.
+    The mirrored walls are read under item 55.
+
 55. **Mirrored walls read a quarter apart in level.** With item 51's scene and its wall mirrored
     to look up z, the two traces agree to four digits, but the store reads the down-z wall at 0.78,
     0.61 and 0.66 of the trace over the line's thirds and the up-z wall at 1.06, 0.82 and 0.79. A
@@ -912,3 +921,53 @@ dotnet test RadianceCascades.Tests --filter FullyQualifiedName~On_The_Split_Prob
 switch's build form steps the strip's 90th part from 0.753 to 0.066 against 0.765 and 0.084. The
 suite passes 264 of its 266 tests with the wall point's own rays and the court wall past the finest
 probes held, in 21 minutes on sixteen cores (`dotnet test RadianceCascades.Tests`).
+
+Item 54, read on 2026-12-06 in a scratch tree of `2028895`, by readings not committed.
+`splitHitLight` reads the finest probes about a place `SplitHitLift`, half the finest spacing, off
+the face along its normal, and the face's place is where the field's march stops within a tenth of a
+cell of it, so a hit on a face at a whole spacing in z reads from a place midway between two layers
+of the finest probes, each probe about it half a spacing above or below it. A way of z 0 needs a
+face at an odd eighth of a unit and a march stopping on it exactly. Over the ladder's eleven scenes
+at both configurations, the store lit by itself for 32 frames with the hit read's share set to 0.123
+wherever its way's z is 0 reads every point to the bit as it does without, where halving the share
+of every way of the half above moves all 161 points of the closed box with one lamp, by up to 0.0009
+of their light. Beside the share, `splitWayOf` reads only a ray's own direction (`addSplitLight`),
+so the merge's share toward a probe above is the one read the seam reaches, which item 51 mends. The
+item closes by this reading without a commit of code, and the walls mirrored, which would read the
+two halves' places apart, are read under item 55 on item 51's scene.
+
+Item 55, read on 2026-12-06 in a scratch tree of `2028895` with item 51's mend, at 256 frames and
+2048 slots, by readings not committed. Cut in turn, the lamp's light reaches the line through
+cascade 2's interval alone, 2 to 8.4 units along a ray, and the gap with it, the down-z wall reading
+0.799, 0.611 and 0.650 of the trace over the thirds and the up-z wall 1.073, 0.825 and 0.768 with
+cascade 3 and those above cut, which add 0.019 at most. The room moved 1 or 2 units along z moves no
+third by more than 0.002, moved a quarter it swaps the walls' figures, 1.000, 0.743 and 0.717 down
+and 0.829, 0.633 and 0.682 up, and moved an eighth it brings them within 0.045, so the gap follows
+the places of the cascades of spacing 1 and finer, which the mirror moves by a quarter. The merge
+without its share, its lent test or its agreement moves either wall by 0.048 at most. A point's
+chain climbs to the probe at half each cell rounded up, which puts cascade 2's place for the down-z
+wall's points 0.375 in front of the wall, at z 2.625, and for the up-z wall's 0.375 behind it, at
+-4.375. A part's start moves toward its probe's place (`splitPartStart`), so on the down-z wall
+cascade 2's parts start 0.14 to 0.22 off the wall, and on the up-z wall the start is raised back to
+its point's height and the part keeps its point's start, since keeping it there changes no figure on
+that wall to the bit. Kept at their points' starts, cascade 2's parts read the down-z wall at 1.054,
+0.799 and 0.768 against the up-z wall's 1.060, 0.816 and 0.792, within 0.024, and within 0.02 by
+another draw of rays, and with the room moved a quarter they read the up-z wall at 1.094, 0.839 and
+0.806 and leave the down-z wall's to the bit. The rise off the wall alone reads 0.846, 0.658 and
+0.672, the move along the wall alone within 0.003 of the kept start, and the moved part's end with
+its point's light 1.053, 0.801 and 0.755, so the light met from the raised start carries the gap. By
+exact boxes over the line's own points, the lamp's light over that interval from the raised start is
+0.890, 0.868 and 0.859 of the light from the point's start, the pillars between the wall and the
+lamp hiding more of it from a start nearer them, and the store reads the loss deeper, its probes
+holding the rays of every wall point in their cells, which is left unread. Both walls with the
+starts kept read 0.77 to 0.82 of the trace over the far two thirds.
+
+The moves also show the down-z wall stepping with item 51's mend in place, 0.379 at its steepest
+moved a quarter along z, 0.358 by another draw, and 0.199 moved a half, against 0.121 unmoved and
+0.105 to 0.129 on the up-z wall at every move read. Moved a half, the points' cascade 1 cell is odd,
+so the probe at half that cell rounded up lies in cascade 2's layer behind the face, and each lender
+beside it in that layer lies along a way of the +z half, which holds no ray of points facing down z,
+so its share reads none, while the layer in front holds no points. The probe at half the cell lends
+alone and the line steps a unit apart, as in item 51, and the merge without its share reads 0.097.
+Moved a quarter, the points' finest cell is odd as well, and without the share the line reads 0.216,
+the rest unread.

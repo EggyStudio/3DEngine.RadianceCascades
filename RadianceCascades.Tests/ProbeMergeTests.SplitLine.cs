@@ -70,7 +70,7 @@ public sealed partial class ProbeMergeTests
         // there those probes above lend none, each probe takes the light of the one at half its
         // cell alone, and the line falls in steps a unit apart, 0.432 of a point's light at its
         // steepest to its neighbor at 64 frames against 0.116 on the mirrored wall and 0.140 with
-        // both halves read, in 49 seconds on sixteen of a desktop's cores (dotnet test
+        // both halves read, in 45 seconds on sixteen of a desktop's cores (dotnet test
         // RadianceCascades.Tests --filter FullyQualifiedName~A_Line_Of_Light). At 256 frames the
         // steps read 0.383 and a sawtooth of 0.42 to 1.27 of the light traced, where the trace
         // falls by 0.083 at most, and keep their places at 1,024 frames, with the room moved half a
