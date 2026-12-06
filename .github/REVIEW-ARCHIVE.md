@@ -6089,3 +6089,32 @@ Items closed with their notes as they stood on the review's page when they moved
     2,970 to 3,030 seconds. The run went green on all three systems at 20:47, the Linux step at
     2,323 seconds against 2,695 at f6878cc, Windows 752 and macOS 715; the host pins the module next
     and the item is archived.
+
+50. **The bounces past the first gain over the traced ones.** An engine's room seen from its third
+    view at High reads the window's first bounce short on the floor and the ceiling, and the bounces
+    past it gain 40 to 54 percent over the traced ones by 6,400 frames, so the walls end 46 to 49
+    percent over their reference; the store's settling of light past the first bounce is slow
+    besides, the differences in five other rooms still falling at 6,400 frames. Read on the ladder's
+    bounce scenes where the bounces are counted apart, the first bounce's short and the later
+    bounces' gain each to its cause (the hit light's means, the merge's shares or the lent light),
+    before any shape.
+
+    Closed on 2026-12-06 by the reading in the replies, without a commit of code: no ladder scene
+    gains past the first bounce as the engine's room does, the later rounds adding within 0.03 of
+    the first's, and where the bounce errs the hit light's mean carries most of it.
+
+53. **The pools' sizing at a host's High views.** Written on 2026-12-05 from a host's reading at its
+    pin to `e716ed5`. With 16,384 slots and pools of 16,384, 8,712, 2,312, 648, 200 and 72 probes,
+    cascade 2's pool stands full and refuses nearly every take asked of it at the host's first view
+    of its atrium, 257.5 a frame of 258.2 on all 300 frames, 116.7 of 120.8 at its gallery and about
+    140 a frame from frame 30 on in a scene standing still, where at `e453486` it refused over the
+    first frames alone; cascades 1, 3 and 4 refuse over the first frames and cascades 0 and 5 none.
+    `PoolProbes`' rule read against the probes the gather and the merge ask of each cascade at the
+    host's views and changed so that no cascade refuses past its first frames there, with the
+    store's bytes before and after and the CPU walk's figures beside, or the rule kept with the
+    figures where the host's reading shows the refusals cost no light past a second run's. The host
+    reads that light first. After item 50, or next where that reading shows a loss.
+
+    Committed as 2028895 and green on all three systems on 2026-12-06: the pools sized from the
+    probes each cascade is asked for, the light and the sums bound in two parts cut at one cascade,
+    ten storage bindings in all, and the store 785,090,824 bytes at 16,384 slots against 566,270,756.

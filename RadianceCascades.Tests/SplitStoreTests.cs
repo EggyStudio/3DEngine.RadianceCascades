@@ -715,25 +715,26 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
     // The merged light of each way of every standing probe as the merge's rule gives it from the
     // store's own light and the share that left the world its sums keep beside it, which takes the
     // sky of 1, each probe above weighed by the share the probe's own rays let through along the
-    // way toward it and by none where no ray reached that way, the one at half its cell rounded up
-    // by all of it, each other along each way above by how near its own share let through lies to
-    // that one's, none where that one's way holds no ray, and where it lends light along each of
-    // the four ways above within the way by how much of the probe's own interval along that way the
-    // march among the store's boxes passes from the probe's place (PlaceSight), all of it above the
-    // finest, and, where any of it does, how much of the gap from the probe's interval's end along
-    // that way to its own interval's start it passes (GapSight), each from its probe's place, the
-    // middle of the finest cells whose rays its chain holds, or for the probe above from its cell's
-    // where the march from its cell to its place meets a box, the sky of 1 above the coarsest
-    // cascade, the finest keeping its light along each of the four ways of cascade 1 within each of
-    // its ways, each by the mean the probes above lend along it and by the mean over the four where
-    // none lends along it, and the mean of the four it keeps past its merged ways, and where
-    // through is set a way no ray reached letting all through in place of merging to none, with the
-    // count of the probes above at half a cell rounded up that do not stand, of the others about a
-    // probe standing toward which its rays let some through and let none through, of the ways of
-    // those others weighed by less than all for their share, of the ways those others lend by less
-    // than all for the gap's march, of the ways of cascade 1 within the finest probes' ways whose
-    // own interval's march passes less than all where another lends, and of those others lending
-    // from their cell's place.
+    // way toward it and by none where no ray reached that way, one in its own layer of cells by the
+    // mean of the ways on the seam of the two halves that hold rays, the one at half its cell
+    // rounded up by all of it, each other along each way above by how near its own share let
+    // through lies to that one's, none where that one's way holds no ray, and where it lends light
+    // along each of the four ways above within the way by how much of the probe's own interval
+    // along that way the march among the store's boxes passes from the probe's place (PlaceSight),
+    // all of it above the finest, and, where any of it does, how much of the gap from the probe's
+    // interval's end along that way to its own interval's start it passes (GapSight), each from its
+    // probe's place, the middle of the finest cells whose rays its chain holds, or for the probe
+    // above from its cell's where the march from its cell to its place meets a box, the sky of 1
+    // above the coarsest cascade, the finest keeping its light along each of the four ways of
+    // cascade 1 within each of its ways, each by the mean the probes above lend along it and by the
+    // mean over the four where none lends along it, and the mean of the four it keeps past its
+    // merged ways, and where through is set a way no ray reached letting all through in place of
+    // merging to none, with the count of the probes above at half a cell rounded up that do not
+    // stand, of the others about a probe standing toward which its rays let some through and let
+    // none through, of the ways of those others weighed by less than all for their share, of the
+    // ways those others lend by less than all for the gap's march, of the ways of cascade 1 within
+    // the finest probes' ways whose own interval's march passes less than all where another lends,
+    // and of those others lending from their cell's place.
     private static (Dictionary<(int, int), Vector4[]> Merged, int Missing, int Seen, int Unseen, int Apart, int Marched, int Short,
         int Inside) MergedBy(
         Store store, List<(int Entry, Vector3 Place, int Cascade)> probes, bool through = false)
@@ -779,7 +780,17 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
                     var lean = (ox == 0 ? 0.75f : 0.25f) * (oy == 0 ? 0.75f : 0.25f) * (oz == 0 ? 0.75f : 0.25f);
                     own = corner == 0 ? above : own;
                     var step = (2 * place.Item1 - x + 2) * 25 + (2 * place.Item2 - y + 2) * 5 + 2 * place.Item3 - z + 2;
-                    var share = store.Light[4 * LightAt(c, p.Entry, (int)wayOf[c][4 * step]) + 3];
+                    var way = (int)wayOf[c][4 * step];
+                    var share = store.Light[4 * LightAt(c, p.Entry, way) + 3];
+                    // A probe above in the probe's own layer of cells stands along a way on the
+                    // seam of the two halves, which the kernel gives the half above, and is
+                    // weighed by the mean of the ways of the same texel in both halves that hold
+                    // rays.
+                    if (2 * place.Item3 == z)
+                    {
+                        var below = store.Light[4 * LightAt(c, p.Entry, way + side * side) + 3];
+                        share = share < 0 ? below : below < 0 ? share : 0.5f * (share + below);
+                    }
                     var weight = corner == 0 ? 1f : share < 0 ? 0f : share;
                     (seen, unseen) = corner == 0 ? (seen, unseen) : weight > 0 ? (seen + 1, unseen) : (seen, unseen + 1);
                     if (weight > 0)

@@ -6,6 +6,15 @@ kept under `.github/assets/readings` as WebP files named by their day, each on t
 says, and the notes written beside them as Markdown files named the same way. A line under Done
 names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit that closed it.
 
+## 2026-12-06
+
+Commits that day
+
+- `2028895` The split store sizes its pools above the finest from the probes each cascade is asked
+  for at the ladder, the walk, the still lamp box and an engine's views, binds its light and sums in
+  two parts each cut at one cascade, and keeps eight slots of its table for each entry of the finest
+  pool.
+
 ## 2026-12-05
 
 Commits that day

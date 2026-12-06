@@ -980,15 +980,28 @@ public void askCascadeProbes<W : IStoreUints>(W uints, SplitFrame frame, SplitSt
 // way toward place over its own interval, as keepSplitLight keeps it, so a probe whose rays toward
 // the place are blocked within that interval lends it no weight, all of it where the place lies
 // within slack of the probe, and none where no ray reached that way, which a hit's read
-// (splitHitLight) takes as all of it and the merge as none.
+// (splitHitLight) takes as all of it and the merge as none. A way with z exactly 0 lies on the seam
+// of the two halves, which splitWayOf gives to the half above, and the merge's probe above in the
+// same layer of cells as the probe below stands there. The points of a face facing down z send no
+// ray into the half above, so where seam is true the share there is the mean of the ways of the
+// same texel in both halves that hold rays, and the probes above beside a probe on such a face lend
+// to it as they do on a face facing up z. A stray ray in one half moves that mean by half its share
+// at most, so the read does not switch from one half to the other between frames.
 public float splitShareToward<L : IStoreLight>(L light, SplitStore shape, uint entry, uint cascade, float3 from, float3 place,
-    float slack, float none)
+    float slack, float none, bool seam)
 {
     float3 toward = place - from;
     float distance = length(toward);
     if (distance <= slack)
         return 1.0;
-    float through = light.lightAt(splitLightAt(shape, entry, splitWayOf(cascade, toward / distance), false)).w;
+    uint way = splitWayOf(cascade, toward / distance);
+    float through = light.lightAt(splitLightAt(shape, entry, way, false)).w;
+    if (seam && toward.z == 0.0)
+    {
+        uint side = 4u << cascade;
+        float below = light.lightAt(splitLightAt(shape, entry, way + side * side, false)).w;
+        through = through < 0.0 ? below : below < 0.0 ? through : 0.5 * (through + below);
+    }
     return through < 0.0 ? none : through;
 }
 
@@ -1175,7 +1188,7 @@ public float3 splitFinestLight<W : IStoreUints, L : IStoreLight>(W uints, L ligh
         if (weight <= 0.0 || entry == SplitNone)
             continue;
         if (byShare)
-            weight *= splitShareToward(light, shape, entry, 0u, float3(base + offset) * spacing, p, SeeingSlack * spacing, 1.0);
+            weight *= splitShareToward(light, shape, entry, 0u, float3(base + offset) * spacing, p, SeeingSlack * spacing, 1.0, false);
         float facing;
         float3 taken = byMeans ? splitProbeMeanLight(light, shape, entry, n, facing) : splitProbeLight(light, shape, entry, n, facing);
         if (weight <= 0.0 || facing <= 0.0)
@@ -2197,7 +2210,8 @@ float4 splitAboveLight<H : IRayHits, W : IStoreUints, L : IStoreLight>(H hits, W
         float3 lean = 0.75 - 0.5 * float3(offset);
         uint upper = findSplitProbe(uints, shape, splitKey(cascade + 1u, place));
         float weight = upper == SplitNone ? 0.0 : lean.x * lean.y * lean.z * (corner == 0u ? 1.0
-            : splitShareToward(light, shape, entry, cascade, float3(cell) * spacing, float3(place) * 2.0 * spacing, SeeingSlack * spacing, 0.0));
+            : splitShareToward(light, shape, entry, cascade, float3(cell) * spacing, float3(place) * 2.0 * spacing, SeeingSlack * spacing, 0.0,
+                true));
         bool trusted = corner == 0u || own == SplitNone;
         float weight0, weight1, weight2, weight3;
         float4 lent0 = splitLentAlong(light, shape, upper, splitChildWay(cascade, way, 0u), weight, trusted, mine.x, weight0);

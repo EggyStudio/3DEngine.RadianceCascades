@@ -8,15 +8,14 @@ namespace RadianceCascades;
 /// <para>
 /// The store keeps a pool of entries for each cascade, the slots for the finest, and for each above
 /// a share of the square of its spacing's probes across the square the finest pool's slots cover
-/// with six rows more along each edge (<see cref="PoolProbes"/>), and a table four times the finest
-/// pool's slots from
-/// each probe's key to its entry. Its light takes a float4 for each way of each entry, once for the
-/// probes' own light and once for the light merged from above, the finest's merged light at the
-/// second cascade's ways and past them the mean of the four within each of its own
-/// (<see cref="MergedSlots"/>), and the sums of the seen points' rays take
-/// three uints in each of two halves for each way of the probes' own light. A probe of a coarse
-/// cascade holds many ways, 32,768 at the sixth, so the coarse pools take most of the store's
-/// memory.
+/// with six rows more along each edge (<see cref="PoolProbes"/>), and a table eight times the
+/// finest pool's slots from each probe's key to its entry (<see cref="TableSlots"/>). Its light
+/// takes a float4 for each way of each entry, once for the probes' own light and once for the light
+/// merged from above, the finest's merged light at the second cascade's ways and past them the mean
+/// of the four within each of its own (<see cref="MergedSlots"/>), and the sums of the seen points'
+/// rays take four uints in each of two halves for each way of the probes' own light. A probe of a
+/// coarse cascade holds many ways, 32,768 at the sixth, so the coarse pools take most of the
+/// store's memory.
 /// </para>
 /// <para>
 /// A probe's key keeps the low nine bits of its cell along each axis, which tell apart the probes

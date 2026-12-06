@@ -79,14 +79,12 @@ public sealed partial class ProbeMergeTests
     // takes the light above a way from the probes above about it by the share its own rays let
     // through toward each, so the dark room's points off its faces take none of the lit room's
     // light and the lit room's points read their trace. The dark room's points on the wall's dark
-    // face take the lit room's light lent past the wall, 0.00502 of it at most at the seat, where
-    // the same points a quarter of a unit off the face take none, and the test is held until they
-    // take under 0.001 of it. The whole test runs where RC_LADDER is set, as in the ladder's run,
-    // over LadderSplitFrames frames, and elsewhere over half of them, after which the lit room's
-    // points read 0.953 of their trace (dotnet test RadianceCascades.Tests --filter
-    // FullyQualifiedName~Into_The_Dark_Room_On_The_Split_Probes, the hold lifted).
-    [CpuKernelFact(Skip = "Held until a point on the dark face of a wall of one cell takes under 0.001 of the lit room's light, since "
-        + "the dark room's points on the wall's face at the seat take 0.00502 of it, the light lent past the wall.")]
+    // face take none of it either. The whole test runs where RC_LADDER is set, as in the ladder's
+    // run, over LadderSplitFrames frames, and elsewhere over half of them, after which the dark
+    // room's points take 0.00000 of the lit room's light at most and the lit room's points read
+    // 0.953 of their trace, in 78 seconds on sixteen of a desktop's cores (dotnet test
+    // RadianceCascades.Tests --filter FullyQualifiedName~Into_The_Dark_Room_On_The_Split_Probes).
+    [CpuKernelFact]
     public void No_Light_Passes_A_Wall_Of_One_Cell_Into_The_Dark_Room_On_The_Split_Probes()
     {
         var scene = LadderScenes().Single(s => s.Dark is not null);

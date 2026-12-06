@@ -166,14 +166,14 @@ public sealed partial class ProbeMergeTests
         // and the test fails by the asks alone, up to 246 and 238 of the corners a lit point reads
         // and 209 and 210 of the probes above at half their cell standing unasked at a frame in the
         // build's form, by readings not committed. The whole form runs where RC_LADDER is set, in
-        // 28 minutes on sixteen of a desktop's cores (RC_LADDER=.github/LADDER.md dotnet test
+        // 33 minutes on sixteen of a desktop's cores (RC_LADDER=.github/LADDER.md dotnet test
         // RadianceCascades.Tests --filter FullyQualifiedName~A_Still_Lamp_Box), filling to half the
         // kept rays at nine points a lit point and an eighth at one and reading 60 frames, in 2048
-        // slots its steps 0.569 and 0.553 at nine points and 0.118 and 0.115 at one and its moves
-        // 3.521, 4.446, 1.519 and 2.318, held under 1 and 6 levels at nine points and 0.3 and 4 at
-        // one, and in 1024 slots its steps 0.706 and 0.707 and its moves 4.402 and 3.800, held
+        // slots its steps 0.565 and 0.533 at nine points and 0.108 and 0.110 at one and its moves
+        // 3.507, 4.411, 1.520 and 2.352, held under 1 and 6 levels at nine points and 0.3 and 4 at
+        // one, and in 1024 slots its steps 0.690 and 0.658 and its moves 4.403 and 3.461, held
         // under 1 and 6. Elsewhere, as in the build's run, the form fills to a quarter of the kept
-        // rays at frame 35 and reads 16 frames, its steps 1.086 and 1.214 and moves 4.452 and 3.918
+        // rays at frame 35 and reads 16 frames, its steps 1.084 and 1.192 and moves 4.455 and 3.681
         // held under 2 and 6, in 171 seconds on four of a desktop's cores (taskset -c 0,2,4,6
         // dotnet test RadianceCascades.Tests --filter FullyQualifiedName~A_Still_Lamp_Box).
         var whole = !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("RC_LADDER"));

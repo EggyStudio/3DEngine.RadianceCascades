@@ -265,15 +265,15 @@ within 0.05 of the store's steady state by its parts from the 5th frame, 0.015 a
 switched off from the 9th, 0.028 at the 16th, while the parts of the scene held still move 0.009 and
 0.008 at most from frame to frame, where keeping each way's history the lamp lies 0.128 and 0.159
 off at the 16th frame and 0.034 and 0.052 at the 48th and the court's sunlit strip stepped a unit
-leaves its points' 90th part at 0.640 at the 16th (`RC_LADDER=.github/LADDER.md dotnet test
+leaves its points' 90th part at 0.627 at the 16th (`RC_LADDER=.github/LADDER.md dotnet test
 RadianceCascades.Tests --filter FullyQualifiedName~A_Lamp_Switched`). Given the spreads the strip
-stepped brings its points' 90th part from 0.700 to 0.495 by the 16th frame, 0.707 of its start, and
-its test is held under 0.7, since the finest keeping the light above along each way of the second
-cascade apart gives a point a way still behind the step where the mean over the four blended it with
-three others (`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
-FullyQualifiedName~The_Sun_Stepped`, the hold lifted). The build's run reads given the box alone
+stepped brings its points' 90th part from 0.706 to 0.494 by the 16th frame, under the 0.7 of its
+start its test holds by less than 0.002, the finest keeping the light above along each way of the
+second cascade apart giving a point a way still behind the step where the mean over the four blended
+it with three others (`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~The_Sun_Stepped`). The build's run reads given the box alone
 over fewer frames, 16 before the change and 40 after, against whose last 8 the lamp lies within 0.05
-from the 2nd frame switched on and switched off and the strip's 90th part steps from 0.765 to 0.084
+from the 2nd frame switched on and switched off and the strip's 90th part steps from 0.753 to 0.066
 by the 16th (`dotnet test RadianceCascades.Tests --filter FullyQualifiedName~A_Lamp_Switched`).
 `keepSplitLight` with no spreads keeps each way's history always, since a way of the corridor's walk
 below, whose probes take 4.1 to 4.5 rays a frame over their 32 ways, meets by chance a run of frames
@@ -297,8 +297,12 @@ weights read from the cells alone would lend each cascade the light from about h
 toward minus x, y and z. Each but the one at half the cell is weighed too by the share the probe's
 own rays let through along the way toward it (`splitShareToward`) and by none where no ray of its
 reached that way, since a probe above that stands behind the face of the points whose rays the probe
-holds stands where none of their rays go. Each of the others lends each of the four ways only where
-the one at half the cell holds rays along it, by how near the share its own rays let through along
+holds stands where none of their rays go. One in the same layer of cells as the probe stands along a
+way on the seam of the two halves of its ways, which the half above holds and the points of a face
+facing down z send no ray into, so the share there is the mean of the ways of the same texel in both
+halves that hold rays, and the probes above beside a probe on a face lend to it whichever way the
+face faces. Each of the others lends each of the four ways only where the one at half the cell holds
+rays along it, by how near the share its own rays let through along
 that way lies to that one's, since another holds the rays of other points, which pass an edge where
 the probe's own points' rays meet it, as those of a floor beneath a lintel pass under it where those
 of points higher up meet its face, and lends there the light past the edge, which the probe's points
@@ -426,7 +430,7 @@ frames, and the walk and the still box that the finest does not either, while th
 the slots an engine sets and the court lit in a strip asks for more probes of the finest than 8,192
 slots hold. The lamp box held still in a store of 2,048 slots and gathered at every frame leaves no
 corner of its lit points standing unasked for the frame after, nor a probe above at half their cell,
-lets go no probe asked for and steps a point's light between frames by 1.09 and 1.21 levels of a
+lets go no probe asked for and steps a point's light between frames by 1.08 and 1.19 levels of a
 dark 8-bit pixel at the 99th part at an engine's configuration and the module's (`taskset -c 0,2,4,6
 dotnet test RadianceCascades.Tests --filter FullyQualifiedName~A_Still_Lamp_Box`). No pool presses
 there, so without the gather's asks its light reads the same while up to 246 and 238 of the corners
@@ -516,7 +520,7 @@ Turned at the corridor's middle from the faces toward -x, seen for 32 frames, to
 the 6,016 points newly seen come within a tenth of the light they read 160 frames on at the 95th
 part by the 9th frame at the module's configuration and the 12th at an engine's, and 7 and 12 of
 them read under a fifth of it at the first frame, where at one ray a point always they are still
-past a tenth 24 frames on at either configuration, and 479 and 586 read under a fifth at the first.
+past a tenth 24 frames on at either configuration, and 478 and 584 read under a fifth at the first.
 The 6,332 points then seen send 25,091 rays at the first frame and 6,332 at the 24th
 (`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
 FullyQualifiedName~A_Surface_Turned_Into_View`, the build's run seeing the faces toward -x for 16
@@ -525,8 +529,8 @@ and the 10th frame and 4 and 13 read under a fifth at the first).
 
 Over the ladder's eleven scenes, each round of the bounce run by a store anew that sees the scene's
 points and the places of its bounce's cells for 64 frames, in the walk's store of 8,192 slots and 6
-cascades, the split store reads a part 0.058 from its trace on the mean and 0.321 at worst at the
-module's configuration and 0.069 and 0.445 at an engine's, against 0.110 and 0.440 and 0.125 and
+cascades, the split store reads a part 0.056 from its trace on the mean and 0.305 at worst at the
+module's configuration and 0.067 and 0.444 at an engine's, against 0.110 and 0.440 and 0.125 and
 0.719 by the merge at the ray's end on the dense grid, and the dark room beside the lit one takes
 0.00001 of the lit room's light through their wall of one cell at either configuration, where the
 dense grid takes none. A scene's points stand about one to a probe of the finest cascade, each such
@@ -534,12 +538,12 @@ probe taking 1.0 to 1.1 rays a frame, so they ask for nearly as many probes of t
 of the finest, and the finest pool fills in the court lit in a strip, holding 8,192 with 181 more
 asked for at the module's configuration, while under the lintel the second and third pools hold the
 4,516 and 1,176 asked for. It reads nearer than the dense grid at the module's configuration in the
-room with a door, 0.006 from its trace on the mean against 0.030, under the lintel, 0.014 against
-0.299, in the open box under a sky, 0.007 against 0.175, in the long hall, 0.031 against 0.063, each
-of whose parts reads above its trace, and in the vestibule off the sunlit court, 0.046 against
-0.088, and farther in the court, whose high wall takes 0.964 of its trace, 0.020 against 0.014, in
-the closed box with one lamp, whose floor and walls take 0.806 and 0.725 of their trace, 0.268
-against 0.249, and behind the thin wall, whose floor past it takes 0.808 of its trace, 0.213 against
+room with a door, 0.005 from its trace on the mean against 0.030, under the lintel, 0.013 against
+0.299, in the open box under a sky, 0.006 against 0.175, in the long hall, 0.031 against 0.063, each
+of whose parts reads above its trace, and in the vestibule off the sunlit court, 0.038 against
+0.088, and farther in the court, whose high wall takes 0.964 of its trace, 0.023 against 0.014, in
+the closed box with one lamp, whose floor and walls take 0.807 and 0.737 of their trace, 0.260
+against 0.249, and behind the thin wall, whose floor past it takes 0.809 of its trace, 0.212 against
 0.129 (`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
 FullyQualifiedName~The_Ladder`).
 
