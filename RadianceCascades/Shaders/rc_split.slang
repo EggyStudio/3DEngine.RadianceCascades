@@ -2117,7 +2117,17 @@ float splitKeptSight<H : IRayHits, W : IStoreUints>(H hits, W uints, SplitStore 
 // for the one at half the cell and a quarter for the one past, a probe's place the middle of the
 // finest cells whose rays its chain holds, and each but the one at half the cell by the share the
 // probe's own rays let through along the way toward it (splitShareToward), none where no ray of its
-// reached that way. Each other lends each of the four ways only where the one at half the cell
+// reached that way. One in another layer of cells along a way that holds no ray of the probe's own,
+// where the probe's rays reach the way straight along z away from that layer and none the way
+// straight toward it, is read as one in the probe's own layer, its share along the way level with
+// the probe and its gap marched with no rise along z. The points of a face facing along z send no
+// ray into the half behind it, and where a probe's cell rounds up to a layer behind the face, those
+// beside the one at half the cell would lend it none, and the light along the face would step from
+// each probe above to the next. The points of a face facing along x or y reach the two ways
+// straight along z alike, and beside such a face one straight along z from the probe, read level,
+// would lie within the slack of the probe's own place and lend all of its light with no gap
+// marched, and those along a way grazing the face would lend where a ray of the probe's fell in one
+// half by chance. Each other lends each of the four ways only where the one at half the cell
 // holds rays along it, by how near the share its own rays let through along that way over its
 // interval lies to that one's, all of it where the two agree and none where one lets all through
 // and the other none, and by the share toward it alone where the one at half the cell does not
@@ -2209,9 +2219,20 @@ float4 splitAboveLight<H : IRayHits, W : IStoreUints, L : IStoreLight>(H hits, W
         int3 place = high + offset * (beyond - high);
         float3 lean = 0.75 - 0.5 * float3(offset);
         uint upper = findSplitProbe(uints, shape, splitKey(cascade + 1u, place));
-        float weight = upper == SplitNone ? 0.0 : lean.x * lean.y * lean.z * (corner == 0u ? 1.0
-            : splitShareToward(light, shape, entry, cascade, float3(cell) * spacing, float3(place) * 2.0 * spacing, SeeingSlack * spacing, 0.0,
-                true));
+        float3 from = float3(cell) * spacing;
+        float3 to = float3(place) * 2.0 * spacing;
+        float share = corner == 0u || upper == SplitNone ? 1.0
+            : splitShareToward(light, shape, entry, cascade, from, to, SeeingSlack * spacing, -1.0, true);
+        // One in another layer of cells along a way that holds no ray of the probe's own, where the
+        // probe's rays reach the way straight along z away from that layer and none the way
+        // straight toward it, as on a face facing along z, is read level with the probe.
+        float3 along = float3(0.0, 0.0, sign(to.z - from.z));
+        bool level = share < 0.0 && to.z != from.z
+            && light.lightAt(splitLightAt(shape, entry, splitWayOf(cascade, along), false)).w < 0.0
+            && light.lightAt(splitLightAt(shape, entry, splitWayOf(cascade, -along), false)).w >= 0.0;
+        if (level)
+            share = splitShareToward(light, shape, entry, cascade, from, float3(to.xy, from.z), SeeingSlack * spacing, 0.0, true);
+        float weight = upper == SplitNone ? 0.0 : lean.x * lean.y * lean.z * max(share, 0.0);
         bool trusted = corner == 0u || own == SplitNone;
         float weight0, weight1, weight2, weight3;
         float4 lent0 = splitLentAlong(light, shape, upper, splitChildWay(cascade, way, 0u), weight, trusted, mine.x, weight0);
@@ -2239,8 +2260,9 @@ float4 splitAboveLight<H : IRayHits, W : IStoreUints, L : IStoreLight>(H hits, W
             for (uint k = 0u; k < 4u; k++)
             {
                 float3 end = here + splitWay(cascade + 1u, splitChildWay(cascade, way, k)) * splitIntervalEnd(shape, cascade);
+                float3 gap = level ? float3(above.xy - here.xy, 0.0) : above - here;
                 sights[k] = reaches[k] > 0.0 && lentWeights[k] > 0.0
-                    ? reaches[k] * splitGapSight(hits, end, end + above - here, SeeingSlack * spacing) : 0.0;
+                    ? reaches[k] * splitGapSight(hits, end, end + gap, SeeingSlack * spacing) : 0.0;
             }
         }
         sum0 += lent0 * sights.x;

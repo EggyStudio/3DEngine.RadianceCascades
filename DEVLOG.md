@@ -10,6 +10,8 @@ names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit 
 
 Commits that day
 
+- `a58ecae` The review takes the readings of the hit read at the seam and of the mirrored walls, and
+  the line test gives its time on sixteen cores.
 - `fe9b68d` The merge reads both halves of a probe's ways at their seam for the probes above in its
   own layer of cells, so a lit line on a wall facing down z falls as smoothly as on one facing up z.
 - `2028895` The split store sizes its pools above the finest from the probes each cascade is asked

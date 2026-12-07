@@ -301,8 +301,14 @@ holds stands where none of their rays go. One in the same layer of cells as the 
 way on the seam of the two halves of its ways, which the half above holds and the points of a face
 facing down z send no ray into, so the share there is the mean of the ways of the same texel in both
 halves that hold rays, and the probes above beside a probe on a face lend to it whichever way the
-face faces. Each of the others lends each of the four ways only where the one at half the cell holds
-rays along it, by how near the share its own rays let through along
+face faces. One in another layer of cells along a way that holds no ray of the probe's own, where
+the probe's rays reach the way straight along z away from that layer and none the way straight
+toward it, as the points of a face facing along z send none into the half behind its plane, is read
+as one in the probe's own layer, its share along the way level with the probe and its gap marched
+with no rise along z, so the probes above beside a probe whose cell rounds up to a layer behind the
+face lend to it as well. Each of the others lends each of the four ways only where the one at half
+the cell holds rays along it,
+by how near the share its own rays let through along
 that way lies to that one's, since another holds the rays of other points, which pass an edge where
 the probe's own points' rays meet it, as those of a floor beneath a lintel pass under it where those
 of points higher up meet its face, and lends there the light past the edge, which the probe's points
@@ -530,7 +536,7 @@ and the 10th frame and 4 and 13 read under a fifth at the first).
 Over the ladder's eleven scenes, each round of the bounce run by a store anew that sees the scene's
 points and the places of its bounce's cells for 64 frames, in the walk's store of 8,192 slots and 6
 cascades, the split store reads a part 0.056 from its trace on the mean and 0.305 at worst at the
-module's configuration and 0.067 and 0.444 at an engine's, against 0.110 and 0.440 and 0.125 and
+module's configuration and 0.068 and 0.444 at an engine's, against 0.110 and 0.440 and 0.125 and
 0.719 by the merge at the ray's end on the dense grid, and the dark room beside the lit one takes
 0.00001 of the lit room's light through their wall of one cell at either configuration, where the
 dense grid takes none. A scene's points stand about one to a probe of the finest cascade, each such
@@ -538,9 +544,9 @@ probe taking 1.0 to 1.1 rays a frame, so they ask for nearly as many probes of t
 of the finest, and the finest pool fills in the court lit in a strip, holding 8,192 with 181 more
 asked for at the module's configuration, while under the lintel the second and third pools hold the
 4,516 and 1,176 asked for. It reads nearer than the dense grid at the module's configuration in the
-room with a door, 0.005 from its trace on the mean against 0.030, under the lintel, 0.013 against
+room with a door, 0.005 from its trace on the mean against 0.030, under the lintel, 0.015 against
 0.299, in the open box under a sky, 0.006 against 0.175, in the long hall, 0.031 against 0.063, each
-of whose parts reads above its trace, and in the vestibule off the sunlit court, 0.038 against
+of whose parts reads above its trace, and in the vestibule off the sunlit court, 0.039 against
 0.088, and farther in the court, whose high wall takes 0.964 of its trace, 0.023 against 0.014, in
 the closed box with one lamp, whose floor and walls take 0.807 and 0.737 of their trace, 0.260
 against 0.249, and behind the thin wall, whose floor past it takes 0.809 of its trace, 0.212 against

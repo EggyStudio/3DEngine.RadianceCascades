@@ -5507,6 +5507,223 @@ RadianceCascades.Tests --filter "FullyQualifiedName~SourceTests|FullyQualifiedNa
 The still test's build form adds about twice its four-core time to the Linux step's 2,695 seconds at
 f6878cc, about 2,970 to 3,030 seconds, read on the commit's run.
 
+Item 50's reading, by readings not committed in a scratch tree at `e716ed5`, on which the item
+closes. The reading runs the ladder's split loop beside its trace on every ladder scene at the
+module's and an engine's configuration, counts each round's bounce part apart as the light past the
+first round's against the trace's, carries the store's hit light at the bounce cells through the
+traced transport, and gives a store the traced hit light exactly, which parts the hit light's error
+from the store's own carry of it.
+
+No ladder scene gains past the first bounce as the host's room does. At an engine's configuration
+the last round's bounce part reads 0.988 to 0.996 of the trace's in the room with a door, 0.992 to
+0.998 in the held out room, 0.990 and 1.003 in the open box, 1.024 to 1.061 in the long hall and
+1.011 to 1.098 in the vestibule, its ceiling the most, and the second round's reads within 0.03 of
+the last's in each, so the later bounces add nothing the first lacks. The closed box reads short,
+0.675 and 0.702, the lit room beside the dark one 0.954 and 0.957, and the court's high wall 0.869.
+
+Where the bounce errs, the hit light's mean carries most of it. The store's hit light carried
+through the traced transport reads 0.670 and 0.697 in the closed box against the store's 0.675 and
+0.702, 1.022 to 1.054 in the long hall against 1.024 to 1.061 and 0.952 and 0.954 beside the dark
+room against 0.954 and 0.957, while the store given the traced hit light reads 1.010 and 1.012,
+0.998 to 1.000 and 0.999 to 1.000 there. The hit light at the cells follows the direct light, 0.695
+of the trace's in the closed box against its direct parts' 0.797 and 0.726 and 1.042 in the long
+hall against 1.008 to 1.027. The store's own carry errs past 0.02 in the vestibule's ceiling at
+1.042, the lamp wall's top at 1.034 to 1.070, the court's walls at 1.048 and 0.957 and the lintel at
+0.952 to 1.037, and this reading does not part the merge's shares from the lent light within it. The
+lintel's bounce part reads 1.086 to 1.220 where its hit light through the trace reads 1.008 to 1.057
+and its own carry 0.952 to 1.037, its total 1.001 to 1.036, so the rest lies in how the store's rays
+take the hit light at their hits, which the reading does not part either.
+
+The store lit by itself over its frames, as a host runs it, rises toward the trace from below and
+has not reached it at 1,024 frames, its direct part within 0.03 of the trace's from the first. At an
+engine's configuration its bounce part reads 0.839 to 0.854 of the trace's steady bounce in the held
+out room at 128 frames, 0.879 to 0.890 at 256, 0.912 to 0.920 at 512 and 0.938 to 0.945 at 1,024, in
+the room with a door 0.834 to 0.842, 0.876 to 0.884, 0.909 to 0.918 and 0.936 to 0.944, in the long
+hall 0.868 to 0.936 at 128 and 0.971 to 1.029 at 1,024 and in the vestibule 0.856 to 0.967 at 128
+and 0.959 to 1.052 at 1,024. Its probes draw 1.14 to 1.67 rays a frame there against the 256 a way
+keeps. The ladder's scenes show the slow settling the item names and no gain over the trace, so the
+gain lies in what the host's room has that they lack, and a host's reading of its room's hit light
+at the cells against its trace's, as this reading parts it, names which.
+
+Item 53, in the commit carrying this line. A cascade's pool from the second to the sixth holds a
+share of the square of its spacing's probes across the square of the finest's probes the slots cover
+with six rows more along each edge, 2.37, 2.78, 2.13, 1.54 and 0.88 of it, each share a quarter past
+the most probes asked of its cascade against that square at any frame, read with pools that held
+every ask at the ladder's scenes and the corridor's walk at both configurations, the lamp box held
+still at 1,024 and 2,048 slots and a host's three views and its eye moved across its world at 16,384
+slots, by readings not committed. The seventh and eighth keep twice the square with a row more along
+each edge (`splitPoolProbes`, `SplitStoreShape.PoolProbes`). The pools hold 1,024, 1,024, 545, 213,
+99 and 44 probes at 1,024 slots, 2,048, 1,994, 901, 307, 125 and 57 at 2,048, 8,192, 6,409, 2,338,
+691, 222 and 72 at 8,192 and 16,384, 11,613, 4,015, 1,031, 302 and 88 at 16,384, against 16,384,
+8,712, 2,312, 648, 200 and 72 at 16,384 at `e716ed5`.
+
+The store takes 203,401,784 bytes at 1,024 slots, 281,266,020 at 2,048, 527,303,700 at 8,192 and
+785,090,824 at 16,384, 748.7 MB, against 80,733,164, 142,995,444, 341,250,932 and 566,270,756, 540.0
+MB, at `e716ed5` (`dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~A_Split_Stores_Layout_Is_The_Size_The_Library_Gives`, its output, and
+`SplitStoreShape.Bytes` at `e716ed5`). An engine binds ten storage buffers against six at `e716ed5`,
+the uints and the finest's merged light whole and the own light, each half of the sums and the
+coarse merged light in two parts each, cut at the cascade `splitLightCut` and
+`SplitStoreShape.LightCut` give, the third at 1,024, 2,048 and 8,192 slots and the fourth at 16,384,
+so `IStoreLight` takes five buffers and `IStoreSums` four. The largest part at 16,384 slots is the
+own light from the cut, each half of the sums from it and the coarse merged light from it,
+119,504,896 bytes each, 0.89 of the 134,217,728 a binding holds on the least device, and the uints
+take 13,265,160. The layout test asserts each of the eight parts within that bound at 1,024, 2,048,
+8,192 and 16,384 slots and fails naming the part and the count past it, and at 32,768 slots the own
+light below the cut passes it. Ten buffers pass WebGPU's default maxStorageBuffersPerShaderStage of
+8, so on WebGPU a pass that binds more than 8 of them asks a device made with that limit raised.
+
+The table holds eight slots for each of the finest pool's entries against four at `e716ed5`
+(`splitTableSlots`, `SplitStoreShape.TableSlots`). Under the larger pools a probe whose key met 32
+slots held by other keys as `keepSplitProbes` put it back was let go though asked for, one probe of
+the third cascade at frame 5 of the 57 the lamp box held still reads at nine points a lit point in
+1,024 slots at an engine's configuration, and none with eight slots, by readings not committed. The
+pools' entries fill 0.36, 0.33, 0.27 and 0.26 of the table at 1,024, 2,048, 8,192 and 16,384 slots
+against 0.72, 0.66, 0.55 and 0.51 with four, and the layout test holds them under two fifths, which
+four fails. A host dispatches the table's passes over `TableSlots`, so it grows with no host change,
+by 112 bytes a slot of the finest pool, 1,835,008 at 16,384.
+
+The ladder's test holds that no pool above the finest refuses a take past a store's first 8 frames
+(`SplitFirstFrames`), and the walk and the still box that no pool does. The ladder's 22 split rows,
+11 scenes at both configurations, read as `.github/LADDER.md` records them in each part, the probes
+standing and the asks with no entry, by readings not committed of the rows alone on this commit's
+store, in 79 minutes, so `.github/LADDER.md` is not rewritten here and its 325.4 MB stays the
+store's at its date. The court lit in a strip refuses at the finest alone, 181 and 243 a frame,
+since it asks for more probes of the finest than 8,192 slots hold.
+
+The still test
+(`A_Still_Lamp_Box_Gathered_At_Every_Frame_Asks_For_The_Probes_Its_Points_Read_And_Keeps_Their_Light`)
+held the gather's asks by the press of the third cascade's pool at 2,048 slots, which these pools
+take away, so it holds the asks themselves, no corner a lit point reads by a weight above 0 standing
+unasked for the frame after, nor a probe above at half its cell, no probe asked for let go and no
+pool refusing from the fill, beside the bounds on its steps and moves. Without the gather's asks it
+fails in the build's form with up to 246 and 238 corners and 209 and 210 probes above standing
+unasked at a frame at an engine's configuration and the module's, its light the same, by readings
+not committed. In the build's form a point's light steps 1.086 and 1.214 8-bit levels at the 99th
+part and moves 4.452 and 3.918, held under 2 and 6, in 171 seconds on four cores (`taskset -c
+0,2,4,6 dotnet test RadianceCascades.Tests --filter FullyQualifiedName~A_Still_Lamp_Box`). The whole
+form, in 28 minutes on sixteen cores (`RC_LADDER=.github/LADDER.md dotnet test
+RadianceCascades.Tests --filter FullyQualifiedName~A_Still_Lamp_Box`), steps 0.569 and 0.553 at nine
+points and 0.118 and 0.115 at one in 2,048 slots, moving 3.521, 4.446, 1.519 and 2.318, and 0.706
+and 0.707 at nine points in 1,024, moving 4.402 and 3.800, the 1,024 cases held under 1 and 6 with
+the rest.
+
+The walk's whole form passes in 502.9 MB with its figures as before, a fixed point stepping 0.011
+and 0.004 of its mean at an engine's configuration and 0.005 and 0.003 at the module's, the store
+standing 7,665, 2,316, 684, 150, 52 and 28 and 3,009, 756, 222, 48, 16 and 8 probes at the last eye
+and no pool refusing past the first 8 frames, in 24 minutes on sixteen cores
+(`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~A_Corridors_Fixed_Point_Moves_Between_Steps_Of_The_Eye_On_The_Split_Probes`). The
+commit changes no host code, and a host takes it in one commit with the pointer, its `IStoreLight`
+over five buffers and its `IStoreSums` over four, the parts cut where `SplitStoreShape.LightFirst`
+and `SplitStoreShape.MergedFirst` give at `SplitStoreShape.LightCut`.
+
+Item 51's first commit, in the commit carrying this line. A probe above in the same layer of the
+chain's cells as the probe below stands along a way whose z is exactly 0, which `splitWayOf` gives
+the half above, and the points of a face looking down z send no ray into that half, so the merge's
+share toward that probe read none and the probe at half the cell lent alone. `splitShareToward`
+takes `seam`, true at the merge's call alone, and there reads the mean of the ways of the same texel
+in both halves that hold rays, and the merge test's rule takes the same read, without which the
+merge lies 0.357 from it and with which within 0.000001 (`dotnet test RadianceCascades.Tests
+--filter FullyQualifiedName~A_Split_Merge_Takes_Each_Way`). A line of 26 points along a wall looking
+down z beside a lamp and a pillar steps 0.432 of a point's light at its steepest to its neighbor at
+64 frames without the seam read and 0.140 with it, against 0.116 on the wall mirrored to look up z,
+the test holding it under 1.5 times the mirror's, in 46 seconds on four cores (`taskset -c 0,2,4,6
+dotnet test RadianceCascades.Tests --filter FullyQualifiedName~A_Line_Of_Light`).
+`SplitStoreShape`'s remarks give the table eight times the finest pool's slots and four uints a way
+in each half of the sums.
+
+The still lamp box's whole form steps between frames at nine points in 2,048 slots 0.562 and 0.533
+at an engine's configuration and the module's reading the half below where the half above holds no
+ray, and 0.565 and 0.533 reading both halves, 0.109 and 0.110 against 0.108 and 0.110 at one point,
+and 0.697 and 0.655 against 0.690 and 0.658 at nine points in 1,024 slots. The two shapes lie within
+0.007 of a level of each other either way, so the both-halves read stands, its moves 3.507, 4.411,
+1.520 and 2.352, and 4.403 and 3.461 in 1,024 slots, in 33 minutes on sixteen cores
+(`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~A_Still_Lamp_Box`), the half below's figures by readings not committed. The
+build's form steps 1.084 and 1.192 levels and moves 4.455 and 3.681.
+
+`.github/LADDER.md`'s rows are rewritten in 3 hours 2 minutes on sixteen efficiency cores
+(`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~The_Ladder`). The split store reads 0.056 from its trace on the mean and 0.305 at
+worst at the module's configuration against 0.058 and 0.321, and 0.067 and 0.444 at an engine's
+against 0.069 and 0.445. The parts that move most are the vestibule's wall at +z, which looks down
+z, at 0.977 and 0.967 of its trace against 1.037 and 1.027, the closed box's walls at 0.746 at both
+configurations against 0.727 and 0.726, and the court's high wall at an engine's, 0.996 against
+1.011, and the others move by 0.006 at most. The rows give the store 502.9 MB, its size since
+`2028895`'s pools, where they kept the 325.4 of `e453486`.
+
+Two held tests pass and their holds are lifted. The court's sun stepped given spreads brings its
+points' 90th part from 0.706 to 0.494 by the 16th frame, under the test's 0.7 of the start by less
+than 0.002, and without the seam read from 0.700 to 0.495, 0.707 of it, so the start moves and the
+16th frame holds (`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~The_Sun_Stepped`, 2 minutes). The thin wall's split test gives the dark room
+0.00000 of the lit room's light at most with and without the seam read on this tree, in the whole
+form and the build's, where its hold gave the 0.00502 of an earlier tree, so its lift is not this
+mend's, and it adds 81 seconds on four cores to the build's run (`taskset -c 0,2,4,6 dotnet test
+RadianceCascades.Tests --filter FullyQualifiedName~Into_The_Dark_Room_On_The_Split_Probes`). The
+wall point's test from its own rays stays held at 1.182 and 1.192 of its trace.
+
+The other whole forms keep the figures the README and their tests give but two, the surface turned
+into view, whose points at one ray read under a fifth of their light at the first frame number 478
+and 584 against 479 and 586, and the court's strip keeping each way's history, whose 90th part reads
+0.627 at the 16th frame against 0.640, in 63 minutes on sixteen cores (`RC_LADDER=.github/LADDER.md
+dotnet test RadianceCascades.Tests --filter FullyQualifiedName~On_The_Split_Probes`). The lamp
+switch's build form steps the strip's 90th part from 0.753 to 0.066 against 0.765 and 0.084. The
+suite passes 264 of its 266 tests with the wall point's own rays and the court wall past the finest
+probes held, in 21 minutes on sixteen cores (`dotnet test RadianceCascades.Tests`).
+
+Item 54, read on 2026-12-06 in a scratch tree of `2028895`, by readings not committed.
+`splitHitLight` reads the finest probes about a place `SplitHitLift`, half the finest spacing, off
+the face along its normal, and the face's place is where the field's march stops within a tenth of a
+cell of it, so a hit on a face at a whole spacing in z reads from a place midway between two layers
+of the finest probes, each probe about it half a spacing above or below it. A way of z 0 needs a
+face at an odd eighth of a unit and a march stopping on it exactly. Over the ladder's eleven scenes
+at both configurations, the store lit by itself for 32 frames with the hit read's share set to 0.123
+wherever its way's z is 0 reads every point to the bit as it does without, where halving the share
+of every way of the half above moves all 161 points of the closed box with one lamp, by up to 0.0009
+of their light. Beside the share, `splitWayOf` reads only a ray's own direction (`addSplitLight`),
+so the merge's share toward a probe above is the one read the seam reaches, which item 51 mends. The
+item closes by this reading without a commit of code, and the walls mirrored, which would read the
+two halves' places apart, are read under item 55 on item 51's scene.
+
+Item 55, read on 2026-12-06 in a scratch tree of `2028895` with item 51's mend, at 256 frames and
+2048 slots, by readings not committed. Cut in turn, the lamp's light reaches the line through
+cascade 2's interval alone, 2 to 8.4 units along a ray, and the gap with it, the down-z wall reading
+0.799, 0.611 and 0.650 of the trace over the thirds and the up-z wall 1.073, 0.825 and 0.768 with
+cascade 3 and those above cut, which add 0.019 at most. The room moved 1 or 2 units along z moves no
+third by more than 0.002, moved a quarter it swaps the walls' figures, 1.000, 0.743 and 0.717 down
+and 0.829, 0.633 and 0.682 up, and moved an eighth it brings them within 0.045, so the gap follows
+the places of the cascades of spacing 1 and finer, which the mirror moves by a quarter. The merge
+without its share, its lent test or its agreement moves either wall by 0.048 at most. A point's
+chain climbs to the probe at half each cell rounded up, which puts cascade 2's place for the down-z
+wall's points 0.375 in front of the wall, at z 2.625, and for the up-z wall's 0.375 behind it, at
+-4.375. A part's start moves toward its probe's place (`splitPartStart`), so on the down-z wall
+cascade 2's parts start 0.14 to 0.22 off the wall, and on the up-z wall the start is raised back to
+its point's height and the part keeps its point's start, since keeping it there changes no figure on
+that wall to the bit. Kept at their points' starts, cascade 2's parts read the down-z wall at 1.054,
+0.799 and 0.768 against the up-z wall's 1.060, 0.816 and 0.792, within 0.024, and within 0.02 by
+another draw of rays, and with the room moved a quarter they read the up-z wall at 1.094, 0.839 and
+0.806 and leave the down-z wall's to the bit. The rise off the wall alone reads 0.846, 0.658 and
+0.672, the move along the wall alone within 0.003 of the kept start, and the moved part's end with
+its point's light 1.053, 0.801 and 0.755, so the light met from the raised start carries the gap. By
+exact boxes over the line's own points, the lamp's light over that interval from the raised start is
+0.890, 0.868 and 0.859 of the light from the point's start, the pillars between the wall and the
+lamp hiding more of it from a start nearer them, and the store reads the loss deeper, its probes
+holding the rays of every wall point in their cells, which is left unread. Both walls with the
+starts kept read 0.77 to 0.82 of the trace over the far two thirds.
+
+The moves also show the down-z wall stepping with item 51's mend in place, 0.379 at its steepest
+moved a quarter along z, 0.358 by another draw, and 0.199 moved a half, against 0.121 unmoved and
+0.105 to 0.129 on the up-z wall at every move read. Moved a half, the points' cascade 1 cell is odd,
+so the probe at half that cell rounded up lies in cascade 2's layer behind the face, and each lender
+beside it in that layer lies along a way of the +z half, which holds no ray of points facing down z,
+so its share reads none, while the layer in front holds no points. The probe at half the cell lends
+alone and the line steps a unit apart, as in item 51, and the merge without its share reads 0.097.
+Moved a quarter, the points' finest cell is odd as well, and without the share the line reads 0.216,
+the rest unread.
+
+
 ## Decisions
 
 1. **The repository's birth.** The owner made this repository on 2026-10-31 at 12:05 among six,
@@ -6118,3 +6335,61 @@ Items closed with their notes as they stood on the review's page when they moved
     Committed as 2028895 and green on all three systems on 2026-12-06: the pools sized from the
     probes each cascade is asked for, the light and the sums bound in two parts cut at one cascade,
     ten storage bindings in all, and the store 785,090,824 bytes at 16,384 slots against 566,270,756.
+
+51. **A line of light steps at the grid of a coarse cascade.** A pillar's line in an engine's scene
+    drops in steps at the 1-unit grid of the cascade two above the finest, and the steps do not
+    settle; at Low an engine's steps follow the field's coarser cells and move with the cell size.
+    Read on the ladder with a long lit edge against a dense reference, where the steps come from
+    (the coarse probes' placement, the merge's weights across a coarse cell's side or the field's
+    cell size) and whether the merge's weights can hide the grid, figures before any shape. After
+    item 50. Its first commit also mends `SplitStoreShape`'s remarks, which give a table four times
+    the finest pool's slots where `TableSlots` keeps eight, the line broken after "from".
+
+    Read on 2026-12-06: the steps come from the merge's share toward a probe above, not from the
+    placement or the field's cells. A probe above in the same layer of the chain's cells as the
+    probe below gives `toward.z` 0, which `splitWayOf` sends to the half above; on a face looking
+    down z that half holds none of the points' rays, so only the probe at half the cell lends, and
+    a line of 26 points steps 0.383 against the dense trace's 0.083, where the wall mirrored to
+    look up z reads 0.105. The shape taken is the share read across both halves at that seam,
+    which gave the same figures as reading the half below where the half above holds no ray
+    (0.113 to 0.139 down z, the mirror unchanged at 0.105) and does not turn on whether one half
+    holds a ray from one frame to the next; the still lamp box's steps between frames are read
+    under both, and the half below taken alone only where the both-halves read steps more. The
+    shares between the probes' own places stay out, since a cascade's places sit half a spacing
+    lower along each axis and step the wall looking up z (0.360 and 0.344). An engine's split
+    store takes the module's default shape at every quality, so what an engine's Low read as
+    steps moving with the field's cells is read again at its pin after this commit.
+
+    Committed as fe9b68d and green on all three systems on 2026-12-06.
+
+54. **A hit's light from the finest takes the same seam.** `splitFinestLight`'s share read for a
+    hit on a face at a whole spacing in z gives its own layer's probes the half above, so a face
+    looking down z takes the whole of their light and one looking up z the grazing share. Read on
+    the ladder's bounce scenes with each wall mirrored, the bounce's level and its steps against
+    the trace on both, and the seam read as item 51 reads it where the figures show the tie. After
+    item 51.
+
+    Closed on 2026-12-06 with no commit of its own. A hit's read stands half the finest spacing off
+    its face, so a face at a whole spacing in z reads from midway between two layers of probes, and
+    a way with z 0 would need a face at an odd eighth and a march stopping on it exactly. With the
+    hit's share set to 0.123 wherever that way is met, all 11 ladder scenes at both configurations
+    read the same to the bit over 32 frames, where halving every share in the half above moves all
+    161 of the closed box's points by up to 0.0009 of their light. Outside the merge's share,
+    `splitWayOf` reads only a ray's own direction, so item 51's mend is the only one the seam needs.
+    The mirrored walls are read under item 55.
+
+55. **Mirrored walls read a quarter apart in level.** With item 51's scene and its wall mirrored
+    to look up z, the two traces agree to four digits, but the store reads the down-z wall at 0.78,
+    0.61 and 0.66 of the trace over the line's thirds and the up-z wall at 1.06, 0.82 and 0.79. A
+    cascade's places do not mirror onto themselves, which the coarse probes may carry. Read with
+    each cascade cut in turn and the room moved by half a spacing, which cascade carries the
+    difference and why, figures before any shape. After item 54.
+
+    Read on 2026-12-06 and closed with `a58ecae`. Cascade 2's part start carries the gap. On the
+    down-z wall the probe's place stands in front of the wall and the part's start rises 0.14 to
+    0.22 off it, nearer the pillars that hide the lamp; on the up-z wall the place stands behind the
+    wall and the start is raised back to its point's height. Kept at their points' starts, the two
+    walls read within 0.024. The mend is item 56, and the step the moves show on the down-z wall is
+    item 57.
+
+    Committed as a58ecae and green on all three systems on 2026-12-06.

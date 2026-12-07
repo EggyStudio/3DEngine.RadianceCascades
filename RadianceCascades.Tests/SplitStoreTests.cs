@@ -716,25 +716,27 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
     // store's own light and the share that left the world its sums keep beside it, which takes the
     // sky of 1, each probe above weighed by the share the probe's own rays let through along the
     // way toward it and by none where no ray reached that way, one in its own layer of cells by the
-    // mean of the ways on the seam of the two halves that hold rays, the one at half its cell
-    // rounded up by all of it, each other along each way above by how near its own share let
-    // through lies to that one's, none where that one's way holds no ray, and where it lends light
-    // along each of the four ways above within the way by how much of the probe's own interval
-    // along that way the march among the store's boxes passes from the probe's place (PlaceSight),
-    // all of it above the finest, and, where any of it does, how much of the gap from the probe's
-    // interval's end along that way to its own interval's start it passes (GapSight), each from its
-    // probe's place, the middle of the finest cells whose rays its chain holds, or for the probe
-    // above from its cell's where the march from its cell to its place meets a box, the sky of 1
-    // above the coarsest cascade, the finest keeping its light along each of the four ways of
-    // cascade 1 within each of its ways, each by the mean the probes above lend along it and by the
-    // mean over the four where none lends along it, and the mean of the four it keeps past its
-    // merged ways, and where through is set a way no ray reached letting all through in place of
-    // merging to none, with the count of the probes above at half a cell rounded up that do not
-    // stand, of the others about a probe standing toward which its rays let some through and let
-    // none through, of the ways of those others weighed by less than all for their share, of the
-    // ways those others lend by less than all for the gap's march, of the ways of cascade 1 within
-    // the finest probes' ways whose own interval's march passes less than all where another lends,
-    // and of those others lending from their cell's place.
+    // mean of the ways on the seam of the two halves that hold rays, one in another layer along a
+    // way that holds no ray, where the probe's rays reach the way straight along z away from that
+    // layer alone, as one in its own layer, its gap marched with no rise along z, the one at half
+    // its cell rounded up by all of it, each other along each way above by how near its own share
+    // let through lies to that one's, none where that one's way holds no ray, and where it lends
+    // light along each of the four ways above within the way by how much of the probe's own
+    // interval along that way the march among the store's boxes passes from the probe's place
+    // (PlaceSight), all of it above the finest, and, where any of it does, how much of the gap from
+    // the probe's interval's end along that way to its own interval's start it passes (GapSight),
+    // each from its probe's place, the middle of the finest cells whose rays its chain holds, or
+    // for the probe above from its cell's where the march from its cell to its place meets a box,
+    // the sky of 1 above the coarsest cascade, the finest keeping its light along each of the four
+    // ways of cascade 1 within each of its ways, each by the mean the probes above lend along it
+    // and by the mean over the four where none lends along it, and the mean of the four it keeps
+    // past its merged ways, and where through is set a way no ray reached letting all through in
+    // place of merging to none, with the count of the probes above at half a cell rounded up that
+    // do not stand, of the others about a probe standing toward which its rays let some through and
+    // let none through, of the ways of those others weighed by less than all for their share, of
+    // the ways those others lend by less than all for the gap's march, of the ways of cascade 1
+    // within the finest probes' ways whose own interval's march passes less than all where another
+    // lends, and of those others lending from their cell's place.
     private static (Dictionary<(int, int), Vector4[]> Merged, int Missing, int Seen, int Unseen, int Apart, int Marched, int Short,
         int Inside) MergedBy(
         Store store, List<(int Entry, Vector3 Place, int Cascade)> probes, bool through = false)
@@ -757,7 +759,7 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
             {
                 var (side, ways) = (4 << c, SplitStoreShape.BaseWays << 2 * c);
                 var (x, y, z) = CellOf(p);
-                var corners = new List<(float Weight, int Entry, bool High, Vector3 Place)>();
+                var corners = new List<(float Weight, int Entry, bool High, bool Level, Vector3 Place)>();
                 var spacing = Shape.Spacing * (1 << c);
                 var from = new Vector3(x, y, z) * spacing;
                 var own = -1;
@@ -779,22 +781,35 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
                     // the one past.
                     var lean = (ox == 0 ? 0.75f : 0.25f) * (oy == 0 ? 0.75f : 0.25f) * (oz == 0 ? 0.75f : 0.25f);
                     own = corner == 0 ? above : own;
-                    var step = (2 * place.Item1 - x + 2) * 25 + (2 * place.Item2 - y + 2) * 5 + 2 * place.Item3 - z + 2;
-                    var way = (int)wayOf[c][4 * step];
-                    var share = store.Light[4 * LightAt(c, p.Entry, way) + 3];
-                    // A probe above in the probe's own layer of cells stands along a way on the
-                    // seam of the two halves, which the kernel gives the half above, and is
-                    // weighed by the mean of the ways of the same texel in both halves that hold
-                    // rays.
-                    if (2 * place.Item3 == z)
+                    // The share the probe's rays let through along the way of a step of the
+                    // lattice, all of it for no step, and along a way on the seam of the two
+                    // halves, which the kernel gives the half above, the mean of the ways of the
+                    // same texel in both halves that hold rays, -1 where none does.
+                    float ShareAlong(int dx, int dy, int dz)
                     {
+                        if (dx == 0 && dy == 0 && dz == 0)
+                            return 1;
+                        var way = (int)wayOf[c][4 * ((dx + 2) * 25 + (dy + 2) * 5 + dz + 2)];
+                        var through = store.Light[4 * LightAt(c, p.Entry, way) + 3];
+                        if (dz != 0)
+                            return through;
                         var below = store.Light[4 * LightAt(c, p.Entry, way + side * side) + 3];
-                        share = share < 0 ? below : below < 0 ? share : 0.5f * (share + below);
+                        return through < 0 ? below : below < 0 ? through : 0.5f * (through + below);
                     }
-                    var weight = corner == 0 ? 1f : share < 0 ? 0f : share;
+                    var (dx, dy, dz) = (2 * place.Item1 - x, 2 * place.Item2 - y, 2 * place.Item3 - z);
+                    var share = corner == 0 ? 1 : ShareAlong(dx, dy, dz);
+                    // One in another layer of cells along a way that holds no ray of the probe's
+                    // own, where the probe's rays reach the way straight along z away from that
+                    // layer and none the way straight toward it, is read as one in the probe's own
+                    // layer, its share along the way level with the probe and its gap marched with
+                    // no rise along z.
+                    var level = share < 0 && dz != 0 && ShareAlong(0, 0, Math.Sign(dz)) < 0 && ShareAlong(0, 0, -Math.Sign(dz)) >= 0;
+                    share = level ? ShareAlong(dx, dy, 0) : share;
+                    var weight = share < 0 ? 0f : share;
                     (seen, unseen) = corner == 0 ? (seen, unseen) : weight > 0 ? (seen + 1, unseen) : (seen, unseen + 1);
                     if (weight > 0)
-                        corners.Add((lean * weight, above, corner == 0, new Vector3(place.Item1, place.Item2, place.Item3) * 2 * spacing));
+                        corners.Add((lean * weight, above, corner == 0, level,
+                            new Vector3(place.Item1, place.Item2, place.Item3) * 2 * spacing));
                 }
                 var result = new Vector4[SplitStoreShape.MergedSlots(c)];
                 static Vector4 Of(Vector4 self, float left, Vector4 up) => self.W < 0 ? new(0, 0, 0, -1)
@@ -824,7 +839,7 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
                         // march whole.
                         var here = from - new Vector3(0.5f * (spacing - Shape.Spacing));
                         float[]? reaches = null;
-                        foreach (var (weight, e, isHigh, place) in corners)
+                        foreach (var (weight, e, isHigh, level, place) in corners)
                         {
                             var (lent, lentWeights) = (new Vector4[4], new float[4]);
                             for (int k = 0; k < 4; k++)
@@ -857,7 +872,8 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
                                 {
                                     var end = here + Child(k) * interval;
                                     var passes = reaches[k] > 0 && lentWeights[k] > 0;
-                                    var gap = passes ? GapSight(store.Boxes, end, end + above - here, SeeingSlack * spacing) : 1;
+                                    var across = level ? new Vector3(above.X - here.X, above.Y - here.Y, 0) : above - here;
+                                    var gap = passes ? GapSight(store.Boxes, end, end + across, SeeingSlack * spacing) : 1;
                                     marched += gap < 1 ? 1 : 0;
                                     sights[k] = passes ? reaches[k] * gap : 0;
                                 }
