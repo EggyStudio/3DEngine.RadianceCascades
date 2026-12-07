@@ -457,6 +457,15 @@ pointer. One commit an engine, after item 3's first part.
     the walk's 2% and the ladder kept; where the bar cannot be met the figures are recorded. The
     engine reads the same step at Sponza at the pin.
 
+    On 2026-12-07 the first commit takes the drop with linear weights on a dropped way's frames
+    until it holds 256 rays, read beside the kept mean, item 24's restart and item 26's drop. At
+    frame 8 it reads 0.003 and 0.036 of the settled light after the sun stepped back and forward
+    against 0.009 and 0.050 under the drop alone, and 0.059, 0.097 and 0.194 with the lamp switched
+    on, off and the room closed against 0.093, 0.130 and 0.209, and a scene with no change reads the
+    same to the bit. The sun's step meets the 20th; its grain at frame 8, 0.024 and 0.042 against
+    the settled view's 0.0008, and the lamp and the closed room miss the bar and are recorded. A way
+    whose hits read a probe that restarted follows in the second commit.
+
 38. **A changed probe's light follows the change at one pace wherever the probe's cell lies.** Found
     on 2026-12-01 by the engine's moved-origin room, which holds that a scene reads the same far
     from the world's origin as at it. With a lamp moved, the room's back wall the lamp lights reads
@@ -686,6 +695,14 @@ pointer. One commit an engine, after item 3's first part.
     hit and at the gather, are this item's first part, about 56 of the 70 ms the two passes take.
     Still after item 31.
 
+    Added on 2026-12-07 from the engine's table at the pin `040c942`, its `18c8db6c` (its reply
+    206). At 1920 by 1080 at `High` the split's passes take 78.4 to 83.9 ms of a frame of 82.4 to
+    90.4 ms, the trace 39.4 to 43.7 ms and the merge 6.5 to 8.5 ms. In four back-to-back batches
+    against `fe9b68d`, item 57's merge takes 0.79, 0.90 and 1.11 ms more at view 1, the door and
+    the gallery, and the frame 0.85, 1.14 and 1.24 ms more, the trace, the seeds and the engine's
+    passes holding within 0.08 ms. That millisecond of the merge is read under this item beside the
+    two reads of the store. Still after item 31.
+
 ## Verdicts
 
 Verdict 3 is settled at 16:36 on 2026-11-28, the build run on `bf355c1` green on the three systems,
@@ -732,6 +749,11 @@ the Windows job 2 minutes with the CPU kernels built at full optimization.
     of a58ecae's, so that a runner as slow as this day's keeps Linux well under the hour; the job's
     limit is not raised. Not a fault of the rule, and not a red run; the run is read again on that
     commit, and an engine's pointer for item 57 moves to that commit once it is green.
+    Read again at 040c942, the run of 2026-12-07 at 10:12: green on all three, 266 of 268 each, the
+    test steps taking 35, 19 and 14 minutes on Linux, Windows and macOS. The Linux suite ran 2,096
+    seconds, four tests at once through its first 1,200 and 3.46 on average; the lamp's edge point
+    ran 1,780 seconds from 316 to the end and is the stream's floor on the runner, its cuts item
+    58's. The engine's pointer for item 57 is 040c942.
 
 ## Decisions
 
@@ -945,3 +967,83 @@ one shortens the lamp's edge point or the passes, item 58's work. The line's 32 
 the suite little, 1,630 seconds against 1,631 at e425012 read side by side, since its cases ran
 beside the merge's tail. The walk, the turned surface and the switch name their times within the
 suite's run, 605, 274 and 197 seconds, each longer than alone since it runs beside the others.
+
+Item 31's first commit, in the commit carrying this line, the item left open on its second commit,
+which marks the ways whose hits read a probe that restarted. Given the boxes a change lights, a way
+a box crosses lets its history go and weighs the frames after by their order until it holds 256
+rays, a frame of c rays moving it by 2c over h + c, h the rays it holds with them, the count word's
+highest bit marking it until then (`SplitChangedBit`). A way no box crosses keeps its light as at
+`040c942`, and with no change the closed room lit by itself over 64 frames, its light, uints, sums
+and gather, and the short walk at both configurations hash the same as at `040c942` by a scratch
+test not committed. The store test fails without the weights, its way 1.1667 off the 17 over 3 it
+holds, and passes in 16 seconds within the suite's run (`dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~A_Split_Way_A_Change_Lets_Go`).
+
+The court's sun stepped an hour reads the four rules side by side on copies of one store warmed 512
+frames under the sun at 14, against targets each the mean of the last 16 of 640 frames of a store
+under the sun at 13 and at 15, the warm-up and the targets made once for all four. At frame 8 the
+worst part reads 0.003 and 0.036 by order, 0.009 and 0.050 under the drop alone, 0.101 and 0.373
+under the restart on spreads and 0.124 and 0.445 keeping the history, by order within a 20th from
+frames 2 and 5 and alone from frames 2 and 9. The grain at frame 8 reads 0.024 and 0.042 by order
+and 0.022 and 0.051 alone. The test holds the 20th at frame 8 by order for both steps and the grain
+there at 0.030 and 0.053, a quarter over its readings, which are the scratch reading's to the third
+place (`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~The_Courts_Sun_Stepped`). At frame 48 the sun at 13 reads 0.015 by order against
+0.009 alone, its floor, the worst part there, above its settled light from frame 9 by order and from
+frame 16 alone, and the sun at 15 reads 0.021 against 0.029. At an engine's configuration, by
+readings not committed, the steps read 0.004 and 0.036 at frame 8 by order with a grain of 0.024 and
+0.042, within a 20th from frames 2 and 6, against 0.011 and 0.052 alone with 0.026 and 0.054, from
+frames 3 and 9, 0.100 and 0.370 on spreads and 0.124 and 0.443 keeping the history. The lamp and the
+closed room under the four rules, read the same way by readings not committed, stand in the README
+beside the court. At frame 8 the lamp switched on reads 0.371, 0.283, 0.093 and 0.059 keeping the
+history, on spreads, alone and by order, and switched off 0.387, 0.327, 0.130 and 0.097, and the
+closed room's floor keeps 0.952, 0.801, 0.209 and 0.194 of its open light, and 0.779, 0.325, 0.159
+and 0.150 at frame 48. Switches' bounds stand. Given the box the lamp lies within 0.05 from frame 2
+both ways, 0.017 at frame 8, and the strip's 90th part steps from 0.753 to 0.116 by frame 16 against
+0.066 alike, under its bound of 0.151, its mean over frames 11 to 24 0.099 against 0.086, 1.15
+times, the square root of 4 over 3 that three quarters of the rays' worth gives on light standing
+still.
+
+The whole form takes 6,950 seconds on 16 cores, since a store lit by itself asks for every probe its
+hits read, about five times a plain store's frame. A short form of 16 frames before and 40 after
+took 307 seconds on four cores, past the minute, and its stores did not settle, the sun at 13
+drifting 0.096 from its own target, so it gives no reading a bound could hold. No short form runs in
+the push suite. The test runs only where RC_LADDER is set, in a class of its own
+(`ProbeMergeTests.SunSteps`), and the push suite holds the rule by the store test and by Switches'
+lamp and strip given the box, which run it. Alone on four pinned cores the suite passes 268 of 270
+with the two held tests skipped in 1,181 seconds against 1,147 at `040c942`, the store test taking
+16 of them, its scope's memory at most 8,672 MB against 5,038 with the nested classes starting in
+another order, the switches, the still lamp box and the lamps' edge together at the start (`taskset
+-c 0,2,4,6 dotnet test RadianceCascades.Tests`). The lamps' edge ends at 1,081 seconds and the probe
+merge's own class at 1,179, so the suite ends with that class.
+
+The grain's cause was read once as asked, by a reading not committed. The court standing still under
+the sun at 14 with every way let go at frame 0 reads a grain of 0.096, 0.062, 0.036, 0.026, 0.017
+and 0.009 at frames 1, 2, 4, 8, 16 and 48 by order, and 0.026 at frame 8 alike. The count's part at
+frame 8 is then 0.026, all of the step's 0.024 under the sun at 13 and 0.6 of its 0.042 at 15, the
+rest there, about 0.033 in quadrature, the step's own. The settled 0.0008 is a frame read against
+the mean of its own store's last 16 frames, which share its rays, and the court kept at 256 rays a
+way read against the target settled apart reads 0.003. The count's 0.026 is 8.7 times that, against
+6.5 for three quarters of eight rays' worth against 256, the rest not split, and the still court's
+grain falls by 1.4 and 1.5 a doubling of frames from 4 to 16, near the square root of 2 of a count
+alone. More rays on a fresh way cut the grain where it is the count's, all of it under the sun at 13
+and 0.6 of it at 15, by the square root of the rays' ratio.
+
+The sheet of the worst part and the grain by frame under the four rules
+(`2026-12-07-item-31-sun-step.webp`) and the court unfolded at frame 8 under the drop alone and by
+order beside its settled light, with each less the settled light in red and blue at a quarter of its
+mean (`2026-12-07-item-31-court-views.webp`), go in .github/assets/readings with their captions,
+drawn by Tools' chart.py and sheet.py from the layouts the test writes where RC_PICTURES names a
+folder. In the views the step to 15 leaves the floor and the north wall brighter than settled under
+both rules, less so by order, and the step to 13 lies about as far from settled under both. Every
+row LADDER.md holds reads the same as at `e425012` to the last digit at both configurations, the
+file taking `040c942` as its tree in its two lines naming it, in 4 hours 29 minutes on twelve cores
+(`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~The_Ladder`). The whole walk moves 0.022 and 0.015 of its mean and steps 0.011
+and 0.004 at worst and at the 99th part at an engine's configuration and 0.011, 0.006, 0.005 and
+0.003 at the module's, as its rows hold (`RC_LADDER=.github/LADDER.md dotnet test
+RadianceCascades.Tests --filter
+FullyQualifiedName~A_Corridors_Fixed_Point_Moves_Between_Steps_Of_The_Eye_On_The_Split_Probes`).
+With the build clean under warnings as errors the suite passed 268 of 270 and skipped the two held
+tests in 57 minutes on eight of the slower cores beside the ladder (`taskset -c 16-23 dotnet test
+RadianceCascades.Tests`).

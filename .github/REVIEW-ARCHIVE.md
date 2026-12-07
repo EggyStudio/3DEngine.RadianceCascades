@@ -4240,7 +4240,7 @@ the wall point's and the turned surface's readings of this tree. The pinned suit
 in 27 min 59 s on four cores against 21 min 38 s at 6f01782, which at 6f01782's Linux step of 34.5
 minutes to its pinned suite comes to about 45 minutes under the job's limit of 60.
 
-Item 34's cost in the host, Sponza's view 1 on an RTX 4070 over a 60-frame profile, by the host's
+Item 34's cost in the host, Sponza's view 1 on the development GPU over a 60-frame profile, by the host's
 reading, is 4.36 ms for the merge pass at 29384cb against 3.89 at 6f01782, 12 percent more, and
 34.16 ms for the frame against 33.81, the march adding 2 copies of the table, 26 against 24. The
 item stays open for the umbra's remainder, the world-fixed read of the field its next try, held to

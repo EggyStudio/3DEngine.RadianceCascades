@@ -271,10 +271,34 @@ stepped brings its points' 90th part from 0.706 to 0.494 by the 16th frame, unde
 start its test holds by less than 0.002, the finest keeping the light above along each way of the
 second cascade apart giving a point a way still behind the step where the mean over the four blended
 it with three others (`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
-FullyQualifiedName~The_Sun_Stepped`). The build's run reads given the box alone
-over fewer frames, 16 before the change and 40 after, against whose last 8 the lamp lies within 0.05
-from the 2nd frame switched on and switched off and the strip's 90th part steps from 0.753 to 0.066
-by the 16th (`dotnet test RadianceCascades.Tests --filter FullyQualifiedName~A_Lamp_Switched`).
+FullyQualifiedName~The_Sun_Stepped`). Given the boxes a change lights (`ISplitChanges`), each way
+whose rays may cross one lets its history go and weighs the frames after by their order until it
+holds `SplitKeptRays` rays, a frame of c rays moving it by a share of 2c over h + c, h the rays it
+holds with them, while `SplitChangedBit` marks it in its count. The light a way's rays meet goes on
+moving over the frames after a change, a bounce a frame as the probes its hits read take the change
+in turn, so its first frames hold light the change has yet to reach, and weighed alike they hold the
+way back until its cap, where weighed by their order they leave it sooner and its light holds about
+three quarters of the rays' worth of their plain mean. The court's sun stepped an hour from 14 to 13
+and to 15, its store lit by itself, lies within a 20th of the light the store settles to by its
+parts from the 2nd and the 5th frame, 0.003 and 0.036 at the 8th, at a grain about each part of
+0.024 and 0.042 there, where weighing the frames alike it lies within a 20th from the 2nd and the
+9th, 0.009 and 0.050 at the 8th, at a grain of 0.022 and 0.051 (`RC_LADDER=.github/LADDER.md dotnet
+test RadianceCascades.Tests --filter FullyQualifiedName~The_Courts_Sun_Stepped`). Read the same way
+and lit by itself, the lamp wall's second lamp switched on lies 0.371 off at the 8th frame keeping
+each way's history, 0.283 given the spreads, 0.093 given the box with its frames alike and 0.059 by
+their order, the last two within a 20th from the 22nd and the 10th frame, and switched off 0.387,
+0.327, 0.130 and 0.097, the third not within a 20th by the 48th and the last from the 22nd (by
+readings not committed). A room open to the sky closed by its lid and lit by itself keeps on its
+floor 0.952, 0.801, 0.209 and 0.194 of its open light at the 8th frame and 0.779, 0.325, 0.159 and
+0.150 at the 48th, where it settles to none, since a way whose rays the lid does not cross keeps its
+history though its hits read probes the change let go (by readings not committed). The build's run
+reads given the box alone over fewer frames, 16 before the change and 40 after, against whose last 8
+the lamp lies within 0.05 from the 2nd frame switched on and switched off and the strip's 90th part
+steps from 0.753 to 0.116 by the 16th, where weighing the frames alike gives 0.066, since the
+strip's points stand still from about the 11th frame and hold three quarters of the rays' worth, so
+their 90th part over the 11th to the 24th reads 0.099 against 0.086 on average, 1.15 times, the
+square root of 4 over 3 (`dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~A_Lamp_Switched`).
 `keepSplitLight` with no spreads keeps each way's history always, since a way of the corridor's walk
 below, whose probes take 4.1 to 4.5 rays a frame over their 32 ways, meets by chance a run of frames
 of one ray each past its spread often enough to start again on noise. `mergeSplitCascade` merges

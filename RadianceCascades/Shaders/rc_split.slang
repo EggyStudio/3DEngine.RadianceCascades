@@ -1680,8 +1680,20 @@ public static const float SplitSumScale = 1024.0;
 public static const uint SplitKeptRays = 256u;
 
 // The bits of a way's count of rays that count the frame's rays, the bits above them keeping how
-// many rays its kept light is the mean of.
+// many rays its kept light is the mean of, and the highest of those marking a way a change let go
+// (SplitChangedBit).
 public static const uint SplitCountBits = 20u;
+
+// The bit of a way's count of rays that marks a way a change let go (keepSplitLight with changes)
+// until its kept light is the mean of SplitKeptRays rays. Such a way moves toward a frame's light
+// by a share of 2c over h + c, c the frame's rays and h the rays it holds with them, so frames of
+// as many rays each weigh 1, 2, 3 and on in the order they came. After a change the light a way's
+// rays meet goes on moving over the frames that follow, a bounce a frame as the probes its hits
+// read take the change in turn, so its first frames hold light the change has yet to reach, and
+// weighed alike they hold the way back over all the frames to its cap. Weighed by their order they
+// leave it sooner, and every frame still counts toward its mean, so the way's light holds about
+// three quarters of the rays' worth the plain mean of its frames would.
+public static const uint SplitChangedBit = 1u << 31u;
 
 // The uints of each way in each half of the sums (splitSums).
 public static const uint SplitSumUints = 4u;
@@ -2003,7 +2015,9 @@ public void keepSplitLight<W : IStoreUints, S : IStoreSums, L : IStoreLight>(W u
 // SplitKeptRays, so without it a way that took most of its rays before a change keeps their share
 // of the light before, a way a change cuts off from its rays keeps that light whole, and a change
 // of the share let through moves no light of its frames, so a rule read from a way's own frames
-// cannot tell it in time, and the scene that changed names where.
+// cannot tell it in time, and the scene that changed names where. A way it lets go weighs the
+// frames after by their order until it holds SplitKeptRays rays (SplitChangedBit), and every way
+// no change crosses keeps its light as a store given none does.
 public void keepSplitLight<W : IStoreUints, S : IStoreSums, L : IStoreLight, C : ISplitChanges>(W uints, S sums, L light,
     SplitFrame frame, SplitStore shape, uint index, float spread, C changes)
 {
@@ -2035,9 +2049,10 @@ public void keepSplitLight<W : IStoreUints, S : IStoreSums, L : IStoreLight, C :
             }
         return;
     }
-    bool fresh = uints.load(at + 2u) == frame.frame || changes.changes() > 0u
+    bool crosses = changes.changes() > 0u
         && splitWayCrosses(changes, frame, shape, cascade, splitCellOf(frame, shape, uints.load(at)),
             (index - lights) % splitWays(cascade));
+    bool fresh = uints.load(at + 2u) == frame.frame || crosses;
     for (uint k = 0u; fresh && cascade == 0u && k < 4u; k++)
         uints.store(splitSightAt(splitLaidOut(shape)) + 4u * index + k, 0u);
     float4 kept = fresh ? float4(0.0, 0.0, 0.0, -1.0) : light.lightAt(index);
@@ -2046,7 +2061,8 @@ public void keepSplitLight<W : IStoreUints, S : IStoreSums, L : IStoreLight, C :
     float squares = asfloat(packed & 0xFFFFFF00u);
     float past = spread > 0.0 ? float(int(packed << 24u) >> 24) / 127.0 * spread : 0.0;
     uint count = counts & ((1u << SplitCountBits) - 1u);
-    uint held = fresh ? 0u : counts >> SplitCountBits;
+    uint held = fresh ? 0u : (counts & ~SplitChangedBit) >> SplitCountBits;
+    bool changed = crosses || !fresh && (counts & SplitChangedBit) != 0u;
     if (count > 0u)
     {
         float4 mean = float4(float(sums.loadLight(summed)), float(sums.loadLight(summed + 1u)), float(sums.loadLight(summed + 2u)),
@@ -2069,7 +2085,8 @@ public void keepSplitLight<W : IStoreUints, S : IStoreSums, L : IStoreLight, C :
         else
             past = 0.0;
         held = min(held + count, SplitKeptRays);
-        float share = min(float(count) / float(held), 1.0);
+        float share = changed && held < SplitKeptRays ? min(2.0 * float(count) / float(held + count), 1.0)
+            : min(float(count) / float(held), 1.0);
         kept = lerp(kept, mean, share);
         left = lerp(left, float(sums.loadLight(summed + 3u)) / (SplitSumScale * float(count)), share);
         squares = lerp(squares, brought * brought, share);
@@ -2077,7 +2094,7 @@ public void keepSplitLight<W : IStoreUints, S : IStoreSums, L : IStoreLight, C :
             sums.storeLight(summed + k, 0u);
         sums.storeRays(summed, 0u);
     }
-    sums.storeRays(summed + 1u, held << SplitCountBits);
+    sums.storeRays(summed + 1u, held << SplitCountBits | (changed && held < SplitKeptRays ? SplitChangedBit : 0u));
     int sum = spread > 0.0 ? int(round(clamp(past / spread, -1.0, 1.0) * 127.0)) : 0;
     sums.storeRays(summed + 2u, (asuint(squares) & 0xFFFFFF00u) | (uint(sum) & 0xFFu));
     sums.storeRays(summed + 3u, asuint(left));

@@ -8,8 +8,20 @@ names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit 
 
 ## 2026-12-07
 
+![](.github/assets/readings/2026-12-07-item-31-court-views.webp)
+The court unfolded at frame 8 after each step, its south wall, floor and north wall under the drop
+alone and by order beside the settled light, with each less the settled light in red and blue at a
+quarter of its mean.
+
+![](.github/assets/readings/2026-12-07-item-31-sun-step.webp)
+The court's bounce over 48 frames after the sun stepped from 14 to 13 and to 15, its worst part's
+distance from the settled light and its grain, under the kept mean, the restart on spreads, the drop
+alone and the drop with its frames weighed by order, the last within a 20th by frame 2 and frame 5.
+
 Commits that day
 
+- `040c942` The push suite reads the line of light at 32 frames and runs the probe merge's long
+  tests in classes of their own beside each other, so the Linux job ends well within its hour.
 - `e425012` The merge weighs a probe above in another layer of cells, along a way holding no ray of
   the probe's own where the probe's rays reach the way straight along z away from that layer and
   none the way toward it, as one in the probe's own layer, so a wall facing down z moved a quarter

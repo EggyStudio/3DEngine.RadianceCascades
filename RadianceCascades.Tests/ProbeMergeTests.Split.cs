@@ -99,6 +99,20 @@ public sealed partial class ProbeMergeTests
                 (setup[58], setup[59], setup[60], setup[61], setup[62], setup[63]) = (light.Length, grid.X, grid.Y, grid.Z, grid.W, Size);
         }
 
+        // A copy of store as it stands, its buffers its own, gathering the points given or the
+        // store's own, so a test reads several rules on from one store's frames, or gathers points
+        // the store's own frames do not, with nothing the copy asks for moving the store.
+        public SplitRun(SplitRun store, (Vector3 Place, Vector3 Normal)[]? points = null)
+        {
+            Shape = store.Shape;
+            (cellLight, setup, cells, seen) = ([.. store.cellLight], [.. store.setup], store.cells, store.seen);
+            (beforeLight, beforeUints, eye, frame, asked, refusals) = (store.beforeLight, store.beforeUints, store.eye, store.frame, store.asked, [.. store.refusals]);
+            (Uints, LightSums, RaySums, Light) = ([.. store.Uints], [.. store.LightSums], [.. store.RaySums], [.. store.Light]);
+            gathered = points is null ? store.gathered : Floats(points);
+            Taken = points is null ? [.. store.Taken] : new float[4 * points.Length];
+            (setup[13], Rays) = (gathered.Length / 8, store.Rays);
+        }
+
         public SplitStoreShape Shape { get; }
         public uint[] Uints { get; }
 
@@ -177,6 +191,8 @@ public sealed partial class ProbeMergeTests
                 // the second uint of the way's rays' sums.
                 Rays = Enumerable.Range(0, Shape.CascadeLights(0)).Sum(i => (int)(RaySums[SplitStoreShape.SumUints * i + 1] & 0xFFFFF));
                 Run(5, Shape.OwnLights);
+                for (int i = 0; FramesAlike && i < Shape.OwnLights; i++)
+                    RaySums[SplitStoreShape.SumUints * i + 1] &= ~SplitChangedBit;
                 setup[64] = 0;
                 for (int c = Shape.Cascades - 1; c >= 0; c--)
                     Run(6, Shape.CascadeLights(c), c);
@@ -290,6 +306,14 @@ public sealed partial class ProbeMergeTests
         // The light each cell of the test's one cascade sends from the next frame, as the light
         // given at the start lays it.
         public void Lit(float[] light) => light.CopyTo(cellLight, 0);
+
+        // Where set, each way's mark of a change (SplitChangedBit) is cleared after each frame's
+        // keeping, so a way a change let go weighs its frames after alike, the change's drop alone,
+        // which a test reads beside the store's own rule.
+        public bool FramesAlike { get; init; }
+
+        // The mark of a way a change let go in its count of rays, as the Slang SplitChangedBit.
+        public const uint SplitChangedBit = 1u << 31;
 
         // The boxes the next frame changed, which its ways whose rays may cross one let go
         // (keepSplitLight with changes), at most ten.

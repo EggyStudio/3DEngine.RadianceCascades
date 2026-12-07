@@ -24,7 +24,7 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
         public readonly uint[] LightSums = new uint[shape.Sums];
         public readonly uint[] RaySums = new uint[shape.Sums];
         public readonly float[] Light = new float[4 * shape.Lights];
-        private readonly float[] setup = new float[18];
+        private readonly float[] setup = new float[25];
         public readonly float[] Boxes = boxes is { Length: > 0 } ? boxes : [1000, 1000, 1000, 0, 1001, 1001, 1001, 0];
 
         public float[] Run(int pass, Vector3 eye, uint frame, float[] points, int threads, int cascade = 0)
@@ -33,6 +33,8 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
             (setup[0], setup[1], setup[2], setup[3], setup[4]) = (pass, eye.X, eye.Y, eye.Z, frame);
             (setup[5], setup[6], setup[7]) = (shape.Slots, shape.Spacing, shape.Cascades);
             (setup[11], setup[12], setup[13], setup[14], setup[15], setup[16], setup[17]) = (cascade, count, Boxes.Length / 8, 64, 1, FreshFrames, AgreeSpread);
+            (setup[18], setup[19], setup[20], setup[21], setup[22], setup[23], setup[24]) = Change is { } box
+                ? (1, box.Low.X, box.Low.Y, box.Low.Z, box.High.X, box.High.Y, box.High.Z) : (0, 0, 0, 0, 0, 0, 0);
             var taken = new float[4 * Math.Max(Math.Max(2 * shape.Cascades * count, shape.Entries), Math.Max(160, threads))];
             CpuKernel.Run("split_store_cpu.slang", ((uint)(threads + 63) / 64, 1, 1), setup, points.Length == 0 ? new float[8] : points, Uints, LightSums, RaySums,
                 Light, taken, Boxes);
@@ -75,6 +77,10 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
         // The spreads past which a way's frames disagree with its light, 0 for a way that keeps its
         // history always.
         public float AgreeSpread { get; init; }
+
+        // The box the frame changed, whose ways that may cross it its keeping lets go
+        // (keepSplitLight with changes), or none.
+        public (Vector3 Low, Vector3 High)? Change { get; set; }
 
         // The uint k of way i's sums read as WayUints a way, its light in red, green and blue and
         // the share that left the world from the light's half, then the share let through, the
@@ -588,6 +594,50 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
             + $"{capped.Count} ways past the cap moved by a share of one over it a ray within {worstCapped:0.000000}";
         output.WriteLine(said);
         Assert.True(worst < 1e-5f && worstCapped < 1e-5f && fresh > 0 && followed > 0 && held > 0 && capped.Count > 0, said);
+    }
+
+    [CpuKernelFact]
+    public void A_Split_Way_A_Change_Lets_Go_Weighs_Its_Frames_After_By_Their_Order_Until_It_Holds_256_Rays()
+    {
+        // Each known way of the finest cascade's probes in the lit corridor after 32 frames is
+        // handed sums of 8 rays of light k at the kth of 32 frames more, the first of which names
+        // a box about the corridor as changed. Each way lets its light go and weighs the frames
+        // after by their order (SplitChangedBit), so after the 8th it keeps the sum of k times k
+        // over the sum of k, 17/3, where weighing them alike keeps their mean, 4.5, and its count
+        // holds the mark while its rays number under 256. At the 32nd frame it holds 256 rays and
+        // lets the mark go, its light at each frame as that rule moves it.
+        var points = CorridorFaces();
+        var eye = new Vector3(0, 1.5f, 0);
+        var store = new Store(Shape, CorridorLitBoxes);
+        for (uint frame = 1; frame <= 32; frame++)
+            store.Frame(eye, frame, points, rays: true);
+        var finest = store.Probes(eye, 32).Where(p => p.Cascade == 0).ToList();
+        var known = finest.SelectMany(p => Enumerable.Range(0, SplitStoreShape.BaseWays).Select(w => LightAt(0, p.Entry, w)))
+            .Where(i => store.Light[4 * i + 3] >= 0).ToList();
+        var (kept, held, worst, eighth) = (0f, 0u, 0f, 0f);
+        var marks = true;
+        for (uint k = 1; k <= 32; k++)
+        {
+            store.Frame(eye, 32 + k, points, keep: false);
+            foreach (var i in known)
+            {
+                for (int c = 0; c < 3; c++)
+                    store.Sum(i, c) = 8 * k * 1024;
+                store.Sum(i, 5) = store.Sum(i, 5) & ~0xFFFFFu | 8;
+            }
+            store.Change = k == 1 ? (new(-61, -1, -2.25f), new(61, 4.5f, 2.25f)) : null;
+            store.Keep(eye, 32 + k);
+            held = Math.Min(held + 8, KeptRays);
+            kept += (k - kept) * (held < KeptRays ? 2f * 8 / (held + 8) : 8f / held);
+            worst = MathF.Max(worst, known.Max(i => MathF.Abs(store.Light[4 * i] - kept) / kept));
+            marks &= known.All(i => store.Sum(i, 5) == (held << 20 | (held < KeptRays ? 1u << 31 : 0)));
+            if (k == 8)
+                eighth = known.Max(i => MathF.Abs(store.Light[4 * i] - 17f / 3));
+        }
+        var said = $"{known.Count} ways let go kept within {eighth:0.000000} of 17/3 after the 8th frame, each frame within {worst:0.000000} "
+            + $"of the rule's light as a share of it, and {(marks ? "held" : "did not hold")} the mark while under 256 rays";
+        output.WriteLine(said);
+        Assert.True(known.Count > 0 && eighth < 1e-5f && worst < 1e-5f && marks, said);
     }
 
     [CpuKernelFact]

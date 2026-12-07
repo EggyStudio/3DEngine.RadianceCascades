@@ -9,8 +9,9 @@
 // points at 12, the count of boxes at 13, the world's half width about its middle at 14, the sky's
 // light at 15, the frames within which a probe is fresh at 16, 0 for one ray a point always, and
 // the spreads past which a way's frames disagree with its light at 17, 0 for a way that keeps its
-// history always. A point is two float4, its place with 1 in w where the eye sees it, then its
-// normal, and a box two, its low corner with the light it sends in w, then its high corner.
+// history always, and the boxes the frame changed at 18, 0 or 1, the box's low corner from 19 and
+// its high corner from 22. A point is two float4, its place with 1 in w where the eye sees it, then
+// its normal, and a box two, its low corner with the light it sends in w, then its high corner.
 import rc_split;
 
 RWStructuredBuffer<float> setup;
@@ -28,6 +29,14 @@ struct BufferPoints : IVisiblePoints
     float3 normalAt(uint index) { return points[index * 2u + 1u].xyz; }
     void keepTaken(uint index, float3 value) { taken[index] = float4(value, 1.0); }
     bool seenAt(uint index) { return points[index * 2u].w > 0.0; }
+}
+
+// The box the frame changed, as the setup holds it from 18.
+struct SetupChange : ISplitChanges
+{
+    uint changes() { return uint(setup[18]); }
+    float3 changeLow(uint k) { return float3(setup[19], setup[20], setup[21]); }
+    float3 changeHigh(uint k) { return float3(setup[22], setup[23], setup[24]); }
 }
 
 struct PlainUints : IStoreUints
@@ -196,7 +205,10 @@ void test(uint3 id : SV_DispatchThreadID)
     else if (pass == 9u && index < uint(setup[12]))
         traceSeenRays(seen, hits, store, sums, frame, shape, index, uint(setup[16]));
     else if (pass == 10u)
-        keepSplitLight(store, sums, kept, frame, shape, index, setup[17]);
+    {
+        SetupChange changes;
+        keepSplitLight(store, sums, kept, frame, shape, index, setup[17], changes);
+    }
     else if (pass == 14u)
         mergeSplitCascade(hits, store, sums, kept, sky, frame, shape, uint(setup[11]), index);
     else if (pass == 11u && index < uint(setup[12]))
