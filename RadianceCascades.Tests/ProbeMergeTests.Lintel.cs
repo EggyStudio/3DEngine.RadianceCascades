@@ -1,5 +1,6 @@
 using System.Numerics;
 using Xunit;
+using Xunit.Abstractions;
 
 namespace RadianceCascades.Tests;
 
@@ -221,110 +222,119 @@ public sealed partial class ProbeMergeTests
         return (float)(MathF.PI * rows.Sum() / (side * side));
     }
 
-    [CpuKernelTheory]
-    [InlineData(Merge.AtRayEnd)]
-    [InlineData(Merge.ByReachSight)]
-    [InlineData(Merge.ByMarchedSight)]
-    [InlineData(Merge.AboutProbe)]
-    public void A_Room_Open_Under_A_Lintel_Reads_Its_Deep_End_Against_The_Light_Traced_There(Merge merge)
+    /// <summary>
+    /// The room open under a lintel read at its deep end and at its face toward the opening by each
+    /// merge, a class of its own so xunit runs its cases beside the other tests of ProbeMergeTests,
+    /// which it runs one after another, since together they take longer than most of them.
+    /// </summary>
+    public sealed class Lintels(ITestOutputHelper output)
     {
-        var (cells, light) = LintelScene();
-        // The finest level's 64 probes at 1.5 m, x from -5.5 at the opening to 1.5 at the room's
-        // depth fastest, then z, their faces toward the opening at -x. Each is traced finely, 64 by
-        // 64 ways and 16 by 16 at each hit, about a quarter of a second a probe on 32 cores, half
-        // of the test's half minute.
-        var points = (from z in Enumerable.Range(0, 8)
-                      from x in Enumerable.Range(0, 8)
-                      select (new Vector3(-5.5f + x, 1.5f, -3.5f + z), -Vector3.UnitX)).ToArray();
-        var setting = new Setting { FieldCascades = LintelField, CellLight = light, SkyLight = LintelSky, Moved = true, Points = points, Merge = merge };
-        var merged = Passes(cells, LintelLevels, UnderLintel, setting);
-        var marched = Passes(cells, LintelLevels, UnderLintel, setting with { Reference = true });
-        var traced = points.Select(p => TracedAgainstBoxes(MovedOff(p.Item1), -Vector3.UnitX)).ToArray();
-        var over = merged.Taken.Select((taken, i) => taken / traced[i]).ToArray();
-        double Column(float[] read, int x) => Enumerable.Range(0, 8).Average(z => read[z * 8 + x] / traced[z * 8 + x]);
-        var (nearer, deepest, probe) = (Column(merged.Taken, 6), Column(merged.Taken, 7), over[4 * 8 + 6]);
-        var within = over.Count(q => Math.Abs(q - 1) <= 0.25);
-        var said = $"{merge}, under the lintel the probe at (0.5, 1.5, 0.5) takes {merged.Taken[4 * 8 + 6]:0.0000} merged against {traced[4 * 8 + 6]:0.0000} traced, "
-            + $"{probe:0.000} of it, the columns at x 0.5 and 1.5 {nearer:0.000} and {deepest:0.000} of it on the mean, {within} of 64 probes within a "
-            + $"quarter of it, and with each probe's own texels marched on {marched.Taken[4 * 8 + 6]:0.0000} at the probe, "
-            + $"{Column(marched.Taken, 6):0.000} and {Column(marched.Taken, 7):0.000} on the mean";
-        output.WriteLine(said);
-        // A ray ending short of the lintel whose far probes disagree on where a surface lies along
-        // its way, some meeting the lintel's inner face and some passing under it, marches across
-        // the far interval itself (mergedLight), so the deep end takes 0.819 of the traced light
-        // at the probe and 0.932 and 0.895 on the means at x 0.5 and 1.5, 62 of the 64 probes
-        // within a quarter, where far probes standing a spacing off the ray read it 1.402, 1.472
-        // and 1.405, 38 of 64. Each probe's own texels marched on take 0.548 and 0.446 on the
-        // means, one ray a texel missing the opening's narrow strip. By the merge at the ray's end
-        // the probe and the two means may lie neither a quarter under the trace nor a quarter
-        // over it. By reach sight the probe takes 0.488 and the means 0.584 and 0.684, 40 of 64
-        // probes within a quarter. A ray toward the opening that meets nothing on to the far
-        // level's end keeps every far probe whose own hit lies past that end, those above the
-        // opening meeting the lintel's inner face among them, and each is read toward the ray's
-        // point at its hit's depth, under the lintel, a way from a probe above that falls past
-        // the lintel's edge onto the ground outside and not toward the sky the ray meets. Its
-        // probe and means may lie no further under the trace than 0.4 and 0.5 of it. By marched
-        // sight the probe takes 0.151 and the means 0.148 and 0.148, none of the 64 probes within
-        // a quarter. The coarsest level's probes about the room's stand outside its faces, none
-        // seen, so a texel of the level below whose ray reaches its end toward the opening takes
-        // its own ray alone and none of the sky past it. Its probe and means may lie no further
-        // under the trace than a tenth of it. About its own probe the probe takes 1.184 and the
-        // means 1.128 and 1.070, 56 of 64 probes within a quarter, every far probe that sees the
-        // probe's place kept with no march to leave out those above the opening. Its probe and
-        // means may lie neither a quarter under the trace nor a quarter over it.
-        Assert.True(merge switch
+        [CpuKernelTheory]
+        [InlineData(Merge.AtRayEnd)]
+        [InlineData(Merge.ByReachSight)]
+        [InlineData(Merge.ByMarchedSight)]
+        [InlineData(Merge.AboutProbe)]
+        public void A_Room_Open_Under_A_Lintel_Reads_Its_Deep_End_Against_The_Light_Traced_There(Merge merge)
         {
-            Merge.AtRayEnd => probe is >= 0.75f and <= 1.25f && nearer is >= 0.75 and <= 1.25 && deepest is >= 0.75 and <= 1.25 && within >= 60,
-            Merge.AboutProbe => probe is >= 0.75f and <= 1.25f && nearer is >= 0.75 and <= 1.25 && deepest is >= 0.75 and <= 1.25 && within >= 52,
-            Merge.ByReachSight => probe is >= 0.4f and <= 1.25f && nearer is >= 0.5 and <= 1.25 && deepest is >= 0.5 and <= 1.25 && within >= 36,
-            _ => probe is >= 0.1f and <= 1.25f && nearer is >= 0.1 and <= 1.25 && deepest is >= 0.1 and <= 1.25,
-        }, said);
-    }
+            var (cells, light) = LintelScene();
+            // The finest level's 64 probes at 1.5 m, x from -5.5 at the opening to 1.5 at the
+            // room's depth fastest, then z, their faces toward the opening at -x. Each is traced
+            // finely, 64 by 64 ways and 16 by 16 at each hit, about a quarter of a second a probe
+            // on 32 cores, half of the test's half minute.
+            var points = (from z in Enumerable.Range(0, 8)
+                          from x in Enumerable.Range(0, 8)
+                          select (new Vector3(-5.5f + x, 1.5f, -3.5f + z), -Vector3.UnitX)).ToArray();
+            var setting = new Setting { FieldCascades = LintelField, CellLight = light, SkyLight = LintelSky, Moved = true, Points = points, Merge = merge };
+            var merged = Passes(cells, LintelLevels, UnderLintel, setting);
+            var marched = Passes(cells, LintelLevels, UnderLintel, setting with { Reference = true });
+            var traced = points.Select(p => TracedAgainstBoxes(MovedOff(p.Item1), -Vector3.UnitX)).ToArray();
+            var over = merged.Taken.Select((taken, i) => taken / traced[i]).ToArray();
+            double Column(float[] read, int x) => Enumerable.Range(0, 8).Average(z => read[z * 8 + x] / traced[z * 8 + x]);
+            var (nearer, deepest, probe) = (Column(merged.Taken, 6), Column(merged.Taken, 7), over[4 * 8 + 6]);
+            var within = over.Count(q => Math.Abs(q - 1) <= 0.25);
+            var said = $"{merge}, under the lintel the probe at (0.5, 1.5, 0.5) takes {merged.Taken[4 * 8 + 6]:0.0000} merged against {traced[4 * 8 + 6]:0.0000} traced, "
+                + $"{probe:0.000} of it, the columns at x 0.5 and 1.5 {nearer:0.000} and {deepest:0.000} of it on the mean, {within} of 64 probes within a "
+                + $"quarter of it, and with each probe's own texels marched on {marched.Taken[4 * 8 + 6]:0.0000} at the probe, "
+                + $"{Column(marched.Taken, 6):0.000} and {Column(marched.Taken, 7):0.000} on the mean";
+            output.WriteLine(said);
+            // A ray ending short of the lintel whose far probes disagree on where a surface lies
+            // along its way, some meeting the lintel's inner face and some passing under it,
+            // marches across the far interval itself (mergedLight), so the deep end takes 0.819 of
+            // the traced light at the probe and 0.932 and 0.895 on the means at x 0.5 and 1.5, 62
+            // of the 64 probes within a quarter, where far probes standing a spacing off the ray
+            // read it 1.402, 1.472 and 1.405, 38 of 64. Each probe's own texels marched on take
+            // 0.548 and 0.446 on the means, one ray a texel missing the opening's narrow strip. By
+            // the merge at the ray's end the probe and the two means may lie neither a quarter
+            // under the trace nor a quarter over it. By reach sight the probe takes 0.488 and the
+            // means 0.584 and 0.684, 40 of 64 probes within a quarter. A ray toward the opening
+            // that meets nothing on to the far level's end keeps every far probe whose own hit lies
+            // past that end, those above the opening meeting the lintel's inner face among them,
+            // and each is read toward the ray's point at its hit's depth, under the lintel, a way
+            // from a probe above that falls past the lintel's edge onto the ground outside and not
+            // toward the sky the ray meets. Its probe and means may lie no further under the trace
+            // than 0.4 and 0.5 of it. By marched sight the probe takes 0.151 and the means 0.148
+            // and 0.148, none of the 64 probes within a quarter. The coarsest level's probes about
+            // the room's stand outside its faces, none seen, so a texel of the level below whose
+            // ray reaches its end toward the opening takes its own ray alone and none of the sky
+            // past it. Its probe and means may lie no further under the trace than a tenth of it.
+            // About its own probe the probe takes 1.184 and the means 1.128 and 1.070, 56 of 64
+            // probes within a quarter, every far probe that sees the probe's place kept with no
+            // march to leave out those above the opening. Its probe and means may lie neither a
+            // quarter under the trace nor a quarter over it.
+            Assert.True(merge switch
+            {
+                Merge.AtRayEnd => probe is >= 0.75f and <= 1.25f && nearer is >= 0.75 and <= 1.25 && deepest is >= 0.75 and <= 1.25 && within >= 60,
+                Merge.AboutProbe => probe is >= 0.75f and <= 1.25f && nearer is >= 0.75 and <= 1.25 && deepest is >= 0.75 and <= 1.25 && within >= 52,
+                Merge.ByReachSight => probe is >= 0.4f and <= 1.25f && nearer is >= 0.5 and <= 1.25 && deepest is >= 0.5 and <= 1.25 && within >= 36,
+                _ => probe is >= 0.1f and <= 1.25f && nearer is >= 0.1 and <= 1.25 && deepest is >= 0.1 and <= 1.25,
+            }, said);
+        }
 
-    [CpuKernelTheory]
-    [InlineData(Merge.AtRayEnd)]
-    [InlineData(Merge.ByReachSight)]
-    [InlineData(Merge.ByMarchedSight)]
-    [InlineData(Merge.AboutProbe)]
-    public void A_Room_Open_Under_A_Lintel_Lit_By_The_Sky_Alone_Reads_Its_Face_Toward_The_Opening_Against_The_Sky_Traced_There(Merge merge)
-    {
-        // The room as an engine binds it, every surface a ray meets black, the light a bounce gives
-        // left out, each level traced at 16 texels a side and the finest gathered at 8, the finest
-        // two traced at twice the texels the level below reads them at, 32 read at 16, each texel
-        // read the mean of the 2 by 2 traced texels it holds, and every level traced at 16 with the
-        // finest two read at 8 beside it.
-        var (cells, _) = LintelScene(lit: false);
-        var levels = LintelLevels.Select((level, l) => l < 2 ? level with { Texels = 2 * level.Texels, Read = level.Texels } : level).ToArray();
-        var setting = new Setting { FieldCascades = LintelField, SkyLight = LintelSky, Points = [(UnderLintel, -Vector3.UnitX)], Merge = merge };
-        var (twice, once) = (Passes(cells, levels, UnderLintel, setting), Passes(cells, LintelLevels, UnderLintel, setting));
-        var (merged, traced) = (twice.Taken[0], TracedAgainstBoxes(UnderLintel, -Vector3.UnitX, lit: false));
-        var said = $"{merge}, the probe at (0.5, 1.5, 0.5) lit by the sky alone takes {merged:0.0000} toward the opening against {traced:0.0000} traced, {merged / traced:0.000} of it, "
-            + $"its traces taking {twice.AllTraceSteps / once.AllTraceSteps:0.00} times the steps of a chain traced at 16, which takes {once.Taken[0]:0.0000}, "
-            + $"{once.Taken[0] / traced:0.000} of it";
-        output.WriteLine(said);
-        // 0.0635 against 0.0770, 0.825 of it, at 2.21 times the trace's steps, as every level
-        // traced twice reads it at 4.0 times them, where the coarser two traced twice read 0.637 at
-        // 2.8 times. Traced at 16 with the finest two read at 8 the face reads 0.0490, 0.637 of it,
-        // the merge's march past a finer level's ray's end meeting the ground outside along its
-        // texel's middle way short of the ground's end, where a third of the texel's solid angle
-        // sees the sky past it. A texel whose ray ends unlike a neighbor's traced from its quarters
-        // read 0.69 at 1.8 times the steps, since the finer levels' rays end in open space and
-        // agree with their neighbors. Each traced texel weighs by its solid angle in the texel
-        // read; with every level traced twice an even mean read 0.0725, 0.942 of it. By reach sight
-        // the face takes 0.0221, 0.287 of it, and traced at 16 0.0089, 0.116 of it, the far probes
-        // above the opening read toward the ground outside past the lintel's edge, as the deep end
-        // does, and the face takes the sky through the opening alone. The merge at the ray's end
-        // may lie a fifth either way of the trace, the merge by reach sight above a quarter of it.
-        // By marched sight the face takes none of it, the coarsest level's probes standing outside
-        // the room unseen, and may lie anywhere under 1.2 of it. About its own probe the face
-        // takes 0.0373, 0.485 of it, and traced at 16 0.0305, 0.396 of it, and may lie above 0.4
-        // of it.
-        Assert.True(merge switch
+        [CpuKernelTheory]
+        [InlineData(Merge.AtRayEnd)]
+        [InlineData(Merge.ByReachSight)]
+        [InlineData(Merge.ByMarchedSight)]
+        [InlineData(Merge.AboutProbe)]
+        public void A_Room_Open_Under_A_Lintel_Lit_By_The_Sky_Alone_Reads_Its_Face_Toward_The_Opening_Against_The_Sky_Traced_There(Merge merge)
         {
-            Merge.AtRayEnd => merged / traced is >= 0.8f and <= 1.2f,
-            Merge.ByReachSight => merged / traced is >= 0.25f and <= 1.2f,
-            Merge.AboutProbe => merged / traced is >= 0.4f and <= 1.2f,
-            _ => merged / traced <= 1.2f,
-        }, said);
+            // The room as an engine binds it, every surface a ray meets black, the light a bounce
+            // gives left out, each level traced at 16 texels a side and the finest gathered at 8,
+            // the finest two traced at twice the texels the level below reads them at, 32 read at
+            // 16, each texel read the mean of the 2 by 2 traced texels it holds, and every level
+            // traced at 16 with the finest two read at 8 beside it.
+            var (cells, _) = LintelScene(lit: false);
+            var levels = LintelLevels.Select((level, l) => l < 2 ? level with { Texels = 2 * level.Texels, Read = level.Texels } : level).ToArray();
+            var setting = new Setting { FieldCascades = LintelField, SkyLight = LintelSky, Points = [(UnderLintel, -Vector3.UnitX)], Merge = merge };
+            var (twice, once) = (Passes(cells, levels, UnderLintel, setting), Passes(cells, LintelLevels, UnderLintel, setting));
+            var (merged, traced) = (twice.Taken[0], TracedAgainstBoxes(UnderLintel, -Vector3.UnitX, lit: false));
+            var said = $"{merge}, the probe at (0.5, 1.5, 0.5) lit by the sky alone takes {merged:0.0000} toward the opening against {traced:0.0000} traced, {merged / traced:0.000} of it, "
+                + $"its traces taking {twice.AllTraceSteps / once.AllTraceSteps:0.00} times the steps of a chain traced at 16, which takes {once.Taken[0]:0.0000}, "
+                + $"{once.Taken[0] / traced:0.000} of it";
+            output.WriteLine(said);
+            // 0.0635 against 0.0770, 0.825 of it, at 2.21 times the trace's steps, as every level
+            // traced twice reads it at 4.0 times them, where the coarser two traced twice read
+            // 0.637 at 2.8 times. Traced at 16 with the finest two read at 8 the face reads 0.0490,
+            // 0.637 of it, the merge's march past a finer level's ray's end meeting the ground
+            // outside along its texel's middle way short of the ground's end, where a third of the
+            // texel's solid angle sees the sky past it. A texel whose ray ends unlike a neighbor's
+            // traced from its quarters read 0.69 at 1.8 times the steps, since the finer levels'
+            // rays end in open space and agree with their neighbors. Each traced texel weighs by
+            // its solid angle in the texel read; with every level traced twice an even mean read
+            // 0.0725, 0.942 of it. By reach sight the face takes 0.0221, 0.287 of it, and traced at
+            // 16 0.0089, 0.116 of it, the far probes above the opening read toward the ground
+            // outside past the lintel's edge, as the deep end does, and the face takes the sky
+            // through the opening alone. The merge at the ray's end may lie a fifth either way of
+            // the trace, the merge by reach sight above a quarter of it. By marched sight the face
+            // takes none of it, the coarsest level's probes standing outside the room unseen, and
+            // may lie anywhere under 1.2 of it. About its own probe the face takes 0.0373, 0.485 of
+            // it, and traced at 16 0.0305, 0.396 of it, and may lie above 0.4 of it.
+            Assert.True(merge switch
+            {
+                Merge.AtRayEnd => merged / traced is >= 0.8f and <= 1.2f,
+                Merge.ByReachSight => merged / traced is >= 0.25f and <= 1.2f,
+                Merge.AboutProbe => merged / traced is >= 0.4f and <= 1.2f,
+                _ => merged / traced <= 1.2f,
+            }, said);
+        }
     }
 }

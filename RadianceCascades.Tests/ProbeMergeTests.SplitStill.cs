@@ -1,5 +1,6 @@
 using System.Numerics;
 using Xunit;
+using Xunit.Abstractions;
 
 namespace RadianceCascades.Tests;
 
@@ -152,66 +153,75 @@ public sealed partial class ProbeMergeTests
         return (steps[(int)(0.99f * (steps.Count - 1))], steps[^1], moves[(int)(0.99f * (moves.Count - 1))], moves[^1]);
     }
 
-    [CpuKernelFact]
-    public void A_Still_Lamp_Box_Gathered_At_Every_Frame_Asks_For_The_Probes_Its_Points_Read_And_Keeps_Their_Light()
+    /// <summary>
+    /// The lamp box held still on the split probes and gathered at every frame, a class of its own
+    /// so xunit runs it beside the other tests of ProbeMergeTests, which it runs one after another,
+    /// since it takes longer than most of them.
+    /// </summary>
+    public sealed class StillBox(ITestOutputHelper output)
     {
-        // The lamp box held still in a store of 2048 slots, gathered at every frame as an engine
-        // gathers. A point asks the probes it reads in the frame it reads them, and each probe
-        // above that lends to one of them by a weight above 0 is asked with it up the chain
-        // (splitAskRead, splitAboveLight), so no corner a lit point reads stands unasked for the
-        // frame after, nor a probe above at half its cell, no probe asked is let go, every corner
-        // asked at two frames running stands with its probe above past the fill, no pool refuses an
-        // ask from the fill, and a point's light steps between frames by under two levels at the
-        // 99th part. No pool presses here, so without the gather's asks the light reads the same
-        // and the test fails by the asks alone, up to 246 and 238 of the corners a lit point reads
-        // and 209 and 210 of the probes above at half their cell standing unasked at a frame in the
-        // build's form, by readings not committed. The whole form runs where RC_LADDER is set, in
-        // 33 minutes on sixteen of a desktop's cores (RC_LADDER=.github/LADDER.md dotnet test
-        // RadianceCascades.Tests --filter FullyQualifiedName~A_Still_Lamp_Box), filling to half the
-        // kept rays at nine points a lit point and an eighth at one and reading 60 frames, in 2048
-        // slots its steps 0.565 and 0.533 at nine points and 0.108 and 0.110 at one and its moves
-        // 3.507, 4.411, 1.520 and 2.352, held under 1 and 6 levels at nine points and 0.3 and 4 at
-        // one, and in 1024 slots its steps 0.690 and 0.658 and its moves 4.403 and 3.461, held
-        // under 1 and 6. Elsewhere, as in the build's run, the form fills to a quarter of the kept
-        // rays at frame 35 and reads 16 frames, its steps 1.084 and 1.192 and moves 4.455 and 3.681
-        // held under 2 and 6, in 171 seconds on four of a desktop's cores (taskset -c 0,2,4,6
-        // dotnet test RadianceCascades.Tests --filter FullyQualifiedName~A_Still_Lamp_Box).
-        var whole = !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("RC_LADDER"));
-        // Each case's configuration, points a side of a lit point's square, slots and fill, with
-        // the bounds on the 99th parts of a point's steps and of its move.
-        (Configuration Configuration, int Dense, int Slots, int Fill, (float Step, float Move) Bounds)[] cases = whole
-            ? [(Configuration.Engine, 3, 2048, SplitKeptRays / 2, (1f, 6f)), (Configuration.Engine, 1, 2048, SplitKeptRays / 8, (0.3f, 4f)),
-                (Configuration.Module, 3, 2048, SplitKeptRays / 2, (1f, 6f)), (Configuration.Module, 1, 2048, SplitKeptRays / 8, (0.3f, 4f)),
-                (Configuration.Engine, 3, 1024, SplitKeptRays / 2, (1f, 6f)), (Configuration.Module, 3, 1024, SplitKeptRays / 2, (1f, 6f))]
-            : [(Configuration.Engine, 3, 2048, SplitKeptRays / 4, (2f, 6f)), (Configuration.Module, 3, 2048, SplitKeptRays / 4, (2f, 6f))];
-        var frames = whole ? 60 : 16;
-        var read = new (string Said, bool Holds)[cases.Length];
-        Parallel.For(0, cases.Length, j =>
+        [CpuKernelFact]
+        public void A_Still_Lamp_Box_Gathered_At_Every_Frame_Asks_For_The_Probes_Its_Points_Read_And_Keeps_Their_Light()
         {
-            var (configuration, dense, slots, fill, bounds) = cases[j];
-            var (light, at, lostUnderAny, lost, orphans, unasked, unaskedAbove, letGo, askedLetGo, refused, refusedFilling, standing, asked) = SplitStill(
-                configuration, dense, slots, fill, frames);
-            var shape = new SplitStoreShape { Slots = slots };
-            var said = $"at {configuration}'s configuration with {dense * dense} points a lit point in {slots} slots";
-            if (at < 0)
+            // The lamp box held still in a store of 2048 slots, gathered at every frame as an
+            // engine gathers. A point asks the probes it reads in the frame it reads them, and each
+            // probe above that lends to one of them by a weight above 0 is asked with it up the
+            // chain (splitAskRead, splitAboveLight), so no corner a lit point reads stands unasked
+            // for the frame after, nor a probe above at half its cell, no probe asked is let go,
+            // every corner asked at two frames running stands with its probe above past the fill,
+            // no pool refuses an ask from the fill, and a point's light steps between frames by
+            // under two levels at the 99th part. No pool presses here, so without the gather's asks
+            // the light reads the same and the test fails by the asks alone, up to 246 and 238 of
+            // the corners a lit point reads and 209 and 210 of the probes above at half their cell
+            // standing unasked at a frame in the build's form, by readings not committed. The whole
+            // form runs where RC_LADDER is set, in 33 minutes on sixteen of a desktop's cores
+            // (RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
+            // FullyQualifiedName~A_Still_Lamp_Box), filling to half the kept rays at nine points a
+            // lit point and an eighth at one and reading 60 frames, in 2048 slots its steps 0.565
+            // and 0.533 at nine points and 0.108 and 0.110 at one and its moves 3.507, 4.411, 1.520
+            // and 2.352, held under 1 and 6 levels at nine points and 0.3 and 4 at one, and in 1024
+            // slots its steps 0.690 and 0.658 and its moves 4.403 and 3.461, held under 1 and 6.
+            // Elsewhere, as in the build's run, the form fills to a quarter of the kept rays at
+            // frame 35 and reads 16 frames, its steps 1.084 and 1.192 and moves 4.455 and 3.681
+            // held under 2 and 6, in 171 seconds on four of a desktop's cores (taskset -c 0,2,4,6
+            // dotnet test RadianceCascades.Tests --filter FullyQualifiedName~A_Still_Lamp_Box).
+            var whole = !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("RC_LADDER"));
+            // Each case's configuration, points a side of a lit point's square, slots and fill,
+            // with the bounds on the 99th parts of a point's steps and of its move.
+            (Configuration Configuration, int Dense, int Slots, int Fill, (float Step, float Move) Bounds)[] cases = whole
+                ? [(Configuration.Engine, 3, 2048, SplitKeptRays / 2, (1f, 6f)), (Configuration.Engine, 1, 2048, SplitKeptRays / 8, (0.3f, 4f)),
+                    (Configuration.Module, 3, 2048, SplitKeptRays / 2, (1f, 6f)), (Configuration.Module, 1, 2048, SplitKeptRays / 8, (0.3f, 4f)),
+                    (Configuration.Engine, 3, 1024, SplitKeptRays / 2, (1f, 6f)), (Configuration.Module, 3, 1024, SplitKeptRays / 2, (1f, 6f))]
+                : [(Configuration.Engine, 3, 2048, SplitKeptRays / 4, (2f, 6f)), (Configuration.Module, 3, 2048, SplitKeptRays / 4, (2f, 6f))];
+            var frames = whole ? 60 : 16;
+            var read = new (string Said, bool Holds)[cases.Length];
+            Parallel.For(0, cases.Length, j =>
             {
-                read[j] = ($"{said} the ways read hold under {fill} rays at the median after {StillMostFrames} frames", false);
-                return;
-            }
-            var (stepPart, worstStep, movePart, worstMove) = StillLevels(light);
-            read[j] = ($"{said}, past the fill at frame {at}, a point's light steps {stepPart:0.000} 8-bit levels at the 99th part and "
-                + $"{worstStep:0.000} at worst between frames and moves {movePart:0.000} and {worstMove:0.000} over {frames} frames, "
-                + $"{lostUnderAny} probes above a lit point's corner lost under it and {lost} under one asked for, {orphans} corners asked for "
-                + $"at two frames running without their probe above, at most {unasked} corners and {unaskedAbove} probes above at half their cell "
-                + $"standing unasked for the frame after, {string.Join(", ", letGo)} "
-                + $"probes let go by cascade and {string.Join(", ", askedLetGo)} of them asked for, at most {string.Join(", ", refused)} asks "
-                + $"refused at a frame from the fill and {string.Join(", ", refusedFilling)} before it, the store standing {string.Join(", ", standing)} probes of pools of "
-                + $"{string.Join(", ", Enumerable.Range(0, shape.Cascades).Select(shape.PoolProbes))}, {string.Join(", ", asked)} asked for",
-                lost == 0 && orphans == 0 && unasked == 0 && unaskedAbove == 0 && askedLetGo.Sum() == 0 && refused.All(r => r == 0)
-                    && stepPart < bounds.Step && movePart < bounds.Move);
-        });
-        foreach (var (said, _) in read)
-            output.WriteLine(said);
-        Assert.True(read.All(r => r.Holds), string.Join("; ", read.Where(r => !r.Holds).Select(r => r.Said)));
+                var (configuration, dense, slots, fill, bounds) = cases[j];
+                var (light, at, lostUnderAny, lost, orphans, unasked, unaskedAbove, letGo, askedLetGo, refused, refusedFilling, standing, asked) = SplitStill(
+                    configuration, dense, slots, fill, frames);
+                var shape = new SplitStoreShape { Slots = slots };
+                var said = $"at {configuration}'s configuration with {dense * dense} points a lit point in {slots} slots";
+                if (at < 0)
+                {
+                    read[j] = ($"{said} the ways read hold under {fill} rays at the median after {StillMostFrames} frames", false);
+                    return;
+                }
+                var (stepPart, worstStep, movePart, worstMove) = StillLevels(light);
+                read[j] = ($"{said}, past the fill at frame {at}, a point's light steps {stepPart:0.000} 8-bit levels at the 99th part and "
+                    + $"{worstStep:0.000} at worst between frames and moves {movePart:0.000} and {worstMove:0.000} over {frames} frames, "
+                    + $"{lostUnderAny} probes above a lit point's corner lost under it and {lost} under one asked for, {orphans} corners asked for "
+                    + $"at two frames running without their probe above, at most {unasked} corners and {unaskedAbove} probes above at half their cell "
+                    + $"standing unasked for the frame after, {string.Join(", ", letGo)} "
+                    + $"probes let go by cascade and {string.Join(", ", askedLetGo)} of them asked for, at most {string.Join(", ", refused)} asks "
+                    + $"refused at a frame from the fill and {string.Join(", ", refusedFilling)} before it, the store standing {string.Join(", ", standing)} probes of pools of "
+                    + $"{string.Join(", ", Enumerable.Range(0, shape.Cascades).Select(shape.PoolProbes))}, {string.Join(", ", asked)} asked for",
+                    lost == 0 && orphans == 0 && unasked == 0 && unaskedAbove == 0 && askedLetGo.Sum() == 0 && refused.All(r => r == 0)
+                        && stepPart < bounds.Step && movePart < bounds.Move);
+            });
+            foreach (var (said, _) in read)
+                output.WriteLine(said);
+            Assert.True(read.All(r => r.Holds), string.Join("; ", read.Where(r => !r.Holds).Select(r => r.Said)));
+        }
     }
 }

@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Numerics;
 using Xunit;
+using Xunit.Abstractions;
 
 namespace RadianceCascades.Tests;
 
@@ -125,22 +126,30 @@ public sealed partial class ProbeMergeTests
         return (swings[^1], swings[(int)(0.99f * (swings.Count - 1))], steps[^1], steps[(int)(0.99f * (steps.Count - 1))]);
     }
 
-    [CpuKernelFact]
-    public void A_Corridors_Fixed_Point_Moves_Between_Steps_Of_The_Eye_No_More_Than_The_Dense_Levels_Read()
+    /// <summary>
+    /// The corridor's fixed point on the dense levels as the eye walks, a class of its own so xunit
+    /// runs it beside the other tests of ProbeMergeTests, which it runs one after another, since it
+    /// takes longer than most of them.
+    /// </summary>
+    public sealed class DenseWalk(ITestOutputHelper output)
     {
-        // An engine's configuration by reach sight, the eye walked from -8 to 8 along the
-        // corridor in quarter steps. Inside a level's region a point's light holds near still, its
-        // probes keeping their places, and it moves most where the region steps past it. Half a
-        // spacing past a level's edge probes a point takes those probes alone, and past that the
-        // level above, and the levels read a point far apart. No probe of the level spaced 4
-        // stands in the corridor's air, 2.5 wide, so it reads a point by probes over the roof or
-        // past the walls. Where neither a point's level nor the one above has a probe seeing it,
-        // the point goes dark. The bound holds what the dense levels read, a change that moves a
-        // point more failing it.
-        var (worst, part, worstStep, stepPart) = CorridorSwings(CorridorWalk(Configuration.Engine, Merge.ByReachSight, CorridorEyes(Configuration.Engine)));
-        var said = $"a fixed point's light moves over the walk {worst:0.000} of its mean at worst and {part:0.000} at the 99th part, and "
-            + $"between steps {worstStep:0.000} at worst and {stepPart:0.000} at the 99th part";
-        output.WriteLine(said);
-        Assert.True(worstStep < 3.6f && stepPart < 1.31f, said);
+        [CpuKernelFact]
+        public void A_Corridors_Fixed_Point_Moves_Between_Steps_Of_The_Eye_No_More_Than_The_Dense_Levels_Read()
+        {
+            // An engine's configuration by reach sight, the eye walked from -8 to 8 along the
+            // corridor in quarter steps. Inside a level's region a point's light holds near still,
+            // its probes keeping their places, and it moves most where the region steps past it.
+            // Half a spacing past a level's edge probes a point takes those probes alone, and past
+            // that the level above, and the levels read a point far apart. No probe of the level
+            // spaced 4 stands in the corridor's air, 2.5 wide, so it reads a point by probes over
+            // the roof or past the walls. Where neither a point's level nor the one above has a
+            // probe seeing it, the point goes dark. The bound holds what the dense levels read, a
+            // change that moves a point more failing it.
+            var (worst, part, worstStep, stepPart) = CorridorSwings(CorridorWalk(Configuration.Engine, Merge.ByReachSight, CorridorEyes(Configuration.Engine)));
+            var said = $"a fixed point's light moves over the walk {worst:0.000} of its mean at worst and {part:0.000} at the 99th part, and "
+                + $"between steps {worstStep:0.000} at worst and {stepPart:0.000} at the 99th part";
+            output.WriteLine(said);
+            Assert.True(worstStep < 3.6f && stepPart < 1.31f, said);
+        }
     }
 }

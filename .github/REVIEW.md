@@ -714,6 +714,25 @@ the Windows job 2 minutes with the CPU kernels built at full optimization.
     read from this job's log before the push; the job's limit is not raised. Not a fault of the
     shape, and not a red run, the run is read again on that commit.
 
+5. **e425012 cancelled on Linux at the job's hour.** The run of 2026-12-07 at 06:39, item 57's
+    commit. Windows and macOS passed 266 of 268 with the two standing skips, their test steps taking
+    29 and 16 minutes against 16 and 11 at a58ecae. The Linux job ran from 06:40 to 07:40 and was
+    cancelled by the job's limit of 60 minutes in its test step, where a58ecae's took 45 minutes,
+    and left no results. Most of the rise is the runners' speed that day: the build step took 1.44,
+    1.27 and 1.40 times a58ecae's on Linux, Windows and macOS, and on Windows every test after 907
+    seconds ran with nothing beside it and still took 1.86 times its time. The line's three cases
+    ran from 7 to 449 seconds, beside the first quarter of the stream alone. Read side by side on
+    four pinned cores each, the suite takes 1,706 seconds at e425012 against 1,613 at a58ecae, the
+    rule and the line's cases adding about 6 percent. At a58ecae the Linux suite ran one test at a
+    time for its last 25 minutes, 3,968 test-seconds in 2,706, so three of the runner's four cores
+    stood idle through that tail. The mend is one commit: the line's cases at 32 frames in the push
+    suite and 64 under the ladder's set, and the long tests of the probe merge's tail split into
+    classes of their own so that xunit runs them beside each other, no bar moved; the suite's time
+    on four pinned cores read against 1,509 seconds alone, with an aim near 1,100, about two-thirds
+    of a58ecae's, so that a runner as slow as this day's keeps Linux well under the hour; the job's
+    limit is not raised. Not a fault of the rule, and not a red run; the run is read again on that
+    commit, and an engine's pointer for item 57 moves to that commit once it is green.
+
 ## Decisions
 
 Decisions 1 to 5 stand in REVIEW-ARCHIVE.md under Decisions; the last five follow.
@@ -907,3 +926,22 @@ README's merge paragraph carries the rule, and its figures of the ladder's split
 LADDER.md's. With the build clean under warnings as errors the suite passed 266 of 268 and skipped
 the two held tests in 44 minutes on eight cores beside the ladder (`taskset -c 16-23 dotnet test
 RadianceCascades.Tests`).
+
+**Verdict 5.** In the commit carrying this line the line's three cases read 32 frames in the push
+suite and 64 where RC_LADDER is set, and the long tests of the probe merge's tail run in nested
+classes of their own beside each other, no bar moved and the job's limit as it was. At 32 frames the
+wall facing down z steps 0.135, 0.118 and 0.118 at no move, a quarter and a half against 0.119,
+0.096 and 0.112 on the mirrored wall, in 37 seconds a case within the suite's run against 62 to 83
+at 64 frames, and by readings not committed 0.416 at no move without both halves read and 0.372 and
+0.195 moved without the level rule, against bounds of 0.179, 0.143 and 0.168. The classes are the
+walk on the split probes with the turned surface (`ProbeMergeTests.MovingEye`), the still lamp box
+(`StillBox`), the eight cases of the room under the lintel (`Lintels`), the walk on the dense levels
+(`DenseWalk`) and the lamp switched with the sun stepped (`Switches`). Alone on four pinned cores
+the suite passes 266 of 268 with the two held tests skipped in 1,147 seconds against 1,509 at
+e425012, 0.71 of a58ecae's 1,613 read beside e425012, its scope's memory at most 5,038 MB (`taskset
+-c 0,2,4,6 dotnet test RadianceCascades.Tests`). The lamp's edge point runs from the start to 1,128
+seconds and the merge's own class ends at 1,146, so the suite ends with them, and a cut past this
+one shortens the lamp's edge point or the passes, item 58's work. The line's 32 frames alone moved
+the suite little, 1,630 seconds against 1,631 at e425012 read side by side, since its cases ran
+beside the merge's tail. The walk, the turned surface and the switch name their times within the
+suite's run, 605, 274 and 197 seconds, each longer than alone since it runs beside the others.

@@ -6,6 +6,15 @@ kept under `.github/assets/readings` as WebP files named by their day, each on t
 says, and the notes written beside them as Markdown files named the same way. A line under Done
 names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit that closed it.
 
+## 2026-12-07
+
+Commits that day
+
+- `e425012` The merge weighs a probe above in another layer of cells, along a way holding no ray of
+  the probe's own where the probe's rays reach the way straight along z away from that layer and
+  none the way toward it, as one in the probe's own layer, so a wall facing down z moved a quarter
+  or a half along z steps no more than its mirror.
+
 ## 2026-12-06
 
 Commits that day

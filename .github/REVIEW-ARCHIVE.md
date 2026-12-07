@@ -1059,7 +1059,7 @@ where it chooses; `gatherAt` stands unchanged.
     cut and the trx uploaded always.  Done at 422420b on 2026-11-28, pushed at 13:58, 246 tests
     green on the desk, the lintel 0.110 and 0.143 at both configurations, the split rows 0.098 and
     0.385 and 0.097 and 0.412, the walk's step 0.006 and 0.008 at worst, the dark room as before.
-    Its run 46147265869 is green on the three systems at 14:46. 26. **A way drops what the scene had
+    Its run 46147265869 is green on the three systems at 14:46. On 2026-12-07 item 57's level rule leaves the lintel's deepest at 1.038 of the trace against 1.034 at fe9b68d, the gather alone 1.035 and the bounce alone 1.037, the part moved coming from the probes that mark the side walls at z ±3.5, where the rule's premise holds; an engine reads 1.037 and the worst 0.037, the one exception to the ladder's bar of 0.003. 26. **A way drops what the scene had
     before a change.** Each way keeps the mean of its last 256 rays, so light the scene had before a
     change stays. An engine's room seen open for 8 frames and then closed for 16 reads 0.082 of the
     open sky at High and 0.403 at Low against a bound of 0.002, 0.0078 and 0.0199 closed for 400

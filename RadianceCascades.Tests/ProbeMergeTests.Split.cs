@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Numerics;
 using Xunit;
+using Xunit.Abstractions;
 
 namespace RadianceCascades.Tests;
 
@@ -355,124 +356,134 @@ public sealed partial class ProbeMergeTests
         return (walk, [.. still], store.Standing(), store.Short(), asked, store.Rays / (float)Math.Max(asked, 1), store.RefusedPast());
     }
 
-    [CpuKernelFact]
-    public void A_Corridors_Fixed_Point_Moves_Between_Steps_Of_The_Eye_On_The_Split_Probes_No_More_Than_They_Read()
+    /// <summary>
+    /// The corridor's fixed points on the split probes as the eye walks and the faces newly seen as
+    /// it turns, a class of its own so xunit runs its tests beside the other tests of
+    /// ProbeMergeTests, which it runs one after another, since each takes longer than most of them.
+    /// </summary>
+    public sealed class MovingEye(ITestOutputHelper output)
     {
-        // The split probes walked as the dense levels are, at both configurations. With the eye
-        // held at the walk's first place the rays' noise alone moves a point between readings, each
-        // way's light the mean of the rays it took over the warm frames. A point reads the finest
-        // probes about it alone, on a grid fixed in the world and kept while points ask for them,
-        // and through them the chain of the cascades above, so the probes it reads and the light
-        // they hold stay as the eye walks, and at the module's configuration, whose field holds
-        // still, a point moves between steps of the eye by about the rays' noise. At an engine's
-        // configuration the field's cascades snap about the eye and the rays' hits move with them,
-        // a probe's sight of a point is read from the rays it holds, and the merge's march across
-        // the gap to each probe above passes a surface met near the gap's start, which a coarser
-        // cascade of the field meets where a finer one does not, so a point there moves between
-        // steps by about the rays' noise too. The test holds each at its reading, the step under
-        // the dense levels' 3.558 and 1.299, and the merge's eight probes, each beside the one a
-        // probe's rays go to lending a way by how near its share let through lies to that one's,
-        // keep the step while the ladder's room under the lintel takes little of the light past the
-        // lintel's edge (RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
-        // FullyQualifiedName~The_Ladder). The whole walk runs where RC_LADDER is set, as in the
-        // ladder's run, in 29 minutes on a desktop (RC_LADDER=.github/LADDER.md dotnet test
-        // RadianceCascades.Tests --filter FullyQualifiedName~On_The_Split_Probes). Elsewhere, as in
-        // the build's run, the walk warms 32 frames, reads 4 times with the eye still and walks the
-        // first 2 units at an engine's configuration, in 284 seconds within the suite's run on four
-        // of a desktop's cores (taskset -c 0,2,4,6 dotnet test RadianceCascades.Tests), since the
-        // build's slowest system takes several times what a desktop takes and an engine's field is
-        // built anew at each eye. The two configurations run side by side, since each runs on about
-        // one thread and the build's systems have four.
-        var whole = !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("RC_LADDER"));
-        var bounds = whole
-            ? new[] { (Configuration.Engine, 0.012f, 0.008f, 0.016f, 0.009f), (Configuration.Module, 0.011f, 0.006f, 0.01f, 0.007f) }
-            : new[] { (Configuration.Engine, 0.045f, 0.026f, 0.048f, 0.038f), (Configuration.Module, 0.038f, 0.019f, 0.046f, 0.027f) };
-        var read = new (string Said, bool Holds)[bounds.Length];
-        Parallel.For(0, bounds.Length, j =>
+        [CpuKernelFact]
+        public void A_Corridors_Fixed_Point_Moves_Between_Steps_Of_The_Eye_On_The_Split_Probes_No_More_Than_They_Read()
         {
-            var (configuration, bound, partBound, stillBound, stillPartBound) = bounds[j];
-            var eyes = CorridorEyes(configuration);
-            var (walk, still, standing, shortOf, asked, rays, refused) = whole ? CorridorSplitWalk(configuration, eyes)
-                : CorridorSplitWalk(configuration, configuration == Configuration.Engine ? eyes[..CorridorShortEngineEyes] : eyes, CorridorShortWarm, CorridorShortStill);
-            var (worst, part, worstStep, stepPart) = CorridorSwings(walk);
-            var (_, _, stillStep, stillPart) = CorridorSwings(still);
-            var said = $"{(whole ? "over the whole walk" : "over the short walk")} at {configuration}'s configuration a fixed point's light on the split probes moves over the walk {worst:0.000} of its mean "
-                + $"at worst and {part:0.000} at the 99th part, between steps {worstStep:0.000} at worst and {stepPart:0.000} at the 99th part, "
-                + $"with the eye still between readings {stillStep:0.000} at worst and {stillPart:0.000} at the 99th part, the store standing "
-                + $"{string.Join(", ", standing)} probes by cascade at the last eye, {string.Join(", ", shortOf)} asked for at its last frame with no "
-                + $"entry left in their pool, {asked} of the finest asked for and taking {rays:0.0} rays a frame each at the mean, in {CorridorSplitShape.Bytes / 1048576.0:0.0} MB, "
-                + $"at most {string.Join(", ", refused)} refused at a frame past the first {SplitFirstFrames}";
-            read[j] = (said, worstStep < bound && stepPart < partBound && stillStep < stillBound && stillPart < stillPartBound && refused.All(r => r == 0));
-        });
-        foreach (var (said, _) in read)
-            output.WriteLine(said);
-        Assert.True(read.All(r => r.Holds), string.Join("; ", read.Where(r => !r.Holds).Select(r => r.Said)));
-    }
-
-    [CpuKernelFact]
-    public void A_Surface_Turned_Into_View_On_The_Split_Probes_Settles_Within_Its_Probes_Fresh_Frames()
-    {
-        // The eye at the corridor's middle sees its faces toward -x for 32 frames and then turns to
-        // see those toward +x, each face newly seen read at every frame after the turn against its
-        // light 160 frames on, at both configurations. Each point whose finest probe is fresh sends
-        // 4 rays a frame for its first 16 frames (SplitFreshFrames), so the faces come within a
-        // tenth of that light at the 95th part within those frames, where at one ray a point always
-        // they are still past it 24 frames on, and fewer of them read dark at the first frame,
-        // under a fifth of it. The rays a frame are 4 a seen point while its probe is fresh and one
-        // after. The whole test runs where RC_LADDER is set, as in the ladder's run
-        // (RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
-        // FullyQualifiedName~A_Surface_Turned_Into_View). Elsewhere, as in the build's run, the eye
-        // sees the faces toward -x for 16 frames and each face newly seen is read against its light
-        // 24 frames on, against which the faces settle at frames 8 and 10 at the module's
-        // configuration and an engine's and 4 and 13 points read dark at the first frame, where the
-        // whole reads 9 and 12 and 7 and 12 (RC_LADDER=.github/LADDER.md dotnet test
-        // RadianceCascades.Tests --filter FullyQualifiedName~A_Surface_Turned_Into_View), in 107
-        // seconds within the suite's run on four of a desktop's cores (taskset -c 0,2,4,6 dotnet
-        // test RadianceCascades.Tests).
-        var eye = new Vector3(0, 1.5f, 0);
-        var faces = CorridorSeenFaces(0.5f, 8);
-        var newly = Enumerable.Range(0, faces.Length / 8).Select(i =>
-        {
-            var n = new Vector3(faces[8 * i + 4], faces[8 * i + 5], faces[8 * i + 6]);
-            return (new Vector3(faces[8 * i], faces[8 * i + 1], faces[8 * i + 2]) + n * 0.001f, n);
-        }).ToArray();
-        var (beforeFrames, steadyFrames) = string.IsNullOrEmpty(Environment.GetEnvironmentVariable("RC_LADDER")) ? (16, 24) : (32, 160);
-        var jobs = Enum.GetValues<Configuration>().SelectMany(c => new[] { (Configuration: c, Fresh: true), (Configuration: c, Fresh: false) }).ToArray();
-        var read = new (int? Settle, int Dark, double[] Means, int Far, int Seen, int FreshRays, int Rays)[jobs.Length];
-        Parallel.For(0, jobs.Length, j =>
-        {
-            var (configuration, fresh) = jobs[j];
-            var store = fresh ? new SplitCorridor(configuration, newly) : new SplitCorridor(configuration, newly) { FreshFrames = 0 };
-            store.At(eye, CorridorSeenFaces(-8, 0));
-            store.Frames(beforeFrames);
-            store.At(eye, CorridorSeenFaces(0, 8));
-            var (reads, rays) = (new List<float[]>(), new List<int>());
-            for (int f = 0; f < 24; f++)
+            // The split probes walked as the dense levels are, at both configurations. With the eye
+            // held at the walk's first place the rays' noise alone moves a point between readings,
+            // each way's light the mean of the rays it took over the warm frames. A point reads the
+            // finest probes about it alone, on a grid fixed in the world and kept while points ask
+            // for them, and through them the chain of the cascades above, so the probes it reads
+            // and the light they hold stay as the eye walks, and at the module's configuration,
+            // whose field holds still, a point moves between steps of the eye by about the rays'
+            // noise. At an engine's configuration the field's cascades snap about the eye and the
+            // rays' hits move with them, a probe's sight of a point is read from the rays it holds,
+            // and the merge's march across the gap to each probe above passes a surface met near
+            // the gap's start, which a coarser cascade of the field meets where a finer one does
+            // not, so a point there moves between steps by about the rays' noise too. The test
+            // holds each at its reading, the step under the dense levels' 3.558 and 1.299, and the
+            // merge's eight probes, each beside the one a probe's rays go to lending a way by how
+            // near its share let through lies to that one's, keep the step while the ladder's room
+            // under the lintel takes little of the light past the lintel's edge
+            // (RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
+            // FullyQualifiedName~The_Ladder). The whole walk runs where RC_LADDER is set, as in the
+            // ladder's run, in 29 minutes on a desktop (RC_LADDER=.github/LADDER.md dotnet test
+            // RadianceCascades.Tests --filter FullyQualifiedName~On_The_Split_Probes). Elsewhere,
+            // as in the build's run, the walk warms 32 frames, reads 4 times with the eye still and
+            // walks the first 2 units at an engine's configuration, in 605 seconds within the
+            // suite's run on four of a desktop's cores (taskset -c 0,2,4,6 dotnet test
+            // RadianceCascades.Tests), since the build's slowest system takes several times what a
+            // desktop takes and an engine's field is built anew at each eye. The two configurations
+            // run side by side, since each runs on about one thread and the build's systems have
+            // four.
+            var whole = !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("RC_LADDER"));
+            var bounds = whole
+                ? new[] { (Configuration.Engine, 0.012f, 0.008f, 0.016f, 0.009f), (Configuration.Module, 0.011f, 0.006f, 0.01f, 0.007f) }
+                : new[] { (Configuration.Engine, 0.045f, 0.026f, 0.048f, 0.038f), (Configuration.Module, 0.038f, 0.019f, 0.046f, 0.027f) };
+            var read = new (string Said, bool Holds)[bounds.Length];
+            Parallel.For(0, bounds.Length, j =>
             {
-                store.Frames(1);
-                rays.Add(store.Rays);
-                reads.Add(store.Gather());
-            }
-            store.Frames(steadyFrames);
-            var steady = store.Gather();
-            double[] Off(float[] light) => [.. Enumerable.Range(0, newly.Length)
-                .Select(i => Math.Abs(Math.Log(Math.Max(light[i], 1e-4) / Math.Max(steady[i], 1e-4)))).Order()];
-            var offs = reads.Select(Off).ToArray();
-            var settle = Enumerable.Range(0, offs.Length).Where(f => offs[f][(int)(0.95 * (newly.Length - 1))] < 0.105).Select(f => (int?)f + 1).FirstOrDefault();
-            var dark = Enumerable.Range(0, newly.Length).Count(i => reads[0][i] < 0.2f * steady[i]);
-            read[j] = (settle, dark, [offs[0].Average(), offs[3].Average(), offs[15].Average()], offs[15].Count(d => d >= 0.105), store.SeenCount, rays[0], rays[^1]);
-        });
-        var said = string.Join("; ", jobs.Select((job, j) => $"at {job.Configuration}'s configuration {(job.Fresh ? "with fresh probes' points sending 4 rays" : "at one ray a point always")} "
-            + $"{newly.Length} points newly seen come within a tenth of their light at the 95th part {(read[j].Settle is { } f ? $"at frame {f}" : "past frame 24")}, "
-            + $"{read[j].Dark} under a fifth of it at the first frame, their mean distance {string.Join(", ", read[j].Means.Select(m => $"{m:0.000}"))} at frames 1, 4 and 16, "
-            + $"{read[j].Far} past a tenth at frame 16, {read[j].FreshRays} rays at the first frame and {read[j].Rays} at the 24th for {read[j].Seen} points seen"));
-        output.WriteLine(said);
-        var held = Enumerable.Range(0, jobs.Length / 2).All(c =>
+                var (configuration, bound, partBound, stillBound, stillPartBound) = bounds[j];
+                var eyes = CorridorEyes(configuration);
+                var (walk, still, standing, shortOf, asked, rays, refused) = whole ? CorridorSplitWalk(configuration, eyes)
+                    : CorridorSplitWalk(configuration, configuration == Configuration.Engine ? eyes[..CorridorShortEngineEyes] : eyes, CorridorShortWarm, CorridorShortStill);
+                var (worst, part, worstStep, stepPart) = CorridorSwings(walk);
+                var (_, _, stillStep, stillPart) = CorridorSwings(still);
+                var said = $"{(whole ? "over the whole walk" : "over the short walk")} at {configuration}'s configuration a fixed point's light on the split probes moves over the walk {worst:0.000} of its mean "
+                    + $"at worst and {part:0.000} at the 99th part, between steps {worstStep:0.000} at worst and {stepPart:0.000} at the 99th part, "
+                    + $"with the eye still between readings {stillStep:0.000} at worst and {stillPart:0.000} at the 99th part, the store standing "
+                    + $"{string.Join(", ", standing)} probes by cascade at the last eye, {string.Join(", ", shortOf)} asked for at its last frame with no "
+                    + $"entry left in their pool, {asked} of the finest asked for and taking {rays:0.0} rays a frame each at the mean, in {CorridorSplitShape.Bytes / 1048576.0:0.0} MB, "
+                    + $"at most {string.Join(", ", refused)} refused at a frame past the first {SplitFirstFrames}";
+                read[j] = (said, worstStep < bound && stepPart < partBound && stillStep < stillBound && stillPart < stillPartBound && refused.All(r => r == 0));
+            });
+            foreach (var (said, _) in read)
+                output.WriteLine(said);
+            Assert.True(read.All(r => r.Holds), string.Join("; ", read.Where(r => !r.Holds).Select(r => r.Said)));
+        }
+
+        [CpuKernelFact]
+        public void A_Surface_Turned_Into_View_On_The_Split_Probes_Settles_Within_Its_Probes_Fresh_Frames()
         {
-            var (fresh, one) = (read[2 * c], read[2 * c + 1]);
-            return fresh.Settle <= 16 && (one.Settle is null || one.Settle > fresh.Settle) && fresh.Dark < one.Dark
-                && fresh.FreshRays > 3.5f * fresh.Seen && fresh.Rays == fresh.Seen && one.FreshRays == one.Seen;
-        });
-        Assert.True(held, said);
+            // The eye at the corridor's middle sees its faces toward -x for 32 frames and then
+            // turns to see those toward +x, each face newly seen read at every frame after the turn
+            // against its light 160 frames on, at both configurations. Each point whose finest
+            // probe is fresh sends 4 rays a frame for its first 16 frames (SplitFreshFrames), so
+            // the faces come within a tenth of that light at the 95th part within those frames,
+            // where at one ray a point always they are still past it 24 frames on, and fewer of
+            // them read dark at the first frame, under a fifth of it. The rays a frame are 4 a seen
+            // point while its probe is fresh and one after. The whole test runs where RC_LADDER is
+            // set, as in the ladder's run (RC_LADDER=.github/LADDER.md dotnet test
+            // RadianceCascades.Tests --filter FullyQualifiedName~A_Surface_Turned_Into_View).
+            // Elsewhere, as in the build's run, the eye sees the faces toward -x for 16 frames and
+            // each face newly seen is read against its light 24 frames on, against which the faces
+            // settle at frames 8 and 10 at the module's configuration and an engine's and 4 and 13
+            // points read dark at the first frame, where the whole reads 9 and 12 and 7 and 12
+            // (RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
+            // FullyQualifiedName~A_Surface_Turned_Into_View), in 274 seconds within the suite's run
+            // on four of a desktop's cores (taskset -c 0,2,4,6 dotnet test RadianceCascades.Tests).
+            var eye = new Vector3(0, 1.5f, 0);
+            var faces = CorridorSeenFaces(0.5f, 8);
+            var newly = Enumerable.Range(0, faces.Length / 8).Select(i =>
+            {
+                var n = new Vector3(faces[8 * i + 4], faces[8 * i + 5], faces[8 * i + 6]);
+                return (new Vector3(faces[8 * i], faces[8 * i + 1], faces[8 * i + 2]) + n * 0.001f, n);
+            }).ToArray();
+            var (beforeFrames, steadyFrames) = string.IsNullOrEmpty(Environment.GetEnvironmentVariable("RC_LADDER")) ? (16, 24) : (32, 160);
+            var jobs = Enum.GetValues<Configuration>().SelectMany(c => new[] { (Configuration: c, Fresh: true), (Configuration: c, Fresh: false) }).ToArray();
+            var read = new (int? Settle, int Dark, double[] Means, int Far, int Seen, int FreshRays, int Rays)[jobs.Length];
+            Parallel.For(0, jobs.Length, j =>
+            {
+                var (configuration, fresh) = jobs[j];
+                var store = fresh ? new SplitCorridor(configuration, newly) : new SplitCorridor(configuration, newly) { FreshFrames = 0 };
+                store.At(eye, CorridorSeenFaces(-8, 0));
+                store.Frames(beforeFrames);
+                store.At(eye, CorridorSeenFaces(0, 8));
+                var (reads, rays) = (new List<float[]>(), new List<int>());
+                for (int f = 0; f < 24; f++)
+                {
+                    store.Frames(1);
+                    rays.Add(store.Rays);
+                    reads.Add(store.Gather());
+                }
+                store.Frames(steadyFrames);
+                var steady = store.Gather();
+                double[] Off(float[] light) => [.. Enumerable.Range(0, newly.Length)
+                    .Select(i => Math.Abs(Math.Log(Math.Max(light[i], 1e-4) / Math.Max(steady[i], 1e-4)))).Order()];
+                var offs = reads.Select(Off).ToArray();
+                var settle = Enumerable.Range(0, offs.Length).Where(f => offs[f][(int)(0.95 * (newly.Length - 1))] < 0.105).Select(f => (int?)f + 1).FirstOrDefault();
+                var dark = Enumerable.Range(0, newly.Length).Count(i => reads[0][i] < 0.2f * steady[i]);
+                read[j] = (settle, dark, [offs[0].Average(), offs[3].Average(), offs[15].Average()], offs[15].Count(d => d >= 0.105), store.SeenCount, rays[0], rays[^1]);
+            });
+            var said = string.Join("; ", jobs.Select((job, j) => $"at {job.Configuration}'s configuration {(job.Fresh ? "with fresh probes' points sending 4 rays" : "at one ray a point always")} "
+                + $"{newly.Length} points newly seen come within a tenth of their light at the 95th part {(read[j].Settle is { } f ? $"at frame {f}" : "past frame 24")}, "
+                + $"{read[j].Dark} under a fifth of it at the first frame, their mean distance {string.Join(", ", read[j].Means.Select(m => $"{m:0.000}"))} at frames 1, 4 and 16, "
+                + $"{read[j].Far} past a tenth at frame 16, {read[j].FreshRays} rays at the first frame and {read[j].Rays} at the 24th for {read[j].Seen} points seen"));
+            output.WriteLine(said);
+            var held = Enumerable.Range(0, jobs.Length / 2).All(c =>
+            {
+                var (fresh, one) = (read[2 * c], read[2 * c + 1]);
+                return fresh.Settle <= 16 && (one.Settle is null || one.Settle > fresh.Settle) && fresh.Dark < one.Dark
+                    && fresh.FreshRays > 3.5f * fresh.Seen && fresh.Rays == fresh.Seen && one.FreshRays == one.Seen;
+            });
+            Assert.True(held, said);
+        }
     }
 }

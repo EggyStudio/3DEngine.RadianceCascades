@@ -88,13 +88,13 @@ public sealed partial class ProbeMergeTests
             // the one at half its cell alone, and the line falls in steps a unit apart, 0.432 of a
             // point's light at its steepest to its neighbor at 64 frames against 0.116 on the
             // mirrored wall and 0.140 with both halves read, in under a minute a case on sixteen of
-            // a desktop's cores (dotnet test RadianceCascades.Tests --filter
-            // FullyQualifiedName~A_Line_Of_Light). At 256 frames the steps read 0.383 and a
-            // sawtooth of 0.42 to 1.27 of the light traced, where the trace falls by 0.083 at most,
-            // and keep their places at 1,024 frames, with the room moved half a unit along x or off
-            // the grid by a hundredth along z, at an engine's field and configuration and with the
-            // field's one cascade at cells of 0.5 and 1, and read 0.113 to 0.139 with both halves
-            // read, by readings not committed.
+            // a desktop's cores (RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests
+            // --filter FullyQualifiedName~A_Line_Of_Light). At 256 frames the steps read 0.383 and
+            // a sawtooth of 0.42 to 1.27 of the light traced, where the trace falls by 0.083 at
+            // most, and keep their places at 1,024 frames, with the room moved half a unit along x
+            // or off the grid by a hundredth along z, at an engine's field and configuration and
+            // with the field's one cascade at cells of 0.5 and 1, and read 0.113 to 0.139 with both
+            // halves read, by readings not committed.
             //
             // With the room moved a quarter or a half along z the cell of a probe on the wall
             // facing down z, the finest's moved a quarter and cascade 1's moved a half, rounds up
@@ -105,10 +105,19 @@ public sealed partial class ProbeMergeTests
             // no rise along z, they lend as on the mirrored wall. At 64 frames the wall facing down
             // z steps 0.118 moved a quarter and 0.118 moved a half against 0.104 and 0.114 on the
             // mirrored wall, and 0.374 and 0.196 with those probes above lending none.
-            var down = PillarLine(false, move, 64);
-            var up = PillarLine(true, move, 64);
+            //
+            // The cases read 64 frames where RC_LADDER is set, as in the ladder's run. Elsewhere,
+            // as in the build's run, they read 32 frames, at which the wall facing down z steps
+            // 0.135, 0.118 and 0.118 unmoved, moved a quarter and moved a half against 0.119, 0.096
+            // and 0.112 on the mirrored wall (dotnet test RadianceCascades.Tests --filter
+            // FullyQualifiedName~A_Line_Of_Light), and 0.416 unmoved without both halves read and
+            // 0.372 and 0.195 moved with the probes above in another layer lending none, by
+            // readings not committed.
+            var frames = string.IsNullOrEmpty(Environment.GetEnvironmentVariable("RC_LADDER")) ? 32 : 64;
+            var down = PillarLine(false, move, frames);
+            var up = PillarLine(true, move, frames);
             var (stepsDown, stepsUp) = (Steepest(down), Steepest(up));
-            output.WriteLine($"with the room moved {move} along z, at 64 frames the line on the wall facing down z steps {stepsDown:0.000} "
+            output.WriteLine($"with the room moved {move} along z, at {frames} frames the line on the wall facing down z steps {stepsDown:0.000} "
                 + $"of a point's light at its steepest and {stepsUp:0.000} on the mirrored wall, its light "
                 + $"{string.Join(" ", down.Select(v => v.ToString("0.0000")))} and on the mirrored wall "
                 + $"{string.Join(" ", up.Select(v => v.ToString("0.0000")))}");
