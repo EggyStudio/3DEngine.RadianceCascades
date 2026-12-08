@@ -6,6 +6,13 @@ kept under `.github/assets/readings` as WebP files named by their day, each on t
 says, and the notes written beside them as Markdown files named the same way. A line under Done
 names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit that closed it.
 
+## 2026-12-08
+
+Commits that day
+
+- `3e844aa` The compiler a test runs is ended past ten minutes, a bound that ends a hang and stands
+  far past a compile on a slow runner.
+
 ## 2026-12-07
 
 ![](.github/assets/readings/2026-12-07-item-31-court-views.webp)

@@ -27,11 +27,8 @@ jobs:
         # changes nothing with no commit to show for it.
         os: [ubuntu-24.04, windows-latest, macos-15]
     runs-on: ${{ matrix.os }}
-    # The tests took 13.4 minutes on the macOS runner, 20.3 on the Windows runner and 47.7 on the
-    # Linux runner in the run of 422420b (gh run view 46147265869 --json jobs), the Linux runner
-    # more than twice as slow as the others at the tests' CPU kernels, so 60 minutes is reached only
-    # where a restore, the download of slangc or a test hangs (N 6.8).
-    timeout-minutes: 60
+    # The bound ends a job whose restore, download of slangc or test hangs (N 6.8).
+    timeout-minutes: 90
     steps:
       # The tests take the checks every module keeps from the Tools submodule.
       - uses: actions/checkout@v7

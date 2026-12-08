@@ -771,6 +771,13 @@ the Windows job 2 minutes with the CPU kernels built at full optimization.
     once its run is green on the three systems. The Linux test step took 3,073 seconds against
     2,100 at 040c942 and its build 20 against 13, so the runner ran about half again slower that
     day; the suite's floor on Linux is item 58's.
+    Settled at 3e844aa, the run of 2026-12-08 at 16:18: green on all three, 268 of 270 each with the
+    two standing skips, the jobs taking 59.7, 21.4 and 14.7 minutes on Linux, Windows and macOS.
+    The Linux job ended 19 seconds inside its bound of 60 minutes, its build 22 seconds against 13
+    at 040c942 and its tests 3,549 seconds against 2,096, the runner about 1.7 times slower again.
+    So the job's bound goes to 90 minutes in one small commit ahead of the item's second, its
+    comment saying what the bound ends with no run's name or times in it. The engine's pointer for
+    item 31 is 3e844aa.
 
 ## Decisions
 
@@ -1071,3 +1078,6 @@ that hangs and stands far past a kernel's compile at full optimization on a runn
 beside the suite's other tests. The build is clean under warnings as errors and the compile tests
 pass 72 of 72 (`dotnet test RadianceCascades.Tests --filter FullyQualifiedName~SlangTests`). The
 commit carries the verdict and the reviewer's NORM.md.
+
+**Verdict 6, its settled line.** In the commit carrying this line the build's job is bound at 90
+minutes, and its comment says the bound ends a job whose restore, download of slangc or test hangs.
