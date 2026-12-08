@@ -68,11 +68,12 @@ internal static class Slangc
             ?? throw new InvalidOperationException($"slangc at {Path} did not start");
         var said = process.StandardError.ReadToEndAsync();
         var written = process.StandardOutput.ReadToEndAsync();
-        // A compile of one kernel takes under a second, so two minutes is reached only by a hang.
-        if (!process.WaitForExit(TimeSpan.FromMinutes(2)))
+        // The bound ends a compiler that hangs. It stands far past a kernel's compile at full
+        // optimization on a runner's few cores beside the suite's other tests, which runs long.
+        if (!process.WaitForExit(TimeSpan.FromMinutes(10)))
         {
             process.Kill(entireProcessTree: true);
-            return (-1, $"slangc ran past two minutes on {kernel}");
+            return (-1, $"slangc ran past ten minutes on {kernel}");
         }
         return (process.ExitCode, (written.Result + said.Result).Trim());
     }

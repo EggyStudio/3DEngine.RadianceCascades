@@ -755,6 +755,23 @@ the Windows job 2 minutes with the CPU kernels built at full optimization.
     ran 1,780 seconds from 316 to the end and is the stream's floor on the runner, its cuts item
     58's. The engine's pointer for item 57 is 040c942.
 
+6. **31e8cbe red on Windows, every failure a compile past two minutes.** The run of 2026-12-07 at
+    18:51, item 31's first commit. Linux and macOS passed 268 of 270 with the two standing skips.
+    Windows ran 268 and failed 32, each with `slangc ran past two minutes`: split_store_cpu 17
+    times, field_code_cpu 12, splat_paint_cpu twice and sheet_way_cpu once, in SplitStoreTests,
+    FieldCodeTests, FieldReadTests, FieldSeamTests and SplatTests. The kernels' first tests began
+    within 11 seconds of the test step's start and ended at 120 seconds, the later tests of each
+    kernel failing in milliseconds on the same compile. At 040c942 the same first compiles on
+    Windows took 76 and 88 seconds within their tests, so `Slangc.Compile`'s bound of two minutes
+    stood near a compile's time at full optimization on the runner's cores beside the suite's
+    start, and its comment's "under a second" holds only alone. Not a fault of the rule. The mend
+    is one small commit: the bound at ten minutes, which still ends a hang, and the comment saying
+    what the bound ends with no time of a run in it. It carries this verdict and the reviewer's
+    NORM.md, the item's second commit follows it, and the engine's pointer for item 31 moves to it
+    once its run is green on the three systems. The Linux test step took 3,073 seconds against
+    2,100 at 040c942 and its build 20 against 13, so the runner ran about half again slower that
+    day; the suite's floor on Linux is item 58's.
+
 ## Decisions
 
 Decisions 1 to 5 stand in REVIEW-ARCHIVE.md under Decisions; the last five follow.
@@ -1047,3 +1064,10 @@ FullyQualifiedName~A_Corridors_Fixed_Point_Moves_Between_Steps_Of_The_Eye_On_The
 With the build clean under warnings as errors the suite passed 268 of 270 and skipped the two held
 tests in 57 minutes on eight of the slower cores beside the ladder (`taskset -c 16-23 dotnet test
 RadianceCascades.Tests`).
+
+**Verdict 6.** In the commit carrying this line `Slangc.Compile` waits ten minutes on a compile
+before it ends it, its message naming that bound, and its comment says the bound ends a compiler
+that hangs and stands far past a kernel's compile at full optimization on a runner's few cores
+beside the suite's other tests. The build is clean under warnings as errors and the compile tests
+pass 72 of 72 (`dotnet test RadianceCascades.Tests --filter FullyQualifiedName~SlangTests`). The
+commit carries the verdict and the reviewer's NORM.md.
