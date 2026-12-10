@@ -1315,26 +1315,88 @@ public void gatherSurface<H : IRayHits, W : IStoreUints, L : IStoreLight, A : IS
 }
 
 // The light a ray's hit at p on a face facing n takes of the store, the irradiance a point
-// SplitHitLift of the finest spacing off the face along n takes of the finest probes about it
-// (splitFinestLight), each by the means within its own ways (splitProbeMeanLight), by the share
-// each lets through toward it, and where none lets any through by their trilinear weights alone,
-// and none where the store does not hold that place (splitHolds). A binding's hitLight adds the
-// face's albedo over pi times it to the face's own light, so the store's probes carry the light's
-// bounces from frame to frame and the binding keeps no grid of probes beside them. By a room's edge
-// the rays of every probe about the place meet the next face within their interval, past the place,
-// so a hit there that took the probes by their share alone would take none.
+// SplitHitLift of the finest spacing off the face along n takes of the finest probes about it, as
+// splitFinestLight weighs them, each by the means within its own ways (splitProbeMeanLight), by
+// the share each lets through toward it, and where none lets any through by their trilinear
+// weights alone, and none where the store does not hold that place (splitHolds). A binding's
+// hitLight adds the face's albedo over pi times it to the face's own light, so the store's probes
+// carry the light's bounces from frame to frame and the binding keeps no grid of probes beside
+// them. By a room's edge the rays of every probe about the place meet the next face within their
+// interval, past the place, so a hit there that took the probes by their share alone would take
+// none. Where asks is true the hit asks for the probe it reads for the frame after (askHitProbe).
+// Each of the eight probes is found in the table once, for the read and the ask together, which
+// the trace pays for at every hit. A probe whose share toward the place is none is read only where
+// the read by share takes none, and the read by weight alone then takes those probes alone, since
+// any other probe holding a way facing n would have given the read by share its weight.
 public float3 splitHitLight<W : IStoreUints, L : IStoreLight>(W uints, L light, SplitFrame frame, SplitStore shape,
-    float3 p, float3 n)
+    float3 p, float3 n, bool asks)
 {
-    float3 q = p + n * (SplitHitLift * shape.spacing);
+    float spacing = shape.spacing;
+    float3 q = p + n * (SplitHitLift * spacing);
     if (!splitHolds(frame, shape, q))
         return float3(0.0);
     shape = splitLaidOut(shape);
-    float weights;
-    float3 taken = splitFinestLight(uints, light, frame, shape, q, n, true, true, false, weights);
+    float3 g = q / spacing;
+    int3 base = int3(floor(g));
+    float3 f = g - float3(base);
+    float3 sum = float3(0.0);
+    float weights = 0.0;
+    uint refused = 0u;
+    bool standing = false;
+    int3 nearest = base;
+    uint nearestEntry = SplitNone;
+    float least = 1e30;
+    for (int corner = 0; corner < 8; corner++)
+    {
+        int3 offset = int3(corner & 1, (corner >> 1) & 1, corner >> 2);
+        int3 cell = base + offset;
+        uint entry = findSplitProbe(uints, shape, splitKey(0u, cell));
+        standing = standing || entry != SplitNone;
+        float3 place = float3(cell) * spacing;
+        float distance = length(place - q);
+        if (dot(place - p, n) >= 0.0 && distance < least)
+        {
+            nearest = cell;
+            nearestEntry = entry;
+            least = distance;
+        }
+        float3 lerps = lerp(1.0 - f, f, float3(offset));
+        float weight = lerps.x * lerps.y * lerps.z;
+        if (weight <= 0.0 || entry == SplitNone)
+            continue;
+        weight *= splitShareToward(light, shape, entry, 0u, place, q, SeeingSlack * spacing, 1.0, false);
+        if (weight <= 0.0)
+        {
+            refused |= 1u << uint(corner);
+            continue;
+        }
+        float facing;
+        float3 taken = splitProbeMeanLight(light, shape, entry, n, facing);
+        if (facing <= 0.0)
+            continue;
+        sum += taken * weight;
+        weights += weight;
+    }
+    if (asks)
+        askHitProbe(uints, frame, shape, p, n, standing, nearest, nearestEntry);
     if (weights <= 0.0)
-        taken = splitFinestLight(uints, light, frame, shape, q, n, false, true, false, weights);
-    return taken * 3.14159265;
+    {
+        for (int corner = 0; corner < 8; corner++)
+        {
+            if ((refused & (1u << uint(corner))) == 0u)
+                continue;
+            int3 offset = int3(corner & 1, (corner >> 1) & 1, corner >> 2);
+            float3 lerps = lerp(1.0 - f, f, float3(offset));
+            float facing;
+            float3 taken = splitProbeMeanLight(light, shape, findSplitProbe(uints, shape, splitKey(0u, base + offset)), n, facing);
+            if (facing <= 0.0)
+                continue;
+            float weight = lerps.x * lerps.y * lerps.z;
+            sum += taken * weight;
+            weights += weight;
+        }
+    }
+    return (weights > 0.0 ? sum / weights : float3(0.0)) * 3.14159265;
 }
 
 // The seed a ray's hit gives a probe of the finest cascade (askHitProbe), the hit's place as a
@@ -1366,17 +1428,18 @@ float3 splitSeedNormalOf(uint packed)
 
 // Asks for the frame after the probe of the finest cascade a ray's hit at p on a face facing n
 // reads its light from (splitHitLight), so a face no seen point lies on, as one out of the eye's
-// view, holds probes for its hits. Where none of the eight probes about the place SplitHitLift of
-// the finest spacing off the face stands, the nearest of them to that place on the side the face
-// faces is asked for as a seed, which keeps the place and normal of one of the hits asking for it
-// and starts its rays from there (traceSeedRays). Each hit lowers the four uints of the ask its
-// key's slot of the table keeps to its mark (splitSeedMark) above a part of its place and normal,
-// so the parts that stand are those of the hit of the least mark whatever order the threads reach
-// the slot in, and adds one to the ask's count of the hits asking for it. The finest pool takes the
-// seeds after every hit has asked (takeSeedAsks), so no hit finds a seed asked for at the frame
-// standing and which seeds the hits ask for is the same in any order. Where that probe stands and
-// holds a seed it is asked for the frame after, so it stands while hits ask for it, and where it
-// stands as a seen point's alone it is left as it is. A binding's hitLight calls it beside
+// view, holds probes for its hits, given whether any of the eight probes about the place
+// SplitHitLift of the finest spacing off the face stands, the nearest of them to that place on the
+// side the face faces and that one's entry, as the read's finds give them. Where none of the eight
+// stands, the nearest is asked for as a seed, which keeps the place and normal of one of the hits
+// asking for it and starts its rays from there (traceSeedRays). Each hit lowers the four uints of
+// the ask its key's slot of the table keeps to its mark (splitSeedMark) above a part of its place
+// and normal, so the parts that stand are those of the hit of the least mark whatever order the
+// threads reach the slot in, and adds one to the ask's count of the hits asking for it. The finest
+// pool takes the seeds after every hit has asked (takeSeedAsks), so no hit finds a seed asked for
+// at the frame standing and which seeds the hits ask for is the same in any order. Where that probe
+// stands and holds a seed it is asked for the frame after, so it stands while hits ask for it, and
+// where it stands as a seen point's alone it is left as it is. A binding's hitLight asks through
 // splitHitLight, with the face's normal, for the hits of the rays traceSeenRays traces alone, and
 // not for those of a seeded probe's own (traceSeedRays) or of a pass that takes probes, so the
 // seeds stand one step off the seen faces and go once no seen point's hit asks for them. Seeds
@@ -1386,32 +1449,12 @@ float3 splitSeedNormalOf(uint packed)
 // frame after is kept at that frame and asks for its probes above as a seen point's does
 // (askCascadeProbes), and one taken at the frame is read as none until the frame after, as any
 // probe taken is.
-public void askHitProbe<W : IStoreUints>(W uints, SplitFrame frame, SplitStore shape, float3 p, float3 n)
+void askHitProbe<W : IStoreUints>(W uints, SplitFrame frame, SplitStore shape, float3 p, float3 n, bool standing, int3 nearest,
+    uint entry)
 {
-    float spacing = shape.spacing;
-    float3 q = p + n * (SplitHitLift * spacing);
-    if (!splitHolds(frame, shape, q))
-        return;
-    int3 base = int3(floor(q / spacing));
-    int3 nearest = base;
-    float least = 1e30;
-    bool standing = false;
-    for (int corner = 0; corner < 8; corner++)
-    {
-        int3 cell = base + int3(corner & 1, (corner >> 1) & 1, corner >> 2);
-        standing = standing || findSplitProbe(uints, shape, splitKey(0u, cell)) != SplitNone;
-        float3 place = float3(cell) * spacing;
-        float distance = length(place - q);
-        if (dot(place - p, n) >= 0.0 && distance < least)
-        {
-            nearest = cell;
-            least = distance;
-        }
-    }
     uint key = splitKey(0u, nearest);
     if (standing)
     {
-        uint entry = findSplitProbe(uints, shape, key);
         if (entry == SplitNone)
             return;
         uint at = splitPoolAt(shape) + SplitEntryUints * entry;

@@ -10,6 +10,8 @@ names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit 
 
 Commits that day
 
+- `29c5c03` The ladder names its tree by the commit alone where the only changes in it are the rows
+  it writes into LADDER.md and the README, and the cone rows name their reading on the last commit.
 - `ec9ca86` A way a change lets go takes each of the two frames after alone and weighs the frames
   from the last of them by their order, and a way whose ray met a face lit through one let go is let
   go the frame after, for 32 frames after a change last crossed a way.

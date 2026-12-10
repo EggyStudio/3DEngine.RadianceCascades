@@ -155,7 +155,7 @@ float4 handed<P : IVisiblePoints, H : IRayHits, W : IStoreUints, S : IStoreSums,
     askCascadeProbes(store, frame, shape, 0u, index);
     OneSky sky;
     traceSeenRays(seen, hits, store, sums, frame, shape, index);
-    askHitProbe(store, frame, shape, place, seen.normalAt(index));
+    splitHitLight(store, kept, frame, shape, place, seen.normalAt(index), true);
     countSeedAsks(store, frame, shape, index);
     takeSeedAsks(store, frame, shape, index);
     traceSeedRays(hits, store, sums, frame, shape, index);

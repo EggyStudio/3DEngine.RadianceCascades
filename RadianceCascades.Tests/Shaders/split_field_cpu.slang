@@ -151,13 +151,11 @@ struct FieldCells : IProbeField
         {
             PlainUints own;
             BufferLight kept;
-            if (uint(setup[0]) == 4u)
-                askHitProbe(own, setupFrame(), shape, place, normal);
-            return bounce * splitHitLight(own, kept, setupFrame(), shape, place, normal);
+            return bounce * splitHitLight(own, kept, setupFrame(), shape, place, normal, uint(setup[0]) == 4u);
         }
         BeforeUints uints;
         BeforeLight light;
-        return bounce * splitHitLight(uints, light, setupFrame(), shape, place, normal);
+        return bounce * splitHitLight(uints, light, setupFrame(), shape, place, normal, false);
     }
 };
 
@@ -302,7 +300,7 @@ void test(uint3 id : SV_DispatchThreadID)
         taken[index] = float4(seen.x, plain.x, weights, plainWeights);
     }
     else if (pass == 9u && index < uint(setup[13]))
-        taken[index] = float4(splitHitLight(store, kept, frame, shape, surfaces.placeAt(index), surfaces.normalAt(index)), 1.0);
+        taken[index] = float4(splitHitLight(store, kept, frame, shape, surfaces.placeAt(index), surfaces.normalAt(index), false), 1.0);
     else if (pass == 10u)
         traceSeedRays(hits, store, sums, frame, shape, index);
     else if (pass == 11u)

@@ -1095,3 +1095,16 @@ commit carries the verdict and the reviewer's NORM.md.
 
 **Verdict 6, its settled line.** In the commit carrying this line the build's job is bound at 90
 minutes, and its comment says the bound ends a job whose restore, download of slangc or test hangs.
+
+Item 58's first commit, in the commit carrying this line, the item left open on the gather and the
+merge. A ray's hit finds each of the eight finest probes about its place once, for its read and its
+ask together (`splitHitLight`, whose `asks` takes the place of a binding's call to `askHitProbe`
+beside it), where it found them once for the read by share, once more for the read by weight alone
+where that took none, and once more for the ask. The hit light reads the same to the bit, as do the
+store's uints, light and sums and the gather, in five rooms of the CPU kernel. In the floor room lit
+by itself a hit finds 1.95 of the eight standing and falls back to the read by weight alone at 3.6%
+of hits, and the table probes a hit takes fall from 17.3 to 8.1 and its loads of the store from 56
+to 42. Counted by the user-space instructions of four of the slower cores, pass by pass, the hit
+light alone falls 3.3%, the hit light with its ask 7.1%, the seen points' rays 2.4% to 3.9% in three
+of the rooms and 0.0% in the fourth, and the seeds' rays 0.7% to 1.0%, the whole of each test moving
+less than 0.05%. The figures are by readings not committed, and the device's times decide.

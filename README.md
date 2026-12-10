@@ -191,18 +191,18 @@ point, and lets go the seed that probe holds, so it is kept as the seen points' 
 alone. The nearest of all stands behind the face a point lies on for half the points of a face, and
 past a wall thinner than its spacing, where the gather would not read the point's own rays.
 `askCascadeProbes` asks for the nearest probe of the cascade above for each probe of a cascade asked
-for in the frame, or for the frame after by a ray's hit (`askHitProbe`), a point's gather reading it
-or the merge of a probe it lends light to (`splitAskRead`), once for each cascade but the coarsest.
-`traceSeenRays` sends each seen point one ray a frame, a thread a point, its way stepping along a
-low-discrepancy sequence of the plane from an offset of the point's own, one step a frame, laid on
-the half of the sphere its normal faces so each step stands for an equal share of it. It starts a
-thousandth of a unit off the surface along the normal, as a traced reference starts its rays
-(`splitRayOrigin`, `SplitSeat`), and the march from there reads the face it leaves as no hit while
-it lies in the band the field reads that face within, however far it runs along the face, a ray that
-goes into the face ending at the field's hit there (`IRayHits.offFace`). A ray meeting a sheet
-within that band ends where it crosses the plane a cell keeps of that sheet, one other than the
-sheet it leaves, so none of the rays off a floor at three places passes a sheet lying 0.02, 0.05 or
-0.1 above the floor or standing 0.01 or 0.03 off its start, and none off a sheet's own face or an
+for in the frame, or for the frame after by a ray's hit (`splitHitLight`), a point's gather reading
+it or the merge of a probe it lends light to (`splitAskRead`), once for each cascade but the
+coarsest. `traceSeenRays` sends each seen point one ray a frame, a thread a point, its way stepping
+along a low-discrepancy sequence of the plane from an offset of the point's own, one step a frame,
+laid on the half of the sphere its normal faces so each step stands for an equal share of it. It
+starts a thousandth of a unit off the surface along the normal, as a traced reference starts its
+rays (`splitRayOrigin`, `SplitSeat`), and the march from there reads the face it leaves as no hit
+while it lies in the band the field reads that face within, however far it runs along the face, a
+ray that goes into the face ending at the field's hit there (`IRayHits.offFace`). A ray meeting a
+sheet within that band ends where it crosses the plane a cell keeps of that sheet, one other than
+the sheet it leaves, so none of the rays off a floor at three places passes a sheet lying 0.02, 0.05
+or 0.1 above the floor or standing 0.01 or 0.03 off its start, and none off a sheet's own face or an
 open floor ends near it (`dotnet test RadianceCascades.Tests --filter
 FullyQualifiedName~FieldReadTests`). The ray is marched in parts, one over each cascade's interval,
 the finest 1.6 of the finest spacing long and each above reaching four times as far past the one
@@ -227,13 +227,13 @@ world or reaches its cap. A point whose probe of the finest cascade was taken wi
 the sequence's steps past the last, which lays a frame's four on a lattice over the square, so a
 surface coming into view fills its probes' ways within those frames rather than over the many frames
 one ray a point takes to reach them. A hit of a seen point's ray asks for a seed as it is traced
-(`askHitProbe`), lowering the ask its probe's slot of the table keeps to the hit of the least mark,
-a mix of its place and normal, so the seed keeps that hit's place and normal whatever order the
-threads reach the slot in, and counts the hits asking for it. `countSeedAsks` reads each slot's ask,
-a thread a slot, leaves it to another where a seed asked for within a cell of it along each axis
-comes before it, and counts the rest in `SplitStoreShape.SeedBins` bins, 256, by their level and
-then by their order. A seed's level (`splitSeedLevel`) counts its hits by their doublings, 7 for one
-and 0 for 128 or more, so the seeds most hits ask for go first and a pool that takes fewer seeds
+(`splitHitLight`), lowering the ask its probe's slot of the table keeps to the hit of the least
+mark, a mix of its place and normal, so the seed keeps that hit's place and normal whatever order
+the threads reach the slot in, and counts the hits asking for it. `countSeedAsks` reads each slot's
+ask, a thread a slot, leaves it to another where a seed asked for within a cell of it along each
+axis comes before it, and counts the rest in `SplitStoreShape.SeedBins` bins, 256, by their level
+and then by their order. A seed's level (`splitSeedLevel`) counts its hits by their doublings, 7 for
+one and 0 for 128 or more, so the seeds most hits ask for go first and a pool that takes fewer seeds
 than are asked for takes those that light the most hits, where an order by the cell alone would take
 a seed one hit asks for as readily as one hundreds ask for. Its order is a mix of its cell about the
 eye's (`splitSeedOrder`). `takeSeedAsks` takes an entry of the finest pool for each, a thread a
@@ -433,8 +433,8 @@ the face's own light, so the store's probes carry the light's bounces from frame
 grid of probes beside them. The probes a face's points ask for stand about those points on the side
 the face faces (`splitSeenCell`), so the eight about a place half a spacing off the face hold them
 wherever the face lies against the store's grid, where those about a place a whole spacing off hold
-none of a face on one of the grid's planes. A binding's `hitLight` calls `askHitProbe` beside
-`splitHitLight` for the hits of the seen points' rays, which asks for the frame after the probe the
+none of a face on one of the grid's planes. A binding's `hitLight` calls `splitHitLight` with
+`asks` true for the hits of the seen points' rays, which asks for the frame after the probe the
 hit reads its light from where none of the eight about its place stands, the nearest of them on the
 side the face faces, as a seed, which keeps the place and normal of the hit of the least mark among
 those asking for it once the finest pool takes it (`takeSeedAsks`). A face out of the eye's view so
