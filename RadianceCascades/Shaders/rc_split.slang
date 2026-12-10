@@ -1235,6 +1235,61 @@ public float3 splitFinestLight<W : IStoreUints, L : IStoreLight>(W uints, L ligh
     return weights > 0.0 ? sum / weights : float3(0.0);
 }
 
+// The entry of the finest probe at the corner of the cell at base its bits give, or SplitNone where
+// it does not stand or a point at the share f of the cell gives it no trilinear weight.
+uint splitCornerEntry<W : IStoreUints>(W uints, SplitStore shape, int3 base, float3 f, int corner)
+{
+    int3 offset = int3(corner & 1, (corner >> 1) & 1, corner >> 2);
+    float3 lerps = lerp(1.0 - f, f, float3(offset));
+    if (lerps.x * lerps.y * lerps.z <= 0.0)
+        return SplitNone;
+    return findSplitProbe(uints, shape, splitKey(0u, base + offset));
+}
+
+// Adds the merged light of the finest probe at entry along its merged way, weighed by cosine, to
+// the light in taken and cosine to its w, where the probe stands and the way holds light, as
+// splitProbeLight sums them.
+void splitAddMergedWay<L : IStoreLight>(L light, SplitStore shape, uint entry, uint way, float cosine, inout float4 taken)
+{
+    if (entry == SplitNone)
+        return;
+    float4 merged = light.lightAt(splitLightAt(shape, entry, way, true));
+    if (merged.w >= 0.0)
+    {
+        taken.xyz += merged.xyz * cosine;
+        taken.w += cosine;
+    }
+}
+
+// One of splitSeenLight's eight probes, at the corner of the cell at base its bits give, standing
+// at entry, its merged light toward n summed in taken with the cosines' sum in its w, added to the
+// sums by trilinear weight alone and by that weight times how much of it the point sees, the probe
+// asked for where asks is true and the point sees it. A probe that stands with no way facing n is
+// passed over. Its bit in alone is set where it adds to the sums by weight alone.
+void splitSeenCorner<H : IRayHits, W : IStoreUints>(H hits, W uints, SplitFrame frame, SplitStore shape, float3 p, float3 n,
+    float3 origin, int3 base, float3 f, int corner, uint entry, float4 taken, bool asks, inout float3 sum, inout float weights,
+    inout float behind, inout float3 plain, inout float plainWeights, inout uint alone)
+{
+    if (entry == SplitNone || taken.w <= 0.0)
+        return;
+    int3 offset = int3(corner & 1, (corner >> 1) & 1, corner >> 2);
+    float3 lerps = lerp(1.0 - f, f, float3(offset));
+    float weight = lerps.x * lerps.y * lerps.z;
+    float3 light = taken.xyz / taken.w;
+    plain += light * weight;
+    plainWeights += weight;
+    alone |= 1u << uint(corner);
+    float3 place = float3(base + offset) * shape.spacing;
+    weight *= splitProbeSight(hits, p, origin, place, SeeingSlack * shape.spacing);
+    if (weight <= 0.0)
+        return;
+    if (asks)
+        splitAskRead(uints, frame, shape, entry);
+    sum += light * weight;
+    weights += weight;
+    behind += dot(place - p, n) < 0.0 ? weight : 0.0;
+}
+
 // The light the seen point at p facing n takes from the finest probes about it, each standing
 // probe by its light toward n (splitProbeLight) and by its trilinear weight times how much of it
 // the point sees (splitProbeSight), the march toward it from where the point's rays start
@@ -1245,42 +1300,63 @@ public float3 splitFinestLight<W : IStoreUints, L : IStoreLight>(W uints, L ligh
 // face whose rays along that way meet the face the point lies on within their interval, which see
 // the point, and lets all through where no ray reached the way, as it reaches none of the ways of
 // a probe behind the face toward it, so a point weighed by it takes its light from past the face
-// and reads dark where those probes hold none. Where asks is true it asks for each probe it reads
-// for the frame after (splitAskRead).
+// and reads dark where those probes hold none. The light of the probes by their trilinear weights
+// alone, as splitFinestLight reads it, goes in plain with its weights in plainWeights. Where asks
+// is true it asks for each probe it reads for the frame after (splitAskRead), and where the point
+// sees none of them, for each probe the read by weight alone takes. Each merged way's cosine off n
+// is taken once for the eight probes, each probe's light summed apart in a value of its own and
+// in the same order of its ways as splitProbeLight sums it, since the way's middle costs a sine
+// and a cosine and the gather reads every way of eight probes at every point the eye sees.
 public float3 splitSeenLight<H : IRayHits, W : IStoreUints, L : IStoreLight>(H hits, W uints, L light, SplitFrame frame,
-    SplitStore shape, float3 p, float3 n, bool asks, out float weights, out float behind)
+    SplitStore shape, float3 p, float3 n, bool asks, out float weights, out float behind, out float3 plain, out float plainWeights)
 {
-    float spacing = shape.spacing;
-    float slack = SeeingSlack * spacing;
     float3 origin = splitRayOrigin(frame, shape, p, n);
-    float3 q = p / spacing;
+    float3 q = p / shape.spacing;
     int3 base = int3(floor(q));
     float3 f = q - float3(base);
+    uint4 low = uint4(splitCornerEntry(uints, shape, base, f, 0), splitCornerEntry(uints, shape, base, f, 1),
+        splitCornerEntry(uints, shape, base, f, 2), splitCornerEntry(uints, shape, base, f, 3));
+    uint4 high = uint4(splitCornerEntry(uints, shape, base, f, 4), splitCornerEntry(uints, shape, base, f, 5),
+        splitCornerEntry(uints, shape, base, f, 6), splitCornerEntry(uints, shape, base, f, 7));
+    float4 t0 = float4(0.0), t1 = float4(0.0), t2 = float4(0.0), t3 = float4(0.0);
+    float4 t4 = float4(0.0), t5 = float4(0.0), t6 = float4(0.0), t7 = float4(0.0);
+    for (uint way = 0u; way < splitMergedWays(0u); way++)
+    {
+        float cosine = max(dot(n, splitWay(1u, way)), 0.0);
+        if (cosine <= 0.0)
+            continue;
+        splitAddMergedWay(light, shape, low.x, way, cosine, t0);
+        splitAddMergedWay(light, shape, low.y, way, cosine, t1);
+        splitAddMergedWay(light, shape, low.z, way, cosine, t2);
+        splitAddMergedWay(light, shape, low.w, way, cosine, t3);
+        splitAddMergedWay(light, shape, high.x, way, cosine, t4);
+        splitAddMergedWay(light, shape, high.y, way, cosine, t5);
+        splitAddMergedWay(light, shape, high.z, way, cosine, t6);
+        splitAddMergedWay(light, shape, high.w, way, cosine, t7);
+    }
     float3 sum = float3(0.0);
     weights = 0.0;
     behind = 0.0;
-    for (int corner = 0; corner < 8; corner++)
+    plain = float3(0.0);
+    plainWeights = 0.0;
+    uint alone = 0u;
+    splitSeenCorner(hits, uints, frame, shape, p, n, origin, base, f, 0, low.x, t0, asks, sum, weights, behind, plain, plainWeights, alone);
+    splitSeenCorner(hits, uints, frame, shape, p, n, origin, base, f, 1, low.y, t1, asks, sum, weights, behind, plain, plainWeights, alone);
+    splitSeenCorner(hits, uints, frame, shape, p, n, origin, base, f, 2, low.z, t2, asks, sum, weights, behind, plain, plainWeights, alone);
+    splitSeenCorner(hits, uints, frame, shape, p, n, origin, base, f, 3, low.w, t3, asks, sum, weights, behind, plain, plainWeights, alone);
+    splitSeenCorner(hits, uints, frame, shape, p, n, origin, base, f, 4, high.x, t4, asks, sum, weights, behind, plain, plainWeights, alone);
+    splitSeenCorner(hits, uints, frame, shape, p, n, origin, base, f, 5, high.y, t5, asks, sum, weights, behind, plain, plainWeights, alone);
+    splitSeenCorner(hits, uints, frame, shape, p, n, origin, base, f, 6, high.z, t6, asks, sum, weights, behind, plain, plainWeights, alone);
+    splitSeenCorner(hits, uints, frame, shape, p, n, origin, base, f, 7, high.w, t7, asks, sum, weights, behind, plain, plainWeights, alone);
+    if (asks && weights <= 0.0)
     {
-        int3 offset = int3(corner & 1, (corner >> 1) & 1, corner >> 2);
-        float3 lerps = lerp(1.0 - f, f, float3(offset));
-        float weight = lerps.x * lerps.y * lerps.z;
-        uint entry = findSplitProbe(uints, shape, splitKey(0u, base + offset));
-        if (weight <= 0.0 || entry == SplitNone)
-            continue;
-        float facing;
-        float3 taken = splitProbeLight(light, shape, entry, n, facing);
-        if (facing <= 0.0)
-            continue;
-        float3 place = float3(base + offset) * spacing;
-        weight *= splitProbeSight(hits, p, origin, place, slack);
-        if (weight <= 0.0)
-            continue;
-        if (asks)
-            splitAskRead(uints, frame, shape, entry);
-        sum += taken * weight;
-        weights += weight;
-        behind += dot(place - p, n) < 0.0 ? weight : 0.0;
+        for (int corner = 0; corner < 8; corner++)
+        {
+            if ((alone & (1u << uint(corner))) != 0u)
+                splitAskRead(uints, frame, shape, findSplitProbe(uints, shape, splitKey(0u, base + int3(corner & 1, (corner >> 1) & 1, corner >> 2))));
+        }
     }
+    plain = plainWeights > 0.0 ? plain / plainWeights : float3(0.0);
     return weights > 0.0 ? sum / weights : float3(0.0);
 }
 
@@ -1307,11 +1383,10 @@ public void gatherSurface<H : IRayHits, W : IStoreUints, L : IStoreLight, A : IS
     }
     shape = splitLaidOut(shape);
     float3 n = surfaces.normalAt(index);
-    float weights, behind;
-    float3 taken = splitSeenLight(hits, uints, light, frame, shape, p, n, true, weights, behind);
-    if (weights <= 0.0)
-        taken = splitFinestLight(uints, light, frame, shape, p, n, false, false, true, weights);
-    surfaces.keepTaken(index, taken * 3.14159265);
+    float weights, behind, plainWeights;
+    float3 plain;
+    float3 taken = splitSeenLight(hits, uints, light, frame, shape, p, n, true, weights, behind, plain, plainWeights);
+    surfaces.keepTaken(index, (weights > 0.0 ? taken : plain) * 3.14159265);
 }
 
 // The light a ray's hit at p on a face facing n takes of the store, the irradiance a point
@@ -1645,8 +1720,8 @@ public float4 splitGatherCause<H : IRayHits, W : IStoreUints, L : IStoreLight>(H
     if (!splitHolds(frame, shape, p))
         return float4(0.0, 0.0, 0.0, -1.0);
     float weights, behind, plainWeights;
-    splitSeenLight(hits, uints, light, frame, shape, p, n, false, weights, behind);
-    splitFinestLight(uints, light, frame, shape, p, n, false, false, false, plainWeights);
+    float3 plain;
+    splitSeenLight(hits, uints, light, frame, shape, p, n, false, weights, behind, plain, plainWeights);
     float spacing = shape.spacing;
     int3 base = int3(floor(p / spacing));
     float youngest = -1.0;

@@ -1108,3 +1108,18 @@ to 42. Counted by the user-space instructions of four of the slower cores, pass 
 light alone falls 3.3%, the hit light with its ask 7.1%, the seen points' rays 2.4% to 3.9% in three
 of the rooms and 0.0% in the fourth, and the seeds' rays 0.7% to 1.0%, the whole of each test moving
 less than 0.05%. The figures are by readings not committed, and the device's times decide.
+
+Item 58's second commit, in the commit carrying this line, the item left open on the merge. The
+gather takes each of the 128 merged ways' cosines once for the eight probes about a point, each
+probe's light summed apart in the same order of its ways (`splitSeenLight`), and reads the probes by
+their trilinear weights alone from the same sums, where it took each probe's 128 cosines apart and
+read the eight once more where the point saw none of them. Every read is the same to the bit in the
+same five rooms. Counted as above, the gather falls 31.8% by a wall of one cell at 3.74 standing
+probes a point, 18.0% in the room whose passes' threads run in any order at 1.92, and 17.4% in the
+floor room's reads, and rises 14.1% in the room its lid closes after it was seen open, whose points
+each stand by one probe, since the gather there pays the 128 cosines and seven empty checks a way
+where it paid the 128 cosines alone. The pass taking the seeds asked for, which reads no gather,
+rises 13%, and the seen points' rays, the hit light and the seeds' rays 0.1% to 0.6%, with the same
+results, put down to the CPU compiler's inlining of the table's find, which the gather calls at
+eight more places. The figures are by readings not committed, and the device's times decide, with no
+path of its own for a point by one probe before them.

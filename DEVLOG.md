@@ -10,6 +10,8 @@ names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit 
 
 Commits that day
 
+- `ab0245f` The hit light finds each probe about a ray's hit once for both its read and its ask,
+  which a binding turns on through the hit light's own argument.
 - `29c5c03` The ladder names its tree by the commit alone where the only changes in it are the rows
   it writes into LADDER.md and the README, and the cone rows name their reading on the last commit.
 - `ec9ca86` A way a change lets go takes each of the two frames after alone and weighs the frames
