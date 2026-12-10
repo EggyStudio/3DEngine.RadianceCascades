@@ -411,18 +411,44 @@ public sealed partial class ProbeMergeTests
         _ => configuration.ToString(),
     };
 
-    // The commit the tree stands on, with a mark where it holds changes not committed.
+    // The commit the tree stands on, with a mark where it holds changes not committed (TreeMark).
     private static string TreeCommit()
     {
         string Git(string arguments)
         {
             using var git = Process.Start(new ProcessStartInfo("git", $"-C \"{Repository.Root}\" {arguments}") { RedirectStandardOutput = true })!;
-            var output = git.StandardOutput.ReadToEnd().Trim();
+            var output = git.StandardOutput.ReadToEnd();
             git.WaitForExit();
             return output;
         }
-        var hash = Git("rev-parse --short HEAD");
-        return Git("status --porcelain --untracked-files=no").Length > 0 ? $"{hash} with the changes committed beside it" : hash;
+        return TreeMark(Git("rev-parse --short HEAD").Trim(), Git("status --porcelain --untracked-files=no"));
+    }
+
+    // The files the ladder's own tests write, LADDER.md's rows and the README's tables.
+    private static readonly string[] LadderWrites = [".github/LADDER.md", "README.md"];
+
+    // The name of the tree on the commit hash whose `git status --porcelain` reads status, marked
+    // where a file other than those the ladder writes holds changes not committed. A reading that
+    // writes its rows into the tree leaves those two files changed for every reading after it in
+    // the same run, which a mark on them would name as measured on changes that alter nothing the
+    // kernels or the tests run. Each line of the status is two letters of state, a space and the
+    // path.
+    internal static string TreeMark(string hash, string status) =>
+        status.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(line => line.TrimEnd('\r'))
+            .Any(line => line.Length < 4 || !LadderWrites.Contains(line[3..]))
+            ? $"{hash} with the changes committed beside it" : hash;
+
+    // A tree changed only in LADDER.md and the README, as the ladder leaves it once a reading has
+    // written its rows, is named by its commit alone, and one changed in any other file is marked.
+    [Fact]
+    public void A_Tree_Changed_Only_In_The_Files_The_Ladder_Writes_Is_Named_By_Its_Commit_Alone()
+    {
+        Assert.Equal("ec9ca86", TreeMark("ec9ca86", ""));
+        Assert.Equal("ec9ca86", TreeMark("ec9ca86", " M .github/LADDER.md\n M README.md\n"));
+        Assert.Equal("ec9ca86", TreeMark("ec9ca86", "M  README.md\r\n"));
+        Assert.Equal("ec9ca86 with the changes committed beside it",
+            TreeMark("ec9ca86", " M .github/LADDER.md\n M RadianceCascades/Shaders/rc_split.slang\n"));
+        Assert.Equal("ec9ca86 with the changes committed beside it", TreeMark("ec9ca86", " M docs/README.md\n"));
     }
 
     // A scene's points, its parts' and then its dark room's, and the count of its parts' alone.

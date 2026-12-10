@@ -6,6 +6,14 @@ kept under `.github/assets/readings` as WebP files named by their day, each on t
 says, and the notes written beside them as Markdown files named the same way. A line under Done
 names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit that closed it.
 
+## 2026-12-10
+
+Commits that day
+
+- `ec9ca86` A way a change lets go takes each of the two frames after alone and weighs the frames
+  from the last of them by their order, and a way whose ray met a face lit through one let go is let
+  go the frame after, for 32 frames after a change last crossed a way.
+
 ## 2026-12-09
 
 ![](.github/assets/readings/2026-12-09-item-31-restart-mark.webp)

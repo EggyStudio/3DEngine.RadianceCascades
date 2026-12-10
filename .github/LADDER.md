@@ -256,13 +256,13 @@ world, the points it sees the corridor's faces within 16 of the eye along it.
 
 ## The cones by roughness
 
-Measured on 2026-12-09 on the tree of a61debf with the changes committed beside it, the cone a rough
-surface reflects read from the cascades by `ConeAtProbes` (`IConeRead`) over 13 scenes, the ladder's
-and two of their own, on the CPU at 2 configurations after one gather, as `dotnet test
-RadianceCascades.Tests` writes it with `RC_LADDER` naming this file. Each point of a scene reflects
-toward an eye 45 degrees off its normal, at each roughness of 0.1, 0.2, 0.3, 0.5, 0.7, 1.0, the lobe
-of a GGX surface whose alpha is the roughness squared, and the trace draws the same lobe's ways with
-4,096 rays a cone, each taking the light of the surface it meets or the sky's.
+Measured on 2026-12-10 on the tree of ec9ca86, the cone a rough surface reflects read from the
+cascades by `ConeAtProbes` (`IConeRead`) over 13 scenes, the ladder's and two of their own, on the
+CPU at 2 configurations after one gather, as `dotnet test RadianceCascades.Tests` writes it with
+`RC_LADDER` naming this file. Each point of a scene reflects toward an eye 45 degrees off its
+normal, at each roughness of 0.1, 0.2, 0.3, 0.5, 0.7, 1.0, the lobe of a GGX surface whose alpha is
+the roughness squared, and the trace draws the same lobe's ways with 4,096 rays a cone, each taking
+the light of the surface it meets or the sky's.
 
 A part's difference is the sum over its points of the reading less the trace, taken whole, over the
 count of its points times the scene's light, its traced light on the mean over its points at
