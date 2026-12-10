@@ -154,6 +154,14 @@ public sealed partial class ProbeMergeTests
             Bounce(share);
         }
 
+        // Lets go of the arrays of the store before that LitBy holds, for a store that has
+        // gathered and runs no frame more, so a loop that makes it the next round's store before
+        // holds no third store.
+        public void LetGoOfBefore() => (beforeUints, beforeLight, setup[125]) = ([0], new float[4], 0);
+
+        // Whether the store holds the arrays of a store before (LitBy).
+        public bool HoldsBefore => beforeUints.Length > 1 || beforeLight.Length > 4;
+
         // Lights each hit by the share of its light each cell of the bounce's grid reflects of the
         // light the store itself gives the hit, each hit asking for the probe it reads
         // (askHitProbe), so the store carries the light's bounces from frame to frame.

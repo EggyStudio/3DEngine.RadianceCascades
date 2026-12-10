@@ -451,6 +451,50 @@ public sealed partial class ProbeMergeTests
         Assert.Equal("ec9ca86 with the changes committed beside it", TreeMark("ec9ca86", " M docs/README.md\n"));
     }
 
+    // The bytes a split loop holds at its peak in the runtime's count, its round's store and the
+    // round before's (SplitLoop), each CorridorSplitShape.Bytes, and a tenth over them for the
+    // scene's arrays the loop builds beside them. The runtime counts every byte of each array it
+    // gives against the bytes it may take, where the system counts the pages written, and most of
+    // a store's light is never written, so the loops are counted in the runtime's bytes.
+    private static long SplitLoopBytes => 2 * CorridorSplitShape.Bytes * 11 / 10;
+
+    // The bytes the runtime may still take, all it may take less what it holds after a collection.
+    private static long RuntimeBytesFree() => GC.GetGCMemoryInfo().TotalAvailableMemoryBytes - GC.GetTotalMemory(true);
+
+    // Why the ladder stops where the bytes free hold no split loop.
+    private static string SplitLoopsSaid(long free) =>
+        $"a split loop takes {SplitLoopBytes.ToString("N0", CultureInfo.InvariantCulture)} bytes of the runtime's and "
+        + $"{free.ToString("N0", CultureInfo.InvariantCulture)} are free";
+
+    // The split loops the ladder runs side by side, half the threads as the merges run and no
+    // more than the bytes free hold at SplitLoopBytes each, one at least.
+    internal static int SplitLoopsAtOnce(int threads, long free) => (int)Math.Clamp(free / SplitLoopBytes, 1, Math.Max(1, threads / 2));
+
+    // The split loops side by side hold within the bytes free, half the threads where those hold
+    // them, as many as they hold where they hold fewer and one where they hold none. Under the
+    // ladder's bound of 24 GiB, three quarters of which the runtime may take, half of 28 threads
+    // hold within it, and under a bound of 16 GiB fewer do. A round's store lets go of the store
+    // before it once it has gathered, so a loop holds the two stores SplitLoopBytes counts.
+    [Fact]
+    public void The_Ladder_Runs_No_More_Split_Loops_At_Once_Than_The_Bytes_Free_Hold()
+    {
+        static long Runtime(long bound) => bound * 3 / 4;
+        Assert.Equal(14, SplitLoopsAtOnce(28, Runtime(24L << 30)));
+        Assert.True(14 * SplitLoopBytes <= Runtime(24L << 30));
+        var fewer = SplitLoopsAtOnce(28, Runtime(16L << 30));
+        Assert.True(fewer < 14 && fewer * SplitLoopBytes <= Runtime(16L << 30) && (fewer + 1) * SplitLoopBytes > Runtime(16L << 30));
+        Assert.Equal(14, SplitLoopsAtOnce(28, 64L << 30));
+        Assert.Equal(4, SplitLoopsAtOnce(8, 64L << 30));
+        Assert.Equal(1, SplitLoopsAtOnce(28, 0));
+        Assert.Equal(1, SplitLoopsAtOnce(1, 64L << 30));
+        var small = CorridorSplitShape with { Cascades = 1, Slots = 64 };
+        var (before, store) = (new SplitRun(small, [], [0f], 1), new SplitRun(small, [], [0f], 1));
+        store.LitBy(before, [0f]);
+        Assert.True(store.HoldsBefore);
+        store.LetGoOfBefore();
+        Assert.False(store.HoldsBefore);
+    }
+
     // A scene's points, its parts' and then its dark room's, and the count of its parts' alone.
     private static ((Vector3, Vector3)[] Points, int Lit) LadderPoints(LadderScene scene) =>
         (scene.Parts.SelectMany(part => part.Points).Concat(scene.Dark ?? []).ToArray(), scene.Parts.Sum(part => part.Points.Length));
@@ -477,6 +521,8 @@ public sealed partial class ProbeMergeTests
         if (string.IsNullOrEmpty(path))
             return;
         path = Path.GetFullPath(path, Repository.Root);
+        var free = RuntimeBytesFree();
+        Assert.True(free >= SplitLoopBytes, SplitLoopsSaid(free));
         var configurations = Enum.GetValues<Configuration>();
         var merges = Enum.GetValues<Merge>();
         var scenes = LadderScenes();
@@ -515,9 +561,15 @@ public sealed partial class ProbeMergeTests
             };
         });
         // The split store's loop over each scene at each configuration on the same field, light and
-        // bounce, the loops side by side as the merges' run.
+        // bounce, the loops side by side as the merges' run as far as the bytes the runtime may
+        // still take once the merges' loops have let theirs go hold them (SplitLoopsAtOnce).
         var split = new SplitRow[built.Length];
-        Parallel.For(0, built.Length, new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount / 2) }, j =>
+        free = RuntimeBytesFree();
+        Assert.True(free >= SplitLoopBytes, SplitLoopsSaid(free));
+        var splitLoops = SplitLoopsAtOnce(Environment.ProcessorCount, free);
+        output.WriteLine($"the split loops run {splitLoops} at once over {Environment.ProcessorCount} threads, "
+            + $"{free.ToString("N0", CultureInfo.InvariantCulture)} bytes free at {SplitLoopBytes.ToString("N0", CultureInfo.InvariantCulture)} a loop");
+        Parallel.For(0, built.Length, new ParallelOptions { MaxDegreeOfParallelism = splitLoops }, j =>
         {
             var (configuration, each, scene) = built[j];
             var (points, lit) = LadderPoints(scene);

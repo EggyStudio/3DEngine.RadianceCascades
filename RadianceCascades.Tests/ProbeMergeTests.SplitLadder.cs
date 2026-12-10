@@ -71,6 +71,9 @@ public sealed partial class ProbeMergeTests
             store.Frames(LadderSplitFrames);
             refused = [.. refused.Zip(store.RefusedPast(), Math.Max)];
             var light = store.Gather();
+            // The store before is read no more once this one has gathered, and this one is the
+            // next round's store before, so the loop holds two stores at its peak (SplitLoopBytes).
+            store.LetGoOfBefore();
             sums.Add(light[..lit].Sum());
             each.Add(light);
             if (sums.Count == MostRounds || HasSettled(sums))

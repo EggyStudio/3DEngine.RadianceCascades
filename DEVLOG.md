@@ -10,6 +10,8 @@ names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit 
 
 Commits that day
 
+- `93d391e` The gather takes each merged way's cosine once for the eight probes about a point and
+  reads them by their weights alone from the same sums.
 - `ab0245f` The hit light finds each probe about a ray's hit once for both its read and its ask,
   which a binding turns on through the hit light's own argument.
 - `29c5c03` The ladder names its tree by the commit alone where the only changes in it are the rows
