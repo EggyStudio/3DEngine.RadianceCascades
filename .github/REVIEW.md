@@ -447,6 +447,25 @@ pointer. One commit an engine, after item 3's first part.
     bounce follows a change within frames, read as item 26 was on the lamp switch, the sun step and
     the closed room, the walk's bound 2% kept, with the ladder and the store lit by itself reread.
     After item 28; a host's switch and closed-room tests are held until its pin.
+    Decided on 2026-12-10: the combined commit waits on the test-time reading on the split probes
+    and its mend, not on a whole ladder. LADDER.md's merge and split sections may stand as read at
+    `a61debf` while the still scenes hash bit-identical to it, the file saying which sections were
+    read on this tree; the whole ladder is reread on the final tree in a window with no engine
+    timing, and its rows go in the next commit.
+    The test time is read as user-space instructions counted on the small cores, which repeat to
+    four digits while the wall time swung up to five times under load; the wall time goes beside
+    them as a note. The still floor-alone room read about twice HEAD's in all three readings, and
+    the commit waits on that being mended or shown to be the split probes' own cost, the counts
+    before and after in its body.
+    The extra time was found in pass 5 alone, 1019.8 G instructions against HEAD's 343.8 G, from
+    the mark's reads laying out the store's pools before the empty-entry test; moved past that test
+    it read 367.2 G, all passes 770.2 G against 747.8 G, accepted on 2026-12-10 as the split probes'
+    own cost of one layout for each way of a standing entry, the light hashed identical frame by
+    frame against the tree's kernel before the commit.
+    The whole tests read, in user-space instructions at HEAD, in the tree and with the mend, the
+    floor-alone room 798.4, 1472.9 and 822.1 G, the room with its lid 1156.4, 1505.3 and 1181.0 G,
+    and the thin wall 982.6, 1152.9 and 1011.5 G, 3.0, 2.1 and 2.9% over HEAD; all 48 of the
+    closing room's per-frame hashes matched the tree's kernel over both configurations.
 
     On 2026-12-06 taken first after item 57. A sun stepped an hour forward or back in Sponza
     gathers the bounce over many frames with grain while it settles, where the view held still
@@ -465,6 +484,73 @@ pointer. One commit an engine, after item 3's first part.
     same to the bit. The sun's step meets the 20th; its grain at frame 8, 0.024 and 0.042 against
     the settled view's 0.0008, and the lamp and the closed room miss the bar and are recorded. A way
     whose hits read a probe that restarted follows in the second commit.
+
+    On 2026-12-08 the engine's suite at 3e844aa on the development device, in three runs each
+    alternating with 040c942, fails two cases that pass there. A lamp carried away leaves 6.38,
+    5.11, 4.29, 3.79 and 3.40 at frames 0 to 4 and 1.74 by frame 12 against 5.21, 4.00, 3.30, 2.91,
+    2.60 and 1.37, read against its own frame 90, so frame 4 holds 0.532 of frame 0 against a
+    bound of half. Read against a run whose lamp stands in the new place from the start, at that
+    run's frame 90, frame 4 holds 0.762 of frame 0 at 3e844aa and 0.849 at 040c942, the order
+    leaving 3.28 to 4.50 less light at every frame, and the carried runs' own frame 90 still holds
+    7.161 and 12.265 over it. Neither state is settled: a finest way takes about 0.3 to 1 ray a
+    frame, so the case's 48 frames before the carry and the 138 of the run beside it fall well
+    short of 256 rays, and under the order that run is itself weighted by its frames, so the two
+    rules read against different references. A let-go way's first frame differs between the rules
+    too, its rays bouncing off a store each rule built before the carry.
+
+    A wall taken away from a glowing lamp strays 0.01015 against a bound of 0.01, 0.00967 at
+    040c942. The rise is in the mean of the signed shares along the line, 0.01012 against 0.00960,
+    their spread 0.00832 and 0.00839 and the grain over time near 0.0002; 3e844aa's shares lie
+    0.0000 to 0.0012 above 040c942's point by point, the largest among the first seven points,
+    nearest the wall. The wall's change box, grown by the field's cell and the crossing margin,
+    reaches about 2.26 along the line, so the ways of the points nearest the wall are let go under
+    both rules and take the same share; what differs there is their hits' reading of the store and
+    the coarse ways not let go, and the mark reaches neither. The open line averages the 18th to
+    33rd frames after the wall goes, its ways under 256 rays, so the order moves it as well as the
+    frame the wall goes, toward the lower settled light; which of the two moved is not yet read.
+
+    On 2026-12-09 the restart, a changed way's held count reset to 0 at frames 1 to H after its
+    let-go, reads beside the order in the module's configuration: the lamp switched off settles at
+    frame 22 under the order, 14 at H = 2 and 8 at H = 4, switched on at 10, 6 and 5, the grain
+    within 0.006 of the order's at every frame, and the engine's measure at frame 4 over frame 0
+    against the settled target reads 0.401, 0.286 and 0.259. The closed room's floor at frame 8
+    reads 0.194, 0.185 and 0.183, 0.076 with the mark and 0.054 at H = 2 with the mark: the
+    restart moves the lamp both ways and hardly the room, the mark the room and not the lamp, and
+    the two add. They go in one commit, H as large as its committed bits hold, 3 unless it reads
+    worse than 2 at a frame by more than the settled grain of 0.003; the lamp switched on reads
+    0.012 and 0.015 at frame 48 under H = 2 and 4 against the order's 0.008 and is read to frame
+    96.
+
+    The engine's reads of the same day: a run whose lamp stands in the new place from frame 0
+    still brightens at frame 1024 under both rules, its frame 512 under it by 1.216 at 3e844aa and
+    2.284 at 040c942, and 3e844aa's light lies over 040c942's by 5.955 at frame 90, 4.309 at 512
+    and 3.241 at 1024, so the rules do not meet by frame 1024 and no settled image serves both.
+    Against that run at the same count of frames, the lamp's first place the only difference, a
+    run settled 512 frames before the carry holds 11.15 over it at the carry, 4.14 at frame 128,
+    3.65 at 256 and 3.03 at 512 at 3e844aa, and 13.96, 8.04, 7.32 and 6.29 at 040c942: from frame
+    128 the order leaves about half the old light, and under both a tail falls about a quarter
+    over frames 128 to 512, the slow refresh the restart and the mark are for. In the glow case the
+    opened line is the same at both commits within 0.00004, and the open line is 0.00048 lower at
+    3e844aa at all 31 points, settled by frame 99 where 040c942's still falls to frame 114; the
+    rise is the reference's, and against a settled open line the opened one strays about 0.0101
+    under both rules.
+
+    Each case reads against a twin, the same scene with the end state from frame 0, at the same
+    count of frames: the lamp's left at a frame is its positive excess over the twin's light at
+    that frame, and the opened line at frame 82 reads against the twin's line at frame 82. A rule's
+    pace of settling then falls out of both sides and the measure is the old state's remainder
+    alone. The bounds stay as written, the lamp's left at frame 4 under half its left at frame 0
+    and the strays under 0.01; the engine reads both cases so, with the lamp's left at frame 90,
+    at the combined commit, and the pin follows those figures.
+
+    Read against the twins at the two earlier commits, the lamp at High holds 15.32 over its twin
+    at the carry, 12.21 at frame 4 and 7.16 at frame 90 at 3e844aa, and 18.64, 16.28 and 12.27 at
+    040c942, its left at frame 4 0.80 and 0.87 of its left at frame 0 against the bound's 0.5, so
+    both fail, and Low at 040c942 fails too. The opened line strays 0.010098 at 3e844aa, over the
+    bound by 0.0001, and 0.009997 at 040c942, under it by 0.000003, the lamp's placement reads
+    passing at both. With the device's rays off, the field march the macOS job runs, the opened
+    line strays 0.006720 and 0.006715 and the placement reads pass. The reads repeat to the bit on
+    the device, and they are what the combined commit is read against.
 
 38. **A changed probe's light follows the change at one pace wherever the probe's cell lies.** Found
     on 2026-12-01 by the engine's moved-origin room, which holds that a scene reads the same far
@@ -705,79 +791,7 @@ pointer. One commit an engine, after item 3's first part.
 
 ## Verdicts
 
-Verdict 3 is settled at 16:36 on 2026-11-28, the build run on `bf355c1` green on the three systems,
-the Linux job 30 minutes whole.
-
-Verdict 1 is settled at 22:56 on 2026-11-21, the build run on `2f0dc8e` green on the three systems,
-the Windows job 2 minutes with the CPU kernels built at full optimization.
-
-
-3. **The build on `40e1a90` is cancelled at 09:36 on 2026-11-28 in the Linux job**, which ran past
-    its hour, Windows green in 35 minutes and macOS in 18. The job before it, e68fd0f's, took 41
-    minutes whole, so item 24's switch tests, the lamp on and off and the sun step at 16 by 16 seen
-    points over their frames, add more than the hour has. The mend is one commit that keeps the
-    switch tests' numbers while the push suite stays under the hour on the runner, the long frames
-    run under the ladder's set as the walk is and a short form of each in the push suite, the
-    runner's time read from the job's log before the push; the job's limit is not raised.
-
-4. **9077028 cancelled on Linux at the job's hour.** The run of 2026-12-01 at 15:54, item 37's
-    shape. Windows and macOS passed in 28 and 16 minutes. The Linux job's test step ran from 14:54
-    to 15:54 and was cancelled by the job's limit of 60 minutes, the build before it 25 seconds,
-    with no test failed. The same step at 7cb60f3 took 53 minutes, so the suite's marches by
-    interval and the parts test carried it past the hour on the runner's cores, where the pinned
-    suite on four cores read 24 minutes against 22. The mend is as verdict 3's, one commit in which
-    the push suite stays under the hour on the runner, the tests the marches lengthened taking a
-    short form in the push suite with their whole form under the ladder's set, the runner's time
-    read from this job's log before the push; the job's limit is not raised. Not a fault of the
-    shape, and not a red run, the run is read again on that commit.
-
-5. **e425012 cancelled on Linux at the job's hour.** The run of 2026-12-07 at 06:39, item 57's
-    commit. Windows and macOS passed 266 of 268 with the two standing skips, their test steps taking
-    29 and 16 minutes against 16 and 11 at a58ecae. The Linux job ran from 06:40 to 07:40 and was
-    cancelled by the job's limit of 60 minutes in its test step, where a58ecae's took 45 minutes,
-    and left no results. Most of the rise is the runners' speed that day: the build step took 1.44,
-    1.27 and 1.40 times a58ecae's on Linux, Windows and macOS, and on Windows every test after 907
-    seconds ran with nothing beside it and still took 1.86 times its time. The line's three cases
-    ran from 7 to 449 seconds, beside the first quarter of the stream alone. Read side by side on
-    four pinned cores each, the suite takes 1,706 seconds at e425012 against 1,613 at a58ecae, the
-    rule and the line's cases adding about 6 percent. At a58ecae the Linux suite ran one test at a
-    time for its last 25 minutes, 3,968 test-seconds in 2,706, so three of the runner's four cores
-    stood idle through that tail. The mend is one commit: the line's cases at 32 frames in the push
-    suite and 64 under the ladder's set, and the long tests of the probe merge's tail split into
-    classes of their own so that xunit runs them beside each other, no bar moved; the suite's time
-    on four pinned cores read against 1,509 seconds alone, with an aim near 1,100, about two-thirds
-    of a58ecae's, so that a runner as slow as this day's keeps Linux well under the hour; the job's
-    limit is not raised. Not a fault of the rule, and not a red run; the run is read again on that
-    commit, and an engine's pointer for item 57 moves to that commit once it is green.
-    Read again at 040c942, the run of 2026-12-07 at 10:12: green on all three, 266 of 268 each, the
-    test steps taking 35, 19 and 14 minutes on Linux, Windows and macOS. The Linux suite ran 2,096
-    seconds, four tests at once through its first 1,200 and 3.46 on average; the lamp's edge point
-    ran 1,780 seconds from 316 to the end and is the stream's floor on the runner, its cuts item
-    58's. The engine's pointer for item 57 is 040c942.
-
-6. **31e8cbe red on Windows, every failure a compile past two minutes.** The run of 2026-12-07 at
-    18:51, item 31's first commit. Linux and macOS passed 268 of 270 with the two standing skips.
-    Windows ran 268 and failed 32, each with `slangc ran past two minutes`: split_store_cpu 17
-    times, field_code_cpu 12, splat_paint_cpu twice and sheet_way_cpu once, in SplitStoreTests,
-    FieldCodeTests, FieldReadTests, FieldSeamTests and SplatTests. The kernels' first tests began
-    within 11 seconds of the test step's start and ended at 120 seconds, the later tests of each
-    kernel failing in milliseconds on the same compile. At 040c942 the same first compiles on
-    Windows took 76 and 88 seconds within their tests, so `Slangc.Compile`'s bound of two minutes
-    stood near a compile's time at full optimization on the runner's cores beside the suite's
-    start, and its comment's "under a second" holds only alone. Not a fault of the rule. The mend
-    is one small commit: the bound at ten minutes, which still ends a hang, and the comment saying
-    what the bound ends with no time of a run in it. It carries this verdict and the reviewer's
-    NORM.md, the item's second commit follows it, and the engine's pointer for item 31 moves to it
-    once its run is green on the three systems. The Linux test step took 3,073 seconds against
-    2,100 at 040c942 and its build 20 against 13, so the runner ran about half again slower that
-    day; the suite's floor on Linux is item 58's.
-    Settled at 3e844aa, the run of 2026-12-08 at 16:18: green on all three, 268 of 270 each with the
-    two standing skips, the jobs taking 59.7, 21.4 and 14.7 minutes on Linux, Windows and macOS.
-    The Linux job ended 19 seconds inside its bound of 60 minutes, its build 22 seconds against 13
-    at 040c942 and its tests 3,549 seconds against 2,096, the runner about 1.7 times slower again.
-    So the job's bound goes to 90 minutes in one small commit ahead of the item's second, its
-    comment saying what the bound ends with no run's name or times in it. The engine's pointer for
-    item 31 is 3e844aa.
+Verdicts 1 to 6 are settled and stand in REVIEW-ARCHIVE.md under Verdicts settled.
 
 ## Decisions
 

@@ -192,7 +192,8 @@ public sealed partial class ProbeMergeTests
                 Rays = Enumerable.Range(0, Shape.CascadeLights(0)).Sum(i => (int)(RaySums[SplitStoreShape.SumUints * i + 1] & 0xFFFFF));
                 Run(5, Shape.OwnLights);
                 for (int i = 0; FramesAlike && i < Shape.OwnLights; i++)
-                    RaySums[SplitStoreShape.SumUints * i + 1] &= ~SplitChangedBit;
+                    RaySums[SplitStoreShape.SumUints * i + 1] = RaySums[SplitStoreShape.SumUints * i + 1]
+                        & ~(SplitChangedBit | 3u << SplitRestartBit) | 1u << SplitRestartBit;
                 setup[64] = 0;
                 for (int c = Shape.Cascades - 1; c >= 0; c--)
                     Run(6, Shape.CascadeLights(c), c);
@@ -308,12 +309,18 @@ public sealed partial class ProbeMergeTests
         public void Lit(float[] light) => light.CopyTo(cellLight, 0);
 
         // Where set, each way's mark of a change (SplitChangedBit) is cleared after each frame's
-        // keeping, so a way a change let go weighs its frames after alike, the change's drop alone,
-        // which a test reads beside the store's own rule.
+        // keeping and one frame left to take alone set in its count (SplitRestartBit), fewer than
+        // the merge reads as let go at the frame, so a way a change let go weighs its frames after
+        // alike, takes none alone and lets no way go in turn, the change's drop alone, which a test
+        // reads beside the store's own rule.
         public bool FramesAlike { get; init; }
 
         // The mark of a way a change let go in its count of rays, as the Slang SplitChangedBit.
         public const uint SplitChangedBit = 1u << 31;
+
+        // The lower of the two bits of a way's count of rays that count the frames it has left to
+        // take alone, as the Slang SplitRestartBit.
+        public const int SplitRestartBit = 29;
 
         // The boxes the next frame changed, which its ways whose rays may cross one let go
         // (keepSplitLight with changes), at most ten.

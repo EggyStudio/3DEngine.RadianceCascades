@@ -1,5 +1,11 @@
 # The ladder of merges
 
+Every section but the cones stands as read on 2026-12-07 on the tree of 040c942 below, and the cones
+were read on 2026-12-09 on the tree of a61debf with the changes of the commit carrying this line.
+The split probes' kernel on that later tree differs from the earlier one only in how a way follows a
+change, which no scene of the ladder holds, and a still room and the walked corridor give the same
+light to the bit on both kernels (by readings not committed).
+
 Measured on 2026-12-07 on the tree of 040c942 with the changes committed beside it, every merge the
 passes take by name (`IMerge`) run over 11 scenes on the CPU at 2 configurations, as `dotnet test
 RadianceCascades.Tests` writes it with `RC_LADDER` naming this file. The module's configuration is
@@ -250,7 +256,7 @@ world, the points it sees the corridor's faces within 16 of the eye along it.
 
 ## The cones by roughness
 
-Measured on 2026-12-07 on the tree of 040c942 with the changes committed beside it, the cone a rough
+Measured on 2026-12-09 on the tree of a61debf with the changes committed beside it, the cone a rough
 surface reflects read from the cascades by `ConeAtProbes` (`IConeRead`) over 13 scenes, the ladder's
 and two of their own, on the CPU at 2 configurations after one gather, as `dotnet test
 RadianceCascades.Tests` writes it with `RC_LADDER` naming this file. Each point of a scene reflects

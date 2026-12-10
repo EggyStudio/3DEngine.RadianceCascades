@@ -39,7 +39,7 @@ namespace RadianceCascades;
 /// index. At the default 16,384 slots the cut falls at the fourth cascade, the own light takes
 /// 65,062,912 bytes below it and 119,504,896 from it, a half of the sums as much, the coarse merged
 /// light 56,674,304 below it and 119,504,896 from it, the finest's merged light 41,943,040 and the
-/// uints 13,265,160, each within that bound, and at 32,768 slots the own light below the cut passes
+/// uints 16,149,044, each within that bound, and at 32,768 slots the own light below the cut passes
 /// it, so such a shape asks a device that binds more. The store's test asserts each part within the
 /// bound at 1,024, 2,048, 8,192 and 16,384 slots, the counts an engine ships, and names the part
 /// and the count that passes it, since a store that outgrows two parts asks for its layout to be
@@ -293,12 +293,14 @@ public sealed record SplitStoreShape
     /// <summary>
     /// The uints the store lays out, its counts, the ages' counts of both parities, its table, the
     /// asks beside it, <see cref="AskUints"/> a slot, the counts of the seeds asked for by their
-    /// order, its pools, its free lists and the sights each way of the finest keeps over its
-    /// frames, one along each of the four ways of cascade 1 within it, four uints a way of
-    /// <see cref="CascadeLights"/> of the finest, which the engine's buffer of uints holds.
+    /// order, its pools, its free lists, the sights each way of the finest keeps over its frames,
+    /// one along each of the four ways of cascade 1 within it, four uints a way of
+    /// <see cref="CascadeLights"/> of the finest, and the marks of the light a change moved, three
+    /// frames and two bits a way of <see cref="OwnLights"/>, which the engine's buffer of uints
+    /// holds.
     /// </summary>
     public int Uints => Counts + 2 * AgeBins * (Checked().Cascades + 1) + (2 + AskUints) * TableSlots + SeedBins + 1
-        + (EntryUints + 1) * Entries + 4 * CascadeLights(0);
+        + (EntryUints + 1) * Entries + 4 * CascadeLights(0) + 3 + 2 * ((OwnLights + 31) / 32);
 
     /// <summary>
     /// The uints of each half of the sums the seen points' rays add to each way of the probes' own

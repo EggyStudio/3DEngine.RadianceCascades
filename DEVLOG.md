@@ -6,10 +6,20 @@ kept under `.github/assets/readings` as WebP files named by their day, each on t
 says, and the notes written beside them as Markdown files named the same way. A line under Done
 names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit that closed it.
 
+## 2026-12-09
+
+![](.github/assets/readings/2026-12-09-item-31-restart-mark.webp)
+A change's bounce by frame in scenes lit by themselves, the lamp switched on and off by its worst
+part's distance from its settled light and the room closed by its lid by its floor over its open
+light, with a way let go taking each of the two or three frames after alone and the mark letting go
+the ways that read it, beside the order alone and, in the room, the mark alone.
+
 ## 2026-12-08
 
 Commits that day
 
+- `a61debf` The build's job is bound at 90 minutes, a bound that ends a hung restore, download of
+  slangc or test.
 - `3e844aa` The compiler a test runs is ended past ten minutes, a bound that ends a hang and stands
   far past a compile on a slow runner.
 

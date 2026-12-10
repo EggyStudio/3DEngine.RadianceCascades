@@ -5758,6 +5758,76 @@ session pushes.
 
 ## Verdicts settled
 
+6. **31e8cbe red on Windows, every failure a compile past two minutes.** The run of 2026-12-07 at
+    18:51, item 31's first commit. Linux and macOS passed 268 of 270 with the two standing skips.
+    Windows ran 268 and failed 32, each with `slangc ran past two minutes`: split_store_cpu 17
+    times, field_code_cpu 12, splat_paint_cpu twice and sheet_way_cpu once, in SplitStoreTests,
+    FieldCodeTests, FieldReadTests, FieldSeamTests and SplatTests. The kernels' first tests began
+    within 11 seconds of the test step's start and ended at 120 seconds, the later tests of each
+    kernel failing in milliseconds on the same compile. At 040c942 the same first compiles on
+    Windows took 76 and 88 seconds within their tests, so `Slangc.Compile`'s bound of two minutes
+    stood near a compile's time at full optimization on the runner's cores beside the suite's
+    start, and its comment's "under a second" holds only alone. Not a fault of the rule. The mend
+    is one small commit: the bound at ten minutes, which still ends a hang, and the comment saying
+    what the bound ends with no time of a run in it. It carries this verdict and the reviewer's
+    NORM.md, the item's second commit follows it, and the engine's pointer for item 31 moves to it
+    once its run is green on the three systems. The Linux test step took 3,073 seconds against
+    2,100 at 040c942 and its build 20 against 13, so the runner ran about half again slower that
+    day; the suite's floor on Linux is item 58's.
+    Settled at 3e844aa, the run of 2026-12-08 at 16:18: green on all three, 268 of 270 each with the
+    two standing skips, the jobs taking 59.7, 21.4 and 14.7 minutes on Linux, Windows and macOS.
+    The Linux job ended 19 seconds inside its bound of 60 minutes, its build 22 seconds against 13
+    at 040c942 and its tests 3,549 seconds against 2,096, the runner about 1.7 times slower again.
+    So the job's bound goes to 90 minutes in one small commit ahead of the item's second, its
+    comment saying what the bound ends with no run's name or times in it. The engine's pointer for
+    item 31 is 3e844aa.
+
+5. **e425012 cancelled on Linux at the job's hour.** The run of 2026-12-07 at 06:39, item 57's
+    commit. Windows and macOS passed 266 of 268 with the two standing skips, their test steps taking
+    29 and 16 minutes against 16 and 11 at a58ecae. The Linux job ran from 06:40 to 07:40 and was
+    cancelled by the job's limit of 60 minutes in its test step, where a58ecae's took 45 minutes,
+    and left no results. Most of the rise is the runners' speed that day: the build step took 1.44,
+    1.27 and 1.40 times a58ecae's on Linux, Windows and macOS, and on Windows every test after 907
+    seconds ran with nothing beside it and still took 1.86 times its time. The line's three cases
+    ran from 7 to 449 seconds, beside the first quarter of the stream alone. Read side by side on
+    four pinned cores each, the suite takes 1,706 seconds at e425012 against 1,613 at a58ecae, the
+    rule and the line's cases adding about 6 percent. At a58ecae the Linux suite ran one test at a
+    time for its last 25 minutes, 3,968 test-seconds in 2,706, so three of the runner's four cores
+    stood idle through that tail. The mend is one commit: the line's cases at 32 frames in the push
+    suite and 64 under the ladder's set, and the long tests of the probe merge's tail split into
+    classes of their own so that xunit runs them beside each other, no bar moved; the suite's time
+    on four pinned cores read against 1,509 seconds alone, with an aim near 1,100, about two-thirds
+    of a58ecae's, so that a runner as slow as this day's keeps Linux well under the hour; the job's
+    limit is not raised. Not a fault of the rule, and not a red run; the run is read again on that
+    commit, and an engine's pointer for item 57 moves to that commit once it is green.
+    Read again at 040c942, the run of 2026-12-07 at 10:12: green on all three, 266 of 268 each, the
+    test steps taking 35, 19 and 14 minutes on Linux, Windows and macOS. The Linux suite ran 2,096
+    seconds, four tests at once through its first 1,200 and 3.46 on average; the lamp's edge point
+    ran 1,780 seconds from 316 to the end and is the stream's floor on the runner, its cuts item
+    58's. The engine's pointer for item 57 is 040c942.
+
+4. **9077028 cancelled on Linux at the job's hour.** The run of 2026-12-01 at 15:54, item 37's
+    shape. Windows and macOS passed in 28 and 16 minutes. The Linux job's test step ran from 14:54
+    to 15:54 and was cancelled by the job's limit of 60 minutes, the build before it 25 seconds,
+    with no test failed. The same step at 7cb60f3 took 53 minutes, so the suite's marches by
+    interval and the parts test carried it past the hour on the runner's cores, where the pinned
+    suite on four cores read 24 minutes against 22. The mend is as verdict 3's, one commit in which
+    the push suite stays under the hour on the runner, the tests the marches lengthened taking a
+    short form in the push suite with their whole form under the ladder's set, the runner's time
+    read from this job's log before the push; the job's limit is not raised. Not a fault of the
+    shape, and not a red run, the run is read again on that commit.
+    Settled with verdict 5, the run at 040c942 green on the three systems.
+
+3. **The build on `40e1a90` is cancelled at 09:36 on 2026-11-28 in the Linux job**, which ran past
+    its hour, Windows green in 35 minutes and macOS in 18. The job before it, e68fd0f's, took 41
+    minutes whole, so item 24's switch tests, the lamp on and off and the sun step at 16 by 16 seen
+    points over their frames, add more than the hour has. The mend is one commit that keeps the
+    switch tests' numbers while the push suite stays under the hour on the runner, the long frames
+    run under the ladder's set as the walk is and a short form of each in the push suite, the
+    runner's time read from the job's log before the push; the job's limit is not raised.
+    Settled at 16:36 on 2026-11-28, the build run on `bf355c1` green on the three systems, the
+    Linux job 30 minutes whole.
+
 2. **The build on `5dec8d3` is cancelled on Linux at the job's 30 minutes.** Read at 09:59 on
     2026-11-26, run of `5dec8d3`, job 139773518212. Windows and macOS pass in six minutes; the Linux
     test job ran past its limit of 30 minutes and was cancelled, the corridor walk on the split
@@ -5786,6 +5856,8 @@ session pushes.
     the cost, a coarser trace where the bound allows or the heavy cases behind one shared fixture. A
     larger limit is no mend. Settled when a run passes on the three systems with the Windows job's
     minutes stated.
+    Settled at 22:56 on 2026-11-21, the build run on `2f0dc8e` green on the three systems, the
+    Windows job 2 minutes with the CPU kernels built at full optimization.
 
 ## Items done
 

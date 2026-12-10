@@ -118,25 +118,27 @@ public sealed partial class ProbeMergeTests
         // The court's sun stepped from 14 to 13 and to 15, the store warmed 512 frames under the
         // sun at 14 and each step read over 48 frames under each rule against the mean of the last
         // 16 of 640 frames a store gives under the sun after. Given the court as changed, the
-        // store's own rule, which lets each way the step crosses go and weighs its frames after by
-        // their order, brings the worst part to 0.003 and 0.036 by frame 8, within a 20th from
-        // frames 2 and 5, and the drop with its frames weighed alike to 0.009 and 0.050, from
-        // frames 2 and 9. Its grain at frame 8, 0.024 and 0.042, is held a quarter over, at 0.030
-        // and 0.053, where the drop alone reads 0.022 and 0.051. The restart on spreads reads 0.101
-        // and 0.373 at frame 8 and the kept history 0.124 and 0.445, the first within a 20th from
-        // frame 45 under the sun at 13 and the second at neither hour by frame 48. A settled
-        // store's last frames lie within 0.0003 of their mean by part with a grain of 0.0008,
-        // though they share their rays with that mean, and a store of 256 rays a way read against
-        // one settled apart reads a grain of 0.003. The court standing still with every way let go
-        // reads a grain of 0.026 at frame 8, so the few rays a fresh way holds give all of the
-        // grain under the sun at 13 and 0.6 of it at 15 (by readings not committed). The whole test
-        // takes 6,950 seconds on 16 of a desktop's cores, since a store lit by itself asks for
-        // every probe its hits read, and 16 frames before the step and 40 after took 307 seconds on
-        // four cores and left the stores unsettled, so it runs where RC_LADDER is set
-        // (RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
-        // FullyQualifiedName~The_Courts_Sun_Stepped). Where RC_PICTURES names a folder it writes
-        // there the court unfolded at frame 8 as PFMs and the layouts of its two sheets, drawn by
-        // the Tools module's chart.py and sheet.py.
+        // store's own rule, which lets each way the step crosses go, takes each of the two frames
+        // after alone and weighs the frames from the last of them by their order, brings the worst
+        // part to 0.006 and 0.026 by frame 8, within a 20th from frames 2 and 5, and the drop with
+        // its frames weighed alike to 0.009 and 0.050, from frames 2 and 9. Its grain at frame 8,
+        // 0.026 and 0.036, is held under 0.030 and 0.053, where the drop alone reads 0.022 and
+        // 0.051. The restart on spreads reads 0.101 and 0.373 at frame 8 and the kept history 0.124
+        // and 0.445, the first within a 20th from frame 45 under the sun at 13 and the second at
+        // neither hour by frame 48. A settled store's last frames lie within 0.0003 of their mean
+        // by part with a grain of 0.0008, though they share their rays with that mean, and a store
+        // of 256 rays a way read against one settled apart reads a grain of 0.003. Weighing a way's
+        // frames by their order from the first reads the worst part 0.003 and 0.036 at frame 8 at a
+        // grain of 0.024 and 0.042, the grain's bounds a quarter over, and the court standing still
+        // with every way let go and so weighed reads a grain of 0.026 at frame 8, so the few rays a
+        // fresh way holds give all of the grain under the sun at 13 and 0.6 of it at 15 (by
+        // readings not committed). The whole test takes 6,950 seconds on 16 of a desktop's cores,
+        // since a store lit by itself asks for every probe its hits read, and 16 frames before the
+        // step and 40 after took 307 seconds on four cores and left the stores unsettled, so it
+        // runs where RC_LADDER is set (RC_LADDER=.github/LADDER.md dotnet test
+        // RadianceCascades.Tests --filter FullyQualifiedName~The_Courts_Sun_Stepped). Where
+        // RC_PICTURES names a folder it writes there the court unfolded at frame 8 as PFMs and the
+        // layouts of its two sheets, drawn by the Tools module's chart.py and sheet.py.
         [CpuKernelFact]
         public void The_Courts_Sun_Stepped_An_Hour_Either_Way_Brings_Its_Bounce_Within_A_20th_Of_Its_Settled_Light_By_Frame_8_Where_RC_LADDER_Is_Set()
         {
@@ -223,7 +225,8 @@ public sealed partial class ProbeMergeTests
             // Each step read from the store at 14 under each rule side by side, keeping each way's
             // history, letting a way go once its frames' sum past its light reaches
             // SplitAgreeSpread, and, given the court as changed, letting each way the change
-            // crosses go and weighing its frames after alike, the drop alone, or by their order,
+            // crosses go and weighing its frames after alike, the drop alone, or taking each of the
+            // two frames after alone and weighing the frames from the last of them by their order,
             // the store's own rule.
             var cases = hours.SelectMany((hour, h) => rules.Select(rule => (Hour: hour, H: h, Rule: rule))).ToArray();
             var read = new (float Part, float Grain)[cases.Length][];
@@ -281,15 +284,15 @@ public sealed partial class ProbeMergeTests
 
         // The layouts of the step's two sheets, the Tools module's chart.py drawing each part's
         // distance and the grain by frame and its sheet.py the court unfolded under the sun at
-        // each hour at frame 8 under the drop alone and by order beside its settled light, with
-        // each less the settled light in red and blue.
+        // each hour at frame 8 under the drop alone and the store's rule beside its settled light,
+        // with each less the settled light in red and blue.
         private static void WriteSunSheets(string folder, int[] hours, string[] rules, (int Hour, string Rule)[] cases,
             (float Part, float Grain)[][] read, float[] floor, int high)
         {
             var named = new Dictionary<string, (string Label, string Color)>
             {
                 ["history"] = ("the kept mean", "#1c5fbf"), ["spreads"] = ("the restart on spreads", "#e8590c"),
-                ["drop"] = ("the drop alone", "#2f9e44"), ["order"] = ("the drop, frames by order", "#7048e8"),
+                ["drop"] = ("the drop alone", "#2f9e44"), ["order"] = ("the store's rule", "#7048e8"),
             };
             string F(float v) => v.ToString("0.#####", CultureInfo.InvariantCulture);
             string Series(int hour, Func<(float Part, float Grain), float> of) => string.Join(", ", rules.Select(rule =>
@@ -323,7 +326,7 @@ public sealed partial class ProbeMergeTests
                 + "\"subtitle\": \"South wall from the top down, floor from south to north, north wall from the foot up. "
                 + "Red brighter and blue darker than settled, full at a quarter of its mean\", "
                 + $"\"font\": 16, \"size\": [{2 * ViewWide}, {2 * high}], "
-                + "\"columns\": [\"settled\", \"the drop alone\", \"the drop, frames by order\", \"the drop alone less settled\", \"by order less settled\"], "
+                + "\"columns\": [\"settled\", \"the drop alone\", \"the store's rule\", \"the drop alone less settled\", \"the store's rule less settled\"], "
                 + $"\"rows\": [{string.Join(", ", rows)}]}}\n");
         }
     }
