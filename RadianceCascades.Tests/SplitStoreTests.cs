@@ -597,17 +597,19 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
     }
 
     [CpuKernelFact]
-    public void A_Split_Way_A_Change_Lets_Go_Takes_Two_Frames_Alone_Then_Weighs_By_Their_Order_Until_It_Holds_256_Rays()
+    public void A_Split_Way_A_Change_Lets_Go_Takes_Six_Frames_Alone_Then_Weighs_Its_Frames_Alike_Until_It_Holds_256_Rays()
     {
         // Each known way of the finest cascade's probes in the lit corridor after 32 frames is
-        // handed sums of 8 rays of light k at the kth of 34 frames more, the first of which names
-        // a box about the corridor as changed. Each way lets its light go, takes the light of each
-        // of the two frames after alone (SplitRestarts) and weighs the frames from the last of
-        // them by their order (SplitChangedBit), so after the 8th it keeps the sum of k times k - 2
-        // over the sum of k - 2 from the 3rd, 19/3, where weighing every frame from the change by
-        // its order keeps 17/3 and weighing them alike keeps their mean, 4.5. Its count holds the
-        // frames it has left to take alone and the mark while its rays number under 256, which
-        // they reach at the 34th frame, its light at each frame as that rule moves it.
+        // handed sums of 8 rays of light k at the kth of 40 frames more, the first of which names
+        // a box about the corridor as changed, but for the 4th, which brings none. Each way lets
+        // its light and history go and takes the light of each of the SplitAloneFrames frames
+        // from the first alone, the 4th keeping the 3rd's and counting among them, so after the
+        // 6th it holds 6, where the store taking two alone and weighing the frames after by their
+        // order held 31/6, and weighs the frames from the 6th alike, so after the 37th it holds
+        // their mean, 21.5, of 256 rays. Its count holds the frames it has left to take alone and
+        // their mark while it takes them, its rays after them, the mark of the change until it
+        // holds 256 rays and of its let-go at the first frame, its light at each frame as that
+        // rule moves it.
         var points = CorridorFaces();
         var eye = new Vector3(0, 1.5f, 0);
         var store = new Store(Shape, CorridorLitBoxes);
@@ -616,31 +618,43 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
         var finest = store.Probes(eye, 32).Where(p => p.Cascade == 0).ToList();
         var known = finest.SelectMany(p => Enumerable.Range(0, SplitStoreShape.BaseWays).Select(w => LightAt(0, p.Entry, w)))
             .Where(i => store.Light[4 * i + 3] >= 0).ToList();
-        var (kept, held, left, worst, eighth) = (0f, 0u, 0u, 0f, 0f);
-        var marks = true;
-        for (uint k = 1; k <= 34; k++)
+        var (kept, held, frames, worst, sixth, last) = (0f, 0u, 0u, 0f, 0f, 0f);
+        var (marks, changed) = (true, false);
+        for (uint k = 1; k <= 40; k++)
         {
+            var rays = k == 4 ? 0u : 8u;
             store.Frame(eye, 32 + k, points, keep: false);
             foreach (var i in known)
             {
                 for (int c = 0; c < 3; c++)
-                    store.Sum(i, c) = 8 * k * 1024;
-                store.Sum(i, 5) = store.Sum(i, 5) & ~0xFFFFFu | 8;
+                    store.Sum(i, c) = rays * k * 1024;
+                store.Sum(i, 5) = store.Sum(i, 5) & ~0xFFFFFu | rays;
             }
             store.Change = k == 1 ? (new(-61, -1, -2.25f), new(61, 4.5f, 2.25f)) : null;
             store.Keep(eye, 32 + k);
-            held = k == 1 || left > 0 ? 8 : Math.Min(held + 8, KeptRays);
-            left = k == 1 ? 2u : left > 0 ? left - 1 : 0;
-            kept += (k - kept) * (held < KeptRays ? 2f * 8 / (held + 8) : 8f / held);
+            var left = k == 1 ? AloneFrames : frames;
+            held = left > 0 ? 0 : held;
+            if (rays > 0)
+            {
+                held = Math.Min(held + rays, KeptRays);
+                kept += (k - kept) * rays / held;
+            }
+            var window = left > 0 && !(left == 1 && rays > 0);
+            frames = window ? Math.Max(left, 2) - 1 : 0;
+            changed = (k == 1 || changed) && (window || held < KeptRays);
+            var word = (window ? frames << 20 | 1u << 30 : held << 20) | (changed ? 1u << 31 : 0) | (k == 1 ? 1u << 29 : 0);
             worst = MathF.Max(worst, known.Max(i => MathF.Abs(store.Light[4 * i] - kept) / kept));
-            marks &= known.All(i => store.Sum(i, 5) == (held << 20 | left << 29 | (held < KeptRays ? 1u << 31 : 0)));
-            if (k == 8)
-                eighth = known.Max(i => MathF.Abs(store.Light[4 * i] - 19f / 3));
+            marks &= known.All(i => store.Sum(i, 5) == word);
+            if (k == 6)
+                sixth = known.Max(i => MathF.Abs(store.Light[4 * i] - 6));
+            if (k == 37)
+                last = known.Max(i => MathF.Abs(store.Light[4 * i] - 21.5f));
         }
-        var said = $"{known.Count} ways let go kept within {eighth:0.000000} of 19/3 after the 8th frame, each frame within {worst:0.000000} "
-            + $"of the rule's light as a share of it, and {(marks ? "held" : "did not hold")} the frames left and the mark while under 256 rays";
+        var said = $"{known.Count} ways let go kept within {sixth:0.000000} of 6 after the 6th frame and {last:0.000000} of 21.5 after "
+            + $"the 37th, each frame within {worst:0.000000} of the rule's light as a share of it, and {(marks ? "held" : "did not hold")} "
+            + "the frames left, the marks and the rays";
         output.WriteLine(said);
-        Assert.True(known.Count > 0 && eighth < 1e-5f && worst < 1e-5f && marks, said);
+        Assert.True(known.Count > 0 && changed == false && sixth < 1e-5f && last < 1e-4f && worst < 1e-5f && marks, said);
     }
 
     [CpuKernelFact]
@@ -651,11 +665,10 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
         // go SplitMarkFrames frames before, and then given a box across its middle as changed at
         // the 34th. The marks past that bound let no way go. The ways whose rays may cross the box
         // are let go at its frame, and the merge marks each way whose merged light holds their
-        // light. At the 35th, with no box, each way that neither holds the mark of a change nor
-        // has frames left to take alone and whose ray met a face lit through a finest way so
-        // marked is let go in turn, so ways no box crossed take the frames left at their most,
-        // none of them let go at the 34th, and the ways so let go fall frame by frame to under a
-        // tenth of the first by the 42nd.
+        // light. At the 35th, with no box, each way that holds no mark of a change and whose ray
+        // met a face lit through a finest way so marked is let go in turn, so ways no box crossed
+        // take the mark of a let-go at the frame, none of them let go at the 34th, and the ways so
+        // let go fall frame by frame to under a tenth of the first by the 42nd.
         var points = CorridorFaces();
         var eye = new Vector3(0, 1.5f, 0);
         var store = new Store(Shape, CorridorLitBoxes);
@@ -664,8 +677,8 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
         var words = (Shape.OwnLights + 31) / 32;
         var marks = store.Uints.Length - 3 - 2 * words;
         var still = store.Uints[marks] == 0 && store.Uints[marks + 1] == 0 && store.Uints[marks + 2] == 0;
-        // A way let go at the frame holds the most frames left to take alone (SplitRestarts).
-        List<int> LetGo() => [.. Enumerable.Range(0, Shape.OwnLights).Where(i => (store.Sum(i, 5) >> 29 & 3u) == 2u)];
+        // A way let go at the frame holds the mark of its let-go (SplitLetGoBit).
+        List<int> LetGo() => [.. Enumerable.Range(0, Shape.OwnLights).Where(i => (store.Sum(i, 5) & 1u << 29) != 0)];
         (store.Uints[marks + 1], store.Uints[marks + 2]) = (33, 33 - 32);
         Array.Fill(store.Uints, uint.MaxValue, marks + 3, words);
         store.Frame(eye, 33, points, rays: true);
@@ -761,6 +774,10 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
 
     // The most rays a way's kept light is the mean of, as the Slang SplitKeptRays.
     private const uint KeptRays = 256;
+
+    // How many frames from the one a change lets a way go at take their light alone, as the Slang
+    // SplitAloneFrames.
+    private const uint AloneFrames = 6;
 
     // How far the light kept at way i lies from the mean of what it held, of no rays where fresh,
     // over the rays its sums' count kept above the frame's and of the frame's rays in its sums,

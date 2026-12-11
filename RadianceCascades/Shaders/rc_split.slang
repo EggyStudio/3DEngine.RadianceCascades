@@ -1832,48 +1832,53 @@ public static const float SplitSumScale = 1024.0;
 public static const uint SplitKeptRays = 256u;
 
 // The bits of a way's count of rays that count the frame's rays, the 9 bits above them keeping how
-// many rays its kept light is the mean of, the two above those how many frames it takes alone
-// (SplitRestartBit) and the highest marking a way a change let go (SplitChangedBit).
+// many rays its kept light is the mean of, or the frames it has left to take alone while it holds
+// SplitAloneBit, the one above those marking a way let go at the frame (SplitLetGoBit), the next
+// SplitAloneBit and the highest the mark of a change (SplitChangedBit).
 public static const uint SplitCountBits = 20u;
 
 // The bit of a way's count of rays that marks a way a change let go (keepSplitLight with changes)
-// until its kept light is the mean of SplitKeptRays rays. Such a way moves toward a frame's light
-// by a share of 2c over h + c, c the frame's rays and h the rays it holds with them, so frames of
-// as many rays each weigh 1, 2, 3 and on in the order they came. After a change the light a way's
-// rays meet goes on moving over the frames that follow, a bounce a frame as the probes its hits
-// read take the change in turn, so its first frames hold light the change has yet to reach, and
-// weighed alike they hold the way back over all the frames to its cap. Weighed by their order they
-// leave it sooner, and every frame still counts toward its mean, so the way's light holds about
-// three quarters of the rays' worth the plain mean of its frames would.
+// until its kept light is the mean of SplitKeptRays rays, while which it is not let go in turn
+// (readSplitMoved).
 public static const uint SplitChangedBit = 1u << 31u;
 
-// The lower of the two bits of a way's count of rays that count how many of the frames after a
-// change lets it go take their light alone, SplitRestarts at the frame that lets it go and one
-// fewer at each frame after, so a way holding SplitRestarts was let go at the frame.
-public static const uint SplitRestartBit = 29u;
+// The bit of a way's count of rays that marks a way a change let go while it takes the light of
+// each frame alone, its 9 bits above SplitCountBits counting the frames it has left to take so in
+// place of its rays.
+public static const uint SplitAloneBit = 1u << 30u;
 
-// How many frames after a change lets a way go replace its light with their own, each that brings
-// rays while the way holds the mark (SplitChangedBit). Light a change moves reaches the ways whose
-// hits read it a bounce a frame later, so a way's first frames after a change hold light the
-// change has yet to reach, and weighed by their order they hold the way back for as many frames
-// as they are. The first frames replaced, the frames after weigh by their order from the last of
-// them, which holds the most bounces the change has reached. Two bring the room under a lamp lit
-// by itself within a 20th from frame 14 with the lamp switched off and from frame 6 with it
-// switched on, where weighing by order alone takes 22 and 10, and three, which the two bits of
-// SplitRestartBit hold, read the room switched on 0.004 over two at frame 27, its parts' light
-// over their settled light (by readings not committed).
-public static const uint SplitRestarts = 2u;
+// The bit of a way's count of rays that marks a way let go at the frame, which the merge reads to
+// mark the ways whose merged light holds its light (markSplitMoved).
+public static const uint SplitLetGoBit = 1u << 29u;
+
+// How many frames from the one a change lets a way go at replace its light with their own, each
+// that brings rays, after which its light is the plain mean of its frames from the last of them
+// up to SplitKeptRays rays, a frame with no rays keeping what the way holds and counting among
+// them. After a change the light a way's rays meet goes on moving over the frames that follow, a
+// bounce a frame as the probes its hits read take the change in turn, so a frame soon after the
+// change holds light the change has yet to reach, and a way that keeps that frame in its mean
+// gives it back to the ways whose hits read it, a loop that lets it go no sooner than the way's
+// mean lets the frame go. Frames taken alone let it fall a bounce a frame, and each holds the
+// grain of its own few rays until the mean of the frames after it holds enough of them. Six leave
+// of a lamp switched off in a room lit by itself 0.037, 0.024 and 0.019 a point over a store the
+// lamp never lit at the 8th, 16th and 30th frame, where two taken alone and the frames after
+// weighed by their order leave 0.046, 0.029 and 0.021, and a court every way of which was let go
+// with no light changed reads a grain about each part of 0.042 at the 8th frame and 0.022 at the
+// 16th, as two do by the 16th. Eight leave 0.026, 0.018 and 0.015 of the lamp, though a lamp
+// switched on in a store not lit by itself then lies further than a 20th from its steady light at
+// the 8th frame (by readings not committed).
+public static const uint SplitAloneFrames = 6u;
 
 // How many frames after a change last let a way go by crossing it the mark follows the light it
 // moved, so the ways whose rays meet faces lit through a way let go are let go in turn
-// (addSeenRay). A way let go is not let go again while it has frames left to take alone
-// (SplitRestarts) or holds the mark of a change (SplitChangedBit), which a way taking SplitKeptRays
-// rays a frame lets go at the frame it is let go, so ways that read each other along a loop of more
-// frames than those could let each other go in turn without end, which this bounds. The ways a
-// closing room lets go in turn fall to none by its 32nd frame at the module's configuration and its
-// 26th at an engine's, the same with the bound at 255 frames, and those a box across the lit
-// corridor lets go fall to none 33 frames after it, where with the bound at 255 frames 4 more go
-// over the 3 frames after those (by readings not committed).
+// (addSeenRay). A way let go is not let go again while it holds the mark of a change
+// (SplitChangedBit), its SplitAloneFrames frames and those after until its light is the mean of
+// SplitKeptRays rays, so ways that read each other along a loop of more frames than those could
+// let each other go in turn without end, which this bounds. The ways a closing room lit by
+// itself lets go in turn fall to none by its 32nd frame at the module's configuration and its
+// 26th at an engine's, and the last a box across the lit corridor lets go in turn go 32 frames
+// after it, where with the bound at 255 frames 14 more go over the 2 frames after those and none
+// after (by readings not committed).
 public static const uint SplitMarkFrames = 32u;
 
 // The uints of each way in each half of the sums (splitSums).
@@ -2037,16 +2042,15 @@ float3 splitPartStart<H : IRayHits>(H hits, SplitStore shape, uint cascade, int3
     return stretch.ended == RayPast && stretch.carried >= 1.0 ? start : origin;
 }
 
-// Marks the way at index of the probes' own light whose ray along way met a face at hit, where
-// the way neither holds the mark of a change (SplitChangedBit) nor has frames left to take alone
-// (SplitRestartBit) and a finest probe about the hit standing before the frame holds a way facing
-// back along the ray that the merge before marked (markSplitMoved), so the way is let go
-// (keepSplitLight with changes). The hit's light is read about the place SplitHitLift of the
-// finest spacing off the face along its normal (splitHitLight), within the store's reach of the
-// eye (splitHolds), each finest way by its cosine to the normal, and the march does not give the
-// normal, so the ray's way back stands for it. A probe taken at the frame holds no light, and its
-// entry may hold the marks of the probe let go from it. A probe of the finest holds its ways'
-// marks in one uint.
+// Marks the way at index of the probes' own light whose ray along way met a face at hit, where the
+// way holds no mark of a change (SplitChangedBit) and a finest probe about the hit standing before
+// the frame holds a way facing back along the ray that the merge before marked (markSplitMoved), so
+// the way is let go (keepSplitLight with changes). The hit's light is read about the place
+// SplitHitLift of the finest spacing off the face along its normal (splitHitLight), within the
+// store's reach of the eye (splitHolds), each finest way by its cosine to the normal, and the march
+// does not give the normal, so the ray's way back stands for it. A probe taken at the frame holds
+// no light, and its entry may hold the marks of the probe let go from it. A probe of the finest
+// holds its ways' marks in one uint.
 void readSplitMoved<W : IStoreUints, S : IStoreSums>(W uints, S sums, SplitFrame frame, SplitStore shape, uint index,
     float3 hit, float3 way)
 {
@@ -2055,7 +2059,7 @@ void readSplitMoved<W : IStoreUints, S : IStoreSums>(W uints, S sums, SplitFrame
     uint bit = 1u << (index % 32u);
     float3 p = hit - way * (SplitHitLift * shape.spacing);
     uint counts = sums.loadRays(SplitSumUints * index + 1u);
-    if ((uints.load(read) & bit) != 0u || (counts & (SplitChangedBit | 3u << SplitRestartBit)) != 0u || !splitHolds(frame, shape, p))
+    if ((uints.load(read) & bit) != 0u || (counts & SplitChangedBit) != 0u || !splitHolds(frame, shape, p))
         return;
     float3 q = p / shape.spacing;
     int3 base = int3(floor(q));
@@ -2248,10 +2252,11 @@ public void keepSplitLight<W : IStoreUints, S : IStoreSums, L : IStoreLight>(W u
 // of the light before, a way a change cuts off from its rays keeps that light whole, and a change
 // of the share let through moves no light of its frames, so a rule read from a way's own frames
 // cannot tell it in time, and the scene that changed names where. A way it lets go takes the light
-// of each of the SplitRestarts frames after that bring rays alone and weighs the frames after
-// those by their order until it holds SplitKeptRays rays (SplitChangedBit). A way whose ray met a
-// face lit through a way let go at the frame before (readSplitMoved) is let go as a crossed way
-// is, where it neither holds the mark nor has frames left to take alone, so the bounces of the
+// of each of the SplitAloneFrames frames from that one that bring rays alone (SplitAloneBit), its
+// history from before the change let go with it, weighs the frames from the last of them alike,
+// and holds the mark of the change (SplitChangedBit) until it holds SplitKeptRays rays. A way
+// whose ray met a face lit through a way let go at the frame before (readSplitMoved) is let go as
+// a crossed way is, where it holds no mark of a change, so the bounces of the
 // light a change moved reach the ways that read them, and while no change lets a way go every
 // way keeps its light as a store given none does.
 public void keepSplitLight<W : IStoreUints, S : IStoreSums, L : IStoreLight, C : ISplitChanges>(W uints, S sums, L light,
@@ -2308,8 +2313,7 @@ public void keepSplitLight<W : IStoreUints, S : IStoreSums, L : IStoreLight, C :
         if (reads)
             uints.add(read, 0u - bit);
     }
-    uint restarts = (counts >> SplitRestartBit) & 3u;
-    bool follows = reads && !crosses && !taken && (counts & SplitChangedBit) == 0u && restarts == 0u;
+    bool follows = reads && !crosses && !taken && (counts & SplitChangedBit) == 0u;
     bool letGo = crosses || follows;
     bool fresh = taken || letGo;
     for (uint k = 0u; fresh && cascade == 0u && k < 4u; k++)
@@ -2320,9 +2324,13 @@ public void keepSplitLight<W : IStoreUints, S : IStoreSums, L : IStoreLight, C :
     float squares = asfloat(packed & 0xFFFFFF00u);
     float past = spread > 0.0 ? float(int(packed << 24u) >> 24) / 127.0 * spread : 0.0;
     uint count = counts & ((1u << SplitCountBits) - 1u);
-    bool again = !fresh && restarts > 0u && count > 0u && (counts & SplitChangedBit) != 0u;
-    uint held = fresh || again ? 0u : (counts & ~(SplitChangedBit | 3u << SplitRestartBit)) >> SplitCountBits;
+    // A way that takes frames alone counts in place of its rays the frames it has left to take so,
+    // which a frame that lets it go sets anew.
+    uint stored = (counts & ~(SplitChangedBit | SplitAloneBit | SplitLetGoBit)) >> SplitCountBits;
+    bool alone = !fresh && (counts & SplitAloneBit) != 0u;
     bool changed = letGo || !fresh && (counts & SplitChangedBit) != 0u;
+    uint frames = letGo ? SplitAloneFrames : alone ? stored : 0u;
+    uint held = fresh || alone ? 0u : stored;
     if (count > 0u)
     {
         float4 mean = float4(float(sums.loadLight(summed)), float(sums.loadLight(summed + 1u)), float(sums.loadLight(summed + 2u)),
@@ -2345,8 +2353,7 @@ public void keepSplitLight<W : IStoreUints, S : IStoreSums, L : IStoreLight, C :
         else
             past = 0.0;
         held = min(held + count, SplitKeptRays);
-        float share = changed && held < SplitKeptRays ? min(2.0 * float(count) / float(held + count), 1.0)
-            : min(float(count) / float(held), 1.0);
+        float share = min(float(count) / float(held), 1.0);
         kept = lerp(kept, mean, share);
         left = lerp(left, float(sums.loadLight(summed + 3u)) / (SplitSumScale * float(count)), share);
         squares = lerp(squares, brought * brought, share);
@@ -2358,9 +2365,13 @@ public void keepSplitLight<W : IStoreUints, S : IStoreSums, L : IStoreLight, C :
         uints.store(marks, frame.frame + 1u);
     if (crosses)
         uints.store(marks + 2u, frame.frame + 1u);
-    uint after = letGo ? SplitRestarts : fresh || restarts == 0u ? 0u : restarts - 1u;
-    sums.storeRays(summed + 1u, held << SplitCountBits | after << SplitRestartBit
-        | (changed && held < SplitKeptRays ? SplitChangedBit : 0u));
+    // The last frame taken alone that brings rays holds them as the start of the way's mean, and
+    // the frames before it count down to it.
+    bool window = frames > 0u && (frames > 1u || count == 0u);
+    uint word = window ? (max(frames, 2u) - 1u) << SplitCountBits | SplitAloneBit : held << SplitCountBits;
+    if (changed && (window || held < SplitKeptRays))
+        word |= SplitChangedBit;
+    sums.storeRays(summed + 1u, word | (letGo ? SplitLetGoBit : 0u));
     int sum = spread > 0.0 ? int(round(clamp(past / spread, -1.0, 1.0) * 127.0)) : 0;
     sums.storeRays(summed + 2u, (asuint(squares) & 0xFFFFFF00u) | (uint(sum) & 0xFFu));
     sums.storeRays(summed + 3u, asuint(left));
@@ -2667,7 +2678,7 @@ public void mergeSplitCascade<H : IRayHits, W : IStoreUints, S : IStoreSums, L :
 }
 
 // Marks the way of the probe at entry of cascade whose merged light holds light a change let go at
-// the frame (splitMarkAt), its own where the way was let go (SplitRestartBit), or where it lets
+// the frame (splitMarkAt), its own where the way was let go (SplitLetGoBit), or where it lets
 // light through, one of the four ways within it of the probe above its rays go on to, which the
 // merge from the coarsest cascade down has marked before it.
 void markSplitMoved<W : IStoreUints, S : IStoreSums>(W uints, S sums, SplitFrame frame, SplitStore shape, uint key,
@@ -2675,7 +2686,7 @@ void markSplitMoved<W : IStoreUints, S : IStoreSums>(W uints, S sums, SplitFrame
 {
     uint marks = splitMarkAt(shape);
     uint ownAt = splitLightAt(shape, entry, way, false);
-    bool holds = ((sums.loadRays(SplitSumUints * ownAt + 1u) >> SplitRestartBit) & 3u) == SplitRestarts;
+    bool holds = (sums.loadRays(SplitSumUints * ownAt + 1u) & SplitLetGoBit) != 0u;
     if (!holds && through && cascade + 1u < shape.cascades)
     {
         uint upper = findSplitProbe(uints, shape, splitKey(cascade + 1u, (splitCellOf(frame, shape, key) + 1) >> 1));

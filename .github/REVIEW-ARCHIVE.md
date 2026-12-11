@@ -6396,6 +6396,87 @@ alone and the line steps a unit apart, as in item 51, and the merge without its 
 Moved a quarter, the points' finest cell is odd as well, and without the share the line reads 0.216,
 the rest unread.
 
+Item 34's third commit, the finest probes keeping their merged light at cascade 1's angular
+resolution, in the commit carrying this line, the item left open on the two remainders below. A way
+of the finest keeps its merged light along each of the four ways of cascade 1 within it
+(`splitMergedWays`, `splitChildWay`), each its own light and, by the share it lets through, the
+light above along that way alone, the mean over the four where no probe above lends along it
+(`mergeSplitCascade`, `keepSplitFinestMerged`), and the gather weighs each of the 128 by the cosine
+at its middle (`splitProbeLight`). The merged light lies past the own light, the finest's first
+(`splitMergedFirst`), so a host on the least device binds the light in three buffers, the own light,
+the finest's merged and the coarse merged, at the default shape of 16,384 slots 130,367,488,
+33,554,432 and 121,978,880 bytes against the bound of 2^27, the merged light in one 155,533,312, and
+the layout test checks each binding and each half of the sums against the bound (`dotnet test
+RadianceCascades.Tests --filter FullyQualifiedName~SplitStoreTests`). `SplitStoreShape.Bytes` gives
+461.9 MiB at 16,384 slots against 437.9 at `600c3cf`, and by readings not committed 885.9 against
+837.9 at 32,768 and 279.4 against 267.4 at 8,192, a finest probe 3,328 bytes against 1,792. The
+gather takes 5.3 against 2.7 microseconds a point at the module's configuration and 4.8 against 1.6
+at an engine's, by readings not committed in the scratch tree of the shape, the frames unmoved.
+
+What a host follows, each a hand change in both engines. In Slang `splitMergedWays(cascade)` gives a
+probe's merged ways, cascade 1's 128 at the finest and its own above, `splitMergedFirst(shape,
+cascade)` the first float4 of a cascade's merged light past the own, `splitLightAt(shape, entry,
+way, true)` at the finest takes a way of cascade 1, and `splitLights` gives the own and the merged
+where it gave twice the own. `IStoreLight`'s comment names the three buffers, split where
+`splitLightFirst` over every cascade ends and where `splitMergedFirst` at cascade 1 ends past it. In
+C# `SplitStoreShape.MergedWays(cascade)`, `FinestMergedLights`, `CoarseMergedLights` and
+`MergedLights` are new, and `Lights` is `OwnLights` and `MergedLights` where it was twice
+`OwnLights`. `mergeSplitCascade` is dispatched over each cascade's own ways as before
+(`CascadeLights`), a thread of the finest keeping four. 3DEngine's `GpuSplitStore.Bytes` sizes the
+merged buffer as the own light, 16 bytes a float4 of `OwnLights`, and changes to `MergedLights`, or
+to `FinestMergedLights` and `CoarseMergedLights` in two buffers, and `StoreLightHalves` in
+`gi_split_store.slang`, which splits at the own light alone, gains the second bound,
+`splitMergedFirst(shape, 1)` past `first`, and a third buffer, since the merged light in one passes
+2^27 at the default shape it binds. BevyCSharp's `SplitLight` in `gi_split.slang` changes alike,
+with its merged light sized by `MergedLights`.
+
+A mesh trace's start is the module's convention as the field's march's is, both in
+`IRayHits.offFace`'s comment, so both hosts read one rule. The field's march starts at the seat a
+thousandth of a unit off the face (`SplitSeat`) and reads the face within its band as no hit, and a
+host tracing its meshes skips the primitive the ray leaves and starts the trace `MarchHit` of the
+field's cell at the origin along the way, the band the march reads a face within.
+
+The lamp's edge tests stand in a class of their own nested in `ProbeMergeTests`
+(`ProbeMergeTests.LampsEdge`), which xunit runs beside the chain. Fed by every face the point warms
+192 frames in the build's run and reads 0.964 and 0.893 of its trace, inside the eighth, the
+engine's margin 0.018 against its largest swing of 0.010 over 16 frames, and 0.959 and 0.900 under
+the ladder's warm (`dotnet test RadianceCascades.Tests --filter FullyQualifiedName~LampsEdge`). By
+readings not committed an engine's configuration reads it 0.857 at a warm of 16 frames, 0.884 at 96,
+0.886 at 128, 0.893 at 192, 0.900 at 256 and 0.912 at 384, and the module's 0.94 to 0.97 at each.
+Fed by its own rays alone it reads 1.182 and 1.192 against the twentieth and is held under a skip
+naming its cause, the light the point's own rays leave in the store, the item's first remainder. In
+the suite the class ran 5.8 minutes beside the chain, and the Linux job's wall is read on the
+commit's run.
+
+The court's sun stepped given the spreads alone moves into a test of its own, held under a skip
+naming the cause, its bound at 0.7 as it stands (`RC_LADDER=.github/LADDER.md dotnet test
+RadianceCascades.Tests --filter FullyQualifiedName~The_Sun_Stepped`, the hold lifted), the item's
+second remainder, and the switched lamp's other cases pass in their test. By readings not committed
+the court's points' 90th part at frames 0, 4, 8, 12 and 16 reads 0.679, 0.625, 0.549, 0.487 and
+0.450 at `600c3cf`, 0.670, 0.624, 0.571, 0.542 and 0.498 on the shape, and 0.680, 0.626, 0.550,
+0.491 and 0.451 on the shape with each child way keeping the mean over the four. The lit points take
+about none of their light from the finest's own, 0.043 to 0.047 from cascade 1 and 0.953 to 0.957
+from above, so the lag is the light above along one child way still behind the step where the mean
+blended it with three others, not a stale way, and nothing is mended.
+
+LADDER.md, written with the commit in 3.7 hours on twelve cores (`RC_LADDER=.github/LADDER.md dotnet
+test RadianceCascades.Tests --filter FullyQualifiedName~The_Ladder`), reads the split store 0.058
+from its trace on the mean and 0.361 at worst at the module's configuration and 0.065 and 0.452 at
+an engine's, against 0.078 and 0.432 and 0.088 and 0.588 at `600c3cf` and the dense grid's 0.093 and
+0.332 and 0.116 and 0.719, its leak 0.182 and 0.164 against 0.205 and 0.183, and its held out room
+0.009 and 0.025 and 0.013 and 0.028 against 0.023 and 0.041 and 0.030 and 0.044. The court's high
+wall reads 0.946 and 0.942 against 0.796 and 0.791, the closed box's walls 0.697 and 0.701 against
+0.649 and 0.657, the floor past the thin wall 0.802 and 0.636 against 0.735 and 0.555 and the long
+hall by the opening 1.038 and 1.030 against 1.063 and 1.056, while the lamp wall's top left reads
+1.100 and 1.100 against 1.087 and 1.082, the lintel's deepest part 1.023 and 1.023 against 0.997 and
+0.996 and the vestibule's ceiling 1.047 and 1.037 against 1.038 and 1.030. The dark room leaks
+nothing, and the walk at an engine's configuration swings 0.024 and 0.015 and steps 0.011 and 0.004
+against 0.026, 0.017, 0.010 and 0.004. The README's figures of the ladder's split rows, the thin
+wall's shadow, the switched lamp's cases and the surface turned into view are this LADDER.md's and
+the build's runs', and the merge's paragraph and the store's sizes and bindings follow the shape.
+With the build clean under warnings as errors the suite passed 251 of 253 and skipped the two held
+tests in 29 minutes on sixteen cores beside the ladder (`taskset -c 12-27 dotnet test
+RadianceCascades.Tests`).
 
 ## Decisions
 

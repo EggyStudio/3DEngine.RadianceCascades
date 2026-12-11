@@ -118,21 +118,22 @@ public sealed partial class ProbeMergeTests
         // The court's sun stepped from 14 to 13 and to 15, the store warmed 512 frames under the
         // sun at 14 and each step read over 48 frames under each rule against the mean of the last
         // 16 of 640 frames a store gives under the sun after. Given the court as changed, the
-        // store's own rule, which lets each way the step crosses go, takes each of the two frames
-        // after alone and weighs the frames from the last of them by their order, brings the worst
-        // part to 0.006 and 0.026 by frame 8, within a 20th from frames 2 and 5, and the drop with
-        // its frames weighed alike to 0.009 and 0.050, from frames 2 and 9. Its grain at frame 8,
-        // 0.026 and 0.036, is held under 0.030 and 0.053, where the drop alone reads 0.022 and
-        // 0.051. The restart on spreads reads 0.101 and 0.373 at frame 8 and the kept history 0.124
-        // and 0.445, the first within a 20th from frame 45 under the sun at 13 and the second at
-        // neither hour by frame 48. A settled store's last frames lie within 0.0003 of their mean
-        // by part with a grain of 0.0008, though they share their rays with that mean, and a store
-        // of 256 rays a way read against one settled apart reads a grain of 0.003. Weighing a way's
-        // frames by their order from the first reads the worst part 0.003 and 0.036 at frame 8 at a
-        // grain of 0.024 and 0.042, the grain's bounds a quarter over, and the court standing still
-        // with every way let go and so weighed reads a grain of 0.026 at frame 8, so the few rays a
-        // fresh way holds give all of the grain under the sun at 13 and 0.6 of it at 15 (by
-        // readings not committed). The whole test takes 6,950 seconds on 16 of a desktop's cores,
+        // store's own rule, which lets each way the step crosses go, takes each of the
+        // SplitAloneFrames frames from the step alone and weighs the frames from the last of them
+        // alike, brings the worst part to 0.008 and 0.012 by frame 8, within a 20th from frames 2
+        // and 5, and the drop with its frames weighed alike to 0.009 and 0.050, from frames 2 and
+        // 9. Each frame taken alone holds the grain of its own few rays, so the store's rule reads
+        // a grain of 0.043 and 0.039 at frame 8, and the mean of the frames from the last of them
+        // brings it to 0.019 and 0.022 by frame 16, held under 0.030 and 0.053, where the drop
+        // alone reads 0.022 and 0.051 at frame 8 and 0.017 and 0.032 at frame 16. The restart on
+        // spreads reads 0.101 and 0.373 at frame 8 and the kept history 0.124 and 0.445, the first
+        // within a 20th from frame 45 under the sun at 13 and the second at neither hour by frame
+        // 48. A settled store's last frames lie within 0.0003 of their mean by part with a grain of
+        // 0.0008 at most, though they share their rays with that mean, and a store of 256 rays a
+        // way read against one settled apart reads a grain of 0.003. The court standing still with
+        // every way let go under the store's rule reads a grain of 0.042 at frame 8 and 0.022 at
+        // frame 16, so the few rays a fresh way holds give about all of the grain at both hours (by
+        // readings not committed). The whole test takes 4,690 seconds on 16 of a desktop's cores,
         // since a store lit by itself asks for every probe its hits read, and 16 frames before the
         // step and 40 after took 307 seconds on four cores and left the stores unsettled, so it
         // runs where RC_LADDER is set (RC_LADDER=.github/LADDER.md dotnet test
@@ -145,7 +146,7 @@ public sealed partial class ProbeMergeTests
             if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("RC_LADDER")))
                 return;
             const int Warm = 512, Settle = 640, Kept = 16, After = 48, Dense = 16;
-            string[] rules = ["history", "spreads", "drop", "order"];
+            string[] rules = ["history", "spreads", "drop", "store"];
             var folder = Environment.GetEnvironmentVariable("RC_PICTURES");
             var pictures = !string.IsNullOrEmpty(folder);
             var scene = SunCourt();
@@ -226,8 +227,8 @@ public sealed partial class ProbeMergeTests
             // history, letting a way go once its frames' sum past its light reaches
             // SplitAgreeSpread, and, given the court as changed, letting each way the change
             // crosses go and weighing its frames after alike, the drop alone, or taking each of the
-            // two frames after alone and weighing the frames from the last of them by their order,
-            // the store's own rule.
+            // SplitAloneFrames frames from the change alone and weighing the frames from the last
+            // of them alike, the store's own rule.
             var cases = hours.SelectMany((hour, h) => rules.Select(rule => (Hour: hour, H: h, Rule: rule))).ToArray();
             var read = new (float Part, float Grain)[cases.Length][];
             var views = new float[cases.Length][];
@@ -241,14 +242,14 @@ public sealed partial class ProbeMergeTests
                     _ => new SplitRun(before),
                 };
                 store.Lit(CellLightBy(SunLitCourt(hour)));
-                if (rule is "drop" or "order")
+                if (rule is "drop" or "store")
                     store.Changed(court);
                 read[j] = new (float, float)[After];
                 for (int f = 0; f < After; f++)
                 {
                     store.Frames(1);
                     read[j][f] = Off(Taken(store), settled[h].Light);
-                    if (f == 7 && pictures && rule is "drop" or "order")
+                    if (f == 7 && pictures && rule is "drop" or "store")
                         views[j] = Viewed(store);
                 }
             });
@@ -272,14 +273,14 @@ public sealed partial class ProbeMergeTests
                 foreach (var (hour, h) in hours.Select((hour, h) => (hour, h)))
                 {
                     WritePfm(Path.Combine(folder!, $"sun{hour}-settled.pfm"), ViewWide, high, pixels, settled[h].View);
-                    foreach (var rule in new[] { "drop", "order" })
+                    foreach (var rule in new[] { "drop", "store" })
                         WritePfm(Path.Combine(folder!, $"sun{hour}-{rule}.pfm"), ViewWide, high, pixels, views[Array.IndexOf(cases, (hour, h, rule))]);
                 }
                 WriteSunSheets(folder!, hours, rules, cases.Select(k => (k.Hour, k.Rule)).ToArray(), read, floor.Select(f => f.Average(o => o.Grain)).ToArray(), high);
             }
             var grain = new Dictionary<int, float> { [13] = 0.030f, [15] = 0.053f };
-            Assert.True(cases.Select((k, j) => (k, j)).Where(c => c.k.Rule == "order")
-                .All(c => read[c.j][7].Part < 0.05f && read[c.j][7].Grain < grain[c.k.Hour]), said);
+            Assert.True(cases.Select((k, j) => (k, j)).Where(c => c.k.Rule == "store")
+                .All(c => read[c.j][7].Part < 0.05f && read[c.j][15].Grain < grain[c.k.Hour]), said);
         }
 
         // The layouts of the step's two sheets, the Tools module's chart.py drawing each part's
@@ -292,7 +293,7 @@ public sealed partial class ProbeMergeTests
             var named = new Dictionary<string, (string Label, string Color)>
             {
                 ["history"] = ("the kept mean", "#1c5fbf"), ["spreads"] = ("the restart on spreads", "#e8590c"),
-                ["drop"] = ("the drop alone", "#2f9e44"), ["order"] = ("the store's rule", "#7048e8"),
+                ["drop"] = ("the drop alone", "#2f9e44"), ["store"] = ("the store's rule", "#7048e8"),
             };
             string F(float v) => v.ToString("0.#####", CultureInfo.InvariantCulture);
             string Series(int hour, Func<(float Part, float Grain), float> of) => string.Join(", ", rules.Select(rule =>
@@ -319,9 +320,9 @@ public sealed partial class ProbeMergeTests
                 + "\"notes\": \"Drawn from the test's own figures (RC_LADDER=.github/LADDER.md RC_PICTURES=<folder> dotnet test RadianceCascades.Tests --filter FullyQualifiedName~The_Courts_Sun_Stepped).\"}\n");
             var rows = hours.Select(hour =>
                 $"{{\"title\": \"The sun stepped from 14 to {hour}\", \"gain\": {{\"mean\": \"sun{hour}-settled.pfm\", \"to\": 0.18}}, \"panels\": ["
-                + $"{{\"image\": \"sun{hour}-settled.pfm\"}}, {{\"image\": \"sun{hour}-drop.pfm\"}}, {{\"image\": \"sun{hour}-order.pfm\"}}, "
+                + $"{{\"image\": \"sun{hour}-settled.pfm\"}}, {{\"image\": \"sun{hour}-drop.pfm\"}}, {{\"image\": \"sun{hour}-store.pfm\"}}, "
                 + $"{{\"signed\": [\"sun{hour}-drop.pfm\", \"sun{hour}-settled.pfm\"], \"share\": 0.25}}, "
-                + $"{{\"signed\": [\"sun{hour}-order.pfm\", \"sun{hour}-settled.pfm\"], \"share\": 0.25}}]}}");
+                + $"{{\"signed\": [\"sun{hour}-store.pfm\", \"sun{hour}-settled.pfm\"], \"share\": 0.25}}]}}");
             File.WriteAllText(Path.Combine(folder, "sun-views.json"), "{\"title\": \"The court's bounce at frame 8 after the sun stepped an hour\", "
                 + "\"subtitle\": \"South wall from the top down, floor from south to north, north wall from the foot up. "
                 + "Red brighter and blue darker than settled, full at a quarter of its mean\", "

@@ -8,8 +8,18 @@ names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit 
 
 ## 2026-12-11
 
+![](.github/assets/readings/2026-12-11-item-31-sun-step-window.webp)
+The court's bounce over 48 frames after the sun stepped from 14 to 13 and to 15, its worst part's
+distance from the settled light and its grain, under the kept mean, the restart on spreads, the drop
+alone and the store's rule taking each of the 6 frames from the step alone and weighing the frames
+from the last of them alike, the last within a 20th from frame 2 and frame 5 and its grain under
+0.030 and 0.053 by frame 16.
+
 Commits that day
 
+- `3799a79` The ladder rows read on the tree that bounds its split loops by the bytes free match the
+  rows before them to the bit, and the record gives the loops run at once and the run's peak memory
+  beside them.
 - `d6090f0` The ladder runs no more split loops at once than the bytes the runtime may still take
   hold, each round's store letting go of the one before it once it has gathered, and stops at its
   start where they hold none.
