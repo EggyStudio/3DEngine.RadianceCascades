@@ -6,6 +6,14 @@ kept under `.github/assets/readings` as WebP files named by their day, each on t
 says, and the notes written beside them as Markdown files named the same way. A line under Done
 names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit that closed it.
 
+## 2026-12-11
+
+Commits that day
+
+- `d6090f0` The ladder runs no more split loops at once than the bytes the runtime may still take
+  hold, each round's store letting go of the one before it once it has gathered, and stops at its
+  start where they hold none.
+
 ## 2026-12-10
 
 Commits that day
@@ -76,6 +84,10 @@ Commits that day
 
 ## 2026-12-05
 
+Done that day
+
+- Item 53 at `e453486`. The pools' sizing at a host's High views.
+
 Commits that day
 
 - `e716ed5` The gather asks for each probe it reads and the probes above lending it light for the
@@ -101,6 +113,11 @@ Commits that day
   it.
 
 ## 2026-12-03
+
+Done that day
+
+- Item 44 at `15b4624`. The horizon ways.
+- Item 46 at `eb8ea94`. The hit's light read at the finest's own ways.
 
 Commits that day
 

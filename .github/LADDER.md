@@ -1,19 +1,19 @@
 # The ladder of merges
 
-Every section but the cones stands as read on 2026-12-07 on the tree of 040c942 below, and the cones
-were read on 2026-12-09 on the tree of a61debf with the changes of the commit carrying this line.
-The split probes' kernel on that later tree differs from the earlier one only in how a way follows a
-change, which no scene of the ladder holds, and a still room and the walked corridor give the same
-light to the bit on both kernels (by readings not committed).
+Measured on 2026-12-11 on the tree of d6090f0, every merge the passes take by name (`IMerge`) run
+over 11 scenes on the CPU at 2 configurations, as `dotnet test RadianceCascades.Tests` writes it
+with `RC_LADDER` naming this file. The module's configuration is its tests' chain of four levels in
+one cascade of the field of 64 cells of 0.25. An engine's is one an engine binds the passes at, five
+levels of 8 probes a side every 8 cells of the field's five cascades of 64 cells from 0.125, the
+finest two traced at 16 texels a side and read at 8, every ray from its probe to four times its
+spacing but the last two's to the field's diagonal, each point gathered from the finest level about
+it.
 
-Measured on 2026-12-07 on the tree of 040c942 with the changes committed beside it, every merge the
-passes take by name (`IMerge`) run over 11 scenes on the CPU at 2 configurations, as `dotnet test
-RadianceCascades.Tests` writes it with `RC_LADDER` naming this file. The module's configuration is
-its tests' chain of four levels in one cascade of the field of 64 cells of 0.25. An engine's is one
-an engine binds the passes at, five levels of 8 probes a side every 8 cells of the field's five
-cascades of 64 cells from 0.125, the finest two traced at 16 texels a side and read at 8, every ray
-from its probe to four times its spacing but the last two's to the field's diagonal, each point
-gathered from the finest level about it.
+That command ran under `systemd-run --user --scope -p MemoryMax=24G` on 28 threads, where the ladder
+ran its split loops 14 at once, with 18,757,565,600 bytes free at 1,164,398,118 a loop as its output
+gives them, and the scope's `memory.peak` read 16,699 MB. Every row reads the same to the bit as on
+the trees of 040c942 and, for the cones, a61debf, and the store takes 1.9 MB more for the marks of
+the light a change moved.
 
 Each merge runs to a steady state of the bounce. A round runs the whole chain with every hit taking
 its surface's own light and what the surface reflects of the light the probes gave it the round
@@ -184,7 +184,7 @@ Its two walls' light each round over the first round's, traced and by each merge
 
 The split store, `ProbeLayout.Split`, runs over each scene at each configuration on the field, the
 light and the bounce the merges run on, at its default shape with 8,192 slots to its finest pool and
-6 cascades on grids fixed in the world, the finest 0.25 apart and each above twice as far, in 502.9
+6 cascades on grids fixed in the world, the finest 0.25 apart and each above twice as far, in 504.8
 MB. Each round a store anew sees the scene's points and the places of the bounce's cells, runs 64
 frames with each hit taking its surface's own light and what the surface reflects of the light the
 round before's store gives the hit half a finest spacing off its face, `splitHitLight`, and gathers

@@ -39,28 +39,9 @@ by the session and written here; item 10 follows the probe passes. On 2026-11-27
 19's first change is 20, 21, 22, 23 and 24, then the lintel's carry-over and item 10. From the
 evening of 2026-12-06 the order is item 57's commit, then item 31 with the sun stepped an hour each
 way as its first scene, then item 58, the passes' cost brought as low as it goes; items 56, 49, 38,
-39, 35 and 10 wait behind it, 56's decisions and figures kept as written.
-
-1. **The documents, one commit.** AGENTS.md on the game's shape (one paragraph saying what the
-    module is and that no engine is referenced, N 2.1; the documents table with STYLE, COMMITS,
-    REVIEW, NORM and DEVLOG; building and testing; Where things are with a row a folder; the
-    conventions, the commit form among them), README.md (what the module is, how an engine takes it
-    as a submodule, `dotnet build` and `dotnet test`), `.github/STYLE.md`, `COMMITS.md` and
-    `CODE_OF_CONDUCT.md` as the engines' with the engine's name replaced, `.gitignore` of the
-    engines' shape with `/.github/dump/` in it, `.gitattributes`. The game's AGENTS.md and the
-    engines' documents are the models; nothing is written that the module does not have yet. This
-    commit is the first test of the commit form here, N 7.2 and N 7.6, read by the reviewing session
-    before it is pushed. Done at `8811a8e`.
-
-2. **The skeleton, one commit after item 1.** `RadianceCascades.slnx`,
-    `RadianceCascades/RadianceCascades.csproj` as a class library on net10.0 with `Nullable` and
-    `ImplicitUsings` in `Directory.Build.props`, `RadianceCascades.Tests/` on xunit with one test
-    that the library loads, `build/version.txt` at `0.1` and `build/version.sh` as the engines', and
-    `.github/workflows/build.yml` on a push, `test (os)` on ubuntu-24.04, windows-latest and
-    macos-15 with `dotnet build RadianceCascades.slnx -warnaserror` and `dotnet test
-    RadianceCascades.Tests --no-build`, a time limit on every job with its reason, `permissions`
-    read and the engines' concurrency group. Green on the three systems before item 3. Done at
-    `8cc387d`.
+39, 35 and 10 wait behind it, 56's decisions and figures kept as written. On 2026-12-10 item 31's
+bounded change comes next, then item 58's per-probe table of the hit's light, then item 59; cut 4
+waits unbuilt behind the table.
 
 3. **The code's move.** The source is 3DEngine's Rendering/Lighting and Shaders and the bridge's
 render graph, each engine keeping its own resource binding, Slang compiling to SPIR-V for 3DEngine
@@ -73,51 +54,6 @@ reviewing session when item 2 is green and the owning session is free.
 this code becoming the binding of the module's interfaces (N 2.1) and the rest deleted; a change
 used by an engine is committed here first and pushed before the engine's commit that moves the
 pointer. One commit an engine, after item 3's first part.
-
-5. **The two copies read, before the move.** Written on 2026-11-13, ahead of item 3, by the session
-    that is free while the game waits on the engine's package, as items 1 and 2 were. One document,
-    `.github/KERNELS.md`, of the radiance cascades as each engine has them today, from reading
-    alone, no engine's file changed and nothing built or run. 3DEngine's are the Slang under
-    3DEngine/Shaders, cascades, gi, gi_trace, gi_merge, gi_ambient, gi_probes, gi_screen,
-    gi_screen_filter, gi_screen_glow, glow, probelight, scenefield, the field's splat, stamp,
-    resolve and count, lightthrough and roughreflect, with their C# under
-    3DEngine/GlobalIllumination and Rendering/Lighting; the bridge's are the Slang under
-    BevyCSharp/GlobalIllumination/Kernels with the C# beside them and bcs_pass. The document lists
-    each engine's kernels and passes in the order a frame runs them; pairs each kernel with its like
-    in the other engine or says it has none; says for each pair where the two differ, in the
-    algorithm, in a constant, in what is read and written, with file and line in both, and which
-    reads to the reader as the later or the mended form where that can be told from the code; says
-    what is one engine's own and stays there, its bindings, its view's block, its field's lookups;
-    and ends with the interface the module would name, the fewest things an engine must give a
-    kernel. It also places the three findings that wait for the kernels written once, a hit past a
-    cascade's band taking the next cascade's probes where none sees the point, a tied cell of the
-    field's color pass taking whichever thread ran last, and the field's build in world floats, each
-    at the kernel it belongs to. The engines' sessions read it at their items 265 and 138 and
-    correct it in their Replies. One commit of the document here, read by the reviewing session
-    before it is pushed.
-
-6. **What holds each kernel, before the move.** Written on 2026-11-14, after item 5, by the same
-    session, from reading alone. A section added to `.github/KERNELS.md`, the tests and reference
-    rooms each engine has today for each kernel the document pairs, so the move of item 3 knows what
-    must read alike before and after. For each pair, the tests in 3DEngine.Tests and in
-    BevyCSharp.Tests that would fail if that kernel were wrong, with file and test name, what each
-    holds, a level, a count of pixels, a reference picture or a path traced room, and on which
-    device it runs; where one engine holds a thing the other does not, said as a gap with the test
-    that would close it; and the rooms both engines can draw alike, so the two engines' pictures of
-    one room can be compared, with what differs in how each builds it. It ends with the order the
-    kernels could move in, the least bound first. One commit of the document, read by the reviewing
-    session before it is pushed.
-
-7. **The interface written out.** Written on 2026-11-14, after item 6, by the same session, from
-    reading alone. A section added to `.github/KERNELS.md` that takes the ten things an engine gives
-    a kernel and writes each as the declaration it would be, a Slang interface or struct with its
-    fields and the functions a kernel calls on it, each field and function marked with what it is
-    called in each engine today, with file and line, and with which engine lacks it. Where the two
-    engines hold the same thing in two forms, both are shown and the difference said, with no choice
-    made between them; where one engine's form holds what the other's cannot, that is said. It ends
-    with what each engine would have to change in its own bindings to give that interface, a list a
-    file. The engines' sessions choose between the forms at their items 265 and 138. One commit of
-    the document, read by the reviewing session before it is pushed.
 
 8. **A second merge, by line of sight and agreement, and a ladder the merges climb.** The module's
    merge lets a near probe's rays run past their interval and blends the farther cascade's probes by
@@ -552,6 +488,19 @@ pointer. One commit an engine, after item 3's first part.
     line strays 0.006720 and 0.006715 and the placement reads pass. The reads repeat to the bit on
     the device, and they are what the combined commit is read against.
 
+    Read by the host on 2026-12-10 at `ec9ca86`, whose let-go takes each of the two frames after a
+    change alone. The lamp case's left at frame 90 stays at 3 to 4 against twins settled 300 and 900
+    frames longer, 3.916 and 3.003 with rays and 3.449 and 2.693 without, the base's twin itself
+    still rising about 0.1 over 90 frames at 900 extra. With no order weighting under the restart's
+    mark (A) it leaves 0.304 and 0.123 with rays and 0.218 and 0.126 without; with a let-go frame
+    bringing no light as well (B), or B's drop under the let-go's rule (C), the held first frame
+    fails, lacking 82.8 at frame 0. The next change is A bounded: the mark's bit clears after a fixed
+    count of frames, read and not guessed, the first frame after a change keeps what it holds, and
+    the tail kept from before the change is cleared. It is read on the lamp case at frames 0, 4, 30
+    and 90 against a twin settled 900 frames longer, left[4] under half of left[0] and frame 90's
+    left under 0.5, the opened line's stray under 0.01, the sun stepped an hour each way and the
+    glow and the ladder held. Taken after item 58's cut 4 and before its next cut.
+
 38. **A changed probe's light follows the change at one pace wherever the probe's cell lies.** Found
     on 2026-12-01 by the engine's moved-origin room, which holds that a scene reads the same far
     from the world's origin as at it. With a lamp moved, the room's back wall the lamp lights reads
@@ -788,6 +737,43 @@ pointer. One commit an engine, after item 3's first part.
     the gallery, and the frame 0.85, 1.14 and 1.24 ms more, the trace, the seeds and the engine's
     passes holding within 0.08 ms. That millisecond of the merge is read under this item beside the
     two reads of the store. Still after item 31.
+
+    Added on 2026-12-10 from the host's timing-only readings at `93d391e`, view 1, the door and the
+    gallery, two rounds under the exclusive lock, half the spread at most 0.24 ms a pass. The trace
+    reads 41.68, 39.98 and 36.77 ms. With `splitHitLight` returning before its finds it reads 8.60,
+    7.36 and 6.85; with the eight finds kept 8.96, 7.58 and 7.35, the finds 0.21 to 0.50 ms; with
+    the hit's ask kept as well 10.09, 8.54 and 8.35, the ask about 1 ms. The reads after them,
+    `splitShareToward` and `splitProbeMeanLight`'s loop over the finest level's 32 ways, about 16
+    reads a probe and 128 a hit, take 31.59, 31.44 and 28.42 ms, 76 to 79 percent of the trace.
+    With `splitProbeSight` returning 1 the gather reads 0.66 to 1.05 ms less and the four passes
+    that march it 4.31 to 6.64 ms less in all. So a table of the 160 way directions, at most the
+    finds' 0.5 ms, is not taken, and the sight's marches wait behind the next cut. The next cut is
+    a table a probe of the finest level's mean light facing a set of normals, built once a frame
+    for the probes whose ways changed and read at a hit in one to four values a probe in place of
+    the 32-way loop, the hit's reads cut by at least three quarters. It is not bit-identical: it
+    is read on the ladder's scenes against the loop, each scene's mean and largest difference of
+    the bounce at a hit recorded, the order test and the lamp case held, a host's cases within
+    their bounds unwidened, a sheet of the bounce at the three views with the loop, with the table
+    and their difference, the table's bytes beside the store's 787,974,708 and the host's timing
+    at the three views in two rounds. Cut 4, the loop reordered, reorders reads this cut removes,
+    so its patch is kept unbuilt and taken only if the table fails its bounds. Item 31's bounded
+    change comes first, then this cut, then item 59.
+
+59. **The store's kept light reads far from the origin as at it.** Written on 2026-12-10 from a
+    host's room with a mirror, a probe and soft shadows, read at the origin and at places from 4096
+    to past a million along x and z. With the lamp held, the room past a million reads 63 and 59
+    pixels past 1 against the room at the origin on a hardware device at `ec9ca86`, and 77 and 77 at
+    `040c942`, about 35 of them flat on the lit floor in one cluster where the back wall meets the
+    floor beside a box and a few on the wall; at 73728 it reads six, all at edges. The let-go of
+    `ec9ca86` carries twelve of that cluster into the two frames after a lamp's move, where the whole
+    relight before carried none, and a host's case past a million fails on a device whose rounding
+    differs. Past a million a float's step is an eighth, half the finest probes' spacing. The item
+    reads where the kernels' places round, the probes' corners and the fixed grids' keys, the points
+    the gather reads from, and the rays' starts and hits, each read as an offset from a place the
+    plan keeps in doubles near the eye, against the same room at the origin. It mends them so the
+    held and the let-go frames read past a million as at the origin within the host's bound of 16
+    pixels past 1, the order test and the ladder held to the bit at the origin. Taken after item 58;
+    the host holds its two places past a million until it closes.
 
 ## Verdicts
 
@@ -1123,3 +1109,13 @@ rises 13%, and the seen points' rays, the hit light and the seeds' rays 0.1% to 
 results, put down to the CPU compiler's inlining of the table's find, which the gather calls at
 eight more places. The figures are by readings not committed, and the device's times decide, with no
 path of its own for a point by one probe before them.
+
+The ladder's bound on its split loops, `d6090f0`, with the rows in the commit carrying this line.
+Each round's store lets go of the one before it once it has gathered (`SplitRun.LetGoOfBefore`), so
+a loop holds the two stores `SplitLoopBytes` counts, and the bound's test holds 14 loops of 28
+threads within three quarters of 24 GiB and asserts that a store which has let go holds no array of
+the one before it. Read under `systemd-run --user --scope -p MemoryMax=24G` on 28 threads, the
+ladder ran its split loops 14 at once with 18,757,565,600 bytes free at 1,164,398,118 a loop, the
+scope's `memory.peak` read 16,699 MB, and the run took 103 minutes. Every row of .github/LADDER.md
+reads the same to the bit as the rows of `ec9ca86`, the cones' with them, and the store's size reads
+504.8 MB where it read 502.9, for the marks of the light a change moved that `ec9ca86` added.
