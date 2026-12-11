@@ -1129,18 +1129,7 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
         var store = new Store(Shape, CorridorLitBoxes);
         store.Frame(eye, 1, points);
         var probes = store.Probes(eye, 1);
-        var unknown = 0;
-        foreach (var (entry, _, cascade) in probes)
-            for (int w = 0; w < SplitStoreShape.BaseWays << 2 * cascade; w++)
-            {
-                var i = 4 * LightAt(cascade, entry, w);
-                var h = (uint)HashCode.Combine(entry, w);
-                var none = h % 5 == 0;
-                unknown += none ? 1 : 0;
-                (store.Light[i], store.Light[i + 1], store.Light[i + 2]) = none ? (0, 0, 0) : ((h >> 4) % 97 / 96f, (h >> 11) % 89 / 88f, (h >> 18) % 83 / 82f);
-                store.Light[i + 3] = none ? -1 : (h >> 25) % 65 / 64f;
-                store.Sum(i / 4, 7) = BitConverter.SingleToUInt32Bits(none ? 0 : (uint)HashCode.Combine(h) % 33 / 64f);
-            }
+        var unknown = HashedLight(store, probes);
         store.Merge(eye, 1);
         var (merged, missing, seen, unseen, apart, marched, cut, inside) = MergedBy(store, probes);
         float worst = 0;
@@ -1159,6 +1148,116 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
             + $"the merge lies within {worst:0.000000} of its rule";
         output.WriteLine(said);
         Assert.True(worst < 1e-5f && unknown > 0 && seen > 0 && unseen > 0 && apart > 0 && marched > 0 && cut > 0 && inside > 0, said);
+    }
+
+    // Sets each standing probe's own light along every way from a hash of its entry and the way, a
+    // fifth of the ways reached by no ray, with a share that left the world beside each other one,
+    // and gives the count of those reached by none.
+    private static int HashedLight(Store store, List<(int Entry, Vector3 Place, int Cascade)> probes)
+    {
+        var unknown = 0;
+        foreach (var (entry, _, cascade) in probes)
+            for (int w = 0; w < SplitStoreShape.BaseWays << 2 * cascade; w++)
+            {
+                var i = 4 * LightAt(cascade, entry, w);
+                var h = (uint)HashCode.Combine(entry, w);
+                var none = h % 5 == 0;
+                unknown += none ? 1 : 0;
+                (store.Light[i], store.Light[i + 1], store.Light[i + 2]) = none ? (0, 0, 0) : ((h >> 4) % 97 / 96f, (h >> 11) % 89 / 88f, (h >> 18) % 83 / 82f);
+                store.Light[i + 3] = none ? -1 : (h >> 25) % 65 / 64f;
+                store.Sum(i / 4, 7) = BitConverter.SingleToUInt32Bits(none ? 0 : (uint)HashCode.Combine(h) % 33 / 64f);
+            }
+        return unknown;
+    }
+
+    // The float4 at index of a pass's taken light, its first three as a vector.
+    private static Vector3 TakenAt(float[] taken, int index) => new(taken[4 * index], taken[4 * index + 1], taken[4 * index + 2]);
+
+    [CpuKernelFact]
+    public void A_Split_Finest_Probe_Keeps_Its_Light_Facing_Each_Normal_As_Its_Means_By_The_Cosines_Of_Their_Ways()
+    {
+        // The corridor's probes after the merge of the light hashed along their ways, each probe
+        // of the finest keeps its light facing each of the 72 facing normals (keepSplitFacings) as
+        // the sum of the means within its own ways, each by the cosine of its way's middle off the
+        // normal where the way faces it, with the sum of those cosines in w, a way merged to none
+        // left out, so a hit facing one of those normals reads the light the loop over the
+        // probe's ways gives it.
+        var points = CorridorFaces();
+        var eye = new Vector3(0, 1.5f, 0);
+        var store = new Store(Shape, CorridorLitBoxes);
+        store.Frame(eye, 1, points);
+        var probes = store.Probes(eye, 1);
+        HashedLight(store, probes);
+        store.Merge(eye, 1);
+        store.Run(19, eye, 1, [], Shape.FacingLights);
+        var ways = store.Run(18, Vector3.Zero, 0, [], SplitStoreShape.BaseWays);
+        var normals = store.Run(20, Vector3.Zero, 0, [], SplitStoreShape.Facings);
+        var (means, unmerged, facings) = (SplitStoreShape.MergedWays(0), 0, 0);
+        float worst = 0;
+        foreach (var (entry, _, _) in probes.Where(p => p.Cascade == 0))
+        {
+            for (int w = 0; w < SplitStoreShape.BaseWays; w++)
+                unmerged += store.Light[4 * MergedAt(0, entry, means + w) + 3] < 0 ? 1 : 0;
+            for (int f = 0; f < SplitStoreShape.Facings; f++, facings++)
+            {
+                var want = Vector4.Zero;
+                for (int w = 0; w < SplitStoreShape.BaseWays; w++)
+                {
+                    var cosine = MathF.Max(Vector3.Dot(TakenAt(normals, f), TakenAt(ways, w)), 0);
+                    var i = 4 * MergedAt(0, entry, means + w);
+                    if (cosine > 0 && store.Light[i + 3] >= 0)
+                        want += new Vector4(store.Light[i], store.Light[i + 1], store.Light[i + 2], 1) * cosine;
+                }
+                var at = 4 * MergedAt(0, entry, means + SplitStoreShape.BaseWays + f);
+                worst = MathF.Max(worst, (new Vector4(store.Light[at], store.Light[at + 1], store.Light[at + 2], store.Light[at + 3]) - want).Length());
+            }
+        }
+        var said = $"over {facings} normals of {probes.Count(p => p.Cascade == 0)} probes of the finest, {unmerged} of their means merged to none, "
+            + $"the light kept facing each lies within {worst:0.000000} of the means by their cosines";
+        output.WriteLine(said);
+        Assert.True(worst < 1e-5f && unmerged > 0, said);
+    }
+
+    [CpuKernelFact]
+    public void A_Hit_Reads_The_Facing_Normals_About_Its_Own_By_Weights_That_Hold_One_Alone_At_Its_Normal_And_Agree_Across_The_Halves()
+    {
+        // Each of the 72 facing normals reads itself alone, 2,000 normals spread over the sphere
+        // each read four facing normals by weights from 0 to 1 that sum to 1, and a normal a ten
+        // thousandth above the circle between the halves of the sphere reads the facing normals the
+        // one as far below it reads by the same weights within a hundredth over the 72, where they
+        // lie up to 0.0006 apart, since a texel past an edge of a half's square stands for the
+        // texel at that edge of the other half's square (splitFacingOf), so the light a face takes
+        // does not step as its normal crosses that circle.
+        var store = new Store(Shape);
+        var normals = store.Run(20, Vector3.Zero, 0, [], SplitStoreShape.Facings);
+        Dictionary<int, float>[] Read(Vector3[] each)
+        {
+            var taken = store.Run(21, Vector3.Zero, 0, Floats(each.Select(n => (Vector3.Zero, n))), each.Length);
+            return [.. each.Select((_, k) => Enumerable.Range(0, 4).GroupBy(j => (int)taken[8 * k + j])
+                .ToDictionary(g => g.Key, g => g.Sum(j => taken[8 * k + 4 + j])))];
+        }
+        var itself = Read([.. Enumerable.Range(0, SplitStoreShape.Facings).Select(f => TakenAt(normals, f))]);
+        var least = Enumerable.Range(0, SplitStoreShape.Facings).Min(f => itself[f].GetValueOrDefault(f));
+        const int spread = 2000;
+        var sphere = Read([.. Enumerable.Range(0, spread).Select(k =>
+        {
+            var z = 1 - (2 * k + 1f) / spread;
+            var (r, a) = (MathF.Sqrt(1 - z * z), k * 2.39996323f);
+            return new Vector3(r * MathF.Cos(a), r * MathF.Sin(a), z);
+        })]);
+        var sums = sphere.Select(r => r.Values.Sum()).ToArray();
+        var outside = sphere.Count(r => r.Values.Any(w => w < 0 || w > 1));
+        const int around = 360;
+        Vector3 Ring(int k, float z) => Vector3.Normalize(new(MathF.Cos(k * 2 * MathF.PI / around), MathF.Sin(k * 2 * MathF.PI / around), z));
+        var above = Read([.. Enumerable.Range(0, around).Select(k => Ring(k, 1e-4f))]);
+        var below = Read([.. Enumerable.Range(0, around).Select(k => Ring(k, -1e-4f))]);
+        var apart = Enumerable.Range(0, around).Max(k => Enumerable.Range(0, SplitStoreShape.Facings)
+            .Sum(f => MathF.Abs(above[k].GetValueOrDefault(f) - below[k].GetValueOrDefault(f))));
+        var said = $"each facing normal reads itself by at least {least:0.000000}, {spread} normals over the sphere read weights summing to "
+            + $"{sums.Min():0.000000} to {sums.Max():0.000000}, {outside} of them a weight outside 0 to 1, and across the circle between the halves "
+            + $"the weights lie up to {apart:0.000000} apart over the {SplitStoreShape.Facings}";
+        output.WriteLine(said);
+        Assert.True(least > 1 - 1e-4f && sums.All(w => MathF.Abs(w - 1) < 1e-5f) && outside == 0 && apart < 0.01f, said);
     }
 
     [CpuKernelFact]

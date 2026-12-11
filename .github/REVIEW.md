@@ -846,71 +846,8 @@ Replies of the items done up to 18 and of items 50, 51, 53, 54 and 55 stand in R
 
 Item 34's third commit, the lamp's edge tests and the court's sun stepped split into a test of its own stand in REVIEW-ARCHIVE.md under Replies archived.
 
-Item 57, in the commit carrying this line. A probe above in another layer of cells along a way that
-holds no ray of the probe's own is read as one in the probe's own layer, its share along the way
-level with the probe and its gap marched with no rise along z, where the probe's way straight along
-z toward that layer holds no ray and its way straight along z away from it holds rays
-(`splitAboveLight`, and the merge's CPU rule in `MergedBy`). The test of those two ways reads at the
-probe the rule's premise, a face looking along z, whose points send no ray into the half behind it.
-Read without that test the rule moved the held-out room's pillar and the lintel. By readings not
-committed at the module's configuration, the pillar's move, 1.033 against 0.999, came from the
-finest alone, 0.999 with the rule at each of cascades 1 to 4 alone, and from the level share, 1.033
-with the gap keeping its rise. A probe above straight along z from a point facing -x, read level,
-lies within the slack of the probe's place and lends all of its light. With the rule narrowed
-instead to probes whose way mirrored across z holds rays, the lintel's deepest part, read with each
-round's store lit by a chain of stores under the other rule, took 0.005 from the gather's merge, at
-the probes of its points facing -x, whose ways grazing their face hold a ray in one half by chance,
-and 0.003 from the bounce. With the test of the two ways along z the pillar reads 0.999, the gather
-alone 1.035 and the bounce alone 1.037, the bounce's 0.003 coming from probes whose two ways along z
-mark the side walls at z of -3.5 and 3.5, which face along z, so the premise holds there. The
-merge's CPU test agrees with the kernel within 0.000000 and reads 0.267 apart with the test of the
-two ways left out of its rule (`dotnet test RadianceCascades.Tests --filter
-FullyQualifiedName~A_Split_Merge_Takes_Each_Way`).
-
-The line test, a class of its own, reads the wall facing down z 0.140, 0.118 and 0.118 at its
-steepest at no move, a quarter and a half against 0.116, 0.104 and 0.114 on the mirrored wall
-(`dotnet test RadianceCascades.Tests --filter FullyQualifiedName~A_Line_Of_Light`), the last two
-failing without the rule (0.374 and 0.196). By readings not committed on two draws at 64 frames, the
-down wall's steepest step lies within 0.018 of the up wall's at a quarter and a half, and at no move
-and an eighth reads the same to the bit as at `fe9b68d`.
-
-LADDER.md, written with the commit in 3 h 21 m on sixteen cores (`RC_LADDER=.github/LADDER.md dotnet
-test RadianceCascades.Tests --filter FullyQualifiedName~The_Ladder`), reads the split store 0.056
-and 0.305 at the module's configuration and 0.068 and 0.444 at an engine's against 0.056, 0.305,
-0.067 and 0.444 at `fe9b68d`, the thin wall's leak 0.06371 and 0.05809 against 0.06370 and 0.05809,
-and the held-out points 0.006 and 0.012 and 0.006 and 0.010 against 0.006, 0.012, 0.006 and 0.009,
-where the rule read without the test of the two ways along z read 0.014, 0.033, 0.010 and 0.023. The
-held-out room's pillar reads 0.999 and 0.991, as at `fe9b68d`. Every part of every scene lies within
-0.003 of `fe9b68d` but the lintel's deepest part at the module's configuration, 1.038 against 1.034,
-which reads 1.037 against 1.034 at an engine's, the lintel's worst 0.037 at both against 0.034 and
-0.033. For the lintel's carry-over, item 25, that part moves by the bounce off the side walls, where
-the premise holds. The walk at an engine's configuration swings 0.022 and 0.015 and steps 0.011 and
-0.004 at worst and at the 99th part, the same as at `f6878cc`, its worst step under its bound of
-0.012 (`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
-FullyQualifiedName~A_Corridors_Fixed_Point_Moves_Between_Steps_Of_The_Eye_On_The_Split_Probes`). The
-README's merge paragraph carries the rule, and its figures of the ladder's split rows are this
-LADDER.md's. With the build clean under warnings as errors the suite passed 266 of 268 and skipped
-the two held tests in 44 minutes on eight cores beside the ladder (`taskset -c 16-23 dotnet test
-RadianceCascades.Tests`).
-
-**Verdict 5.** In the commit carrying this line the line's three cases read 32 frames in the push
-suite and 64 where RC_LADDER is set, and the long tests of the probe merge's tail run in nested
-classes of their own beside each other, no bar moved and the job's limit as it was. At 32 frames the
-wall facing down z steps 0.135, 0.118 and 0.118 at no move, a quarter and a half against 0.119,
-0.096 and 0.112 on the mirrored wall, in 37 seconds a case within the suite's run against 62 to 83
-at 64 frames, and by readings not committed 0.416 at no move without both halves read and 0.372 and
-0.195 moved without the level rule, against bounds of 0.179, 0.143 and 0.168. The classes are the
-walk on the split probes with the turned surface (`ProbeMergeTests.MovingEye`), the still lamp box
-(`StillBox`), the eight cases of the room under the lintel (`Lintels`), the walk on the dense levels
-(`DenseWalk`) and the lamp switched with the sun stepped (`Switches`). Alone on four pinned cores
-the suite passes 266 of 268 with the two held tests skipped in 1,147 seconds against 1,509 at
-e425012, 0.71 of a58ecae's 1,613 read beside e425012, its scope's memory at most 5,038 MB (`taskset
--c 0,2,4,6 dotnet test RadianceCascades.Tests`). The lamp's edge point runs from the start to 1,128
-seconds and the merge's own class ends at 1,146, so the suite ends with them, and a cut past this
-one shortens the lamp's edge point or the passes, item 58's work. The line's 32 frames alone moved
-the suite little, 1,630 seconds against 1,631 at e425012 read side by side, since its cases ran
-beside the merge's tail. The walk, the turned surface and the switch name their times within the
-suite's run, 605, 274 and 197 seconds, each longer than alone since it runs beside the others.
+Item 57's reply, the replies to verdicts 5 and 6, and item 58's first and second commits and the
+ladder's bound on its split loops stand in REVIEW-ARCHIVE.md under Replies archived.
 
 Item 31's first commit, in the commit carrying this line, the item left open on its second commit,
 which marks the ways whose hits read a probe that restarted. Given the boxes a change lights, a way
@@ -992,54 +929,6 @@ With the build clean under warnings as errors the suite passed 268 of 270 and sk
 tests in 57 minutes on eight of the slower cores beside the ladder (`taskset -c 16-23 dotnet test
 RadianceCascades.Tests`).
 
-**Verdict 6.** In the commit carrying this line `Slangc.Compile` waits ten minutes on a compile
-before it ends it, its message naming that bound, and its comment says the bound ends a compiler
-that hangs and stands far past a kernel's compile at full optimization on a runner's few cores
-beside the suite's other tests. The build is clean under warnings as errors and the compile tests
-pass 72 of 72 (`dotnet test RadianceCascades.Tests --filter FullyQualifiedName~SlangTests`). The
-commit carries the verdict and the reviewer's NORM.md.
-
-**Verdict 6, its settled line.** In the commit carrying this line the build's job is bound at 90
-minutes, and its comment says the bound ends a job whose restore, download of slangc or test hangs.
-
-Item 58's first commit, in the commit carrying this line, the item left open on the gather and the
-merge. A ray's hit finds each of the eight finest probes about its place once, for its read and its
-ask together (`splitHitLight`, whose `asks` takes the place of a binding's call to `askHitProbe`
-beside it), where it found them once for the read by share, once more for the read by weight alone
-where that took none, and once more for the ask. The hit light reads the same to the bit, as do the
-store's uints, light and sums and the gather, in five rooms of the CPU kernel. In the floor room lit
-by itself a hit finds 1.95 of the eight standing and falls back to the read by weight alone at 3.6%
-of hits, and the table probes a hit takes fall from 17.3 to 8.1 and its loads of the store from 56
-to 42. Counted by the user-space instructions of four of the slower cores, pass by pass, the hit
-light alone falls 3.3%, the hit light with its ask 7.1%, the seen points' rays 2.4% to 3.9% in three
-of the rooms and 0.0% in the fourth, and the seeds' rays 0.7% to 1.0%, the whole of each test moving
-less than 0.05%. The figures are by readings not committed, and the device's times decide.
-
-Item 58's second commit, in the commit carrying this line, the item left open on the merge. The
-gather takes each of the 128 merged ways' cosines once for the eight probes about a point, each
-probe's light summed apart in the same order of its ways (`splitSeenLight`), and reads the probes by
-their trilinear weights alone from the same sums, where it took each probe's 128 cosines apart and
-read the eight once more where the point saw none of them. Every read is the same to the bit in the
-same five rooms. Counted as above, the gather falls 31.8% by a wall of one cell at 3.74 standing
-probes a point, 18.0% in the room whose passes' threads run in any order at 1.92, and 17.4% in the
-floor room's reads, and rises 14.1% in the room its lid closes after it was seen open, whose points
-each stand by one probe, since the gather there pays the 128 cosines and seven empty checks a way
-where it paid the 128 cosines alone. The pass taking the seeds asked for, which reads no gather,
-rises 13%, and the seen points' rays, the hit light and the seeds' rays 0.1% to 0.6%, with the same
-results, put down to the CPU compiler's inlining of the table's find, which the gather calls at
-eight more places. The figures are by readings not committed, and the device's times decide, with no
-path of its own for a point by one probe before them.
-
-The ladder's bound on its split loops, `d6090f0`, with the rows in the commit carrying this line.
-Each round's store lets go of the one before it once it has gathered (`SplitRun.LetGoOfBefore`), so
-a loop holds the two stores `SplitLoopBytes` counts, and the bound's test holds 14 loops of 28
-threads within three quarters of 24 GiB and asserts that a store which has let go holds no array of
-the one before it. Read under `systemd-run --user --scope -p MemoryMax=24G` on 28 threads, the
-ladder ran its split loops 14 at once with 18,757,565,600 bytes free at 1,164,398,118 a loop, the
-scope's `memory.peak` read 16,699 MB, and the run took 103 minutes. Every row of .github/LADDER.md
-reads the same to the bit as the rows of `ec9ca86`, the cones' with them, and the store's size reads
-504.8 MB where it read 502.9, for the marks of the light a change moved that `ec9ca86` added.
-
 Item 31's bounded change, in the commit carrying this line. A way a change lets go takes each of the
 6 frames from the change that bring rays alone (`SplitAloneFrames`), marked by `SplitAloneBit` with
 the frames it has left to take so in the bits above `SplitCountBits`, and weighs the frames from the
@@ -1113,3 +1002,116 @@ at 255. By readings not committed, the ways a room closing under the lid and lit
 in turn fall to none by its 32nd frame at the module's configuration and its 26th at an engine's,
 and the room keeps 0.031 and 0.011 of its open floor's light at frames 8 and 48 at both, against
 0.049 and 0.012 under the rule at `3799a79`.
+
+Item 31, reopened on 2026-12-11 and taken after item 58's commit and before item 59.
+`A_Lamp_Switched` read whole where RC_LADDER is set fails at `cad626f` on the lamp switched off
+given the box, within 0.05 from frame 9 against the bound at frame 8, 0.023 at frame 1, 0.058 at 4,
+0.061 at 8, 0.013 at 16 and 0.005 at 48, its points' 90th part 0.337 before and 0.024 at 16, the
+floor 0.007, in 1,013 seconds alone on four cores (`RC_LADDER=.github/LADDER.md dotnet test
+RadianceCascades.Tests --filter FullyQualifiedName~A_Lamp_Switched`), where the reply above read the
+build's form alone. The case reads worse within the window than at the change, so what the frames
+alone and the let-go passed down the levels carry there is read before a lever is chosen, the lever
+goes to review with its figures before it is built, and a change to the rule is read on the whole
+form's eight cases, the sun steps and the ladder's steady rows, every bound as written.
+
+Item 58's facing table, in the commit carrying this line. A probe of the finest cascade keeps its
+light facing each of 72 normals, laid out as its ways are at 6 a side for each half of the sphere
+(`SplitFacingSide`), each the sum of the means of its own ways the merge kept at the frame by the
+cosine of the way's middle off the normal, with the sum of those cosines (`keepSplitFacings`), which
+an engine dispatches once a frame after the merge into the finest, a thread for each normal of each
+entry of the finest pool. A hit reads each probe at the four normals about its face's normal by
+their bilinear weights (`splitProbeFacingLight`) where the loop read the 16 of the probe's 32 ways
+its face sees at the mean, a quarter of the reads. Every standing probe of the finest merges at
+every frame, so every standing probe's facing light is kept anew at every frame. At the default
+shape of 16,384 slots the table takes 18,874,368 bytes, the store 806,849,076 against 787,974,708
+and the finest's merged light 60,817,408 against 41,943,040, within the bound of 2^27. Over 84,024
+normals of 1,167 probes, 7,595 of whose means merged to none, the kept light lies within 0.000000 of
+the means by their cosines, each normal reads itself by at least 0.999999, 2,000 normals over the
+sphere read weights summing to 1.000000, none outside 0 to 1, and across the circle between the
+halves the weights lie up to 0.000601 apart (`dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~SplitStoreTests`).
+
+On each round's store of the ladder's scenes, the light a hit at a scene's points and at its
+bounce's cells takes by the table lies from the loop's as below over the last round at the module's
+configuration, the mean and the largest |table - loop| beside the loop's mean, and at an engine's
+within 0.0002 of these at the mean and 0.005 at the largest, by readings not committed.
+
+| Scene | Points | Cells |
+|---|---|---|
+| Door | 0.0003, 0.0028 of 0.364 | 0.0009, 0.044 of 0.917 |
+| Lamp box | 0.0024, 0.0079 of 0.275 | 0.0021, 0.031 of 0.242 |
+| Lit room | 0.0006, 0.0034 of 3.22 | 0.0007, 0.031 of 3.01 |
+| Lintel | 0.0046, 0.0135 of 0.405 | 0.0021, 0.0077 of 1.42 |
+| Open box | 0.0030, 0.0083 of 1.78 | 0.0025, 0.020 of 1.79 |
+| Long hall | 0.0014, 0.0029 of 0.921 | 0.0009, 0.0097 of 0.968 |
+| Vestibule | 0.0017, 0.0086 of 0.758 | 0.0016, 0.027 of 1.69 |
+| Court | 0, its points facing along z | 0.0014, 0.015 of 0.293 |
+| Wall under a lamp | 0.0080, 0.028 of 0.900 | 0.0044, 0.032 of 0.502 |
+| Thin wall | 0.0004, 0.0042 of 0.0140 | 0.0053, 0.159 of 0.232 |
+| Held out | 0.0014, 0.0064 of 0.490 | 0.0014, 0.015 of 0.494 |
+
+The thin wall's largest is cell 703 at (0.999, 0.5, -0.125) facing -x, at the top of the wall's face
+toward the lamp, on the lit side, the wall standing from x of 1 to 1.25 and the lamp's face at x of
+0.5. The table reads 9.917, the loop 10.077 and the trace 11.073 there at the module's configuration
+and 10.096, 10.259 and 11.073 at an engine's, the table 1.6% further from the trace, where the lit
+cells' loop reads a median of 0.994 of their trace and quartiles of 0.681 and 1.454 at the module's
+and a median of 0.887 at an engine's.
+
+LADDER.md, written with the commit in 2 h 4 m on 28 threads under a 24G scope, its `memory.peak`
+16,107 MB (`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~The_Ladder`), reads the split store 0.057 and 0.310 at the module's configuration
+and 0.068 and 0.441 at an engine's against 0.056, 0.305, 0.068 and 0.444 under the loop at
+`cad626f`, whose rows are `d6090f0`'s, the thin wall's leak 0.06614 and 0.06015 against 0.06371 and
+0.05809 with 0.06387 traced, its gain 0.506 and 0.497 against 0.503 and 0.496, and the held-out
+points 0.005 and 0.009 and 0.008 and 0.012 against 0.006, 0.012, 0.006 and 0.010. No part's steady
+ratio moves past 0.007, the most the wall under a lamp's bottom left at an engine's, 1.080 against
+1.087, and the lamp box's walls, 0.733 against 0.737, and the wall under a lamp's worst at an
+engine's reads 0.102 against 0.097. The thin wall's shadow reads its middle 0.021 and its edge 0.050
+of the lit light at the module's against 0.017 and 0.047, and 0.009 and 0.029 against 0.008 and
+0.026 at an engine's, traced 0.005 and 0.004. No bound breaks, the dense rows, the traced loop, the
+vestibule's rounds and the corridor walked read the same to the bit, and the split store's line
+reads 513.8 MB against 504.8. The README's figures of the split rows and the shadow are these.
+
+Where RC_LADDER is set, each test named in a filter of its own, the split's tests pass with the
+table but the lamp switched. The walk swings 0.022 and 0.015 and steps 0.011 and 0.004 at worst and
+at the 99th part at an engine's configuration and 0.011, 0.006, 0.005 and 0.003 at the module's,
+under its bound of 0.012, and the line at 64 frames steps 0.140, 0.118 and 0.118 against 0.116,
+0.104 and 0.114 on the mirrored wall, as at `e425012`. The still lamp box, the surface turned into
+view, the lamp's edge within an eighth (0.960 and 0.901 of its trace), the thin wall's dark room
+(0.00000, the lit room 0.953), the court's sun stepped an hour and the sun given spreads (0.494 at
+frame 16 of 0.706) pass, ten tests with the walk and the line's three in 10,714 seconds on four
+cores under a 12G scope, `memory.peak` 6,588 MB, and the lid passes alone under 20G after its arrays
+failed beside them under 12G. `A_Lamp_Switched` fails with the table as at `cad626f`, its eight
+cases the same to the digit in both trees, in 703 seconds alone against 1,013, so item 58's readings
+stand on `cad626f`'s rule and the mend comes under item 31 after this commit.
+
+The split store lit by itself reads the ladder's scenes as below under the loop at `cad626f` and
+with the table, the mean and the worst part off the trace at frame 512 at the module's configuration
+and at an engine's, in 80 and 78 minutes on 28 threads under a 24G scope, `memory.peak`
+3,853 and 3,968 MB (`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~The_Split_Store_Lit_By_Itself`). Every scene's leak reads 0.00000 in both trees,
+under its bound of 0.002, and the order test passes in both in 14 seconds. With the table the mean
+at frame 512 moves by 0.005 at most, the lamp box's and the thin wall's, and the worst by 0.006, the
+lamp box's, and no part's ratio to its trace moves past 0.008, the wall under a lamp's bottom
+corners, but the thin wall's shadow, whose middle reads 101.899 of its trace against 101.667 at the
+module's configuration and 615.288 against 615.932 at an engine's.
+
+| Scene | Module, loop | Module, table | Engine, loop | Engine, table |
+|---|---|---|---|---|
+| Door | 0.038, 0.042 | 0.039, 0.042 | 0.041, 0.046 | 0.042, 0.046 |
+| Lamp box | 0.318, 0.350 | 0.323, 0.356 | 0.313, 0.342 | 0.318, 0.348 |
+| Lit room | 0.074, 0.075 | 0.074, 0.075 | 0.074, 0.076 | 0.074, 0.076 |
+| Lintel | 0.028, 0.056 | 0.029, 0.057 | 0.026, 0.056 | 0.027, 0.056 |
+| Open box | 0.007, 0.014 | 0.008, 0.015 | 0.013, 0.020 | 0.014, 0.021 |
+| Long hall | 0.014, 0.025 | 0.014, 0.025 | 0.014, 0.022 | 0.015, 0.023 |
+| Vestibule | 0.024, 0.034 | 0.024, 0.035 | 0.025, 0.042 | 0.026, 0.043 |
+| Court | 0.021, 0.030 | 0.021, 0.030 | 0.032, 0.055 | 0.032, 0.055 |
+| Wall under a lamp | 0.027, 0.074 | 0.028, 0.077 | 0.030, 0.077 | 0.031, 0.080 |
+| Thin wall | 2.362, 4.622 | 2.367, 4.624 | 3.026, 6.423 | 3.030, 6.422 |
+| Held out | 0.035, 0.047 | 0.037, 0.050 | 0.043, 0.062 | 0.046, 0.065 |
+
+With the build clean under warnings as errors the suite passed 273 of 275 and skipped the two held
+tests in 2,418 seconds on four cores beside the run lit by itself, its scope's `memory.peak` 6,733
+MB (`taskset -c 28-31 dotnet test RadianceCascades.Tests`). The host's cases, the sheet of the
+bounce at the three views and the timing in two rounds follow at its pin, `keepSplitFacings`
+dispatched after the merge into the finest.

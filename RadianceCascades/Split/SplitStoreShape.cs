@@ -11,9 +11,10 @@ namespace RadianceCascades;
 /// with six rows more along each edge (<see cref="PoolProbes"/>), and a table eight times the
 /// finest pool's slots from each probe's key to its entry (<see cref="TableSlots"/>). Its light
 /// takes a float4 for each way of each entry, once for the probes' own light and once for the light
-/// merged from above, the finest's merged light at the second cascade's ways and past them the mean
-/// of the four within each of its own (<see cref="MergedSlots"/>), and the sums of the seen points'
-/// rays take four uints in each of two halves for each way of the probes' own light. A probe of a
+/// merged from above, the finest's merged light at the second cascade's ways, past them the mean of
+/// the four within each of its own and past those its light facing each of <see cref="Facings"/>
+/// normals (<see cref="MergedSlots"/>), and the sums of the seen points' rays take four uints in
+/// each of two halves for each way of the probes' own light. A probe of a
 /// coarse cascade holds many ways, 32,768 at the sixth, so the coarse pools take most of the
 /// store's memory.
 /// </para>
@@ -38,7 +39,7 @@ namespace RadianceCascades;
 /// (<see cref="LightCut"/>), ten bindings in all, which the light's passes tell apart by their
 /// index. At the default 16,384 slots the cut falls at the fourth cascade, the own light takes
 /// 65,062,912 bytes below it and 119,504,896 from it, a half of the sums as much, the coarse merged
-/// light 56,674,304 below it and 119,504,896 from it, the finest's merged light 41,943,040 and the
+/// light 56,674,304 below it and 119,504,896 from it, the finest's merged light 60,817,408 and the
 /// uints 16,149,044, each within that bound, and at 32,768 slots the own light below the cut passes
 /// it, so such a shape asks a device that binds more. The store's test asserts each part within the
 /// bound at 1,024, 2,048, 8,192 and 16,384 slots, the counts an engine ships, and names the part
@@ -238,17 +239,41 @@ public sealed record SplitStoreShape
     /// <summary>
     /// The float4 a probe of a cascade's merged light holds, as the Slang
     /// <c>splitMergedSlots</c>, its merged ways (<see cref="MergedWays"/>) and at the finest past
-    /// them the mean of the four within each of its own ways, 160 there and its merged ways above.
+    /// them the mean of the four within each of its own ways and past those its light facing each
+    /// of <see cref="Facings"/> normals, 232 there and its merged ways above.
     /// </summary>
     /// <remarks>
-    /// A ray's hit reads the finest's means, each by the cosine at its own way's middle, which
-    /// reads a quarter of the merged light the gather reads at a probe, and the light a hit takes
-    /// is the light its face reflects. A pass that reads a probe's merged ways loops over
-    /// <see cref="MergedWays"/>, and the merged light is laid out a probe every
+    /// A ray's hit reads the finest's light facing the four of those normals about its face's,
+    /// each kept by <c>keepSplitFacings</c> from the means by the cosine at each way's middle,
+    /// since the light a hit takes is the light its face reflects, and four reads a probe take the
+    /// place of one for each of the ways its face sees. A pass that reads a probe's merged ways
+    /// loops over <see cref="MergedWays"/>, and the merged light is laid out a probe every
     /// <see cref="MergedSlots"/>, so an engine sizing its buffers by
-    /// <see cref="FinestMergedLights"/> holds the means.
+    /// <see cref="FinestMergedLights"/> holds the means and the normals' light.
     /// </remarks>
-    public static int MergedSlots(int cascade) => MergedWays(cascade) + (cascade == 0 ? BaseWays : 0);
+    public static int MergedSlots(int cascade) => MergedWays(cascade) + (cascade == 0 ? BaseWays + Facings : 0);
+
+    /// <summary>
+    /// The normals along each side of each half's square, laid out on the sphere as a probe's ways
+    /// are, that a probe of the finest cascade keeps its light facing, as the Slang
+    /// <c>SplitFacingSide</c>.
+    /// </summary>
+    public const int FacingSide = 6;
+
+    /// <summary>
+    /// The normals a probe of the finest cascade keeps its light facing, a square of
+    /// <see cref="FacingSide"/> a side for each half of the sphere, as the Slang
+    /// <c>SplitFacings</c>.
+    /// </summary>
+    public const int Facings = 2 * FacingSide * FacingSide;
+
+    /// <summary>
+    /// The float4 of the finest cascade's light facing its normals, <see cref="Facings"/> for each
+    /// entry of its pool, which an engine dispatches <c>keepSplitFacings</c> over once a frame
+    /// after <c>mergeSplitCascade</c> at the finest and before the next frame's trace, a thread
+    /// each.
+    /// </summary>
+    public int FacingLights => PoolProbes(0) * Facings;
 
     /// <summary>
     /// The float4 of the finest cascade's merged light, <see cref="MergedSlots"/> a probe of its

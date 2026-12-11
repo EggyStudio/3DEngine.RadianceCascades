@@ -6478,6 +6478,120 @@ With the build clean under warnings as errors the suite passed 251 of 253 and sk
 tests in 29 minutes on sixteen cores beside the ladder (`taskset -c 12-27 dotnet test
 RadianceCascades.Tests`).
 
+Item 57, in the commit carrying this line. A probe above in another layer of cells along a way that
+holds no ray of the probe's own is read as one in the probe's own layer, its share along the way
+level with the probe and its gap marched with no rise along z, where the probe's way straight along
+z toward that layer holds no ray and its way straight along z away from it holds rays
+(`splitAboveLight`, and the merge's CPU rule in `MergedBy`). The test of those two ways reads at the
+probe the rule's premise, a face looking along z, whose points send no ray into the half behind it.
+Read without that test the rule moved the held-out room's pillar and the lintel. By readings not
+committed at the module's configuration, the pillar's move, 1.033 against 0.999, came from the
+finest alone, 0.999 with the rule at each of cascades 1 to 4 alone, and from the level share, 1.033
+with the gap keeping its rise. A probe above straight along z from a point facing -x, read level,
+lies within the slack of the probe's place and lends all of its light. With the rule narrowed
+instead to probes whose way mirrored across z holds rays, the lintel's deepest part, read with each
+round's store lit by a chain of stores under the other rule, took 0.005 from the gather's merge, at
+the probes of its points facing -x, whose ways grazing their face hold a ray in one half by chance,
+and 0.003 from the bounce. With the test of the two ways along z the pillar reads 0.999, the gather
+alone 1.035 and the bounce alone 1.037, the bounce's 0.003 coming from probes whose two ways along z
+mark the side walls at z of -3.5 and 3.5, which face along z, so the premise holds there. The
+merge's CPU test agrees with the kernel within 0.000000 and reads 0.267 apart with the test of the
+two ways left out of its rule (`dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~A_Split_Merge_Takes_Each_Way`).
+
+The line test, a class of its own, reads the wall facing down z 0.140, 0.118 and 0.118 at its
+steepest at no move, a quarter and a half against 0.116, 0.104 and 0.114 on the mirrored wall
+(`dotnet test RadianceCascades.Tests --filter FullyQualifiedName~A_Line_Of_Light`), the last two
+failing without the rule (0.374 and 0.196). By readings not committed on two draws at 64 frames, the
+down wall's steepest step lies within 0.018 of the up wall's at a quarter and a half, and at no move
+and an eighth reads the same to the bit as at `fe9b68d`.
+
+LADDER.md, written with the commit in 3 h 21 m on sixteen cores (`RC_LADDER=.github/LADDER.md dotnet
+test RadianceCascades.Tests --filter FullyQualifiedName~The_Ladder`), reads the split store 0.056
+and 0.305 at the module's configuration and 0.068 and 0.444 at an engine's against 0.056, 0.305,
+0.067 and 0.444 at `fe9b68d`, the thin wall's leak 0.06371 and 0.05809 against 0.06370 and 0.05809,
+and the held-out points 0.006 and 0.012 and 0.006 and 0.010 against 0.006, 0.012, 0.006 and 0.009,
+where the rule read without the test of the two ways along z read 0.014, 0.033, 0.010 and 0.023. The
+held-out room's pillar reads 0.999 and 0.991, as at `fe9b68d`. Every part of every scene lies within
+0.003 of `fe9b68d` but the lintel's deepest part at the module's configuration, 1.038 against 1.034,
+which reads 1.037 against 1.034 at an engine's, the lintel's worst 0.037 at both against 0.034 and
+0.033. For the lintel's carry-over, item 25, that part moves by the bounce off the side walls, where
+the premise holds. The walk at an engine's configuration swings 0.022 and 0.015 and steps 0.011 and
+0.004 at worst and at the 99th part, the same as at `f6878cc`, its worst step under its bound of
+0.012 (`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~A_Corridors_Fixed_Point_Moves_Between_Steps_Of_The_Eye_On_The_Split_Probes`). The
+README's merge paragraph carries the rule, and its figures of the ladder's split rows are this
+LADDER.md's. With the build clean under warnings as errors the suite passed 266 of 268 and skipped
+the two held tests in 44 minutes on eight cores beside the ladder (`taskset -c 16-23 dotnet test
+RadianceCascades.Tests`).
+
+**Verdict 5.** In the commit carrying this line the line's three cases read 32 frames in the push
+suite and 64 where RC_LADDER is set, and the long tests of the probe merge's tail run in nested
+classes of their own beside each other, no bar moved and the job's limit as it was. At 32 frames the
+wall facing down z steps 0.135, 0.118 and 0.118 at no move, a quarter and a half against 0.119,
+0.096 and 0.112 on the mirrored wall, in 37 seconds a case within the suite's run against 62 to 83
+at 64 frames, and by readings not committed 0.416 at no move without both halves read and 0.372 and
+0.195 moved without the level rule, against bounds of 0.179, 0.143 and 0.168. The classes are the
+walk on the split probes with the turned surface (`ProbeMergeTests.MovingEye`), the still lamp box
+(`StillBox`), the eight cases of the room under the lintel (`Lintels`), the walk on the dense levels
+(`DenseWalk`) and the lamp switched with the sun stepped (`Switches`). Alone on four pinned cores
+the suite passes 266 of 268 with the two held tests skipped in 1,147 seconds against 1,509 at
+e425012, 0.71 of a58ecae's 1,613 read beside e425012, its scope's memory at most 5,038 MB (`taskset
+-c 0,2,4,6 dotnet test RadianceCascades.Tests`). The lamp's edge point runs from the start to 1,128
+seconds and the merge's own class ends at 1,146, so the suite ends with them, and a cut past this
+one shortens the lamp's edge point or the passes, item 58's work. The line's 32 frames alone moved
+the suite little, 1,630 seconds against 1,631 at e425012 read side by side, since its cases ran
+beside the merge's tail. The walk, the turned surface and the switch name their times within the
+suite's run, 605, 274 and 197 seconds, each longer than alone since it runs beside the others.
+
+**Verdict 6.** In the commit carrying this line `Slangc.Compile` waits ten minutes on a compile
+before it ends it, its message naming that bound, and its comment says the bound ends a compiler
+that hangs and stands far past a kernel's compile at full optimization on a runner's few cores
+beside the suite's other tests. The build is clean under warnings as errors and the compile tests
+pass 72 of 72 (`dotnet test RadianceCascades.Tests --filter FullyQualifiedName~SlangTests`). The
+commit carries the verdict and the reviewer's NORM.md.
+
+**Verdict 6, its settled line.** In the commit carrying this line the build's job is bound at 90
+minutes, and its comment says the bound ends a job whose restore, download of slangc or test hangs.
+
+Item 58's first commit, in the commit carrying this line, the item left open on the gather and the
+merge. A ray's hit finds each of the eight finest probes about its place once, for its read and its
+ask together (`splitHitLight`, whose `asks` takes the place of a binding's call to `askHitProbe`
+beside it), where it found them once for the read by share, once more for the read by weight alone
+where that took none, and once more for the ask. The hit light reads the same to the bit, as do the
+store's uints, light and sums and the gather, in five rooms of the CPU kernel. In the floor room lit
+by itself a hit finds 1.95 of the eight standing and falls back to the read by weight alone at 3.6%
+of hits, and the table probes a hit takes fall from 17.3 to 8.1 and its loads of the store from 56
+to 42. Counted by the user-space instructions of four of the slower cores, pass by pass, the hit
+light alone falls 3.3%, the hit light with its ask 7.1%, the seen points' rays 2.4% to 3.9% in three
+of the rooms and 0.0% in the fourth, and the seeds' rays 0.7% to 1.0%, the whole of each test moving
+less than 0.05%. The figures are by readings not committed, and the device's times decide.
+
+Item 58's second commit, in the commit carrying this line, the item left open on the merge. The
+gather takes each of the 128 merged ways' cosines once for the eight probes about a point, each
+probe's light summed apart in the same order of its ways (`splitSeenLight`), and reads the probes by
+their trilinear weights alone from the same sums, where it took each probe's 128 cosines apart and
+read the eight once more where the point saw none of them. Every read is the same to the bit in the
+same five rooms. Counted as above, the gather falls 31.8% by a wall of one cell at 3.74 standing
+probes a point, 18.0% in the room whose passes' threads run in any order at 1.92, and 17.4% in the
+floor room's reads, and rises 14.1% in the room its lid closes after it was seen open, whose points
+each stand by one probe, since the gather there pays the 128 cosines and seven empty checks a way
+where it paid the 128 cosines alone. The pass taking the seeds asked for, which reads no gather,
+rises 13%, and the seen points' rays, the hit light and the seeds' rays 0.1% to 0.6%, with the same
+results, put down to the CPU compiler's inlining of the table's find, which the gather calls at
+eight more places. The figures are by readings not committed, and the device's times decide, with no
+path of its own for a point by one probe before them.
+
+The ladder's bound on its split loops, `d6090f0`, with the rows in the commit carrying this line.
+Each round's store lets go of the one before it once it has gathered (`SplitRun.LetGoOfBefore`), so
+a loop holds the two stores `SplitLoopBytes` counts, and the bound's test holds 14 loops of 28
+threads within three quarters of 24 GiB and asserts that a store which has let go holds no array of
+the one before it. Read under `systemd-run --user --scope -p MemoryMax=24G` on 28 threads, the
+ladder ran its split loops 14 at once with 18,757,565,600 bytes free at 1,164,398,118 a loop, the
+scope's `memory.peak` read 16,699 MB, and the run took 103 minutes. Every row of .github/LADDER.md
+reads the same to the bit as the rows of `ec9ca86`, the cones' with them, and the store's size reads
+504.8 MB where it read 502.9, for the marks of the light a change moved that `ec9ca86` added.
+
 ## Decisions
 
 1. **The repository's birth.** The owner made this repository on 2026-10-31 at 12:05 among six,

@@ -592,13 +592,14 @@ public uint splitMergedWays(uint cascade)
 }
 
 // The float4 a probe of cascade's merged light holds, its merged ways (splitMergedWays) and at the
-// finest past them the mean of the four within each of its own ways (splitFinestMeanAt), which a
-// ray's hit reads (splitHitLight) with a read a way where the four take four. A pass that reads a
-// probe's merged ways loops over splitMergedWays, and the merged light is laid out a probe every
-// splitMergedSlots.
+// finest past them the mean of the four within each of its own ways (splitFinestMeanAt) and past
+// those its light facing each of the facing normals (splitFacingAt), which a ray's hit reads
+// (splitHitLight) in four reads where the means take one for each way its face sees. A pass that
+// reads a probe's merged ways loops over splitMergedWays, and the merged light is laid out a probe
+// every splitMergedSlots.
 public uint splitMergedSlots(uint cascade)
 {
-    return splitMergedWays(cascade) + (cascade == 0u ? splitWays(0u) : 0u);
+    return splitMergedWays(cascade) + (cascade == 0u ? splitWays(0u) + SplitFacings : 0u);
 }
 
 // The first float4 of cascade's merged light past the probes' own light (splitLightFirst over every
@@ -653,6 +654,14 @@ public uint splitLightAt(SplitStore shape, uint entry, uint way, bool merged)
 uint splitFinestMeanAt(SplitStore shape, uint entry, uint way)
 {
     return splitLightAt(shape, entry, splitMergedWays(0u) + way, true);
+}
+
+// Where the light of the finest probe at entry facing the facing normal of index facing
+// (splitFacing) lies, past the means within its own ways (splitFinestMeanAt), the facing normals
+// one after another.
+uint splitFacingAt(SplitStore shape, uint entry, uint facing)
+{
+    return splitLightAt(shape, entry, splitMergedWays(0u) + splitWays(0u) + facing, true);
 }
 
 // The float4 of light the store lays out, the probes' own and the merged.
@@ -1156,12 +1165,11 @@ float3 splitProbeLight<L : IStoreLight>(L light, SplitStore shape, uint entry, f
     return facing > 0.0 ? taken / facing : float3(0.0);
 }
 
-// The light a ray's hit facing n takes of the finest probe at entry, the mean of its merged light
-// within each of its own ways (splitFinestMeanAt) weighed by the cosine of each way's middle off n
-// over their sum, as splitProbeLight weighs its merged ways, with that sum in facing. It reads a
-// quarter of the float4 splitProbeLight reads, and the light a hit takes is the light its face
-// reflects, which the trace of every frame reads at each of its hits, so a hit's light is read at
-// the finest's own ways where a seen point's light is read at the merged ways within them.
+// The light facing n of the finest probe at entry, the mean of its merged light within each of its
+// own ways (splitFinestMeanAt) weighed by the cosine of each way's middle off n over their sum, as
+// splitProbeLight weighs its merged ways, with that sum in facing. It reads a quarter of the float4
+// splitProbeLight reads. The probe keeps this sum facing each of the facing normals
+// (keepSplitFacings), and a ray's hit reads those (splitProbeFacingLight) in place of this loop.
 float3 splitProbeMeanLight<L : IStoreLight>(L light, SplitStore shape, uint entry, float3 n, out float facing)
 {
     float3 taken = float3(0.0);
@@ -1179,6 +1187,53 @@ float3 splitProbeMeanLight<L : IStoreLight>(L light, SplitStore shape, uint entr
         }
     }
     return facing > 0.0 ? taken / facing : float3(0.0);
+}
+
+// The light a ray's hit facing the normal read stands for takes of the finest probe at entry, its
+// light facing each of the four facing normals about that normal (splitFacingAt) by its weight
+// over the sum of the cosines that light was kept by, which comes back in facing, so at one of the
+// facing normals it gives the cosine-weighted mean of the means within its ways that face it, as
+// the loop over its ways gives it (splitProbeMeanLight).
+float3 splitProbeFacingLight<L : IStoreLight>(L light, SplitStore shape, uint entry, SplitFacingRead read, out float facing)
+{
+    uint at = splitFacingAt(shape, entry, 0u);
+    float4 sum = light.lightAt(at + read.facings.x) * read.weights.x + light.lightAt(at + read.facings.y) * read.weights.y
+        + light.lightAt(at + read.facings.z) * read.weights.z + light.lightAt(at + read.facings.w) * read.weights.w;
+    facing = sum.w;
+    return facing > 0.0 ? sum.xyz / facing : float3(0.0);
+}
+
+// Keeps the light of a probe of the finest cascade facing one of the facing normals
+// (splitFacing), a thread for each of SplitFacings normals of each entry of the finest pool, which
+// an engine dispatches once a frame after the merge into the finest (mergeSplitCascade). It keeps
+// the sum of the means within the probe's own ways the merge kept at the frame
+// (splitFinestMeanAt), each by the cosine of its way's middle off the normal, with the sum of those
+// cosines in w, a way merged to none left out, so a hit reads a probe's light facing its face in
+// four reads (splitProbeFacingLight). Every standing probe of the finest merges at every frame, so
+// every standing probe's facing light is kept anew, and an entry with no probe is left as it is,
+// since a hit finds no probe there.
+public void keepSplitFacings<W : IStoreUints, L : IStoreLight>(W uints, L light, SplitStore shape, uint index)
+{
+    uint side = splitSquareSide(shape.slots);
+    if (index >= splitPoolProbesOf(shape.slots, side, 0u) * SplitFacings)
+        return;
+    uint entry = splitPoolFirstOf(shape.slots, side, 0u) + index / SplitFacings;
+    if (uints.load(splitPoolAt(shape) + SplitEntryUints * entry) == 0u)
+        return;
+    shape = splitLaidOut(shape);
+    uint facing = index % SplitFacings;
+    float3 n = splitFacing(facing);
+    float4 sum = float4(0.0);
+    for (uint way = 0u; way < splitWays(0u); way++)
+    {
+        float cosine = max(dot(n, splitWay(0u, way)), 0.0);
+        if (cosine <= 0.0)
+            continue;
+        float4 mean = light.lightAt(splitFinestMeanAt(shape, entry, way));
+        if (mean.w >= 0.0)
+            sum += float4(mean.xyz, 1.0) * cosine;
+    }
+    light.keepLight(splitFacingAt(shape, entry, facing), sum);
 }
 
 // Asks for the probe at entry, which a point's gather reads in the frame or which lends light to a
@@ -1391,18 +1446,18 @@ public void gatherSurface<H : IRayHits, W : IStoreUints, L : IStoreLight, A : IS
 
 // The light a ray's hit at p on a face facing n takes of the store, the irradiance a point
 // SplitHitLift of the finest spacing off the face along n takes of the finest probes about it, as
-// splitFinestLight weighs them, each by the means within its own ways (splitProbeMeanLight), by
-// the share each lets through toward it, and where none lets any through by their trilinear
-// weights alone, and none where the store does not hold that place (splitHolds). A binding's
-// hitLight adds the face's albedo over pi times it to the face's own light, so the store's probes
-// carry the light's bounces from frame to frame and the binding keeps no grid of probes beside
-// them. By a room's edge the rays of every probe about the place meet the next face within their
-// interval, past the place, so a hit there that took the probes by their share alone would take
-// none. Where asks is true the hit asks for the probe it reads for the frame after (askHitProbe).
-// Each of the eight probes is found in the table once, for the read and the ask together, which
-// the trace pays for at every hit. A probe whose share toward the place is none is read only where
-// the read by share takes none, and the read by weight alone then takes those probes alone, since
-// any other probe holding a way facing n would have given the read by share its weight.
+// splitFinestLight weighs them, each by its light facing n (splitProbeFacingLight), by the share
+// each lets through toward it, and where none lets any through by their trilinear weights alone,
+// and none where the store does not hold that place (splitHolds). A binding's hitLight adds the
+// face's albedo over pi times it to the face's own light, so the store's probes carry the light's
+// bounces from frame to frame and the binding keeps no grid of probes beside them. By a room's edge
+// the rays of every probe about the place meet the next face within their interval, past the place,
+// so a hit there that took the probes by their share alone would take none. Where asks is true the
+// hit asks for the probe it reads for the frame after (askHitProbe). Each of the eight probes is
+// found in the table once, for the read and the ask together, which the trace pays for at every
+// hit. A probe whose share toward the place is none is read only where the read by share takes
+// none, and the read by weight alone then takes those probes alone, since any other probe holding a
+// way facing n would have given the read by share its weight.
 public float3 splitHitLight<W : IStoreUints, L : IStoreLight>(W uints, L light, SplitFrame frame, SplitStore shape,
     float3 p, float3 n, bool asks)
 {
@@ -1411,6 +1466,7 @@ public float3 splitHitLight<W : IStoreUints, L : IStoreLight>(W uints, L light, 
     if (!splitHolds(frame, shape, q))
         return float3(0.0);
     shape = splitLaidOut(shape);
+    SplitFacingRead read = splitFacingRead(n);
     float3 g = q / spacing;
     int3 base = int3(floor(g));
     float3 f = g - float3(base);
@@ -1446,7 +1502,7 @@ public float3 splitHitLight<W : IStoreUints, L : IStoreLight>(W uints, L light, 
             continue;
         }
         float facing;
-        float3 taken = splitProbeMeanLight(light, shape, entry, n, facing);
+        float3 taken = splitProbeFacingLight(light, shape, entry, read, facing);
         if (facing <= 0.0)
             continue;
         sum += taken * weight;
@@ -1463,7 +1519,7 @@ public float3 splitHitLight<W : IStoreUints, L : IStoreLight>(W uints, L light, 
             int3 offset = int3(corner & 1, (corner >> 1) & 1, corner >> 2);
             float3 lerps = lerp(1.0 - f, f, float3(offset));
             float facing;
-            float3 taken = splitProbeMeanLight(light, shape, findSplitProbe(uints, shape, splitKey(0u, base + offset)), n, facing);
+            float3 taken = splitProbeFacingLight(light, shape, findSplitProbe(uints, shape, splitKey(0u, base + offset)), read, facing);
             if (facing <= 0.0)
                 continue;
             float weight = lerps.x * lerps.y * lerps.z;
@@ -1763,7 +1819,13 @@ float2 splitDisk(float2 uv)
 // area, so each way stands for an equal share of the sphere.
 public float3 splitWay(uint cascade, uint index)
 {
-    uint side = 4u << cascade;
+    return splitSquareWay(4u << cascade, index);
+}
+
+// The middle of the texel of index among two squares of side texels a side, the first for the half
+// of the sphere above z and the second for the half below, as splitWay lays out a probe's ways.
+float3 splitSquareWay(uint side, uint index)
+{
     uint texel = index % (side * side);
     float2 uv = (float2(float(texel % side), float(texel / side)) + 0.5) / float(side) * 2.0 - 1.0;
     float2 d = splitDisk(uv);
@@ -1777,6 +1839,15 @@ public float3 splitWay(uint cascade, uint index)
 public uint splitWayOf(uint cascade, float3 way)
 {
     uint side = 4u << cascade;
+    float2 uv = splitSquareOf(way);
+    uint2 texel = uint2(clamp(int2(floor((uv + 1.0) * 0.5 * float(side))), int2(0), int2(int(side) - 1)));
+    return (way.z >= 0.0 ? 0u : side * side) + texel.y * side + texel.x;
+}
+
+// The point of the square from -1 to 1 that way falls at on the square of its half of the sphere
+// (splitSquareWay), by the equal-area lift and the concentric map taken back.
+float2 splitSquareOf(float3 way)
+{
     float az = abs(way.z);
     float2 d = way.xy / sqrt(1.0 + az);
     float r = length(d);
@@ -1795,8 +1866,67 @@ public uint splitWayOf(uint cascade, float3 way)
         else
             uv = float2((phi - 4.712388980) * r / 0.785398163, -r);
     }
-    uint2 texel = uint2(clamp(int2(floor((uv + 1.0) * 0.5 * float(side))), int2(0), int2(int(side) - 1)));
-    return (way.z >= 0.0 ? 0u : side * side) + texel.y * side + texel.x;
+    return uv;
+}
+
+// The normals along each side of each half's square that a probe of the finest cascade keeps its
+// light facing (keepSplitFacings), laid out on the sphere as its ways are (splitSquareWay). A hit
+// reads the four about its face's normal (splitFacingRead) where the loop over the finest's ways
+// (splitProbeMeanLight) read the 16 of the 32 its face sees. A way's light falls across the share
+// of the sphere the way stands for, and at 6 a side the four normals a hit reads by their bilinear
+// weights follow that share as the loop over the ways does. Fewer normals smear the light of a
+// lamp that falls along a single way over the normals about it, and more bring the read no nearer
+// the light a face takes, since the merge keeps one mean a way.
+public static const uint SplitFacingSide = 6u;
+
+// The normals a probe of the finest cascade keeps its light facing, a square of SplitFacingSide a
+// side for each half of the sphere.
+public static const uint SplitFacings = 2u * SplitFacingSide * SplitFacingSide;
+
+// The facing normal of index, the middle of its texel of the squares of SplitFacingSide a side
+// laid out as a probe's ways are (splitSquareWay).
+public float3 splitFacing(uint index)
+{
+    return splitSquareWay(SplitFacingSide, index);
+}
+
+// The four facing normals (splitFacing) about a face's normal and the weight of each, the
+// bilinear weights about the normal's point on its half's square (splitSquareOf), which a hit
+// reads of each of the eight probes about its place.
+public struct SplitFacingRead
+{
+    public uint4 facings;
+    public float4 weights;
+}
+
+// The four facing normals about n and their weights (SplitFacingRead).
+public SplitFacingRead splitFacingRead(float3 n)
+{
+    float2 t = (splitSquareOf(n) + 1.0) * 0.5 * float(SplitFacingSide) - 0.5;
+    int2 low = int2(floor(t));
+    float2 f = t - float2(low);
+    bool above = n.z >= 0.0;
+    SplitFacingRead read;
+    read.facings = uint4(splitFacingOf(low, above), splitFacingOf(low + int2(1, 0), above), splitFacingOf(low + int2(0, 1), above),
+        splitFacingOf(low + int2(1, 1), above));
+    read.weights = float4((1.0 - f.x) * (1.0 - f.y), f.x * (1.0 - f.y), (1.0 - f.x) * f.y, f.x * f.y);
+    return read;
+}
+
+// The index of the facing normal at texel of the square of the half of the sphere above z where
+// above is true and below it where false. A texel one past an edge of the square along one axis
+// stands for the texel at that edge of the other half's square, since both squares' edges lie on
+// the circle between the halves, each point of one edge on the same point of the other's, and one
+// past an edge along both axes for the corner texel of its own half, so the read is the same from
+// either half at the corner, where both squares' corners meet.
+uint splitFacingOf(int2 texel, bool above)
+{
+    int last = int(SplitFacingSide) - 1;
+    bool outX = texel.x < 0 || texel.x > last;
+    bool outY = texel.y < 0 || texel.y > last;
+    uint2 at = uint2(clamp(texel, int2(0), int2(last)));
+    bool upper = outX != outY ? !above : above;
+    return (upper ? 0u : SplitFacingSide * SplitFacingSide) + at.y * SplitFacingSide + at.x;
 }
 
 // The length of the finest cascade's interval as a share of its spacing, each cascade above

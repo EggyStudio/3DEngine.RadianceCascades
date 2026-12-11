@@ -240,6 +240,17 @@ void test(uint3 id : SV_DispatchThreadID)
         // merge's march across a gap by.
         taken[index] = float4(splitWay(uint(setup[11]), index), splitIntervalEnd(shape, uint(setup[11])));
     }
+    else if (pass == 19u)
+        keepSplitFacings(store, kept, shape, index);
+    else if (pass == 20u && index < SplitFacings)
+        taken[index] = float4(splitFacing(index), 0.0);
+    else if (pass == 21u && index < uint(setup[12]))
+    {
+        // The four facing normals a hit facing each point's normal reads and their weights.
+        SplitFacingRead read = splitFacingRead(seen.normalAt(index));
+        taken[2u * index] = float4(read.facings);
+        taken[2u * index + 1u] = read.weights;
+    }
     else if (pass == 12u && index < splitWays(uint(setup[11])))
         taken[index] = float4(float(splitWayOf(uint(setup[11]), splitWay(uint(setup[11]), index))), 0.0, 0.0, 0.0);
     else if (pass == 13u && index < uint(setup[12]))

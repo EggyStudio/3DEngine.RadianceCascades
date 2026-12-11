@@ -309,4 +309,6 @@ void test(uint3 id : SV_DispatchThreadID)
         countSeedAsks(store, frame, shape, index);
     else if (pass == 12u)
         takeSeedAsks(store, frame, shape, index);
+    else if (pass == 13u)
+        keepSplitFacings(store, kept, shape, index);
 }

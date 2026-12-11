@@ -386,9 +386,9 @@ fifteen times the finest's. Each probe above lending light along a way to a prob
 frame or for the frame after is asked for the frame after (`splitAskRead`), so it stands while a
 point reads through the probe below, where the ask `askCascadeProbes` carries up reaches the probe
 at half the cell alone. Over a floor behind a thin wall beside a lamp, whose shadow takes of the
-lamp's light only what the floor past it sends back, the split store lends the shadow's middle 0.017
-of the scene's lit light at the steady state and its edge 0.047 at the module's configuration and
-0.008 and 0.026 at an engine's, against 0.005 and 0.004 traced, where the merge at the ray's end on
+lamp's light only what the floor past it sends back, the split store lends the shadow's middle 0.021
+of the scene's lit light at the steady state and its edge 0.050 at the module's configuration and
+0.009 and 0.029 at an engine's, against 0.005 and 0.004 traced, where the merge at the ray's end on
 the dense grid lends 5.462 and 4.295 and 2.476 and 3.298 (`RC_LADDER=.github/LADDER.md dotnet test
 RadianceCascades.Tests --filter FullyQualifiedName~The_Ladder`). The one at half the cell alone
 would give a probe the rays of a patch a cell past it along an axis, and the eight by their
@@ -422,12 +422,18 @@ probe's ways are the middles of the texels of a square of 4 a side for each half
 the finest cascade, twice as many a side for each cascade above, laid on the half so each stands for
 an equal share of the sphere. `splitHitLight` gives the light a ray's hit takes of the store, what a
 point half a finest spacing off the hit's face along its normal (`SplitHitLift`) gathers of the
-probes about it, each at the mean of the four merged ways within each of its own ways that the merge
-keeps past them (`splitMergedSlots`), weighed by the cosine at the way's middle, a quarter of the
-light the gather reads of a probe, since the light a hit takes is the light its face reflects, by
-the share each lets through toward it and where none lets any through by their trilinear weights
-alone, since by a room's edge the rays of every probe about the place meet the next face within
-their interval, past the place. A binding's `hitLight` adds the face's albedo over pi times it to
+probes about it, each at its light facing the hit's normal, since the light a hit takes is the light
+its face reflects, by the share each lets through toward it and where none lets any through by their
+trilinear weights alone, since by a room's edge the rays of every probe about the place meet the
+next face within their interval, past the place. After the merge into the finest each frame
+`keepSplitFacings` keeps each standing probe of the finest's light facing each of 72 normals, laid
+out as its ways are at 6 a side for each half of the sphere (`SplitFacingSide`), past the means of
+the four merged ways within each of its own ways that the merge keeps (`splitMergedSlots`), a thread
+a normal of each entry of the finest pool (`SplitStoreShape.FacingLights`), each the mean of those
+means weighed by the cosine at the way's middle. A hit reads each probe at the four normals about
+its own by their bilinear weights (`splitProbeFacingLight`), four reads where the means would take
+one for each of the 16 of a probe's 32 ways its face sees at the mean.
+A binding's `hitLight` adds the face's albedo over pi times it to
 the face's own light, so the store's probes carry the light's bounces from frame to frame with no
 grid of probes beside them. The probes a face's points ask for stand about those points on the side
 the face faces (`splitSeenCell`), so the eight about a place half a spacing off the face hold them
@@ -482,7 +488,7 @@ dotnet test RadianceCascades.Tests --filter FullyQualifiedName~A_Still_Lamp_Box`
 there, so without the gather's asks its light reads the same while up to 246 and 238 of the corners
 its points read and 209 and 210 of the probes above stand unasked at a frame, by readings not
 committed. `SplitStoreShape.Bytes` gives the store's memory, 4 bytes a uint and 16 a float4 of
-light, 751.5 MB at the default shape of 16,384 slots to the finest pool and 6 cascades, the coarse
+light, 769.5 MB at the default shape of 16,384 slots to the finest pool and 6 cascades, the coarse
 pools taking most of it since a probe of the sixth cascade holds 32,768 ways. An engine binds the
 uints and the finest's merged light (`SplitStoreShape.FinestMergedLights`) whole and cuts the
 probes' own light (`SplitStoreShape.OwnLights`), each half of the sums and the coarse cascades'
@@ -493,7 +499,7 @@ the coarse merged light below `SplitStoreShape.MergedFirst` at the cut past the 
 there. At the default shape the cut falls at the fourth cascade and each part holds within the 2^27
 bytes a storage binding holds on the least device, the own light taking 65,062,912 of them below the
 cut and 119,504,896 from it, a half of the sums as much, the coarse merged light 56,674,304 and
-119,504,896, the finest's merged light 41,943,040 and the uints 16,149,044. The store's test holds
+119,504,896, the finest's merged light 60,817,408 and the uints 16,149,044. The store's test holds
 each part within the bound at 1,024, 2,048, 8,192 and 16,384 slots, the counts an engine ships, and
 names the part and the count that passes it (`dotnet test RadianceCascades.Tests --filter
 FullyQualifiedName~SplitStoreTests`).
@@ -534,7 +540,7 @@ would put 83,743 of the finest cascade's 106,752 merged ways a hundredth off it,
 the sky's 1 (`dotnet test RadianceCascades.Tests --filter FullyQualifiedName~SplitStoreTests`).
 
 Walked along the corridor as the dense levels are, 4 frames at each quarter step after 256 at the
-first eye, in a store of 8,192 slots to the finest pool and 6 cascades, 504.8 MB, a fixed point's
+first eye, in a store of 8,192 slots to the finest pool and 6 cascades, 513.8 MB, a fixed point's
 light on the split probes steps 0.011 of its mean at worst and 0.004 at the 99th part at an engine's
 configuration, against the dense levels' 3.558 and 1.299, and 0.005 and 0.003 at the module's, the
 rays' noise alone moving it between readings with the eye still 0.007 and 0.005 at an engine's and
@@ -575,8 +581,8 @@ and the 10th frame and 4 and 13 read under a fifth at the first).
 
 Over the ladder's eleven scenes, each round of the bounce run by a store anew that sees the scene's
 points and the places of its bounce's cells for 64 frames, in the walk's store of 8,192 slots and 6
-cascades, the split store reads a part 0.056 from its trace on the mean and 0.305 at worst at the
-module's configuration and 0.068 and 0.444 at an engine's, against 0.110 and 0.440 and 0.125 and
+cascades, the split store reads a part 0.057 from its trace on the mean and 0.310 at worst at the
+module's configuration and 0.068 and 0.441 at an engine's, against 0.110 and 0.440 and 0.125 and
 0.719 by the merge at the ray's end on the dense grid, and the dark room beside the lit one takes
 0.00001 of the lit room's light through their wall of one cell at either configuration, where the
 dense grid takes none. A scene's points stand about one to a probe of the finest cascade, each such
@@ -584,12 +590,12 @@ probe taking 1.0 to 1.1 rays a frame, so they ask for nearly as many probes of t
 of the finest, and the finest pool fills in the court lit in a strip, holding 8,192 with 181 more
 asked for at the module's configuration, while under the lintel the second and third pools hold the
 4,516 and 1,176 asked for. It reads nearer than the dense grid at the module's configuration in the
-room with a door, 0.005 from its trace on the mean against 0.030, under the lintel, 0.015 against
-0.299, in the open box under a sky, 0.006 against 0.175, in the long hall, 0.031 against 0.063, each
-of whose parts reads above its trace, and in the vestibule off the sunlit court, 0.039 against
-0.088, and farther in the court, whose high wall takes 0.964 of its trace, 0.023 against 0.014, in
-the closed box with one lamp, whose floor and walls take 0.807 and 0.737 of their trace, 0.260
-against 0.249, and behind the thin wall, whose floor past it takes 0.809 of its trace, 0.212 against
+room with a door, 0.006 from its trace on the mean against 0.030, under the lintel, 0.016 against
+0.299, in the open box under a sky, 0.006 against 0.175, in the long hall, 0.030 against 0.063, each
+of whose parts reads above its trace, and in the vestibule off the sunlit court, 0.038 against
+0.088, and farther in the court, whose high wall takes 0.965 of its trace, 0.022 against 0.014, in
+the closed box with one lamp, whose floor and walls take 0.804 and 0.733 of their trace, 0.264
+against 0.249, and behind the thin wall, whose floor past it takes 0.811 of its trace, 0.209 against
 0.129 (`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
 FullyQualifiedName~The_Ladder`).
 

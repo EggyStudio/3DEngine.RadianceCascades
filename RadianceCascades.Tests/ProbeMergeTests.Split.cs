@@ -208,6 +208,7 @@ public sealed partial class ProbeMergeTests
                 setup[64] = 0;
                 for (int c = Shape.Cascades - 1; c >= 0; c--)
                     Run(6, Shape.CascadeLights(c), c);
+                Run(13, Shape.FacingLights);
                 refusals.Add(Refused());
             }
             asked = AskedAtFrame();
