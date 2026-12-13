@@ -85,7 +85,7 @@ parameters and the functions its constructor takes.
 | `parts`, `tint`, `carried` | Where it gives them, the parts a rigid mesh is stamped as, each a `FieldPart`, which `FieldTriangles.Cut` cuts, the color a mesh's boxes are multiplied by, and whether it carries an emissive mesh as a glow light |
 | `GlowOptions` | For `GlowLights.Write`, the box around a mesh's vertices, its surface over its box's, which `GlowLights.ShareOf` works out from its corners or its area, and where it gives them, the glow lights' settings, a `GlowOptions` |
 | `GlowPart` | Where it gives them, the parts an emissive mesh is carried as, each a `GlowPart`, which `GlowLights.PartsOf` cuts from its corners, and whose boxes `GlowLights.Carries` reads for the plan's `carried` |
-| `FrameOrigin` | Where it takes its places against an origin of its own, the frame's origin in doubles, which the glow lights are gathered against and `GlowLights.Place` places them against, `FrameOrigin.Zero` where it takes none |
+| `FrameOrigin` | Where it takes its places against an origin of its own, the frame's origin in doubles, which the glow lights are gathered against and `GlowLights.Place` places them against, and which the split cascades' places are handed against, stepped by `FrameOrigin.Following`, `FrameOrigin.Zero` where it takes none |
 
 | Handed back | What it holds |
 |---|---|
@@ -169,6 +169,24 @@ keeps them as a buffer of atomics, `RWStructuredBuffer<Atomic<uint>>` in Slang, 
 uint atomically only in an array of atomics. `split_hand_kernel.slang` among the tests' kernels
 gives each interface over buffers so and runs the store's passes over them, and compiles to SPIR-V,
 WGSL, HLSL and Metal (`dotnet test RadianceCascades.Tests --filter FullyQualifiedName~SlangTests`).
+
+Every place an engine hands the split passes is taken against the frame's origin, a `FrameOrigin`
+it keeps in doubles at whole multiples of `SplitStoreShape.OriginStep` along each axis, 512 of the
+coarsest cascade's spacings, 4,096 units at the default shape. It hands against it, each worked out
+in doubles by `FrameOrigin.Against(x, y, z)`, the eye's place in `SplitFrame`, the seen points'
+places (`IVisiblePoints`), the corners of the field its rays are traced through (`IProbeField`) and
+the places of the hits its own trace gives (`IRayHits`), and the boxes a frame changed
+(`ISplitChanges`). The floats the passes work in are then as small as the eye's distance from the
+origin and the store's reach about the eye, so a march's steps far from the world's origin round
+as they round near it. Each frame it asks for the origin from the eye's place in doubles,
+`origin.Following(x, y, z, shape.OriginStep)`, which keeps it along an axis until the eye lies more
+than three quarters of a step from it and then takes the multiple nearest the eye, so an eye that
+crosses back and forth over a boundary steps it once. Where the origin steps, the engine dispatches
+`moveSplitOrigin` once over the store's entries (`SplitStoreShape.Entries`) before the frame's
+other passes, handing it the steps `next.StepsFrom(origin, shape.OriginStep)` gives, which moves
+each probe the store keeps to the new origin and leaves its key, the table and the light as they
+are, so the store reads against the new origin as against the old. An engine whose world stays
+near its origin hands `FrameOrigin.Zero` and never steps it.
 
 Each frame an engine runs the store's passes in order, a dispatch each. `clearSplitTable` empties
 the table and the asks for seeds kept beside it, a thread a slot (`SplitStoreShape.TableSlots`), and

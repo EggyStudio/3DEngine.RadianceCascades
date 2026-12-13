@@ -24,7 +24,7 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
         public readonly uint[] LightSums = new uint[shape.Sums];
         public readonly uint[] RaySums = new uint[shape.Sums];
         public readonly float[] Light = new float[4 * shape.Lights];
-        private readonly float[] setup = new float[25];
+        private readonly float[] setup = new float[28];
         public readonly float[] Boxes = boxes is { Length: > 0 } ? boxes : [1000, 1000, 1000, 0, 1001, 1001, 1001, 0];
 
         public float[] Run(int pass, Vector3 eye, uint frame, float[] points, int threads, int cascade = 0)
@@ -69,6 +69,14 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
 
         // Keeps each way's light from the frame's sums.
         public void Keep(Vector3 eye, uint frame) => Run(10, eye, frame, [], shape.OwnLights);
+
+        // Moves the store's probes to the frame's origin stepped by whole steps of the shape's
+        // OriginStep along each axis (moveSplitOrigin).
+        public void StepOrigin(int x, int y, int z, uint frame)
+        {
+            (setup[25], setup[26], setup[27]) = (x, y, z);
+            Run(22, Vector3.Zero, frame, [], shape.Entries);
+        }
 
         // The frames within which a probe of the finest cascade is fresh, its seen points sending
         // SplitFreshRays a frame, 0 for one ray a point always.
@@ -821,6 +829,74 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
             + "once the eye steps ten spacings back";
         output.WriteLine(said);
         Assert.True(asked[3] >= 0 && asked[7] < 0 && gathered[4] == 0 && far <= 255 && left == 0, said);
+    }
+
+    [CpuKernelFact]
+    public void A_Split_Stores_Origin_Stepped_Moves_Each_Probes_Cell_By_The_Step_And_Keeps_Every_Other_Uint()
+    {
+        // An engine whose frame's origin steps hands every place the steps nearer and moves the
+        // store's probes with them (moveSplitOrigin), each probe's cell by 512 of the coarsest's
+        // cells a step, so each reads back about the eye handed against the new origin at its
+        // place handed against it, and every other uint, the keys, the table and the counts among
+        // them, stays as it was. The steps back give the store as it was to the bit.
+        var points = CorridorFaces();
+        var eye = new Vector3(0.3f, 1.5f, 0);
+        var store = new Store(Shape);
+        store.Frame(eye, 1, points, rays: true);
+        var (before, probes) = (store.Uints.ToArray(), store.Probes(eye, 1));
+        var by = new Vector3(1, -2, 3) * (float)Shape.OriginStep;
+        store.StepOrigin(1, -2, 3, 1);
+        var after = store.Probes(eye - by, 1);
+        var (pool, want, steps) = (store.Layout()[5], before.ToArray(), new[] { 1, -2, 3 });
+        foreach (var (entry, _, cascade) in probes)
+            for (int k = 0; k < 3; k++)
+            {
+                var at = pool + SplitStoreShape.EntryUints * entry + 4 + k;
+                want[at] = (uint)((int)before[at] - steps[k] * (512 << (Shape.Cascades - 1 - cascade)));
+            }
+        var wrong = Enumerable.Range(0, before.Length).Count(i => store.Uints[i] != want[i]);
+        var misplaced = probes.Zip(after).Count(p => p.First.Entry != p.Second.Entry || p.First.Cascade != p.Second.Cascade
+            || p.First.Place - by != p.Second.Place);
+        store.StepOrigin(-1, 2, -3, 1);
+        var back = Enumerable.Range(0, before.Length).Count(i => store.Uints[i] != before[i]);
+        var said = $"of {probes.Count} probes, {after.Count} stand past the step and {misplaced} read back elsewhere, {wrong} of "
+            + $"{before.Length} uints are not as the step gives them, and {back} differ from the store before once stepped back";
+        output.WriteLine(said);
+        Assert.True(probes.Count > 0 && after.Count == probes.Count && misplaced == 0 && wrong == 0 && back == 0, said);
+    }
+
+    [Fact]
+    public void A_Split_Stores_Origin_Steps_Once_For_An_Eye_That_Crosses_A_Boundary_Back_And_Forth()
+    {
+        // The origin steps along an axis only where the eye lies more than three quarters of a step
+        // from it, to the multiple nearest the eye, so an eye crossing back and forth over the
+        // middle between two multiples holds it, one crossing back and forth over three quarters
+        // of a step steps it once, and one that leaps steps it to the multiple nearest it.
+        var step = Shape.OriginStep;
+        var origin = FrameOrigin.Zero;
+        var steps = 0;
+        void Eye(double x, double y, double z)
+        {
+            var next = origin.Following(x, y, z, step);
+            if (next != origin)
+                steps++;
+            origin = next;
+        }
+        for (int k = 0; k < 20; k++)
+            Eye(step * (k % 2 == 0 ? 0.49 : 0.51), 1.5, 0);
+        var middle = (steps, origin);
+        for (int k = 0; k < 20; k++)
+            Eye(step * (k % 2 == 0 ? 0.76 : 0.74), 1.5, -step * (k % 2 == 0 ? 0.76 : 0.74));
+        var quarters = (steps, origin);
+        var before = origin;
+        Eye(10.4 * step, -3.6 * step, 0);
+        var leapt = (origin, origin.StepsFrom(before, step));
+        var said = $"the eye about the middle steps the origin {middle.steps} times to {middle.origin}, about three quarters "
+            + $"{quarters.steps} times to {quarters.origin}, and a leap to {leapt.origin}, {leapt.Item2} steps";
+        output.WriteLine(said);
+        Assert.True(middle == (0, FrameOrigin.Zero) && quarters == (1, new FrameOrigin(step, 0, -step))
+            && leapt == (new FrameOrigin(10 * step, -4 * step, 0), (9, -4, 1)), said);
+        Assert.Throws<ArgumentOutOfRangeException>(() => origin.Following(0, 0, 0, 0));
     }
 
     // A probe's cell, its place over its spacing.

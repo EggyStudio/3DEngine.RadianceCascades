@@ -6,6 +6,13 @@ kept under `.github/assets/readings` as WebP files named by their day, each on t
 says, and the notes written beside them as Markdown files named the same way. A line under Done
 names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit that closed it.
 
+## 2026-12-13
+
+Commits that day
+
+- `3bdd5d4` The lamp switch test reads each frame against a third store let go over the same box
+  with no change, so the let-go's own refill is not counted as light the switch left behind.
+
 ## 2026-12-11
 
 ![](.github/assets/readings/2026-12-11-item-31-sun-step-window.webp)
@@ -53,6 +60,10 @@ light, with a way let go taking each of the two or three frames after alone and 
 the ways that read it, beside the order alone and, in the room, the mark alone.
 
 ## 2026-12-08
+
+Done that day
+
+- Item 31 at `a61debf`. The bounce follows a change within frames.
 
 Commits that day
 

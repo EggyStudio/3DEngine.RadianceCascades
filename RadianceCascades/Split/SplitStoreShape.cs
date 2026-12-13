@@ -165,6 +165,20 @@ public sealed record SplitStoreShape
     public int Entries => Enumerable.Range(0, Checked().Cascades).Sum(PoolProbes);
 
     /// <summary>
+    /// The step a frame's origin moves by along an axis, 512 of the coarsest cascade's spacings,
+    /// 4,096 of the engine's units at the default shape, whose whole multiples the origin an
+    /// engine hands the passes' places against takes, as <see cref="FrameOrigin.Following"/> gives
+    /// it.
+    /// </summary>
+    /// <remarks>
+    /// A probe's key keeps the low nine bits of its cell, so a step of 512 of the coarsest's cells,
+    /// a whole count of 512 of every cascade's, leaves every key as it was, and the Slang
+    /// <c>moveSplitOrigin</c>, dispatched over <see cref="Entries"/> once the origin steps, moves
+    /// each kept probe's cell by it, so the store reads against the new origin as against the old.
+    /// </remarks>
+    public double OriginStep => 512.0 * Checked().Spacing * (1 << (Cascades - 1));
+
+    /// <summary>
     /// The float4 of a cascade's own light, a way of each entry of its pool, which an engine
     /// dispatches <c>mergeSplitCascade</c> over for that cascade, a thread each.
     /// </summary>

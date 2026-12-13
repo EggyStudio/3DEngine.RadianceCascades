@@ -20,6 +20,15 @@
 // ProbeCascade. The store's uints and sums take only 32-bit atomics on a buffer, an add and a
 // compare and exchange, which every target the module compiles to has, and a probe's light is
 // added to the sums as a whole number, since an atomic add of a float is not on every target.
+//
+// Every place an engine hands the passes, the eye's, the seen points', the corners of the field
+// its rays are traced through and the places of their hits, and the boxes a frame changed, is
+// taken against the frame's origin, a place it keeps in doubles at a whole multiple of 512 of the
+// coarsest cascade's spacings along each axis, which follows the eye a step at a time. The floats
+// the passes work in are then as small as the eye's distance from it and the store's reach, so a
+// march's steps far from the world's origin round as they round near it. The first frame handed
+// against a new origin runs moveSplitOrigin before its other passes, which moves the cells the
+// store keeps by the step and leaves its keys, which keep the low nine bits of a cell, as they are.
 module rc_split;
 
 __exported import rc_probe_passes;
@@ -27,7 +36,8 @@ __exported import rc_probe_passes;
 // What the split cascades' passes read of a frame, which the engine fills each frame.
 public struct SplitFrame
 {
-    // The eye's place in the world, about which a probe's key is read back as its cell.
+    // The eye's place against the frame's origin, as every place the passes are handed is, about
+    // which a probe's key is read back as its cell.
     public float3 eye;
 
     // The frame's count from the engine's start, which the ways of a seen point's rays turn by and
@@ -979,6 +989,29 @@ public void keepSplitProbes<W : IStoreUints>(W uints, SplitFrame frame, SplitSto
     uints.store(at + 3u, 0u);
     uint free = uints.add(4u * cascade, 1u);
     uints.store(splitFreeAt(shape) + splitPoolFirst(shape, cascade) + free, entry);
+}
+
+// Moves each probe the store keeps to the frame's origin stepped along each axis by the whole
+// steps of 512 of the coarsest cascade's spacings in by, a thread an entry of every pool, which an
+// engine dispatches once before the passes of the first frame it hands against the new origin.
+// Every place it hands lies the steps nearer, so each probe's cell moves by 512 of the coarsest's
+// cells a step, each 2^(cascades - 1 - c) of its own cascade c's cells, and its key, the low nine
+// bits of its cell along each axis, stays as it is, as do the table and the light. A seed's place
+// is kept against its probe's cell, and no other uint of the store keeps a place, so after the
+// pass the store reads against the new origin as it read against the old one.
+public void moveSplitOrigin<W : IStoreUints>(W uints, SplitStore shape, int3 by, uint entry)
+{
+    shape = splitLaidOut(shape);
+    if (entry >= splitEntries(shape))
+        return;
+    uint at = splitPoolAt(shape) + SplitEntryUints * entry;
+    if (uints.load(at) == 0u)
+        return;
+    int3 cell = int3(asint(uints.load(at + 4u)), asint(uints.load(at + 5u)), asint(uints.load(at + 6u)))
+        - by * int(512u << (shape.cascades - 1u - splitCascadeOf(shape, entry)));
+    uints.store(at + 4u, asuint(cell.x));
+    uints.store(at + 5u, asuint(cell.y));
+    uints.store(at + 6u, asuint(cell.z));
 }
 
 // Asks for the probe of the finest cascade the point at index adds its rays to (splitSeenCell), a

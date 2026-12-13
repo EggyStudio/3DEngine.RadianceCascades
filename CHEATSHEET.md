@@ -123,13 +123,16 @@ FieldBox Box { get; init; }                              // The box around the p
 float Share { get; init; }                               // The part's surface over that of the faces of its box it emits from
 int Faces { get; init; }                                 // The faces of its box it emits from, as Faces names them, or 0 for every face
 
-record struct FrameOrigin                                // The place a frame's places are taken against before the GPU sees them, in doubles, so a light far from the world's origin stands in numbers as small as its distance from this place, and a float's step there is not the step between neighboring points
+record struct FrameOrigin                                // The place a frame's places are taken against before the GPU sees them, in doubles, so a light or a seen point far from the world's origin stands in numbers as small as its distance from this place, and a float's step there is not the step between neighboring points
 FrameOrigin(double X, double Y, double Z);
 double X { get; init; }                                  // The origin along x
 double Y { get; init; }                                  // The origin along y
 double Z { get; init; }                                  // The origin along z
 FrameOrigin Zero { get; }                                // The world's own origin, against which every place is as given
 Vector3 Against(Vector3 place);                          // The place given less the origin, worked in doubles
+Vector3 Against(double x, double y, double z);           // The place given in doubles less the origin, as an engine that keeps its world's places in doubles hands them, so a place far from the world's origin keeps its distance from this one to a float's step there
+FrameOrigin Following(double x, double y, double z, double step);  // The origin of a frame whose eye stands at x, y and z in the world, this one along each axis where the eye lies within three quarters of step of it, and the whole multiple of step nearest the eye along each where it lies farther
+(int X, int Y, int Z) StepsFrom(FrameOrigin before, double step);  // The whole steps of step this origin lies from the one given along each axis, which the Slang moveSplitOrigin moves the split store's probes by as the origin steps
 Matrix4x4 Against(Matrix4x4 world);                      // A world matrix with its translation taken against the origin, worked in doubles
 
 record struct FieldCells                                 // The cells of a cascade from the first to the last along each axis, both within
@@ -193,6 +196,7 @@ int Slots { get; init; }                                 // The entries of the f
 float Spacing { get; init; }                             // The spacing of the finest cascade's probes in the engine's world unit, 0.25 by default
 int Cascades { get; init; }                              // The count of cascades, each spaced twice the one below on a grid fixed in the world, with four times its ways and an interval four times as long, from 1 to 8, 6 by default, whose coarsest interval ends 546 of the engine's units from a ray's start at the default spacing
 int Entries { get; }                                     // The entries of every pool
+double OriginStep { get; }                               // The step a frame's origin moves by along an axis, 512 of the coarsest cascade's spacings, 4,096 of the engine's units at the default shape, whose whole multiples the origin an engine hands the passes' places against takes, as Following gives it
 int LightCut { get; }                                    // The cascade at which an engine on the least device cuts the probes' own light, each half of the sums and the coarse cascades' merged light into two bindings each, as the Slang splitLightCut, the least from the third whose own light with every cascade's above it holds within BindingBytes, and no further than the coarsest
 int FacingLights { get; }                                // The float4 of the finest cascade's light facing its normals, Facings for each entry of its pool, which an engine dispatches keepSplitFacings over once a frame after mergeSplitCascade at the finest and before the next frame's trace, a thread each
 int FinestMergedLights { get; }                          // The float4 of the finest cascade's merged light, MergedSlots a probe of its pool, which lies first past OwnLights, ending where the Slang splitMergedFirst at the second cascade does, and which an engine on the least device binds as a buffer of its own

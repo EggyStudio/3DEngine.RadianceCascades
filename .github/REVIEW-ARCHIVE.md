@@ -676,6 +676,185 @@ Items closed with their notes as they stood on the review's page when they moved
     read and the engines' concurrency group. Green on the three systems before item 3. Done at
     `8cc387d`.
 
+31. **The bounce follows a change within frames.** Read on 2026-11-29 in a host pinned to e1f3e50
+    with its hits lit by the store alone. A way's bounce reads the store's own light, which lags
+    over the mean of the last 256 rays, so a lamp switched on reads 0.659, 0.319, 0.107, 0.054 and
+    0.016 of its settled light at frames 1, 4, 16, 32 and 64 keeping the mean and 0.669, 0.345,
+    0.131, 0.078 and 0.029 starting again, where a host's grid bounce read 0.331, 0.086 and 0.037 at
+    frames 1, 4 and 32, and a room closed after being seen open reads 0.042, 0.031 and 0.014 at
+    frames 16, 32 and 96 at a sparse store and 0.0063, 0.0047 and 0.0016 at a dense one, against a
+    bound of 0.002. The change's box drops the ways that cross it (item 26) but not the ways
+    elsewhere whose hits read light the change moved; the item finds the rule by which a way's kept
+    bounce follows a change within frames, read as item 26 was on the lamp switch, the sun step and
+    the closed room, the walk's bound 2% kept, with the ladder and the store lit by itself reread.
+    After item 28; a host's switch and closed-room tests are held until its pin.
+    Decided on 2026-12-10: the combined commit waits on the test-time reading on the split probes
+    and its mend, not on a whole ladder. LADDER.md's merge and split sections may stand as read at
+    `a61debf` while the still scenes hash bit-identical to it, the file saying which sections were
+    read on this tree; the whole ladder is reread on the final tree in a window with no engine
+    timing, and its rows go in the next commit.
+    The test time is read as user-space instructions counted on the small cores, which repeat to
+    four digits while the wall time swung up to five times under load; the wall time goes beside
+    them as a note. The still floor-alone room read about twice HEAD's in all three readings, and
+    the commit waits on that being mended or shown to be the split probes' own cost, the counts
+    before and after in its body.
+    The extra time was found in pass 5 alone, 1019.8 G instructions against HEAD's 343.8 G, from
+    the mark's reads laying out the store's pools before the empty-entry test; moved past that test
+    it read 367.2 G, all passes 770.2 G against 747.8 G, accepted on 2026-12-10 as the split probes'
+    own cost of one layout for each way of a standing entry, the light hashed identical frame by
+    frame against the tree's kernel before the commit.
+    The whole tests read, in user-space instructions at HEAD, in the tree and with the mend, the
+    floor-alone room 798.4, 1472.9 and 822.1 G, the room with its lid 1156.4, 1505.3 and 1181.0 G,
+    and the thin wall 982.6, 1152.9 and 1011.5 G, 3.0, 2.1 and 2.9% over HEAD; all 48 of the
+    closing room's per-frame hashes matched the tree's kernel over both configurations.
+
+    On 2026-12-06 taken first after item 57. A sun stepped an hour forward or back in Sponza
+    gathers the bounce over many frames with grain while it settles, where the view held still
+    reads stable. The sun's step of an hour joins the ladder as the item's first scene beside the
+    lamp switch and the closed room, read as the frames to settle and the grain at each frame under
+    the kept mean, item 24's restart rule and the rule this item finds. The bar: the bounce within a
+    20th of its settled light by frame 8 after the step with no grain past the settled view's own,
+    the walk's 2% and the ladder kept; where the bar cannot be met the figures are recorded. The
+    engine reads the same step at Sponza at the pin.
+
+    On 2026-12-07 the first commit takes the drop with linear weights on a dropped way's frames
+    until it holds 256 rays, read beside the kept mean, item 24's restart and item 26's drop. At
+    frame 8 it reads 0.003 and 0.036 of the settled light after the sun stepped back and forward
+    against 0.009 and 0.050 under the drop alone, and 0.059, 0.097 and 0.194 with the lamp switched
+    on, off and the room closed against 0.093, 0.130 and 0.209, and a scene with no change reads the
+    same to the bit. The sun's step meets the 20th; its grain at frame 8, 0.024 and 0.042 against
+    the settled view's 0.0008, and the lamp and the closed room miss the bar and are recorded. A way
+    whose hits read a probe that restarted follows in the second commit.
+
+    On 2026-12-08 the engine's suite at 3e844aa on the development device, in three runs each
+    alternating with 040c942, fails two cases that pass there. A lamp carried away leaves 6.38,
+    5.11, 4.29, 3.79 and 3.40 at frames 0 to 4 and 1.74 by frame 12 against 5.21, 4.00, 3.30, 2.91,
+    2.60 and 1.37, read against its own frame 90, so frame 4 holds 0.532 of frame 0 against a
+    bound of half. Read against a run whose lamp stands in the new place from the start, at that
+    run's frame 90, frame 4 holds 0.762 of frame 0 at 3e844aa and 0.849 at 040c942, the order
+    leaving 3.28 to 4.50 less light at every frame, and the carried runs' own frame 90 still holds
+    7.161 and 12.265 over it. Neither state is settled: a finest way takes about 0.3 to 1 ray a
+    frame, so the case's 48 frames before the carry and the 138 of the run beside it fall well
+    short of 256 rays, and under the order that run is itself weighted by its frames, so the two
+    rules read against different references. A let-go way's first frame differs between the rules
+    too, its rays bouncing off a store each rule built before the carry.
+
+    A wall taken away from a glowing lamp strays 0.01015 against a bound of 0.01, 0.00967 at
+    040c942. The rise is in the mean of the signed shares along the line, 0.01012 against 0.00960,
+    their spread 0.00832 and 0.00839 and the grain over time near 0.0002; 3e844aa's shares lie
+    0.0000 to 0.0012 above 040c942's point by point, the largest among the first seven points,
+    nearest the wall. The wall's change box, grown by the field's cell and the crossing margin,
+    reaches about 2.26 along the line, so the ways of the points nearest the wall are let go under
+    both rules and take the same share; what differs there is their hits' reading of the store and
+    the coarse ways not let go, and the mark reaches neither. The open line averages the 18th to
+    33rd frames after the wall goes, its ways under 256 rays, so the order moves it as well as the
+    frame the wall goes, toward the lower settled light; which of the two moved is not yet read.
+
+    On 2026-12-09 the restart, a changed way's held count reset to 0 at frames 1 to H after its
+    let-go, reads beside the order in the module's configuration: the lamp switched off settles at
+    frame 22 under the order, 14 at H = 2 and 8 at H = 4, switched on at 10, 6 and 5, the grain
+    within 0.006 of the order's at every frame, and the engine's measure at frame 4 over frame 0
+    against the settled target reads 0.401, 0.286 and 0.259. The closed room's floor at frame 8
+    reads 0.194, 0.185 and 0.183, 0.076 with the mark and 0.054 at H = 2 with the mark: the
+    restart moves the lamp both ways and hardly the room, the mark the room and not the lamp, and
+    the two add. They go in one commit, H as large as its committed bits hold, 3 unless it reads
+    worse than 2 at a frame by more than the settled grain of 0.003; the lamp switched on reads
+    0.012 and 0.015 at frame 48 under H = 2 and 4 against the order's 0.008 and is read to frame
+    96.
+
+    The engine's reads of the same day: a run whose lamp stands in the new place from frame 0
+    still brightens at frame 1024 under both rules, its frame 512 under it by 1.216 at 3e844aa and
+    2.284 at 040c942, and 3e844aa's light lies over 040c942's by 5.955 at frame 90, 4.309 at 512
+    and 3.241 at 1024, so the rules do not meet by frame 1024 and no settled image serves both.
+    Against that run at the same count of frames, the lamp's first place the only difference, a
+    run settled 512 frames before the carry holds 11.15 over it at the carry, 4.14 at frame 128,
+    3.65 at 256 and 3.03 at 512 at 3e844aa, and 13.96, 8.04, 7.32 and 6.29 at 040c942: from frame
+    128 the order leaves about half the old light, and under both a tail falls about a quarter
+    over frames 128 to 512, the slow refresh the restart and the mark are for. In the glow case the
+    opened line is the same at both commits within 0.00004, and the open line is 0.00048 lower at
+    3e844aa at all 31 points, settled by frame 99 where 040c942's still falls to frame 114; the
+    rise is the reference's, and against a settled open line the opened one strays about 0.0101
+    under both rules.
+
+    Each case reads against a twin, the same scene with the end state from frame 0, at the same
+    count of frames: the lamp's left at a frame is its positive excess over the twin's light at
+    that frame, and the opened line at frame 82 reads against the twin's line at frame 82. A rule's
+    pace of settling then falls out of both sides and the measure is the old state's remainder
+    alone. The bounds stay as written, the lamp's left at frame 4 under half its left at frame 0
+    and the strays under 0.01; the engine reads both cases so, with the lamp's left at frame 90,
+    at the combined commit, and the pin follows those figures.
+
+    Read against the twins at the two earlier commits, the lamp at High holds 15.32 over its twin
+    at the carry, 12.21 at frame 4 and 7.16 at frame 90 at 3e844aa, and 18.64, 16.28 and 12.27 at
+    040c942, its left at frame 4 0.80 and 0.87 of its left at frame 0 against the bound's 0.5, so
+    both fail, and Low at 040c942 fails too. The opened line strays 0.010098 at 3e844aa, over the
+    bound by 0.0001, and 0.009997 at 040c942, under it by 0.000003, the lamp's placement reads
+    passing at both. With the device's rays off, the field march the macOS job runs, the opened
+    line strays 0.006720 and 0.006715 and the placement reads pass. The reads repeat to the bit on
+    the device, and they are what the combined commit is read against.
+
+    Read by the host on 2026-12-10 at `ec9ca86`, whose let-go takes each of the two frames after a
+    change alone. The lamp case's left at frame 90 stays at 3 to 4 against twins settled 300 and 900
+    frames longer, 3.916 and 3.003 with rays and 3.449 and 2.693 without, the base's twin itself
+    still rising about 0.1 over 90 frames at 900 extra. With no order weighting under the restart's
+    mark (A) it leaves 0.304 and 0.123 with rays and 0.218 and 0.126 without; with a let-go frame
+    bringing no light as well (B), or B's drop under the let-go's rule (C), the held first frame
+    fails, lacking 82.8 at frame 0. The next change is A bounded: the mark's bit clears after a fixed
+    count of frames, read and not guessed, the first frame after a change keeps what it holds, and
+    the tail kept from before the change is cleared. It is read on the lamp case at frames 0, 4, 30
+    and 90 against a twin settled 900 frames longer, left[4] under half of left[0] and frame 90's
+    left under 0.5, the opened line's stray under 0.01, the sun stepped an hour each way and the
+    glow and the ladder held. Taken after item 58's cut 4 and before its next cut.
+
+    Read on 2026-12-13 with the twin warmed 256, 512 and 1024 frames and F=6's let-go against it
+    over one fixed set of ways: the net excess falls about as one over the warm, a fit through 256
+    and 1024 meeting 512 within 0.06 at frames 30 to 90. About 80 to 86 percent of the leftover at
+    the 256 warm is the twin's mean still holding the store's first, darker frames, since a way's
+    mean holds every ray until it has 256 and its ways bring a ray every 10 frames at c0 to fewer
+    than one in 200 at c3. A part that does not fall with the warm stays, 0.12 to 0.16 of the 256
+    warm's excess at c0 to c2 and 0.21 to 0.22 at c3, about 0.0005 at the points, from two warms
+    and a check at the third. No warm settles within reach, the 1024 warm taking 104 minutes. That
+    part is read against the twin's own rays summed per way over exactly the frames the let-go
+    way's mean holds, a sum kept beside the store and not fed to it, at the 256 warm on the same
+    set. A twin let go whole once is not the bar, since its held mean would carry a restart of its
+    own. The lamp's net and leftover are read against the same kind of sum after it, and any
+    leftover figure names how long the store ran before the change. No lever is built.
+
+    The same-window sum, read the same day at the 256 warm with the rays shared way by way and
+    frame by frame: F=6's let-go reads over it by 2.00, 43.6, 123.2 and 7.31 at c0 to c3 at frame
+    90, 0.59 to 0.72 of its excess over the twin, and 0.0081 at the points against 0.0092 over the
+    twin. Both stores trace the same rays, so the run over the sum is the brighter light the run's
+    rays read where they land: the room lights itself, the let-go ways' light comes back in the
+    next rays, and the twin's held first frames darken its rays the same way. The sum cannot part
+    the restart from the twin's first frames carried back through the bounce, and nothing read
+    shows the restart doing more than moving a way's mean onto the frames after its let-go. The
+    lamp's case is read against the same kind of sum next.
+
+    The lamp's case read the same day, both stores run 256 frames before the switch: against the
+    sum the lamp's net at frame 90 is 2.88, 64.3, 184.4 and 11.4 at c0 to c3 and 0.0111 at the
+    points, of which the no-change let-go's own net is 0.64 to 0.73. The lamp's own part, its net
+    less the no-change let-go's, is 0.022, 0.027, 0.018 and 0.035 of the second lamp's standing
+    light at frame 90, and 0.0187, 0.0112, 0.0074, 0.0042 and 0.0030 at the points at frames 8, 16,
+    30, 60 and 90. So the twin, warmed as long as the case, makes a let-go region read over it with
+    no change at all, and the case's left against it is not the old state's remainder alone, as
+    the measure above meant it to be. The case reads the lamp's net over the twin less, point by
+    point and way by way before any statistic, the net of a third store taken from the twin's at
+    the switch and let go over the same ways with no change; the bounds stay as written. The
+    commit carries that store's own net at frames 8 and 48, the form's last, beside the lamp's, since a part of it
+    that does not fall with the warm, about 0.0005 at the points, may be the restart's own. The
+    store's first frames held in its plain mean leave it a few percent under its settled light for
+    thousands of frames after a load; whether a host sees that is read after item 59, with no
+    lever before.
+    Read on 2026-12-13 in the whole form: the lamp's two cases given the box, within 0.05 from
+    frame 7 and from frame 9 (failing) before, read within from frame 1 after, 0.004 to 0.008 at
+    frames 1 to 48 against floors of 0.008 and 0.007, unchanged; the other six cases and the sun's
+    spreads the same to the third place; 7,186 s of processor time before and 8,163 after, peak
+    614 MB and 1,529 MB. The test's stores take the cell light as given, so the switched store and
+    the third restart the box's ways alike and the case fails only where the switched store keeps
+    what the third does not, the remainder the measure means. That the case can still fail is shown
+    once, the lamp's case given the box with its restart left out read under the new measure, its
+    figures in the commit. Done at `3bdd5d4`.
+
 ## Replies archived
 
 Decision 6's first Reply, this file read against the tree at `6b7bcd8`, the last commit here and on
@@ -6754,6 +6933,216 @@ tests in 2,418 seconds on four cores beside the run lit by itself, its scope's `
 MB (`taskset -c 28-31 dotnet test RadianceCascades.Tests`). The host's cases, the sheet of the
 bounce at the three views and the timing in two rounds follow at its pin, `keepSplitFacings`
 dispatched after the merge into the finest.
+
+Item 31's first commit, in the commit carrying this line, the item left open on its second commit,
+which marks the ways whose hits read a probe that restarted. Given the boxes a change lights, a way
+a box crosses lets its history go and weighs the frames after by their order until it holds 256
+rays, a frame of c rays moving it by 2c over h + c, h the rays it holds with them, the count word's
+highest bit marking it until then (`SplitChangedBit`). A way no box crosses keeps its light as at
+`040c942`, and with no change the closed room lit by itself over 64 frames, its light, uints, sums
+and gather, and the short walk at both configurations hash the same as at `040c942` by a scratch
+test not committed. The store test fails without the weights, its way 1.1667 off the 17 over 3 it
+holds, and passes in 16 seconds within the suite's run (`dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~A_Split_Way_A_Change_Lets_Go`).
+
+The court's sun stepped an hour reads the four rules side by side on copies of one store warmed 512
+frames under the sun at 14, against targets each the mean of the last 16 of 640 frames of a store
+under the sun at 13 and at 15, the warm-up and the targets made once for all four. At frame 8 the
+worst part reads 0.003 and 0.036 by order, 0.009 and 0.050 under the drop alone, 0.101 and 0.373
+under the restart on spreads and 0.124 and 0.445 keeping the history, by order within a 20th from
+frames 2 and 5 and alone from frames 2 and 9. The grain at frame 8 reads 0.024 and 0.042 by order
+and 0.022 and 0.051 alone. The test holds the 20th at frame 8 by order for both steps and the grain
+there at 0.030 and 0.053, a quarter over its readings, which are the scratch reading's to the third
+place (`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~The_Courts_Sun_Stepped`). At frame 48 the sun at 13 reads 0.015 by order against
+0.009 alone, its floor, the worst part there, above its settled light from frame 9 by order and from
+frame 16 alone, and the sun at 15 reads 0.021 against 0.029. At an engine's configuration, by
+readings not committed, the steps read 0.004 and 0.036 at frame 8 by order with a grain of 0.024 and
+0.042, within a 20th from frames 2 and 6, against 0.011 and 0.052 alone with 0.026 and 0.054, from
+frames 3 and 9, 0.100 and 0.370 on spreads and 0.124 and 0.443 keeping the history. The lamp and the
+closed room under the four rules, read the same way by readings not committed, stand in the README
+beside the court. At frame 8 the lamp switched on reads 0.371, 0.283, 0.093 and 0.059 keeping the
+history, on spreads, alone and by order, and switched off 0.387, 0.327, 0.130 and 0.097, and the
+closed room's floor keeps 0.952, 0.801, 0.209 and 0.194 of its open light, and 0.779, 0.325, 0.159
+and 0.150 at frame 48. Switches' bounds stand. Given the box the lamp lies within 0.05 from frame 2
+both ways, 0.017 at frame 8, and the strip's 90th part steps from 0.753 to 0.116 by frame 16 against
+0.066 alike, under its bound of 0.151, its mean over frames 11 to 24 0.099 against 0.086, 1.15
+times, the square root of 4 over 3 that three quarters of the rays' worth gives on light standing
+still.
+
+The whole form takes 6,950 seconds on 16 cores, since a store lit by itself asks for every probe its
+hits read, about five times a plain store's frame. A short form of 16 frames before and 40 after
+took 307 seconds on four cores, past the minute, and its stores did not settle, the sun at 13
+drifting 0.096 from its own target, so it gives no reading a bound could hold. No short form runs in
+the push suite. The test runs only where RC_LADDER is set, in a class of its own
+(`ProbeMergeTests.SunSteps`), and the push suite holds the rule by the store test and by Switches'
+lamp and strip given the box, which run it. Alone on four pinned cores the suite passes 268 of 270
+with the two held tests skipped in 1,181 seconds against 1,147 at `040c942`, the store test taking
+16 of them, its scope's memory at most 8,672 MB against 5,038 with the nested classes starting in
+another order, the switches, the still lamp box and the lamps' edge together at the start (`taskset
+-c 0,2,4,6 dotnet test RadianceCascades.Tests`). The lamps' edge ends at 1,081 seconds and the probe
+merge's own class at 1,179, so the suite ends with that class.
+
+The grain's cause was read once as asked, by a reading not committed. The court standing still under
+the sun at 14 with every way let go at frame 0 reads a grain of 0.096, 0.062, 0.036, 0.026, 0.017
+and 0.009 at frames 1, 2, 4, 8, 16 and 48 by order, and 0.026 at frame 8 alike. The count's part at
+frame 8 is then 0.026, all of the step's 0.024 under the sun at 13 and 0.6 of its 0.042 at 15, the
+rest there, about 0.033 in quadrature, the step's own. The settled 0.0008 is a frame read against
+the mean of its own store's last 16 frames, which share its rays, and the court kept at 256 rays a
+way read against the target settled apart reads 0.003. The count's 0.026 is 8.7 times that, against
+6.5 for three quarters of eight rays' worth against 256, the rest not split, and the still court's
+grain falls by 1.4 and 1.5 a doubling of frames from 4 to 16, near the square root of 2 of a count
+alone. More rays on a fresh way cut the grain where it is the count's, all of it under the sun at 13
+and 0.6 of it at 15, by the square root of the rays' ratio.
+
+The sheet of the worst part and the grain by frame under the four rules
+(`2026-12-07-item-31-sun-step.webp`) and the court unfolded at frame 8 under the drop alone and by
+order beside its settled light, with each less the settled light in red and blue at a quarter of its
+mean (`2026-12-07-item-31-court-views.webp`), go in .github/assets/readings with their captions,
+drawn by Tools' chart.py and sheet.py from the layouts the test writes where RC_PICTURES names a
+folder. In the views the step to 15 leaves the floor and the north wall brighter than settled under
+both rules, less so by order, and the step to 13 lies about as far from settled under both. Every
+row LADDER.md holds reads the same as at `e425012` to the last digit at both configurations, the
+file taking `040c942` as its tree in its two lines naming it, in 4 hours 29 minutes on twelve cores
+(`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~The_Ladder`). The whole walk moves 0.022 and 0.015 of its mean and steps 0.011
+and 0.004 at worst and at the 99th part at an engine's configuration and 0.011, 0.006, 0.005 and
+0.003 at the module's, as its rows hold (`RC_LADDER=.github/LADDER.md dotnet test
+RadianceCascades.Tests --filter
+FullyQualifiedName~A_Corridors_Fixed_Point_Moves_Between_Steps_Of_The_Eye_On_The_Split_Probes`).
+With the build clean under warnings as errors the suite passed 268 of 270 and skipped the two held
+tests in 57 minutes on eight of the slower cores beside the ladder (`taskset -c 16-23 dotnet test
+RadianceCascades.Tests`).
+
+Item 31's bounded change, in the commit carrying this line. A way a change lets go takes each of the
+6 frames from the change that bring rays alone (`SplitAloneFrames`), marked by `SplitAloneBit` with
+the frames it has left to take so in the bits above `SplitCountBits`, and weighs the frames from the
+last of them alike until it holds 256 rays, where it took 2 alone and weighed the frames after by
+their order. The mark of the change (`SplitChangedBit`) stands from the let-go until the way holds
+256 rays, through the window and after it, so the follows do not let a way the change let go go
+again until it holds 256 rays. The store test reads 20952 ways holding 6 after the 6th frame and
+21.5, the mean of the frames from the 6th, after the 37th, within 0, and fails on `3799a79`'s kernel
+at 31/6 after the 6th frame. The mark test passes as written, its frames after letting go 7473,
+4356, 2482, 1493, 949, 624, 416 and 344
+(`dotnet test RadianceCascades.Tests --filter FullyQualifiedName~SplitStoreTests`).
+
+Read lit by itself against a store the lamp never lit, warmed 256 frames as long and run as many
+frames with no change, the lamp wall's second lamp switched off leaves on average 0.0367, 0.0240 and
+0.0192 a point over that store's light at frames 8, 16 and 30, and 0.0207 over frames 20 to 30,
+against 0.0463, 0.0293, 0.0214 and 0.0238 under the store's rule at `3799a79`. The same store let go
+with no light changed lies 0.0094 over it at frame 90 under 6 frames alone and 0.0085 under the rule
+at `3799a79`, and 0.0081 taking 16 alone, so the light left near 0.01 at frame 90 is a store let go
+settling away from its 256 frames' warm and not the lamp's light. The court standing still under the
+sun at 14 with every way let go reads a grain about each part of 0.105, 0.059, 0.042, 0.022 and
+0.013 at frames 1, 4, 8, 16 and 30, against 0.028, 0.022 and 0.014 at frames 8, 16 and 30 under the
+rule at `3799a79`, so the sun step's grain bounds of 0.030 and 0.053 are read at frame 16. Each
+frame in the window holds the grain of its own few rays alone by design, and the mean of the frames
+from its last reads the grain of the rule at `3799a79` by frame 16. The bounds' values stay as
+written. These figures are by readings not committed.
+
+The court's sun stepped an hour, read whole under RC_LADDER in 4,688 seconds on 16 cores, passes.
+Under the store's rule its worst part lies within a 20th from frames 2 and 5, 0.008 and 0.012 at
+frame 8 against 0.006 and 0.026 under the rule at `3799a79`, and its grain reads 0.043 and 0.039 at
+frame 8 against 0.026 and 0.036 there, and 0.019 and 0.022 at frame 16 under the bounds of 0.030 and
+0.053. At frame 48 its worst part reads 0.016 and 0.017 against the drop alone's 0.009 and 0.029.
+The drop alone, the restart on spreads and the kept history read 0.009 and 0.050, 0.101 and 0.373,
+and 0.124 and 0.445 at frame 8 as at `31e8cbe`, and the settled stores' grain 0.0007 and 0.0008
+(`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~The_Courts_Sun_Stepped`). The sheet of its figures goes in
+.github/assets/readings (`2026-12-11-item-31-sun-step-window.webp`). The push suite passes, 271
+tests and 2 held, in 1,412 seconds on 4 cores beside the sun step's reading on 16 others.
+
+The build's run of the lamp and the sun step, given the box alone over 16 frames before the change
+and 40 after, reads the lamp within 0.05 of its last 8 frames from frame 7 switched on and switched
+off and the sun step from frame 8, at floors of 0.004, 0.005 and 0.001, and the strip's 90th part
+steps from 0.753 to 0.104 by frame 16, so `A_Lamp_Switched` passes with its bound at frame 8 and its
+name as written (`dotnet test RadianceCascades.Tests --filter FullyQualifiedName~A_Lamp_Switched`).
+A room closed after being seen open reads 0.0000 at frames 1, 4 and 8 at both configurations and
+both counts of rays.
+
+Eight frames alone were left since the build's run fails under them, the lamp switched on within
+0.05 from frame 9 against the bound at frame 8. The table gives, by readings not committed, the
+first frame from which each case lies within 0.05 and the worst part over frames 4 to 8 and over
+frames 9 to 16.
+
+| Case | the rule at `3799a79` | 4 alone | 6 alone | 8 alone |
+|---|---|---|---|---|
+| Lamp switched on | 3, 0.030, 0.017 | 3, 0.044, 0.016 | 7, 0.058, 0.021 | 9, 0.070, 0.037 |
+| Lamp switched off | 3, 0.030, 0.026 | 5, 0.051, 0.025 | 7, 0.072, 0.029 | 8, 0.078, 0.040 |
+| Sun stepped | 2, 0.038, 0.019 | 2, 0.039, 0.025 | 8, 0.067, 0.026 | 8, 0.067, 0.017 |
+
+The strip reads 0.124, 0.104 and 0.126 at frame 16 under the rule at `3799a79`, 6 alone and 8 alone.
+Eight alone leave the lamp lit by itself 0.0264, 0.0178 and 0.0148 at frames 8, 16 and 30, lower
+than 6, and the still court's grain 0.053 at frame 8 and 0.024 at frame 16, past the sun at 13's
+bound at frame 8 and over 6's at 16.
+
+With the window and the change marked in one bit and 8 frames alone, the mark cleared at the
+window's end and a way the box let go took the follows again, so the corridor's box, whose ways let
+go 7473, 4356, 2482, 1493, 949, 624 and 416 others in turn over the 7 frames after it under both,
+let go 1245, 5317, 5348, 4243, 3270, 2476, 1879, 1492, 1469, 2719, 3777, 3976, 3743, 3268, 2661,
+2166, 1914, 2220, 2819, 3342, 3497, 3513, 3101, 2701 and 2312 over the next 25 until
+`SplitMarkFrames` ended them, where the separated mark lets go 344 at the 8th frame after and fewer
+after it, 13 at the 32nd and none past it, and 9 and 5 more over the 2 frames after with the bound
+at 255. By readings not committed, the ways a room closing under the lid and lit by itself lets go
+in turn fall to none by its 32nd frame at the module's configuration and its 26th at an engine's,
+and the room keeps 0.031 and 0.011 of its open floor's light at frames 8 and 48 at both, against
+0.049 and 0.012 under the rule at `3799a79`.
+
+Item 31, reopened on 2026-12-11 and taken after item 58's commit and before item 59.
+`A_Lamp_Switched` read whole where RC_LADDER is set fails at `cad626f` on the lamp switched off
+given the box, within 0.05 from frame 9 against the bound at frame 8, 0.023 at frame 1, 0.058 at 4,
+0.061 at 8, 0.013 at 16 and 0.005 at 48, its points' 90th part 0.337 before and 0.024 at 16, the
+floor 0.007, in 1,013 seconds alone on four cores (`RC_LADDER=.github/LADDER.md dotnet test
+RadianceCascades.Tests --filter FullyQualifiedName~A_Lamp_Switched`), where the reply above read the
+build's form alone. The case reads worse within the window than at the change, so what the frames
+alone and the let-go passed down the levels carry there is read before a lever is chosen, the lever
+goes to review with its figures before it is built, and a change to the rule is read on the whole
+form's eight cases, the sun steps and the ladder's steady rows, every bound as written.
+
+Item 31's measure, in the commit carrying this line. In the lamp's two cases given the box,
+`A_Lamp_Switched` runs a third store beside the steady store, copied from it at the switch and let
+go over the same box with no change, and reads each frame's gather less the third store's over the
+steady store's, point by point, before the parts, the 90th part and the bound at frame 8, the
+bounds as written. In those two cases the steady store is gathered at every frame from the switch,
+as the other two are, since a gather asks for the probes it reads for the frame after. The other
+cases run as at `45d4b38`, and the read line carries the lamp's and the third store's mean over the
+steady store at frame 8 and at the form's last.
+
+The table gives each lamp case given the box read whole where RC_LADDER is set, the first frame
+from which it lies within 0.05, its worst part at frames 1, 4, 8, 16 and 48, and its points' 90th
+part before the switch and at frame 16 (`RC_LADDER=.github/LADDER.md dotnet test
+RadianceCascades.Tests --filter FullyQualifiedName~A_Lamp_Switched`).
+
+| Case given the box | At `45d4b38` | With the third store |
+|---|---|---|
+| Lamp switched on | 7, 0.039, 0.053, 0.036, 0.011, 0.005, 0.325 to 0.022 | 1, 0.007, 0.007, 0.008, 0.007, 0.007, 0.325 to 0.016 |
+| Lamp switched off | 9, 0.023, 0.058, 0.061, 0.013, 0.005, 0.337 to 0.024 | 1, 0.006, 0.007, 0.007, 0.004, 0.007, 0.337 to 0.012 |
+| Lamp switched on, its let-go left out | not read | 43, 0.270, 0.237, 0.225, 0.132, 0.035, 0.325 to 0.147 |
+
+The floors stay 0.008 and 0.007. The lamp's points lie 0.0001 over the steady store at frame 8 and
+0.0001 under it at frame 48 switched on, and 0.0028 over and 0.0003 under switched off, the third
+store's the same to the fourth place at both, and the form ends at frame 48. The test's stores take
+the cells' light as given, so the switched store and the third restart the ways the box crosses
+alike, and the case fails only where the switched store keeps light the third does not. That it
+still fails there is read once, the lamp switched on given the box with the switched store's
+let-go left out by a change not committed, the table's last row, its points 0.0795 under the
+steady store at frame 8 and 0.0137 at 48 against the third store's 0.0001 over and 0.0001 under.
+The six other cases and the sun stepped given spreads read as at `45d4b38` to the third place, the
+strip's 90th part stepping from 0.687 to 0.119 by frame 16 given the box and from 0.706 to 0.494
+given spreads. The court's sun stepped an hour each way passes as its reply above reads it, within
+a 20th from frames 2 and 5, 0.008 and 0.012 at frame 8, its grain 0.043 and 0.039 at frame 8 and
+0.019 and 0.022 at frame 16, in 3 hours 4 minutes on eight of the slower cores
+(`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~The_Courts_Sun_Stepped`). The ladder's rows stand as LADDER.md holds them, since
+the change touches no library code and no test of the ladder.
+
+The eight cases take 8,163 seconds of processor time against 7,186 at `45d4b38`, read alone on
+eight of the slower cores one after the other, the scope's memory at most 1,529 MB against 614
+(`taskset -c 16-23` before the command above). In the build's form the lamp lies within 0.05 from
+frame 1 both ways at floors of 0.004 and 0.005 as at `45d4b38`, and the test takes 341 seconds
+within the suite's run on four of the slower cores against 299, the suite passing 273 of 275 with
+the two held tests skipped in 1,924 seconds against 1,763, its scope's memory at most 7,875 MB
+against 6,954 (`taskset -c 24-27 dotnet test RadianceCascades.Tests`).
 
 ## Decisions
 

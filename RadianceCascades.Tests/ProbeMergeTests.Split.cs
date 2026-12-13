@@ -77,7 +77,7 @@ public sealed partial class ProbeMergeTests
     private class SplitRun
     {
         private readonly float[] cellLight, gathered;
-        private readonly float[] setup = new float[128];
+        private readonly float[] setup = new float[131];
         private float[] cells = [], seen = [], beforeLight = new float[4];
         private uint[] beforeUints = [0];
         private Vector3 eye;
@@ -142,6 +142,32 @@ public sealed partial class ProbeMergeTests
 
         // The points seen, as Floats gives them.
         public void Seen(float[] points) => (seen, setup[12]) = (points, points.Length / 8);
+
+        // Steps the frame's origin by whole steps of the shape's OriginStep along each axis, as an
+        // engine steps it once its eye lies far from it. The eye, the field's corners and the
+        // corners of the grids the hits are lit from are taken against the new origin, each on a
+        // whole quarter and so exactly, and the store's probes are moved to it (moveSplitOrigin).
+        // The caller hands the points seen and gathered and the boxes changed after it against the
+        // new origin.
+        public void StepOrigin(int x, int y, int z)
+        {
+            var by = new Vector3(x, y, z) * (float)Shape.OriginStep;
+            eye -= by;
+            for (int c = 0; c < (int)setup[15]; c++)
+                (setup[16 + 4 * c], setup[17 + 4 * c], setup[18 + 4 * c]) = (setup[16 + 4 * c] - by.X, setup[17 + 4 * c] - by.Y, setup[18 + 4 * c] - by.Z);
+            MoveGrids(-by);
+            (setup[128], setup[129], setup[130]) = (x, y, z);
+            Run(14, Shape.Entries);
+        }
+
+        // Moves the corners of the grids the hits are lit from by a whole count of their cells, as
+        // a room standing elsewhere in the world, or handed against another origin, hands them.
+        public void MoveGrids(Vector3 by)
+        {
+            (setup[49], setup[50], setup[51]) = (setup[49] + by.X, setup[50] + by.Y, setup[51] + by.Z);
+            if (setup[58] > 0)
+                (setup[59], setup[60], setup[61]) = (setup[59] + by.X, setup[60] + by.Y, setup[61] + by.Z);
+        }
 
         // The light each cell of the bounce's grid lends a hit, x fastest.
         public void Bounce(float[] grid) => grid.CopyTo(cellLight, (int)setup[58]);

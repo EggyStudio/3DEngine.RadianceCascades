@@ -27,7 +27,8 @@ RWStructuredBuffer<float> cells;
 // the bounce's grid holds the share of its light each cell's surface reflects, of the light the
 // store of the round before gives a hit there (splitHitLight), rather than the light it reflects,
 // and at 126 whether it holds that share of the light the store itself gives the hit, each hit
-// asking for the probe it reads (askHitProbe).
+// asking for the probe it reads (askHitProbe), and from 128 the steps the frame's origin moved by
+// along each axis (moveSplitOrigin).
 RWStructuredBuffer<float> setup;
 
 // The light of each cell of the grid the setup gives from 49, x fastest, or of each cell of the
@@ -311,4 +312,6 @@ void test(uint3 id : SV_DispatchThreadID)
         takeSeedAsks(store, frame, shape, index);
     else if (pass == 13u)
         keepSplitFacings(store, kept, shape, index);
+    else if (pass == 14u)
+        moveSplitOrigin(store, shape, int3(int(setup[128]), int(setup[129]), int(setup[130])), index);
 }

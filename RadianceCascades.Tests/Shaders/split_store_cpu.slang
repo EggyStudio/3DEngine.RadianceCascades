@@ -10,8 +10,9 @@
 // light at 15, the frames within which a probe is fresh at 16, 0 for one ray a point always, and
 // the spreads past which a way's frames disagree with its light at 17, 0 for a way that keeps its
 // history always, and the boxes the frame changed at 18, 0 or 1, the box's low corner from 19 and
-// its high corner from 22. A point is two float4, its place with 1 in w where the eye sees it, then
-// its normal, and a box two, its low corner with the light it sends in w, then its high corner.
+// its high corner from 22, and the steps the frame's origin moved by along each axis from 25. A
+// point is two float4, its place with 1 in w where the eye sees it, then its normal, and a box two,
+// its low corner with the light it sends in w, then its high corner.
 import rc_split;
 
 RWStructuredBuffer<float> setup;
@@ -308,4 +309,6 @@ void test(uint3 id : SV_DispatchThreadID)
             cell = (cell + 1) >> 1;
         }
     }
+    else if (pass == 22u)
+        moveSplitOrigin(store, shape, int3(int(setup[25]), int(setup[26]), int(setup[27])), index);
 }
