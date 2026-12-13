@@ -41,7 +41,8 @@ evening of 2026-12-06 the order is item 57's commit, then item 31 with the sun s
 way as its first scene, then item 58, the passes' cost brought as low as it goes; items 56, 49, 38,
 39, 35 and 10 wait behind it, 56's decisions and figures kept as written. On 2026-12-10 item 31's
 bounded change comes next, then item 58's per-probe table of the hit's light, then item 59; cut 4
-waits unbuilt behind the table.
+waits unbuilt behind the table. On 2026-12-11, the table at `45d4b38`, item 31 reopened comes next,
+then item 59, then item 58's next cut; cut 4 stays parked unbuilt.
 
 3. **The code's move.** The source is 3DEngine's Rendering/Lighting and Shaders and the bridge's
 render graph, each engine keeping its own resource binding, Slang compiling to SPIR-V for 3DEngine
@@ -501,6 +502,55 @@ pointer. One commit an engine, after item 3's first part.
     left under 0.5, the opened line's stray under 0.01, the sun stepped an hour each way and the
     glow and the ladder held. Taken after item 58's cut 4 and before its next cut.
 
+    Read on 2026-12-13 with the twin warmed 256, 512 and 1024 frames and F=6's let-go against it
+    over one fixed set of ways: the net excess falls about as one over the warm, a fit through 256
+    and 1024 meeting 512 within 0.06 at frames 30 to 90. About 80 to 86 percent of the leftover at
+    the 256 warm is the twin's mean still holding the store's first, darker frames, since a way's
+    mean holds every ray until it has 256 and its ways bring a ray every 10 frames at c0 to fewer
+    than one in 200 at c3. A part that does not fall with the warm stays, 0.12 to 0.16 of the 256
+    warm's excess at c0 to c2 and 0.21 to 0.22 at c3, about 0.0005 at the points, from two warms
+    and a check at the third. No warm settles within reach, the 1024 warm taking 104 minutes. That
+    part is read against the twin's own rays summed per way over exactly the frames the let-go
+    way's mean holds, a sum kept beside the store and not fed to it, at the 256 warm on the same
+    set. A twin let go whole once is not the bar, since its held mean would carry a restart of its
+    own. The lamp's net and leftover are read against the same kind of sum after it, and any
+    leftover figure names how long the store ran before the change. No lever is built.
+
+    The same-window sum, read the same day at the 256 warm with the rays shared way by way and
+    frame by frame: F=6's let-go reads over it by 2.00, 43.6, 123.2 and 7.31 at c0 to c3 at frame
+    90, 0.59 to 0.72 of its excess over the twin, and 0.0081 at the points against 0.0092 over the
+    twin. Both stores trace the same rays, so the run over the sum is the brighter light the run's
+    rays read where they land: the room lights itself, the let-go ways' light comes back in the
+    next rays, and the twin's held first frames darken its rays the same way. The sum cannot part
+    the restart from the twin's first frames carried back through the bounce, and nothing read
+    shows the restart doing more than moving a way's mean onto the frames after its let-go. The
+    lamp's case is read against the same kind of sum next.
+
+    The lamp's case read the same day, both stores run 256 frames before the switch: against the
+    sum the lamp's net at frame 90 is 2.88, 64.3, 184.4 and 11.4 at c0 to c3 and 0.0111 at the
+    points, of which the no-change let-go's own net is 0.64 to 0.73. The lamp's own part, its net
+    less the no-change let-go's, is 0.022, 0.027, 0.018 and 0.035 of the second lamp's standing
+    light at frame 90, and 0.0187, 0.0112, 0.0074, 0.0042 and 0.0030 at the points at frames 8, 16,
+    30, 60 and 90. So the twin, warmed as long as the case, makes a let-go region read over it with
+    no change at all, and the case's left against it is not the old state's remainder alone, as
+    the measure above meant it to be. The case reads the lamp's net over the twin less, point by
+    point and way by way before any statistic, the net of a third store taken from the twin's at
+    the switch and let go over the same ways with no change; the bounds stay as written. The
+    commit carries that store's own net at frames 8 and 48, the form's last, beside the lamp's, since a part of it
+    that does not fall with the warm, about 0.0005 at the points, may be the restart's own. The
+    store's first frames held in its plain mean leave it a few percent under its settled light for
+    thousands of frames after a load; whether a host sees that is read after item 59, with no
+    lever before.
+    Read on 2026-12-13 in the whole form: the lamp's two cases given the box, within 0.05 from
+    frame 7 and from frame 9 (failing) before, read within from frame 1 after, 0.004 to 0.008 at
+    frames 1 to 48 against floors of 0.008 and 0.007, unchanged; the other six cases and the sun's
+    spreads the same to the third place; 7,186 s of processor time before and 8,163 after, peak
+    614 MB and 1,529 MB. The test's stores take the cell light as given, so the switched store and
+    the third restart the box's ways alike and the case fails only where the switched store keeps
+    what the third does not, the remainder the measure means. That the case can still fail is shown
+    once, the lamp's case given the box with its restart left out read under the new measure, its
+    figures in the commit.
+
 38. **A changed probe's light follows the change at one pace wherever the probe's cell lies.** Found
     on 2026-12-01 by the engine's moved-origin room, which holds that a scene reads the same far
     from the world's origin as at it. With a lamp moved, the room's back wall the lamp lights reads
@@ -700,64 +750,31 @@ pointer. One commit an engine, after item 3's first part.
     the largest first, each cut one commit with the CPU kernel's results unchanged to the bit or the
     ladder no further from the trace, the walk's step under 2%, the engine's times before and after
     beside it and the store's memory with them. The published method's 8.6 ms for its Sponza stands
-    as a known point, not a bound. After item 31.
+    as a known point, not a bound.
 
-    Added on 2026-12-06 at 22:0x from the engine's first table, its `875dde5b` at the pin `fe9b68d`
-    (its reply 204 and the global illumination document). At 1920 by 1080 at `High` with the
-    device's rays on, the split's passes take 90.1 to 95.4 ms of a frame of 94.2 to 101.7 ms, the
-    trace 51.6 to 56.0 ms of that, its rays 4.5 to 5.8 ms and the light at its hits 47.1 to 50.5 ms,
-    the gather 21.2 to 26.1 ms and the merge 5.6 to 7.2 ms. In single runs taken for the order of
-    the cuts and not as readings, the trace reads 8.7 to 10.3 ms with `splitHitLight` left out of
-    each hit against 49.1 to 56.3 ms whole, 40.3 to 47.5 ms with `askHitProbe` left out and 47.6 to
-    52.1 ms with `splitProbeSight` left out, every probe seen whole. A part left out can read more
-    than the code it runs, the kernel being built without it, and no two add to the whole. These
-    three are this module's, in `rc_split.slang`, so the store's probes' light read at a hit is this
-    item's first part, its cost read in the kernel as built before any change to what it computes.
-    The engine cuts its own parts of the hit's light under its item 339. Still after item 31.
+    Its notes from the engine's tables of 2026-12-06 to 2026-12-10, the order of the cuts and the
+    facing table's plan, are in the archive under this item's continued name, with the facing
+    table's reply. The facing table is at `45d4b38`. At a host's three views at 1920 by 1080 at
+    `High`, two rounds under the exclusive lock at its pin `116892e1` with the table built in, by
+    readings not committed, the trace reads 21.53, 19.25 and 18.98 ms against 42.58, 39.48 and
+    35.28 under the loop, the split's passes 56.2, 50.6 and 54.1 ms against 78.4, 71.5 and 72.6,
+    and the table's own pass 0.85 ms. The next cuts are the gather's reads of the merged ways, about
+    16 to 21 ms at `85b0e8c1`'s reading, and the sight's marches, 4.31 to 6.64 ms over the four
+    passes that march it at `93d391e`'s, each read again at the host's pin of `45d4b38` before one
+    is chosen. Cut 4 stays parked unbuilt. After item 59.
 
-    Added on 2026-12-06 at 23:15 from the engine's single runs after its first cut, `85b0e8c1`,
-    at 1920 by 1080 at `High`, view 1, the door and the gallery in turn, each batch with a base run
-    first and last, the base moving up to 4.7 ms within one batch. The trace reads 43.4, 42.3 and
-    39.3 ms, of which this module's light read at a hit, `splitHitLight` with `askHitProbe`, takes
-    34.6, 34.4 and 31.9 ms (the trace 8.8, 7.9 and 7.3 ms without it) and the engine's own light at
-    the hit 5.0, 4.5 and 4.4 ms. The gather reads 26.5, 21.0 and 23.5 ms, of which the reads of
-    the merged ways in `splitProbeLight` take about 21.4, 16.5 and 19.5 ms (the gather 5.2, 5.0 and
-    4.5 ms without them); with `splitProbeMeanLight`'s read of the finest level's own ways in their
-    place the gather is 10.0, 8.0 and 8.7 ms, a figure of the read's cost only, since those ways
-    hold none of the far light the merge brings. The engine's parts left in its split passes are
-    each about 5 ms or under, within the base's drift, so the engine holds its cuts after the first
-    and reads its table again at the pins of items 57 and 31. These two reads of the store, at the
-    hit and at the gather, are this item's first part, about 56 of the 70 ms the two passes take.
-    Still after item 31.
-
-    Added on 2026-12-07 from the engine's table at the pin `040c942`, its `18c8db6c` (its reply
-    206). At 1920 by 1080 at `High` the split's passes take 78.4 to 83.9 ms of a frame of 82.4 to
-    90.4 ms, the trace 39.4 to 43.7 ms and the merge 6.5 to 8.5 ms. In four back-to-back batches
-    against `fe9b68d`, item 57's merge takes 0.79, 0.90 and 1.11 ms more at view 1, the door and
-    the gallery, and the frame 0.85, 1.14 and 1.24 ms more, the trace, the seeds and the engine's
-    passes holding within 0.08 ms. That millisecond of the merge is read under this item beside the
-    two reads of the store. Still after item 31.
-
-    Added on 2026-12-10 from the host's timing-only readings at `93d391e`, view 1, the door and the
-    gallery, two rounds under the exclusive lock, half the spread at most 0.24 ms a pass. The trace
-    reads 41.68, 39.98 and 36.77 ms. With `splitHitLight` returning before its finds it reads 8.60,
-    7.36 and 6.85; with the eight finds kept 8.96, 7.58 and 7.35, the finds 0.21 to 0.50 ms; with
-    the hit's ask kept as well 10.09, 8.54 and 8.35, the ask about 1 ms. The reads after them,
-    `splitShareToward` and `splitProbeMeanLight`'s loop over the finest level's 32 ways, about 16
-    reads a probe and 128 a hit, take 31.59, 31.44 and 28.42 ms, 76 to 79 percent of the trace.
-    With `splitProbeSight` returning 1 the gather reads 0.66 to 1.05 ms less and the four passes
-    that march it 4.31 to 6.64 ms less in all. So a table of the 160 way directions, at most the
-    finds' 0.5 ms, is not taken, and the sight's marches wait behind the next cut. The next cut is
-    a table a probe of the finest level's mean light facing a set of normals, built once a frame
-    for the probes whose ways changed and read at a hit in one to four values a probe in place of
-    the 32-way loop, the hit's reads cut by at least three quarters. It is not bit-identical: it
-    is read on the ladder's scenes against the loop, each scene's mean and largest difference of
-    the bounce at a hit recorded, the order test and the lamp case held, a host's cases within
-    their bounds unwidened, a sheet of the bounce at the three views with the loop, with the table
-    and their difference, the table's bytes beside the store's 787,974,708 and the host's timing
-    at the three views in two rounds. Cut 4, the loop reordered, reorders reads this cut removes,
-    so its patch is kept unbuilt and taken only if the table fails its bounds. Item 31's bounded
-    change comes first, then this cut, then item 59.
+    A host's reading of 2026-12-12 at its pin `7645bd59` with the module at `45d4b38`, 1920 by 1080
+    at `High` with the device rays on, four rounds under the exclusive lock, splits the trace of
+    21.59, 18.99 and 18.81 ms at its three views by leaving one part at a time out of the hits. The
+    rays alone take 5.86, 5.81 and 4.42 ms, the hits' light 15.73, 13.18 and 14.39. Of the hits'
+    light, `splitHitLight`'s probes' light takes 13.62, 12.13 and 13.19: each probe's share toward
+    the hit 6.61, 5.69 and 6.02, its facing light's four loads 5.60, 4.87 and 4.91, and the ask for
+    the next frame 4.44, 3.00 and 3.94, that last confounded since fewer probes stand without it.
+    The host's own light at the hit takes 5.06, 4.15 and 4.67. The parts overlap, and the base
+    varies between runs by 0.06, 0.47 and 0.59 ms. Each of a hit's eight probes costs a table find,
+    one load from its ways' block and four from its facing block, two places apart in the 788 MB
+    store. The probes' reads at the hit stand beside the gather's reads and the sight's marches as
+    a candidate for the next cut, read again at the host's pin before one is chosen.
 
 59. **The store's kept light reads far from the origin as at it.** Written on 2026-12-10 from a
     host's room with a mirror, a probe and soft shadows, read at the origin and at places from 4096
@@ -846,8 +863,9 @@ Replies of the items done up to 18 and of items 50, 51, 53, 54 and 55 stand in R
 
 Item 34's third commit, the lamp's edge tests and the court's sun stepped split into a test of its own stand in REVIEW-ARCHIVE.md under Replies archived.
 
-Item 57's reply, the replies to verdicts 5 and 6, and item 58's first and second commits and the
-ladder's bound on its split loops stand in REVIEW-ARCHIVE.md under Replies archived.
+Item 57's reply, the replies to verdicts 5 and 6, item 58's first and second commits, the ladder's
+bound on its split loops and item 58's facing table stand in REVIEW-ARCHIVE.md under Replies
+archived.
 
 Item 31's first commit, in the commit carrying this line, the item left open on its second commit,
 which marks the ways whose hits read a probe that restarted. Given the boxes a change lights, a way
@@ -1014,104 +1032,47 @@ alone and the let-go passed down the levels carry there is read before a lever i
 goes to review with its figures before it is built, and a change to the rule is read on the whole
 form's eight cases, the sun steps and the ladder's steady rows, every bound as written.
 
-Item 58's facing table, in the commit carrying this line. A probe of the finest cascade keeps its
-light facing each of 72 normals, laid out as its ways are at 6 a side for each half of the sphere
-(`SplitFacingSide`), each the sum of the means of its own ways the merge kept at the frame by the
-cosine of the way's middle off the normal, with the sum of those cosines (`keepSplitFacings`), which
-an engine dispatches once a frame after the merge into the finest, a thread for each normal of each
-entry of the finest pool. A hit reads each probe at the four normals about its face's normal by
-their bilinear weights (`splitProbeFacingLight`) where the loop read the 16 of the probe's 32 ways
-its face sees at the mean, a quarter of the reads. Every standing probe of the finest merges at
-every frame, so every standing probe's facing light is kept anew at every frame. At the default
-shape of 16,384 slots the table takes 18,874,368 bytes, the store 806,849,076 against 787,974,708
-and the finest's merged light 60,817,408 against 41,943,040, within the bound of 2^27. Over 84,024
-normals of 1,167 probes, 7,595 of whose means merged to none, the kept light lies within 0.000000 of
-the means by their cosines, each normal reads itself by at least 0.999999, 2,000 normals over the
-sphere read weights summing to 1.000000, none outside 0 to 1, and across the circle between the
-halves the weights lie up to 0.000601 apart (`dotnet test RadianceCascades.Tests --filter
-FullyQualifiedName~SplitStoreTests`).
+Item 31's measure, in the commit carrying this line. In the lamp's two cases given the box,
+`A_Lamp_Switched` runs a third store beside the steady store, copied from it at the switch and let
+go over the same box with no change, and reads each frame's gather less the third store's over the
+steady store's, point by point, before the parts, the 90th part and the bound at frame 8, the
+bounds as written. In those two cases the steady store is gathered at every frame from the switch,
+as the other two are, since a gather asks for the probes it reads for the frame after. The other
+cases run as at `45d4b38`, and the read line carries the lamp's and the third store's mean over the
+steady store at frame 8 and at the form's last.
 
-On each round's store of the ladder's scenes, the light a hit at a scene's points and at its
-bounce's cells takes by the table lies from the loop's as below over the last round at the module's
-configuration, the mean and the largest |table - loop| beside the loop's mean, and at an engine's
-within 0.0002 of these at the mean and 0.005 at the largest, by readings not committed.
+The table gives each lamp case given the box read whole where RC_LADDER is set, the first frame
+from which it lies within 0.05, its worst part at frames 1, 4, 8, 16 and 48, and its points' 90th
+part before the switch and at frame 16 (`RC_LADDER=.github/LADDER.md dotnet test
+RadianceCascades.Tests --filter FullyQualifiedName~A_Lamp_Switched`).
 
-| Scene | Points | Cells |
+| Case given the box | At `45d4b38` | With the third store |
 |---|---|---|
-| Door | 0.0003, 0.0028 of 0.364 | 0.0009, 0.044 of 0.917 |
-| Lamp box | 0.0024, 0.0079 of 0.275 | 0.0021, 0.031 of 0.242 |
-| Lit room | 0.0006, 0.0034 of 3.22 | 0.0007, 0.031 of 3.01 |
-| Lintel | 0.0046, 0.0135 of 0.405 | 0.0021, 0.0077 of 1.42 |
-| Open box | 0.0030, 0.0083 of 1.78 | 0.0025, 0.020 of 1.79 |
-| Long hall | 0.0014, 0.0029 of 0.921 | 0.0009, 0.0097 of 0.968 |
-| Vestibule | 0.0017, 0.0086 of 0.758 | 0.0016, 0.027 of 1.69 |
-| Court | 0, its points facing along z | 0.0014, 0.015 of 0.293 |
-| Wall under a lamp | 0.0080, 0.028 of 0.900 | 0.0044, 0.032 of 0.502 |
-| Thin wall | 0.0004, 0.0042 of 0.0140 | 0.0053, 0.159 of 0.232 |
-| Held out | 0.0014, 0.0064 of 0.490 | 0.0014, 0.015 of 0.494 |
+| Lamp switched on | 7, 0.039, 0.053, 0.036, 0.011, 0.005, 0.325 to 0.022 | 1, 0.007, 0.007, 0.008, 0.007, 0.007, 0.325 to 0.016 |
+| Lamp switched off | 9, 0.023, 0.058, 0.061, 0.013, 0.005, 0.337 to 0.024 | 1, 0.006, 0.007, 0.007, 0.004, 0.007, 0.337 to 0.012 |
+| Lamp switched on, its let-go left out | not read | 43, 0.270, 0.237, 0.225, 0.132, 0.035, 0.325 to 0.147 |
 
-The thin wall's largest is cell 703 at (0.999, 0.5, -0.125) facing -x, at the top of the wall's face
-toward the lamp, on the lit side, the wall standing from x of 1 to 1.25 and the lamp's face at x of
-0.5. The table reads 9.917, the loop 10.077 and the trace 11.073 there at the module's configuration
-and 10.096, 10.259 and 11.073 at an engine's, the table 1.6% further from the trace, where the lit
-cells' loop reads a median of 0.994 of their trace and quartiles of 0.681 and 1.454 at the module's
-and a median of 0.887 at an engine's.
+The floors stay 0.008 and 0.007. The lamp's points lie 0.0001 over the steady store at frame 8 and
+0.0001 under it at frame 48 switched on, and 0.0028 over and 0.0003 under switched off, the third
+store's the same to the fourth place at both, and the form ends at frame 48. The test's stores take
+the cells' light as given, so the switched store and the third restart the ways the box crosses
+alike, and the case fails only where the switched store keeps light the third does not. That it
+still fails there is read once, the lamp switched on given the box with the switched store's
+let-go left out by a change not committed, the table's last row, its points 0.0795 under the
+steady store at frame 8 and 0.0137 at 48 against the third store's 0.0001 over and 0.0001 under.
+The six other cases and the sun stepped given spreads read as at `45d4b38` to the third place, the
+strip's 90th part stepping from 0.687 to 0.119 by frame 16 given the box and from 0.706 to 0.494
+given spreads. The court's sun stepped an hour each way passes as its reply above reads it, within
+a 20th from frames 2 and 5, 0.008 and 0.012 at frame 8, its grain 0.043 and 0.039 at frame 8 and
+0.019 and 0.022 at frame 16, in 3 hours 4 minutes on eight of the slower cores
+(`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~The_Courts_Sun_Stepped`). The ladder's rows stand as LADDER.md holds them, since
+the change touches no library code and no test of the ladder.
 
-LADDER.md, written with the commit in 2 h 4 m on 28 threads under a 24G scope, its `memory.peak`
-16,107 MB (`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
-FullyQualifiedName~The_Ladder`), reads the split store 0.057 and 0.310 at the module's configuration
-and 0.068 and 0.441 at an engine's against 0.056, 0.305, 0.068 and 0.444 under the loop at
-`cad626f`, whose rows are `d6090f0`'s, the thin wall's leak 0.06614 and 0.06015 against 0.06371 and
-0.05809 with 0.06387 traced, its gain 0.506 and 0.497 against 0.503 and 0.496, and the held-out
-points 0.005 and 0.009 and 0.008 and 0.012 against 0.006, 0.012, 0.006 and 0.010. No part's steady
-ratio moves past 0.007, the most the wall under a lamp's bottom left at an engine's, 1.080 against
-1.087, and the lamp box's walls, 0.733 against 0.737, and the wall under a lamp's worst at an
-engine's reads 0.102 against 0.097. The thin wall's shadow reads its middle 0.021 and its edge 0.050
-of the lit light at the module's against 0.017 and 0.047, and 0.009 and 0.029 against 0.008 and
-0.026 at an engine's, traced 0.005 and 0.004. No bound breaks, the dense rows, the traced loop, the
-vestibule's rounds and the corridor walked read the same to the bit, and the split store's line
-reads 513.8 MB against 504.8. The README's figures of the split rows and the shadow are these.
-
-Where RC_LADDER is set, each test named in a filter of its own, the split's tests pass with the
-table but the lamp switched. The walk swings 0.022 and 0.015 and steps 0.011 and 0.004 at worst and
-at the 99th part at an engine's configuration and 0.011, 0.006, 0.005 and 0.003 at the module's,
-under its bound of 0.012, and the line at 64 frames steps 0.140, 0.118 and 0.118 against 0.116,
-0.104 and 0.114 on the mirrored wall, as at `e425012`. The still lamp box, the surface turned into
-view, the lamp's edge within an eighth (0.960 and 0.901 of its trace), the thin wall's dark room
-(0.00000, the lit room 0.953), the court's sun stepped an hour and the sun given spreads (0.494 at
-frame 16 of 0.706) pass, ten tests with the walk and the line's three in 10,714 seconds on four
-cores under a 12G scope, `memory.peak` 6,588 MB, and the lid passes alone under 20G after its arrays
-failed beside them under 12G. `A_Lamp_Switched` fails with the table as at `cad626f`, its eight
-cases the same to the digit in both trees, in 703 seconds alone against 1,013, so item 58's readings
-stand on `cad626f`'s rule and the mend comes under item 31 after this commit.
-
-The split store lit by itself reads the ladder's scenes as below under the loop at `cad626f` and
-with the table, the mean and the worst part off the trace at frame 512 at the module's configuration
-and at an engine's, in 80 and 78 minutes on 28 threads under a 24G scope, `memory.peak`
-3,853 and 3,968 MB (`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
-FullyQualifiedName~The_Split_Store_Lit_By_Itself`). Every scene's leak reads 0.00000 in both trees,
-under its bound of 0.002, and the order test passes in both in 14 seconds. With the table the mean
-at frame 512 moves by 0.005 at most, the lamp box's and the thin wall's, and the worst by 0.006, the
-lamp box's, and no part's ratio to its trace moves past 0.008, the wall under a lamp's bottom
-corners, but the thin wall's shadow, whose middle reads 101.899 of its trace against 101.667 at the
-module's configuration and 615.288 against 615.932 at an engine's.
-
-| Scene | Module, loop | Module, table | Engine, loop | Engine, table |
-|---|---|---|---|---|
-| Door | 0.038, 0.042 | 0.039, 0.042 | 0.041, 0.046 | 0.042, 0.046 |
-| Lamp box | 0.318, 0.350 | 0.323, 0.356 | 0.313, 0.342 | 0.318, 0.348 |
-| Lit room | 0.074, 0.075 | 0.074, 0.075 | 0.074, 0.076 | 0.074, 0.076 |
-| Lintel | 0.028, 0.056 | 0.029, 0.057 | 0.026, 0.056 | 0.027, 0.056 |
-| Open box | 0.007, 0.014 | 0.008, 0.015 | 0.013, 0.020 | 0.014, 0.021 |
-| Long hall | 0.014, 0.025 | 0.014, 0.025 | 0.014, 0.022 | 0.015, 0.023 |
-| Vestibule | 0.024, 0.034 | 0.024, 0.035 | 0.025, 0.042 | 0.026, 0.043 |
-| Court | 0.021, 0.030 | 0.021, 0.030 | 0.032, 0.055 | 0.032, 0.055 |
-| Wall under a lamp | 0.027, 0.074 | 0.028, 0.077 | 0.030, 0.077 | 0.031, 0.080 |
-| Thin wall | 2.362, 4.622 | 2.367, 4.624 | 3.026, 6.423 | 3.030, 6.422 |
-| Held out | 0.035, 0.047 | 0.037, 0.050 | 0.043, 0.062 | 0.046, 0.065 |
-
-With the build clean under warnings as errors the suite passed 273 of 275 and skipped the two held
-tests in 2,418 seconds on four cores beside the run lit by itself, its scope's `memory.peak` 6,733
-MB (`taskset -c 28-31 dotnet test RadianceCascades.Tests`). The host's cases, the sheet of the
-bounce at the three views and the timing in two rounds follow at its pin, `keepSplitFacings`
-dispatched after the merge into the finest.
+The eight cases take 8,163 seconds of processor time against 7,186 at `45d4b38`, read alone on
+eight of the slower cores one after the other, the scope's memory at most 1,529 MB against 614
+(`taskset -c 16-23` before the command above). In the build's form the lamp lies within 0.05 from
+frame 1 both ways at floors of 0.004 and 0.005 as at `45d4b38`, and the test takes 341 seconds
+within the suite's run on four of the slower cores against 299, the suite passing 273 of 275 with
+the two held tests skipped in 1,924 seconds against 1,763, its scope's memory at most 7,875 MB
+against 6,954 (`taskset -c 24-27 dotnet test RadianceCascades.Tests`).

@@ -18,7 +18,12 @@ public sealed partial class ProbeMergeTests
         // its quarter of a cell so its probes' ways hold their cap as an engine's do. After 64
         // frames in the light before, each of 48 frames' gather is read by its parts against the
         // store's own steady state in the light after, the mean of the last 16 of 112 frames there,
-        // and the floor is how far those 16 lie from their mean at most. Given the box the change
+        // and the floor is how far those 16 lie from their mean at most. In a lamp's case given the
+        // box, each frame's gather is read less a third store's over the steady store's at that
+        // frame, point by point, the third copied from the steady store at the switch and let go
+        // over the same box with no change, since a store let go with no change reads over a
+        // steady store run as long, its ways' means holding only the frames after the let-go where
+        // the steady store's still hold its first frames. Given the box the change
         // lights, the room for a lamp and the court for the sun as a binding names a light's reach,
         // each way whose rays may cross it lets what it kept go (keepSplitLight with changes), so
         // the change lies within 0.05 by frame 8 and stays, and the court's points' 90th part,
@@ -31,10 +36,10 @@ public sealed partial class ProbeMergeTests
         // in the ladder's run (RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests
         // --filter FullyQualifiedName~A_Lamp_Switched). Elsewhere, as in the build's run, it reads
         // given the box alone after 16 frames in the light before, over 24 frames' gather against
-        // the mean of the last 8 of 40 frames in the light after, in 197 seconds within the suite's
-        // run on four of a desktop's cores (taskset -c 0,2,4,6 dotnet test RadianceCascades.Tests),
-        // since the build's slowest system takes many times what a desktop takes over the 16 by 16
-        // points of each lit point.
+        // the mean of the last 8 of 40 frames in the light after, in 341 seconds within the suite's
+        // run on four of a desktop's slower cores (taskset -c 24-27 dotnet test
+        // RadianceCascades.Tests), since the build's slowest system takes many times what a desktop
+        // takes over the 16 by 16 points of each lit point.
         [CpuKernelFact]
         public void A_Lamp_Switched_Or_The_Sun_Stepped_On_The_Split_Probes_Given_The_Box_It_Lights_Shows_Within_8_Frames() =>
             Switched(whole: !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("RC_LADDER")), sunGivenSpreads: false);
@@ -101,18 +106,39 @@ public sealed partial class ProbeMergeTests
                 }
                 float[] Taken(SplitRun store) => store.Gather()[..lit];
                 // The steady store and the one read after the change run side by side, since each
-                // runs on about one thread and the build's systems have four.
+                // runs on about one thread and the build's systems have four. In a lamp's case
+                // given the box, a third store copied from the steady store at the switch and let
+                // go over the same box with no change runs beside the steady store, which is then
+                // gathered each frame from the switch as the other two are, since a gather asks for
+                // the probes it reads for the frame after.
+                bool third = k.Mode == "box" && k.Name != "sun step";
                 var last = new List<float[]>();
                 var (before, lights) = (Array.Empty<float>(), new float[After][]);
+                var (steadyLights, letGo) = (new float[After][], new float[After][]);
                 Parallel.Invoke(() =>
                 {
                     var steady = Made(k.After);
-                    steady.Frames(Warm + After - Kept);
-                    for (int f = 0; f < Kept; f++)
+                    steady.Frames(Warm);
+                    var copy = third ? new SplitRun(steady) : null;
+                    copy?.Changed(k.Box);
+                    Parallel.Invoke(() =>
                     {
-                        steady.Frames(1);
-                        last.Add(Taken(steady));
-                    }
+                        for (int f = 0; f < After; f++)
+                        {
+                            steady.Frames(1);
+                            if (third || f >= After - Kept)
+                                steadyLights[f] = Taken(steady);
+                            if (f >= After - Kept)
+                                last.Add(steadyLights[f]);
+                        }
+                    }, () =>
+                    {
+                        for (int f = 0; copy is not null && f < After; f++)
+                        {
+                            copy.Frames(1);
+                            letGo[f] = Taken(copy);
+                        }
+                    });
                 }, () =>
                 {
                     var store = Made(k.Before);
@@ -127,6 +153,15 @@ public sealed partial class ProbeMergeTests
                         lights[f] = Taken(store);
                     }
                 });
+                // Where the third store ran, the points' mean light over the steady store's, the
+                // switched store's and the third's, at frame 8 and the last, and each frame's
+                // gather less the third store's over the steady store's, point by point, so what a
+                // let-go leaves over a steady store with no change is not read as the change's.
+                float Net(float[][] of, int f) => Enumerable.Range(0, lit).Average(i => of[f][i] - steadyLights[f][i]);
+                var nets = third ? $", its points' mean over the steady store {Net(lights, 7):0.0000} at frame 8 and {Net(lights, After - 1):0.0000} at {After}, "
+                    + $"less the third store's {Net(letGo, 7):0.0000} and {Net(letGo, After - 1):0.0000}" : "";
+                if (third)
+                    lights = [.. lights.Select((l, f) => l.Select((v, i) => v - (letGo[f][i] - steadyLights[f][i])).ToArray())];
                 var target = Enumerable.Range(0, lit).Select(i => last.Average(l => l[i])).ToArray();
                 var targetParts = ByPart(scene, target);
                 float PartOff(float[] light) => ByPart(scene, light).Select((v, p) => MathF.Abs(MathF.Log(MathF.Max(v, 1e-6f) / targetParts[p]))).Max();
@@ -148,7 +183,7 @@ public sealed partial class ProbeMergeTests
                 };
                 read[j] = ($"{(k.Mode == "spreads" ? "given spreads" : k.Mode == "box" ? "given the box" : "keeping its history")} {k.Name} within 0.05 from frame {(within < 0 ? "none" : within + 1)}, {parts[0]:0.000} at frame 1, {parts[3]:0.000} at 4, "
                     + $"{parts[7]:0.000} at 8, {parts[15]:0.000} at 16 and {parts[After - 1]:0.000} at {After}, its points' 90th part {startPoints:0.000} "
-                    + $"before and {pointsOff[15]:0.000} at 16, the floor {floor:0.000}", holds);
+                    + $"before and {pointsOff[15]:0.000} at 16, the floor {floor:0.000}{nets}", holds);
             });
             var said = string.Join("; ", read.Select(r => r.Said));
             output.WriteLine(said);

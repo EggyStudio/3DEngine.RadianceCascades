@@ -17,6 +17,9 @@ from the last of them alike, the last within a 20th from frame 2 and frame 5 and
 
 Commits that day
 
+- `45d4b38` A probe of the finest cascade keeps its light facing 72 normals once a frame after the
+  merge into it, and a hit reads each probe at the four normals about its face where it read the
+  ways its face sees, with the ladder rows, the figures and the review reply read on that table.
 - `cad626f` A way a change lets go takes each of the six frames from the change alone and then
   weighs its frames alike until it holds 256 rays, its mark of the change kept apart from that
   window until then, and the court's sun step reads its grain at frame 16.
