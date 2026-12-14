@@ -44,7 +44,9 @@ bounded change comes next, then item 58's per-probe table of the hit's light, th
 waits unbuilt behind the table. On 2026-12-11, the table at `45d4b38`, item 31 reopened comes next,
 then item 59, then item 58's next cut; cut 4 stays parked unbuilt. On 2026-12-13 item 31 is done at
 `3bdd5d4`; item 59's mend comes next, then item 60, then item 58's next cut; cut 4 stays parked
-unbuilt.
+unbuilt. Item 59 is done at `6a56406`; item 60 is closed as read; item 58's next cut is the gather
+reading the facing table, the table as built first, built from the child ways only if that moves a
+ladder row or the edge past its bound.
 
 3. **The code's move.** The source is 3DEngine's Rendering/Lighting and Shaders and the bridge's
 render graph, each engine keeping its own resource binding, Slang compiling to SPIR-V for 3DEngine
@@ -599,55 +601,81 @@ pointer. One commit an engine, after item 3's first part.
     store. The probes' reads at the hit stand beside the gather's reads and the sight's marches as
     a candidate for the next cut, read again at the host's pin before one is chosen.
 
-59. **The store's kept light reads far from the origin as at it.** Written on 2026-12-10 from a
-    host's room with a mirror, a probe and soft shadows, read at the origin and at places from 4096
-    to past a million along x and z. With the lamp held, the room past a million reads 63 and 59
-    pixels past 1 against the room at the origin on a hardware device at `ec9ca86`, and 77 and 77 at
-    `040c942`, about 35 of them flat on the lit floor in one cluster where the back wall meets the
-    floor beside a box and a few on the wall; at 73728 it reads six, all at edges. The let-go of
-    `ec9ca86` carries twelve of that cluster into the two frames after a lamp's move, where the whole
-    relight before carried none, and a host's case past a million fails on a device whose rounding
-    differs. Past a million a float's step is an eighth, half the finest probes' spacing. The item
-    reads where the kernels' places round, the probes' corners and the fixed grids' keys, the points
-    the gather reads from, and the rays' starts and hits, each read as an offset from a place the
-    plan keeps in doubles near the eye, against the same room at the origin. It mends them so the
-    held and the let-go frames read past a million as at the origin within the host's bound of 16
-    pixels past 1, the order test and the ladder held to the bit at the origin. Taken after item 58;
-    the host holds its two places past a million until it closes.
-    Decided on 2026-12-13 at 06:0x: the reading goes first, scratch and test side in a tree of its
-    own, the room moved whole by 4096, 73728 and 1,179,648 along x and z so its keys and cells match
-    the origin's, read held and at the two frames after the switch given the box; past a million the
-    share of the places handed in is read apart from the kernel's own by the same room at the origin
-    given those places rounded as there. The kernel's classes are read one at a time only where the
-    kernel's share counts. A mend that changes the interface comes back with its figures first.
-    Read on 2026-12-13 to 06:3x: 4096 clean, 73728 one cluster on the floor beside the wall held,
-    and past a million the kernel's own sums a share as large as the places handed in. Decided: the
-    kernel's classes are read one at a time, the run with none moved equal to the rounded places'
-    run to the bit and the run with all moved equal to the moved room's to the bit before any class
-    is read. The module's own bar for the mend is the room moved whole and handed against an origin
-    at the move reading the origin's figures to the bit, held and let go, and with that origin a few
-    cells off the move reading within 4096's counts; the bound of 16 pixels stays the host's.
-    Read on 2026-12-13 to 07:3x: the march's steps taken at world numbers carry the whole of the
-    kernel's share and the held brightening past a million on x; every other class taken at world
-    numbers alone reads as the rounded places' run, the march's handed places 232 points at most on
-    x. Places handed against an origin read as the origin to 0.0002 at 24 units off it and within
-    4096's counts at 2056; at 10240 the floor at the wall moves. Decided: the places are handed
-    against the frame's origin, kept in doubles by a host and a whole multiple of 512 of the coarsest
-    spacings, the kernels' arithmetic unchanged, and one pass moves the stored cells when the origin
-    steps. The origin steps only when the eye lies more than three quarters of a step from it, so it
-    never toggles at a boundary and the places stay within the reach read clean. The step against
-    int3 cells in the kernel is not taken: the same figures for about 15 sites on the hot path. Its
-    tests: the far room handed against an origin at the move equal to the origin's to the bit, a
-    store whose origin steps mid-run with the pass within 4096's counts of the unmoved store over the
-    frames after, the pass moving every stored cell, a toggling eye stepping the origin once. The
-    interface change reaches the hosts' bindings (N 7.1) and is named in the commit and the README.
-60. **A let-go frame reads the same wherever the room's keys fall in the store's table.** Written on
-    2026-12-13 from item 59's reading: the room moved by 2040, 2048 and 6144 along x reads the second
-    frame after the lamp's switch 172 points past 1 on one wall part, at most 0.120, where held and
-    the first frame read none and 24 and 4096 read none, following the table's layout as the keys
-    move and not the float step. The item reads where the layout enters a let-go way's frames, a
-    collision, an eviction or an order of the pass, and mends it so the moved rooms' let-go frames
-    read as the origin's. Taken after item 59's commit.
+    The gather's reads first, in form (b): the facing table built from the 128 child ways and the
+    gather reading it in place of the loop over the merged ways. On the module's processor pass 7
+    falls from 29.4 to 9.4 G and pass 13 rises from 69.7 to 229.5 G; at a host, where the gather
+    runs a pixel and the table a probe, the net cut is estimated at 153 G a frame at the least. The
+    edge reads 0.964 and 0.893, the order test 0 of 1536, and the switched lamp passes. The ladder
+    of 2026-12-13, 309 minutes, moves both ways: nearer on the mean at both configurations (0.057
+    to 0.054, 0.068 to 0.066), the court by far, but the leak higher at both (0.06614 to 0.06836,
+    0.06015 to 0.06463), the worst part higher at the second (0.441 to 0.473), and the wall under
+    a lamp further at both. By LADDER.md's rule it stands above the committed store at neither.
+    Decided: not committed as it stands. The cause is split first in a scratch ladder of the four
+    moved scenes (the wall under a lamp, the thin wall, the open box, the court) with the hits
+    reading the new table and the gather the loop, and a mend proposed from its figures; a finer
+    facing grid only if the split puts the moves on the gather's reads off the axes, and the
+    gather left on the loop if no form stands above the committed store. A form is committed on a
+    whole ladder that stands above the committed store at both configurations by LADDER.md's rule.
+
+    Way (2), read on 2026-12-14 on a scratch tree with the hits on the new table and the gather on
+    the loop, 76 minutes on the four moved scenes: the hits alone bring the court nearer (.022/.035
+    to .003/.005 at the first configuration, .039/.064 to .018/.032 at the second), lower the thin
+    wall's leak (.06614 to .06376, .06015 to .05834) and bring the wall under a lamp nearer on the
+    mean; the gather's table read makes every bad move, the wall-facing parts about 2% of the trace
+    lower and the leak higher. Cause: the table's normals sit at the 6 by 6 cells' middles, so a
+    point facing ±x or ±y reads on the rim between the halves, 2.95% of its weight on ways behind
+    it and 5.5% off the cosine. Decided: way (3) with the normals at the cells' corners, 8 a side
+    (130 normals), so every axis reads its exact cosine sum and the off-axis stray falls from 3.62%
+    to 1.97% on the mean and from 8.34% to 6.51% at the worst (a model's figures); the table pass
+    costs 1.81 times as much and grows from 18.87 to 34.08 MB, the net cut at a host still
+    estimated at 10 to 14 ms. Built on form (b)'s tree, the store tests run with one read added:
+    the table's value against the loop's at random normals on the four scenes' stored light, mean
+    and worst, for the corners and for (b)'s middles. Then the four scenes' ladder, and the whole
+    ladder only if they stand above the committed rows; the commit rule above stands.
+
+    Read at a host on 2026-12-14 with its lamps on at 1080p: the module's gi_split_trace takes 63.0,
+    46.0 and 53.3 ms at its three views, beside the host's own largest pass at 73.6, 13.7 and 62.7
+    after its cuts; the trace with the lamps on is the next of this item's reads once the gather's
+    form is settled.
+
+    Way (3) read on 2026-12-14: the corners table equals the loop at every normal it holds and reads
+    each axis by one normal; on the four scenes' stored light its stray off the axes is about 0.55
+    of the middles' (by light, the wall .021 against .035, the thin wall .053 against .088, the
+    open box .006 against .011, the court .024 against .041), and none at the axes. The four
+    scenes' ladder, 97 minutes: the leak and the means nearer at both configurations (the thin
+    wall's leak .06614 to .06119 and .06015 to .05515), but the thin wall's worst .441 to .446 at
+    the second configuration and the wall under a lamp's .096 to .110 at the first; at every
+    ladder face the gather reads as the loop does, so the rises are the hits' cosine read of the
+    merged ways. Not committed. Decided: the thin wall and the wall under a lamp read first in
+    scratch, the hits that move on them named; then, unless a mend stands the whole form above,
+    the change split in two: the gather alone on the corners table, the hits on the committed
+    table, committed on a whole ladder equal to the committed rows at both configurations with its
+    stray recorded and a host's three views read with a sheet before the pin moves; the hits'
+    cosine read a light change of its own under LADDER.md's rule.
+    The rises read by class on 2026-12-14: both are the hits' read at an axis turning exact, the
+    thin wall's back and the lamp cube's +x faces darker on the first (76% of the move), the floor
+    and the near walls brighter on the second, and no class or read keeps the whole form above the
+    committed rows. The split built in scratch: the hits on the committed table, the gather on a
+    second table of 130 corner normals, one pass keeping both (34 MB more at 16,384 slots); store
+    tests 25/25; its whole ladder equal to the committed rows at both configurations, the store 513.8
+    to 530.0 MB at 8,192 slots.
+
+60. **A let-go frame reads the same wherever the room stands from O.** Written on 2026-12-13 from
+    item 59's reading: in the whole Origins form the room a step along x from O, held or stepped,
+    reads the second frame after the lamp's switch 172 points past 1 on one wall part, at most
+    0.1201, where along z reads none. Read the same day and ruled out: the table's layout (at
+    +-4096 every key, count, ask, pool, free list and mark equals the origin's at every frame) and
+    the march's steps (taken about the start's field cell corner, the short form's cluster at -4096
+    and +4096 goes, but the whole form's 172 and 0.1201 stand to the point while the march pass
+    rises 5.5% in instructions, so that mend is not taken). Next: item 59's class harness on the
+    whole form at -4096, the places rounded at the origin first and then the class masks, to name
+    the class that carries the 172; mended so the moved room's let-go frames read as the origin's.
+    The Origins test's bound stays "stepped at most its held twin" until then.
+    Closed as read the same day: the 172 is one ray more or fewer in one let-go way read as the
+    mean of six or seven rays (way 154 of the cascade-2 probe at cell (-4,4,-2), by the lamp wall's
+    top edge), moved by the rounding at the room's distance from O of the places a march is handed
+    (class 4) or of its steps (class 8), each alone. No one class's mend clears it, and the steps'
+    mend alone costs pass 4 5.5%, so neither is taken; the Origins bound stays as written.
 
 ## Verdicts
 
@@ -832,3 +860,168 @@ job's test step took 47.5 minutes, its trx 2,843 seconds with the lamp's edge po
 the end, and the other long tests there took 1.0 to 2.2 times their time here. Where xunit starts
 the Origins test ahead of the lamp's edge point, the step may grow by its time on the runner, about
 160 to 350 seconds.
+
+Item 60's reading, in scratch harnesses not committed. Each takes the lamp room of the class
+`Origins` as two stores side by side, one at the world's origin and one moved along x with its
+origin held at the world's, and reads them against each other after every frame, region by region
+of the store's uints, and at each read by the points further than one of 256 levels of the read's
+99th part from the room at the origin. The short form takes 4 by 4 points a lit point over 16
+frames' warm, the whole form 16 by 16 over 64.
+
+At 4,096 along -x and along x every key stays, and the counts, the ages, the table, the asks, the
+seed bins, the pools with each probe's cell moved by the step, the free lists and the marks equal
+the origin's at every frame. The short form reads at -4,096 14, 70 and 60 points past a level on
+the top middle part at the first three frames after the switch, and at 4,096 7 and 5 on the top
+middle and top right parts at the first. At 2,040 and 2,048, where the keys move, it reads none.
+So the table's layout does not carry the let-go frames' difference. From the warm's first frame 3
+to 9 of the finest ways a frame take a ray more or fewer than the origin's, ways of probes of the
+third and fourth cascades in the lamp wall's plane, and at the frames after the switch a let-go
+way's light is the mean of few rays. In the short form the room at the origin given the places
+rounded as at -4,096 reads no point past a level, and with item 59's classes of the kernel's places
+the march's steps taken alone at world numbers give the moved room's figures line for line, every
+class but the steps reading none.
+
+The march was then taken about the corner of the finest field cell its start lies in, through the
+field read about that base, its corners less the base, its choice of cascade and its hits' light
+handed the places back. The short form reads no point past a level at -4,096, 4,096, 2,040 and
+2,048. The whole form of the Origins test (`RC_LADDER=.github/LADDER.md dotnet test
+RadianceCascades.Tests --filter FullyQualifiedName~Origins`) reads with it as below, beside its
+reading at `6a56406` in item 59's reply.
+
+| Run | Reads off in a bit of 507,904 | Points past a level at the warm's middle, held, the first frame and the second | Worst |
+|---|---|---|---|
+| 1,179,648 along x and along z | 0 | 0, 0, 0 and 0 | 0 |
+| A step along -x, the origin held at the world's | 348,823 | 0, 0, 0 and 172 | 0.1201 |
+| The origin stepped along x at the warm's middle | 254,887 | 0, 0, 0 and 172 | 0.1201 |
+| A step along -z, the origin held at the world's | 263,197 | 0, 0, 0 and 0 | 0.0017 |
+| The origin stepped along z at the warm's middle | 130,285 | 0, 0, 0 and 0 | 0.0017 |
+
+The 172 points and their 0.1201 stand as they were, so the march's steps carry the short form's
+difference and not the whole form's. With the change the march pass, `traceSeenRays`, retires
+5.54% more user-space instructions in the Origins test's short form, 183.192 G against 173.568,
+and 4.68% more in the test of the closed room seen at its floor alone, and the merge at the finest
+cascade 5.50% more, each pass counted on the slower cores' unit by a scratch counter around its
+dispatch. Taken about the finest cascade's own corner the march pass retires 4.43% more. The rest
+is paid at each step, the place handed back to the field's choice of cascade and the base taken
+from each corner read, since an engine's field chooses its cascade from places at their distance
+from the frame's origin. The change is not taken and the march stands as it is. The whole form
+read by class follows.
+
+The whole form at -4,096 along x, 16 by 16 points over 64 frames' warm and four frames after the
+switch, each class taken at world numbers as in item 59's reply, reads as below. The room moved
+whole reads at the second frame 172 points past a level on the top right part at most 0.120, at
+the third 734 there at most 0.044 and at the fourth 395 on the floor's middle at most 0.019.
+
+| Taken at world numbers | Points past a level at the four frames | Against |
+|---|---|---|
+| No class, the places rounded as at -4,096 | 0, 0, 0 and 0 | the origin |
+| The probes' cells and places | the rounded run's line for line | the same |
+| A seen point's sight of a probe | the rounded run's line for line | the same |
+| The hits, the change boxes and the seeds | the rounded run's line for line | the same |
+| The places a march is handed | 0, 172, 0 and 0, at most 0.120 | the same |
+| The probes' cells, the sight and the places a march is handed | the places a march is handed alone line for line | the same |
+| The march's steps | the moved room's line for line | the same |
+
+At the second frame the last two runs and the moved room part from the rounded run at one way that
+holds light, way 154 of the probe of the third cascade at cell (-4, 4, -2), by the lamp wall's top
+edge. There the room at the origin takes 7 rays and reads 1.4286, one ray of 10 in seven, and each
+of the two classes takes 6 and reads 1.6667. Every other way whose frame's rays differ reads no
+light in either. So the 172 points are one dark ray more or fewer in a let-go way whose light is
+the mean of its frame's few rays, and the rounding of either class at the room's distance from the
+origin moves it. The four runs side by side took 555 to 2,052 seconds each on four of the slower
+cores, by `Scratch60_Diverge`, a scratch test not committed.
+
+Item 58's gather reading a table of its own, in the commit carrying this line. Past the 72 normals
+a hit reads, `keepSplitFacings` keeps each standing probe of the finest's light facing 130 gather
+normals, the corners of the texels of a square of 8 a side for each half of the sphere laid out as
+its ways are (`SplitGatherSide`), each the sum of its 128 merged ways by the cosine at the way's
+middle beside the sum of those cosines. `gatherSurface` reads each probe at the four gather normals
+about a point's own by their bilinear weights (`splitGatherFacingSum`), four loads a probe where its
+merged ways facing the point took about 64. A hit reads the table of 72 normals kept from the means
+as at `6a56406`, so its light is as there. One pass keeps both tables, a thread a normal, and
+`SplitStoreShape.FacingLights` counts both, so a host dispatching that pass by it dispatches the
+gather's normals with it. The finest's merged light holds 362 float4 a probe against 232
+(`SplitStoreShape.MergedSlots`), and the store at the default 16,384 slots takes 840,927,796 bytes
+against 806,849,076, 34,078,720 more, 802.0 MB in the README against 769.5 (`dotnet test
+RadianceCascades.Tests --filter FullyQualifiedName~SplitStoreTests`).
+
+The rises of way (3) are read by class first, in a scratch tree not committed. Each hit read the
+committed table to the steady state, then one round ran with the hits of one class on the corners'
+table from the merged ways, by the axis the hit's face lies along, by its cascade and by its
+distance from the part's middle. Each kind's classes sum to the round with every hit moved within
+0.00001, and the round with none equals the committed rows. On the thin wall at an engine's
+configuration the floor past it reads 0.64341 to 0.64014 in that one round, the whole of its steady
+move. Of the 0.00327 the hits on faces along +x carry 0.00249, those along -z 0.00053, +y 0.00014
+and +z 0.00011, the first cascade's hits 0.00137 and the second's 0.00190, and the hits 1 to 4 units
+from the part 0.00341, those nearer 0.00015 the other way. Those faces are the wall's back and the
+lamp's box's face along +x, and read at their axis they take no light from behind, so the wall's
+back reads its share 0.06015 to 0.05578. On the wall under a lamp at the module's configuration the
+bottom left reads 1.09417 to 1.10756 in that round. The hits on the floor carry 0.00779 of it, those
+on the side wall facing -z 0.00644, +z 0.00162 and -x 0.00157, less 0.00413 on the ceiling, all of
+them the finest cascade's and most 1 to 4 units off. Both are the hits' read at an axis turning
+exact, one face darker and another brighter, and no class or read of them keeps the whole form at or
+above the committed rows, so the change is split and the hits keep the committed table.
+
+The whole ladder reads every row as LADDER.md held it at `6a56406`, since every face of the ladder's
+scenes lies along an axis, where the gather's table reads as the loop, and the hits read the table
+they read there (`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~The_Ladder`). Of LADDER.md's lines the date, the tree and the store's size
+change, 530.0 MB against 513.8 at 8,192 slots, and its paragraph on the run is written anew. It took
+410 minutes on 16 threads, beside an engine's tests in its last hour, the split loops 8 at once and
+the scope's `memory.peak` 16,462 MB. The push suite (`dotnet test RadianceCascades.Tests`) reads as
+at `6a56406` but for the store's sizes, the store tests' frames and the new tests. The lamp's edge
+reads 0.964 and 0.893, the order test 0 of 1,536 hits and 0 points apart, and the switched lamp's
+frames and the corridor walked read line for line as there. The store tests' frames keep the tables
+at each merge as a host does, so the hits of their later frames read a kept table, and the merge
+test counts 35,851 ways reached by no ray against 35,749. Under a scope of 14G on 16 threads the
+Origins test runs 8 stores at once and ends in the runtime's OutOfMemoryException, at `6a56406` as
+with the change, and under 24G it passes, its runs reading line for line as at `6a56406`.
+
+Off the axes the gather's table reads near the loop over the merged ways. At each split loop's
+last store of the four scenes way (3) moved, each finest probe's light facing 16 normals spread by
+a hash, read by the table, lies off the loop by the shares below, over the normals whose loop
+takes at least 0.02 of the scene's mean, and at the six axes it lies off by none (`Scratch58S`, a
+scratch test not committed). The rows of those scenes in that run equal the committed rows.
+
+| Scene | Configuration | Mean of each normal's share | By light | Signed by light |
+|---|---|---|---|---|
+| The thin wall beside a lamp | the module's | 0.215 | 0.054 | -0.015 |
+| The thin wall beside a lamp | an engine's | 0.212 | 0.051 | -0.011 |
+| The wall under a lamp | the module's | 0.023 | 0.022 | +0.005 |
+| The wall under a lamp | an engine's | 0.023 | 0.021 | +0.006 |
+| The open box under a sky | the module's | 0.006 | 0.006 | -0.0004 |
+| The open box under a sky | an engine's | 0.006 | 0.006 | -0.0004 |
+| The court between arcades | the module's | 0.036 | 0.024 | -0.001 |
+| The court between arcades | an engine's | 0.036 | 0.024 | -0.001 |
+
+Each pass's user-space instructions in the Origins test's short form, counted on the slower cores'
+unit by a scratch counter around its dispatch, the test alone on sixteen of them, read as below.
+
+| Pass | At `6a56406` | With the change | What each counts over |
+|---|---|---|---|
+| `gatherSurface` | 29.447 G | 9.375 G | 222,208 points over 28 gathers, 132,520 a point against 42,190 |
+| `keepSplitFacings` | 69.735 G | 488.162 G | 78,120 standing probes of the finest over 126 frames, about 620 a frame, 892,665 a probe against 6,248,874 |
+| The two | 99.18 G | 497.54 G | |
+
+The other passes together read 0.11% more, and the whole test 1,742.92 G against 1,343.19. So the
+CPU test costs 5.0 times as much in the two passes and 1.3 times in sum, since over its frames the
+tables' probes outnumber the gather's points. A host's view at 1920 by 1080 gathers 2,073,600
+points a frame and stands at most 16,384 probes of the finest at the default slots. By the counts
+its gather would retire 187.3 G fewer a frame and its tables at most 87.8 G more, the two even at
+34,970 standing probes, 2.1 times the pool. Scaled by the same ratios from the host's times by
+readings not committed, the table's 0.85 ms at `45d4b38` and the gather's 26.5, 21.0 and 23.5 ms at
+`85b0e8c1`, the tables would take 5.95 ms and the gather 8.44, 6.69 and 7.48, 13.0, 9.2 and 10.9 ms
+less at the three views. These are an estimate from the CPU's counts and not a reading, which the
+engine's binding will time, and a host's three views are read with a sheet before its pin moves to
+this commit.
+
+The store's tests read the gather's table where the gather reads it. Its merge runs the facing pass
+after the merges, and each gather normal's light reads within 0.000001 of the loop over the merged
+ways by the cosines at their middles over 151,710 normals
+(`A_Split_Finest_Probe_Keeps_Its_Light_Facing_Each_Gather_Normal_As_Its_Merged_Ways_By_The_Cosines_Of_Their_Middles`).
+A point's read holds one gather normal alone at its own by at least 0.999998, its two halves read
+0.000401 apart, each axis reads the one normal along it by 1 and the others by none
+(`A_Face_Along_Each_Axis_Reads_The_Gather_Normal_Along_It_Alone`), and the gather's cause reads
+the table at a point's four normals. The store's 25 tests pass. The hits' read of the merged ways
+at the corners, which moved the thin wall's worst and the wall under a lamp in way (3), waits as a
+light change of its own under LADDER.md's rule.

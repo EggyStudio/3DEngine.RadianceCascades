@@ -60,11 +60,14 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
             }
         }
 
-        // Merges each cascade's ways from the coarsest down.
+        // Merges each cascade's ways from the coarsest down and keeps the finest's light facing
+        // the facing normals and the gather normals (keepSplitFacings), which a hit and the
+        // gather read, as an engine dispatches it after the merge into the finest.
         public void Merge(Vector3 eye, uint frame)
         {
             for (int c = shape.Cascades - 1; c >= 0; c--)
                 Run(14, eye, frame, [], shape.CascadeLights(c), c);
+            Run(19, eye, frame, [], shape.FacingLights);
         }
 
         // Keeps each way's light from the frame's sums.
@@ -332,8 +335,9 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
     public void A_Split_Gather_Takes_The_Same_Light_At_A_Point_From_Wherever_The_Eye_Stands()
     {
         // Points along a line out to 16 from the eye, each finest probe holding along every merged
-        // way a light that rises with its place, so a point takes pi times the probes' light about
-        // it by their trilinear weights. The eye at the line's start, at its middle and past its
+        // way a light that rises with its place, its light facing the gather normals kept from
+        // those ways (keepSplitFacings), so a point takes pi times the probes' light about it by
+        // their trilinear weights. The eye at the line's start, at its middle and past its
         // end reads each point the same, the probes standing on a grid fixed in the world, and the
         // light steps nowhere along the line.
         var line = Enumerable.Range(0, 1601).Select(i => (new Vector3(i * 0.01f, 1.5f, 0.2f), Vector3.UnitY)).ToArray();
@@ -348,6 +352,7 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
                 var light = 1 + place.X / 4;
                 (store.Light[at], store.Light[at + 1], store.Light[at + 2]) = (light, light, light);
             }
+        store.Run(19, eyes[0], 1, [], Shape.FacingLights);
         var taken = eyes.Select(eye => store.Run(4, eye, 1, points, line.Length)).ToArray();
         float worst = 0, apart = 0, steepest = 0;
         for (int k = 0; k < line.Length; k++)
@@ -1005,7 +1010,9 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
                         corners.Add((lean * weight, above, corner == 0, level,
                             new Vector3(place.Item1, place.Item2, place.Item3) * 2 * spacing));
                 }
-                var result = new Vector4[SplitStoreShape.MergedSlots(c)];
+                // The merged ways and at the finest their means, the light kept facing the facing
+                // normals and the gather normals past them read by their own tests.
+                var result = new Vector4[SplitStoreShape.MergedWays(c) + (c == 0 ? SplitStoreShape.BaseWays : 0)];
                 static Vector4 Of(Vector4 self, float left, Vector4 up) => self.W < 0 ? new(0, 0, 0, -1)
                     : new Vector4(self.X + left, self.Y + left, self.Z + left, left) + (up.W < 0 ? Vector4.Zero : self.W * up);
                 for (int w = 0; w < ways; w++)
@@ -1265,7 +1272,6 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
         var probes = store.Probes(eye, 1);
         HashedLight(store, probes);
         store.Merge(eye, 1);
-        store.Run(19, eye, 1, [], Shape.FacingLights);
         var ways = store.Run(18, Vector3.Zero, 0, [], SplitStoreShape.BaseWays);
         var normals = store.Run(20, Vector3.Zero, 0, [], SplitStoreShape.Facings);
         var (means, unmerged, facings) = (SplitStoreShape.MergedWays(0), 0, 0);
@@ -1295,6 +1301,50 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
     }
 
     [CpuKernelFact]
+    public void A_Split_Finest_Probe_Keeps_Its_Light_Facing_Each_Gather_Normal_As_Its_Merged_Ways_By_The_Cosines_Of_Their_Middles()
+    {
+        // The corridor's probes after the merge of the light hashed along their ways, each probe
+        // of the finest keeps its light facing each of the 130 gather normals (keepSplitFacings)
+        // past its light facing the facing normals as the sum of its merged light along the second
+        // cascade's ways, each by the cosine of the way's middle off the normal where the way faces
+        // it, with the sum of those cosines in w, a way merged to none left out, so a point facing
+        // one of those normals reads the light the loop over the probe's merged ways gives it.
+        var points = CorridorFaces();
+        var eye = new Vector3(0, 1.5f, 0);
+        var store = new Store(Shape, CorridorLitBoxes);
+        store.Frame(eye, 1, points);
+        var probes = store.Probes(eye, 1);
+        HashedLight(store, probes);
+        store.Merge(eye, 1);
+        var ways = store.Run(18, Vector3.Zero, 0, [], SplitStoreShape.MergedWays(0), 1);
+        var normals = store.Run(23, Vector3.Zero, 0, [], SplitStoreShape.GatherFacings);
+        var (merged, unmerged, facings) = (SplitStoreShape.MergedWays(0), 0, 0);
+        float worst = 0;
+        foreach (var (entry, _, _) in probes.Where(p => p.Cascade == 0))
+        {
+            for (int w = 0; w < merged; w++)
+                unmerged += store.Light[4 * MergedAt(0, entry, w) + 3] < 0 ? 1 : 0;
+            for (int f = 0; f < SplitStoreShape.GatherFacings; f++, facings++)
+            {
+                var want = Vector4.Zero;
+                for (int w = 0; w < merged; w++)
+                {
+                    var cosine = MathF.Max(Vector3.Dot(TakenAt(normals, f), TakenAt(ways, w)), 0);
+                    var i = 4 * MergedAt(0, entry, w);
+                    if (cosine > 0 && store.Light[i + 3] >= 0)
+                        want += new Vector4(store.Light[i], store.Light[i + 1], store.Light[i + 2], 1) * cosine;
+                }
+                var at = 4 * MergedAt(0, entry, merged + SplitStoreShape.BaseWays + SplitStoreShape.Facings + f);
+                worst = MathF.Max(worst, (new Vector4(store.Light[at], store.Light[at + 1], store.Light[at + 2], store.Light[at + 3]) - want).Length());
+            }
+        }
+        var said = $"over {facings} gather normals of {probes.Count(p => p.Cascade == 0)} probes of the finest, {unmerged} of their merged ways "
+            + $"merged to none, the light kept facing each lies within {worst:0.000000} of the merged ways by their cosines";
+        output.WriteLine(said);
+        Assert.True(worst < 1e-5f && unmerged > 0, said);
+    }
+
+    [CpuKernelFact]
     public void A_Hit_Reads_The_Facing_Normals_About_Its_Own_By_Weights_That_Hold_One_Alone_At_Its_Normal_And_Agree_Across_The_Halves()
     {
         // Each of the 72 facing normals reads itself alone, 2,000 normals spread over the sphere
@@ -1304,16 +1354,64 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
         // lie up to 0.0006 apart, since a texel past an edge of a half's square stands for the
         // texel at that edge of the other half's square (splitFacingOf), so the light a face takes
         // does not step as its normal crosses that circle.
+        var said = ReadsOfATable(20, 21, SplitStoreShape.Facings, "facing normal", out var holds);
+        output.WriteLine(said);
+        Assert.True(holds, said);
+    }
+
+    [CpuKernelFact]
+    public void A_Point_Reads_The_Gather_Normals_About_Its_Own_By_Weights_That_Hold_One_Alone_At_Its_Normal_And_Agree_Across_The_Halves()
+    {
+        // Each of the 130 gather normals reads itself alone, 2,000 normals spread over the sphere
+        // each read four gather normals by weights from 0 to 1 that sum to 1, and a normal a ten
+        // thousandth above the circle between the halves of the sphere reads the gather normals the
+        // one as far below it reads by the same weights within a hundredth over the 130, since the
+        // corners on that circle are held once for both halves (splitGatherFacingOf), so the light
+        // a point takes does not step as its normal crosses that circle.
+        var said = ReadsOfATable(23, 24, SplitStoreShape.GatherFacings, "gather normal", out var holds);
+        output.WriteLine(said);
+        Assert.True(holds, said);
+    }
+
+    [CpuKernelFact]
+    public void A_Face_Along_Each_Axis_Reads_The_Gather_Normal_Along_It_Alone()
+    {
+        // Each of the six axes reads one gather normal by a weight of 1 within a hundred
+        // thousandth, that normal along the axis within a millionth, so a face along an axis, as
+        // each face of a box is, takes the light a probe keeps facing its own normal, which the
+        // test of the gather normals' light reads as the loop over the merged ways by their
+        // cosines gives it. Four normals read about a face's normal blend their cosines into a
+        // lobe wider than the face's own, which takes light from ways behind the face.
         var store = new Store(Shape);
-        var normals = store.Run(20, Vector3.Zero, 0, [], SplitStoreShape.Facings);
+        var normals = store.Run(23, Vector3.Zero, 0, [], SplitStoreShape.GatherFacings);
+        Vector3[] axes = [Vector3.UnitX, -Vector3.UnitX, Vector3.UnitY, -Vector3.UnitY, Vector3.UnitZ, -Vector3.UnitZ];
+        var taken = store.Run(24, Vector3.Zero, 0, Floats(axes.Select(n => (Vector3.Zero, n))), axes.Length);
+        var read = axes.Select((axis, k) => Enumerable.Range(0, 4).GroupBy(j => (int)taken[8 * k + j])
+            .Select(g => (Facing: g.Key, Weight: g.Sum(j => taken[8 * k + 4 + j]))).MaxBy(r => r.Weight)).ToArray();
+        var least = read.Min(r => r.Weight);
+        var off = axes.Select((axis, k) => (TakenAt(normals, read[k].Facing) - axis).Length()).Max();
+        var said = $"each axis reads one gather normal by at least {least:0.000000}, that normal {off:0.0000000} off the axis";
+        output.WriteLine(said);
+        Assert.True(least > 1 - 1e-5f && off < 1e-6f, said);
+    }
+
+    // How a table's normals, listed by the pass list and read about a normal by the pass read,
+    // read each of its count normals itself, normals spread over the sphere and normals either
+    // side of the circle between the halves, with holds true where each normal reads itself by at
+    // least 1 less a ten thousandth, every read's weights lie within 0 and 1 and sum to 1 within a
+    // hundred thousandth, and the reads either side of that circle lie within a hundredth apart.
+    private string ReadsOfATable(int list, int read, int count, string name, out bool holds)
+    {
+        var store = new Store(Shape);
+        var normals = store.Run(list, Vector3.Zero, 0, [], count);
         Dictionary<int, float>[] Read(Vector3[] each)
         {
-            var taken = store.Run(21, Vector3.Zero, 0, Floats(each.Select(n => (Vector3.Zero, n))), each.Length);
+            var taken = store.Run(read, Vector3.Zero, 0, Floats(each.Select(n => (Vector3.Zero, n))), each.Length);
             return [.. each.Select((_, k) => Enumerable.Range(0, 4).GroupBy(j => (int)taken[8 * k + j])
                 .ToDictionary(g => g.Key, g => g.Sum(j => taken[8 * k + 4 + j])))];
         }
-        var itself = Read([.. Enumerable.Range(0, SplitStoreShape.Facings).Select(f => TakenAt(normals, f))]);
-        var least = Enumerable.Range(0, SplitStoreShape.Facings).Min(f => itself[f].GetValueOrDefault(f));
+        var itself = Read([.. Enumerable.Range(0, count).Select(f => TakenAt(normals, f))]);
+        var least = Enumerable.Range(0, count).Min(f => itself[f].GetValueOrDefault(f));
         const int spread = 2000;
         var sphere = Read([.. Enumerable.Range(0, spread).Select(k =>
         {
@@ -1327,13 +1425,12 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
         Vector3 Ring(int k, float z) => Vector3.Normalize(new(MathF.Cos(k * 2 * MathF.PI / around), MathF.Sin(k * 2 * MathF.PI / around), z));
         var above = Read([.. Enumerable.Range(0, around).Select(k => Ring(k, 1e-4f))]);
         var below = Read([.. Enumerable.Range(0, around).Select(k => Ring(k, -1e-4f))]);
-        var apart = Enumerable.Range(0, around).Max(k => Enumerable.Range(0, SplitStoreShape.Facings)
+        var apart = Enumerable.Range(0, around).Max(k => Enumerable.Range(0, count)
             .Sum(f => MathF.Abs(above[k].GetValueOrDefault(f) - below[k].GetValueOrDefault(f))));
-        var said = $"each facing normal reads itself by at least {least:0.000000}, {spread} normals over the sphere read weights summing to "
+        holds = least > 1 - 1e-4f && sums.All(w => MathF.Abs(w - 1) < 1e-5f) && outside == 0 && apart < 0.01f;
+        return $"each {name} reads itself by at least {least:0.000000}, {spread} normals over the sphere read weights summing to "
             + $"{sums.Min():0.000000} to {sums.Max():0.000000}, {outside} of them a weight outside 0 to 1, and across the circle between the halves "
-            + $"the weights lie up to {apart:0.000000} apart over the {SplitStoreShape.Facings}";
-        output.WriteLine(said);
-        Assert.True(least > 1 - 1e-4f && sums.All(w => MathF.Abs(w - 1) < 1e-5f) && outside == 0 && apart < 0.01f, said);
+            + $"the weights lie up to {apart:0.000000} apart over the {count}";
     }
 
     [CpuKernelFact]
@@ -1341,11 +1438,14 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
     {
         // Half the corridor's faces seen at the first frame and all of them four frames on, and
         // each finest probe's own light set along every way and its merged light along every way of
-        // cascade 1, a fifth of each reached by no ray, the reading at each face's point a tenth of
-        // a unit off it gives the weights the gather takes by how much of each probe the point sees
-        // and by the trilinear weights alone, the share of the first lent by probes behind the
+        // cascade 1, a fifth of each reached by no ray, its light facing the gather normals kept
+        // from its merged ways (keepSplitFacings), the reading at each face's point a tenth of a
+        // unit off it gives the weights the gather takes by how much of each probe the point sees
+        // and by the trilinear weights alone, a probe counted where the light it keeps facing the
+        // point's normal holds some weight, the share of the first lent by probes behind the
         // point's plane and the frames since its youngest probe was taken, as the rule read on the
-        // CPU gives them from the kernel's own sight of each probe (splitProbeSight).
+        // CPU gives them from the kernel's own sight of each probe (splitProbeSight) and its own
+        // reading of the gather normals about a normal (splitGatherRead).
         var faces = CorridorFaces();
         var eye = new Vector3(0, 1.5f, 0);
         var store = new Store(Shape, CorridorLitBoxes);
@@ -1364,10 +1464,11 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
                 }
         var points = Enumerable.Range(0, faces.Length / 8).Select(k => (Normal: new Vector3(faces[8 * k + 4], faces[8 * k + 5], faces[8 * k + 6]), Place: PlaceOf(faces, k)))
             .Select(p => (Place: p.Place + p.Normal * 0.1f, p.Normal)).ToArray();
+        store.Run(19, eye, 5, [], Shape.FacingLights);
         var read = store.Run(16, eye, 5, Floats(points), points.Length);
+        var facings = store.Run(24, eye, 5, Floats(points), points.Length);
         var standing = probes.ToDictionary(CellOf, p => p.Entry);
         var taken = store.Keys().Values.ToDictionary(k => k.Entry, k => k.Taken);
-        var ways = store.Run(8, eye, 5, [], 160);
         var spacing = Shape.Spacing;
         // The eight cells about each point and how much of the probe at each the point sees.
         var cells = points.SelectMany(p =>
@@ -1393,8 +1494,9 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
                 var weight = lerps.X * lerps.Y * lerps.Z;
                 var from = cell * spacing;
                 var sight = sights[4 * (8 * i + k)];
-                var facing = Enumerable.Range(0, SplitStoreShape.MergedWays(0)).Any(w => store.Light[4 * MergedAt(0, entry, w) + 3] >= 0
-                    && Vector3.Dot(n, new Vector3(ways[4 * (32 + w)], ways[4 * (32 + w) + 1], ways[4 * (32 + w) + 2])) > 0);
+                var gathers = SplitStoreShape.MergedWays(0) + SplitStoreShape.BaseWays + SplitStoreShape.Facings;
+                var facing = Enumerable.Range(0, 4).Sum(j => facings[8 * i + 4 + j]
+                    * store.Light[4 * MergedAt(0, entry, gathers + (int)facings[8 * i + j]) + 3]) > 0;
                 if (weight <= 0 || !facing)
                     continue;
                 y += weight;

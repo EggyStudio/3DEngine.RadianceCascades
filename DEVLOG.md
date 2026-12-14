@@ -8,8 +8,17 @@ names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit 
 
 ## 2026-12-13
 
+Done that day
+
+- Item 31 at `3bdd5d4`. The bounce follows a change within frames.
+- Item 59 at `6a56406`. The store's kept light reads far from the origin as at it.
+
 Commits that day
 
+- `6a56406` A host hands every place the split passes take against a frame origin that
+  FrameOrigin.Following steps by SplitStoreShape.OriginStep once the eye lies more than three
+  quarters of a step from it, and dispatches the new moveSplitOrigin pass when it steps, so the
+  split store reads far from the world's origin as at it.
 - `3bdd5d4` The lamp switch test reads each frame against a third store let go over the same box
   with no change, so the let-go's own refill is not counted as light the switch left behind.
 
@@ -60,10 +69,6 @@ light, with a way let go taking each of the two or three frames after alone and 
 the ways that read it, beside the order alone and, in the room, the mark alone.
 
 ## 2026-12-08
-
-Done that day
-
-- Item 31 at `a61debf`. The bounce follows a change within frames.
 
 Commits that day
 

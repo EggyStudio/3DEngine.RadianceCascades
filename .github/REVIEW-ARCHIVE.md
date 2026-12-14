@@ -707,6 +707,7 @@ Items closed with their notes as they stood on the review's page when they moved
     floor-alone room 798.4, 1472.9 and 822.1 G, the room with its lid 1156.4, 1505.3 and 1181.0 G,
     and the thin wall 982.6, 1152.9 and 1011.5 G, 3.0, 2.1 and 2.9% over HEAD; all 48 of the
     closing room's per-frame hashes matched the tree's kernel over both configurations.
+    Done at `3bdd5d4`.
 
     On 2026-12-06 taken first after item 57. A sun stepped an hour forward or back in Sponza
     gathers the bounce over many frames with grain while it settles, where the view held still
@@ -854,6 +855,50 @@ Items closed with their notes as they stood on the review's page when they moved
     what the third does not, the remainder the measure means. That the case can still fail is shown
     once, the lamp's case given the box with its restart left out read under the new measure, its
     figures in the commit. Done at `3bdd5d4`.
+
+59. **The store's kept light reads far from the origin as at it.** Written on 2026-12-10 from a
+    host's room with a mirror, a probe and soft shadows, read at the origin and at places from 4096
+    to past a million along x and z. With the lamp held, the room past a million reads 63 and 59
+    pixels past 1 against the room at the origin on a hardware device at `ec9ca86`, and 77 and 77 at
+    `040c942`, about 35 of them flat on the lit floor in one cluster where the back wall meets the
+    floor beside a box and a few on the wall; at 73728 it reads six, all at edges. The let-go of
+    `ec9ca86` carries twelve of that cluster into the two frames after a lamp's move, where the whole
+    relight before carried none, and a host's case past a million fails on a device whose rounding
+    differs. Past a million a float's step is an eighth, half the finest probes' spacing. The item
+    reads where the kernels' places round, the probes' corners and the fixed grids' keys, the points
+    the gather reads from, and the rays' starts and hits, each read as an offset from a place the
+    plan keeps in doubles near the eye, against the same room at the origin. It mends them so the
+    held and the let-go frames read past a million as at the origin within the host's bound of 16
+    pixels past 1, the order test and the ladder held to the bit at the origin. Taken after item 58;
+    the host holds its two places past a million until it closes.
+    Decided on 2026-12-13 at 06:0x: the reading goes first, scratch and test side in a tree of its
+    own, the room moved whole by 4096, 73728 and 1,179,648 along x and z so its keys and cells match
+    the origin's, read held and at the two frames after the switch given the box; past a million the
+    share of the places handed in is read apart from the kernel's own by the same room at the origin
+    given those places rounded as there. The kernel's classes are read one at a time only where the
+    kernel's share counts. A mend that changes the interface comes back with its figures first.
+    Read on 2026-12-13 to 06:3x: 4096 clean, 73728 one cluster on the floor beside the wall held,
+    and past a million the kernel's own sums a share as large as the places handed in. Decided: the
+    kernel's classes are read one at a time, the run with none moved equal to the rounded places'
+    run to the bit and the run with all moved equal to the moved room's to the bit before any class
+    is read. The module's own bar for the mend is the room moved whole and handed against an origin
+    at the move reading the origin's figures to the bit, held and let go, and with that origin a few
+    cells off the move reading within 4096's counts; the bound of 16 pixels stays the host's.
+    Read on 2026-12-13 to 07:3x: the march's steps taken at world numbers carry the whole of the
+    kernel's share and the held brightening past a million on x; every other class taken at world
+    numbers alone reads as the rounded places' run, the march's handed places 232 points at most on
+    x. Places handed against an origin read as the origin to 0.0002 at 24 units off it and within
+    4096's counts at 2056; at 10240 the floor at the wall moves. Decided: the places are handed
+    against the frame's origin, kept in doubles by a host and a whole multiple of 512 of the coarsest
+    spacings, the kernels' arithmetic unchanged, and one pass moves the stored cells when the origin
+    steps. The origin steps only when the eye lies more than three quarters of a step from it, so it
+    never toggles at a boundary and the places stay within the reach read clean. The step against
+    int3 cells in the kernel is not taken: the same figures for about 15 sites on the hot path. Its
+    tests: the far room handed against an origin at the move equal to the origin's to the bit, a
+    store whose origin steps mid-run with the pass within 4096's counts of the unmoved store over the
+    frames after, the pass moving every stored cell, a toggling eye stepping the origin once. The
+    interface change reaches the hosts' bindings (N 7.1) and is named in the commit and the README. Done at `6a56406`.
+
 
 ## Replies archived
 

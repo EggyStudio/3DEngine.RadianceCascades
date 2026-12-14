@@ -252,6 +252,16 @@ void test(uint3 id : SV_DispatchThreadID)
         taken[2u * index] = float4(read.facings);
         taken[2u * index + 1u] = read.weights;
     }
+    else if (pass == 23u && index < SplitGatherFacings)
+        taken[index] = float4(splitGatherFacing(index), 0.0);
+    else if (pass == 24u && index < uint(setup[12]))
+    {
+        // The four gather normals a point's gather facing each point's normal reads and their
+        // weights.
+        SplitFacingRead read = splitGatherRead(seen.normalAt(index));
+        taken[2u * index] = float4(read.facings);
+        taken[2u * index + 1u] = read.weights;
+    }
     else if (pass == 12u && index < splitWays(uint(setup[11])))
         taken[index] = float4(float(splitWayOf(uint(setup[11]), splitWay(uint(setup[11]), index))), 0.0, 0.0, 0.0);
     else if (pass == 13u && index < uint(setup[12]))

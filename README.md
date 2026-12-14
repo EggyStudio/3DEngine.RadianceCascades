@@ -415,20 +415,23 @@ A way no ray reached merges to none and is left out of the ways below and of the
 letting all its light through would let the sky into a closed room. `gatherSurface` over the store's
 buffers gathers a point's light from the finest probes about it alone, each standing probe weighed
 by its trilinear weight and by how much of it the point sees, the march toward it from where the
-point's rays start as `splitSeenCell` reads it, over those standing that hold a way facing the
+point's rays start as `splitSeenCell` reads it, over those standing that keep light facing the
 point, and by the trilinear weights alone where it sees none, so a binding passes it the hits its
 other passes take. Each finest probe keeps its merged light along the second cascade's 64 ways a
 half, the four within each of its own 16 each taking its own light and the light merged above along
-that way, and the gather weighs each of those by the cosine at its middle (`splitMergedWays`), since
-through the finest's own ways it reads a point by a lamp's edge under its trace past the bound of
-the lamp's edge test even where each way holds its exact mean. The share a probe's own rays let
-through along the way toward the point refuses the probes before the face whose rays along that way
-meet the face within their interval, which see the point, and lets all through along a way no ray
-reached, as none reaches a probe behind the face toward it, so a point weighed by that share takes
-its light from past its face. A ray's hit (`splitHitLight`) takes the probes by that share, since a
-march within a hit's own march does not recur. The cascades above feed the merge and are never
-gathered from, so a fixed point's light is read from the same probes and the same chain above them
-wherever the eye stands. The gather asks for each probe it reads with any weight for the frame after
+that way (`splitMergedWays`), and its light facing each of 130 gather normals weighs each of those
+by the cosine at its middle (`keepSplitFacings`), since through the finest's own ways the gather
+reads a point by a lamp's edge under its trace past the bound of the lamp's edge test even where
+each way holds its exact mean. The gather reads each probe at the four gather normals about the
+point's own by their bilinear weights (`splitGatherFacingSum`), four reads a probe where its ways
+facing the point took about 64. The share a probe's own rays let through along the way toward the
+point refuses the probes before the face whose rays along that way meet the face within their
+interval, which see the point, and lets all through along a way no ray reached, as none reaches a
+probe behind the face toward it, so a point weighed by that share takes its light from past its
+face. A ray's hit (`splitHitLight`) takes the probes by that share, since a march within a hit's
+own march does not recur. The cascades above feed the merge and are never gathered from, so a fixed
+point's light is read from the same probes and the same chain above them wherever the eye stands.
+The gather asks for each probe it reads with any weight for the frame after
 (`splitAskRead`), so that probe and the probes above lending it their light stand while a point
 reads them. No seen point asks for a probe beside the one it adds its rays to, and a pool that
 presses would let that probe or a probe above lending it light go and take it again, the point
@@ -443,14 +446,27 @@ point half a finest spacing off the hit's face along its normal (`SplitHitLift`)
 probes about it, each at its light facing the hit's normal, since the light a hit takes is the light
 its face reflects, by the share each lets through toward it and where none lets any through by their
 trilinear weights alone, since by a room's edge the rays of every probe about the place meet the
-next face within their interval, past the place. After the merge into the finest each frame
-`keepSplitFacings` keeps each standing probe of the finest's light facing each of 72 normals, laid
-out as its ways are at 6 a side for each half of the sphere (`SplitFacingSide`), past the means of
-the four merged ways within each of its own ways that the merge keeps (`splitMergedSlots`), a thread
-a normal of each entry of the finest pool (`SplitStoreShape.FacingLights`), each the mean of those
-means weighed by the cosine at the way's middle. A hit reads each probe at the four normals about
-its own by their bilinear weights (`splitProbeFacingLight`), four reads where the means would take
-one for each of the 16 of a probe's 32 ways its face sees at the mean.
+next face within their interval, past the place. After the merge into the finest each frame, and
+before the gather, `keepSplitFacings` keeps each standing probe of the finest's light facing each of
+72 normals, laid out as its ways are at 6 a side for each half of the sphere (`SplitFacingSide`),
+past the means of the four merged ways within each of its own ways that the merge keeps
+(`splitMergedSlots`), each the mean of those means weighed by the cosine at the way's middle, and
+past those its light facing each of the 130 gather normals, the corners of the texels of a square of
+8 a side for each half of the sphere laid out as its ways are (`SplitGatherSide`), each the mean of
+its merged ways weighed by the cosine at the way's middle, a thread a normal of each entry of the
+finest pool (`SplitStoreShape.FacingLights`). A hit reads each probe at the four normals about its
+own by their bilinear weights (`splitProbeFacingLight`), four reads where the means would take one
+for each of the 16 of a probe's 32 ways its face sees at the mean. Four normals' cosines blended by
+those weights make a lobe wider than the face's own cosine, which takes light from ways behind the
+face, so the gather normals stand at the texels' corners, where the six axes lie, and a face along
+an axis reads its own cosine as the loop over the merged ways gives it. On the CPU the facing pass
+costs more than the gather saves. Over the frames of the test of a store handed against its origin
+(`Origins`) the gather takes 9.38 billion instructions and the facing pass 488.16, 497.54 in sum,
+where the gather reading the merged ways took 29.45 and the facing pass keeping the 72 normals
+alone 69.74, 99.18 in sum (by readings not committed). A host gathers far more points against as
+many probes, and at 1920 by 1080 points over the default slots' 16,384 probes of the finest those
+counts give a cut in sum until the finest stands 2.1 times that pool, an estimate an engine's
+binding will time.
 A binding's `hitLight` adds the face's albedo over pi times it to
 the face's own light, so the store's probes carry the light's bounces from frame to frame with no
 grid of probes beside them. The probes a face's points ask for stand about those points on the side
@@ -506,7 +522,7 @@ dotnet test RadianceCascades.Tests --filter FullyQualifiedName~A_Still_Lamp_Box`
 there, so without the gather's asks its light reads the same while up to 246 and 238 of the corners
 its points read and 209 and 210 of the probes above stand unasked at a frame, by readings not
 committed. `SplitStoreShape.Bytes` gives the store's memory, 4 bytes a uint and 16 a float4 of
-light, 769.5 MB at the default shape of 16,384 slots to the finest pool and 6 cascades, the coarse
+light, 802.0 MB at the default shape of 16,384 slots to the finest pool and 6 cascades, the coarse
 pools taking most of it since a probe of the sixth cascade holds 32,768 ways. An engine binds the
 uints and the finest's merged light (`SplitStoreShape.FinestMergedLights`) whole and cuts the
 probes' own light (`SplitStoreShape.OwnLights`), each half of the sums and the coarse cascades'
@@ -527,10 +543,10 @@ A binding that finds points reading dark against its own reference reads each wi
 `gatherSurface` takes by how much of each probe the point sees and by the trilinear weights alone,
 the share of the first lent by probes behind the point's plane, and the frames since the youngest of
 the probes about it was taken. A dark point whose sums are both 0 gathers nothing, none of the
-probes standing about it holding a way its rays reached that faces it, one whose first sum alone is
-0 takes the trilinear weights, one whose youngest probe is a few frames old takes the light of
-probes that hold few rays, and one whose share from behind its plane is half or more takes most of
-its light from probes on the face it lies on or past it (`dotnet test RadianceCascades.Tests
+probes standing about it keeping light facing it from a way its rays reached, one whose first sum
+alone is 0 takes the trilinear weights, one whose youngest probe is a few frames old takes the
+light of probes that hold few rays, and one whose share from behind its plane is half or more takes
+most of its light from probes on the face it lies on or past it (`dotnet test RadianceCascades.Tests
 --filter FullyQualifiedName~A_Split_Gathers_Cause`).
 
 On the CPU over the inside faces of a corridor from an eye in it, a store of 4 cascades from a
@@ -558,7 +574,7 @@ would put 83,743 of the finest cascade's 106,752 merged ways a hundredth off it,
 the sky's 1 (`dotnet test RadianceCascades.Tests --filter FullyQualifiedName~SplitStoreTests`).
 
 Walked along the corridor as the dense levels are, 4 frames at each quarter step after 256 at the
-first eye, in a store of 8,192 slots to the finest pool and 6 cascades, 513.8 MB, a fixed point's
+first eye, in a store of 8,192 slots to the finest pool and 6 cascades, 530.0 MB, a fixed point's
 light on the split probes steps 0.011 of its mean at worst and 0.004 at the 99th part at an engine's
 configuration, against the dense levels' 3.558 and 1.299, and 0.005 and 0.003 at the module's, the
 rays' noise alone moving it between readings with the eye still 0.007 and 0.005 at an engine's and
