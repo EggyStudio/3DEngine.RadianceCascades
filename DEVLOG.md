@@ -10,6 +10,8 @@ names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit 
 
 Commits that day
 
+- `3d3793d` The split store takes a way's texel by a polynomial in place of the concentric map's
+  angle.
 - `0450bd8` The hits' light and the merge read each probe's light at the index of the cascade they
   know, without searching the pools for it.
 - `4ae82a5` The finest probes keep their light facing the normals a thread for each two normals of

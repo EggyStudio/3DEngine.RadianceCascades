@@ -695,6 +695,29 @@ pointer. One commit an engine, after item 3's first part.
     angle, counted on the hits' pass, a light change under LADDER.md's rule, committed only with
     every ladder row no further from the trace and the pass at least a tenth under.
 
+    2026-12-16, after D4 at `3d3793d`: the shape's layout (`splitLaidOut`), counted at about 662
+    instructions a thread and the hits' pass 1.122 to 0.961 G with the shape laid once, waits on a
+    host's time like B. Its fields are uniform, so a device may lay them once a wave, and a CPU
+    count cannot rank it. The host times the hits' and the probes' keeping passes with the laid
+    fields filled from its side in a scratch tree; the layout is taken if the two read at least
+    0.3 ms together at a view, in the form the figure favors, the host passing the fields
+    (an interface change named under N 7.1) or the store keeping them, and never where a pass
+    exits before its layout, which the count shows dearer.
+
+    2026-12-16, a host's read at `0450bd8`: the trace's pick of the seen cell takes 6.68 to 8.77 ms
+    at the three views and the ask's sight 1.11 to 2.11, so B goes in, a byte a pixel naming one of
+    the eight corners, the interface change named in the commit and the README (N 7.1); S rides with
+    it on the condition above. The layout read 2.20 to 2.81 ms off the hits' and the probes' keeping
+    passes together, so it is taken; filled from the host, its fields took the push constants from
+    80 to 176 bytes, past the 128 every device guarantees. Decided: the fields packed so the
+    constants stay within 128 bytes, 48 for the laid fields, if the hits' pass keeps its count, and
+    otherwise a buffer the host fills once a frame, an interface change under N 7.1. The sky share's
+    corner marches read 1.55 to 1.84 ms of the gather, past 0.3, so one function gives the eight
+    corners' sights to `gatherSurface` and `splitSkyAlong`, the kernel's results unchanged to the
+    bit. The merge's 0.12 to 0.21 ms and the ask's 0.02 to 0.20 ms over the pin before read higher
+    beyond their spread and are read last. Order: B with S, the layout, the corner sights, then the
+    merge's rise, one cut a commit, the host timing each at its pin.
+
 ## Verdicts
 
 Verdicts 1 to 6 are settled and stand in REVIEW-ARCHIVE.md under Verdicts settled.
@@ -1032,3 +1055,38 @@ ways from the middle of a cube of 33 points a side to its points, at cascades 0 
 within 1e-5 of a texel's edge, and at the commit none of the 215,616 falls apart and none is
 excused. With the polynomial's first coefficient at 1.2732 in place of 1.27323425, 80 fall apart and
 it fails.
+
+Item 58's B, the corner of each seen point's probe kept for the frame's trace, in the commit
+carrying this line. `IVisiblePoints` gains `keepProbeCorner` and `probeCornerAt`, which an engine's
+binding gives over a byte a pixel, 2.1 MB at 1920 by 1080, written by `askSeenProbes` and read by
+`traceSeenRays` in the same frame, and the README names both. `splitCornerOf` names the cell
+`splitSeenCell` picks by its step from the point's own cell, x in the low bit, then y and z, and
+`splitCornerCell` gives the cell back. The trace marches no sight of its own and picks no cell, and
+its light is equal to the bit by the form, since the ask and the trace take the same points, places
+and starts in a frame. A test asks and traces the corridor's points over two frames, 18,985 points
+and then the last 9,493 of them, and holds the cell each point's trace adds its rays to equal to the
+cell its ask picked. Of the 28,478 reads, 7,822 lie at a cell other than the nearest, which the
+corridor's walls hide from the point.
+
+The hand kernel, counted as the reply above counts it, reads 6,593 instructions at `3d3793d` and
+6,535 with B, 58 fewer, where the cell kept in 12 bytes took 73 out at `0450bd8`. The byte's clear
+and set by atomics and the corner's sum and step take the 15 between, by readings not committed.
+
+S is not taken, since its condition reads unequal. A scratch kernel marched the eight corners'
+sights of each of the lamp's room's 4,896 seen and gathered points, 39,168 sights, under fourteen
+caps on the field march's steps from 1 to 64 and with none, once to the full end and once to S's, by
+readings not committed. Where the cap falls between the two ends, the full march stops at its cap
+and reads 0, and S's reaches its end and reads 1, so the sight turns from hidden to seen.
+
+| Cap on the steps | Sights capped at the full end | Sights that differ | Of them, the cap between the ends |
+|---|---|---|---|
+| None | 0 | 0 | 0 |
+| 1 | 38,016 | 0 | 0 |
+| 2 | 35,712 | 1,152 | 1,152 |
+| 3 | 28,800 | 1,152 | 1,152 |
+| 4 | 6,912 | 2,304 | 2,304 |
+| 5, 6, 8, 10, 12, 16, 24, 32, 48 and 64 | 0 | 0 | 0 |
+
+The room's sights take at most 4 steps, so an engine's cap of 64 meets none of them there, but a
+sight that takes more steps than the cap reads seen with S and hidden without it. S waits on a form
+whose end does not move what a capped march reads.

@@ -18,14 +18,26 @@ RWStructuredBuffer<float4> finestMerged;
 RWStructuredBuffer<float4> coarseMerged;
 RWStructuredBuffer<float4> coarseMergedPast;
 RWStructuredBuffer<float4> written;
+RWStructuredBuffer<Atomic<uint>> corners;
 
-// A pixel's place in xyz and its depth in w, its normal in the next, and w 0 where it sees the sky.
+// A pixel's place in xyz and its depth in w, its normal in the next, and w 0 where it sees the sky,
+// and the corner its ask keeps for its trace in a byte, four pixels to a uint, cleared and set by
+// atomics since a pixel's thread shares its uint with three others'.
 struct BufferPoints : IVisiblePoints
 {
     float3 placeAt(uint index) { return points[index * 2u].xyz; }
     float3 normalAt(uint index) { return points[index * 2u + 1u].xyz; }
     void keepTaken(uint index, float3 light) { taken[index] = float4(light, 1.0); }
     bool seenAt(uint index) { return points[index * 2u].w > 0.0; }
+
+    void keepProbeCorner(uint index, uint corner)
+    {
+        uint shift = 8u * (index & 3u);
+        corners[index >> 2u].and(~(255u << shift));
+        corners[index >> 2u].or(corner << shift);
+    }
+
+    uint probeCornerAt(uint index) { return (corners[index >> 2u].load() >> (8u * (index & 3u))) & 255u; }
 }
 
 // A ray part that meets nothing, as one with no world to meet would end.

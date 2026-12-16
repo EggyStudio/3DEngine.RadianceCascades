@@ -12,7 +12,8 @@
 // history always, and the boxes the frame changed at 18, 0 or 1, the box's low corner from 19 and
 // its high corner from 22, and the steps the frame's origin moved by along each axis from 25. A
 // point is two float4, its place with 1 in w where the eye sees it, then its normal, and a box two,
-// its low corner with the light it sends in w, then its high corner.
+// its low corner with the light it sends in w, then its high corner. The corner each point's ask
+// keeps for its trace takes a uint a point, where an engine's takes a byte.
 import rc_split;
 
 RWStructuredBuffer<float> setup;
@@ -23,6 +24,7 @@ RWStructuredBuffer<uint> raySums;
 RWStructuredBuffer<float4> light;
 RWStructuredBuffer<float4> taken;
 RWStructuredBuffer<float4> boxes;
+RWStructuredBuffer<uint> corners;
 
 struct BufferPoints : IVisiblePoints
 {
@@ -30,6 +32,8 @@ struct BufferPoints : IVisiblePoints
     float3 normalAt(uint index) { return points[index * 2u + 1u].xyz; }
     void keepTaken(uint index, float3 value) { taken[index] = float4(value, 1.0); }
     bool seenAt(uint index) { return points[index * 2u].w > 0.0; }
+    void keepProbeCorner(uint index, uint corner) { corners[index] = corner; }
+    uint probeCornerAt(uint index) { return corners[index]; }
 }
 
 // The box the frame changed, as the setup holds it from 18.
@@ -251,6 +255,14 @@ void test(uint3 id : SV_DispatchThreadID)
         SplitFacingRead read = splitFacingRead(seen.normalAt(index));
         taken[2u * index] = float4(read.facings);
         taken[2u * index + 1u] = read.weights;
+    }
+    else if (pass == 25u && index < uint(setup[12]))
+    {
+        // The place of the finest probe the trace adds each point's rays to, read from the corner
+        // the frame's ask kept for it, and 1 where that probe is the nearest of all to the point.
+        float3 p = seen.placeAt(index);
+        int3 cell = splitCornerCell(shape, p, seen.probeCornerAt(index));
+        taken[index] = float4(float3(cell) * shape.spacing, all(cell == splitNearestCell(shape, 0u, p)) ? 1.0 : 0.0);
     }
     else if (pass == 23u && index < SplitGatherFacings)
         taken[index] = float4(splitGatherFacing(index), 0.0);

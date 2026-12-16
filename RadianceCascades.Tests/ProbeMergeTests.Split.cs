@@ -80,6 +80,10 @@ public sealed partial class ProbeMergeTests
         private readonly float[] setup = new float[131];
         private float[] cells = [], seen = [], beforeLight = new float[4];
         private uint[] beforeUints = [0];
+
+        // The corner each seen point's ask keeps for the frame's trace, a uint a point, grown to
+        // the points seen.
+        private uint[] corners = [0];
         private Vector3 eye;
         private uint frame;
         private int asked;
@@ -107,6 +111,7 @@ public sealed partial class ProbeMergeTests
             Shape = store.Shape;
             (cellLight, setup, cells, seen) = ([.. store.cellLight], [.. store.setup], store.cells, store.seen);
             (beforeLight, beforeUints, eye, frame, asked, refusals) = (store.beforeLight, store.beforeUints, store.eye, store.frame, store.asked, [.. store.refusals]);
+            corners = [.. store.corners];
             (Uints, LightSums, RaySums, Light) = ([.. store.Uints], [.. store.LightSums], [.. store.RaySums], [.. store.Light]);
             gathered = points is null ? store.gathered : Floats(points);
             Taken = points is null ? [.. store.Taken] : new float[4 * points.Length];
@@ -202,8 +207,10 @@ public sealed partial class ProbeMergeTests
         {
             (setup[0], setup[1], setup[2], setup[3], setup[4], setup[11]) = (pass, eye.X, eye.Y, eye.Z, frame, cascade);
             setup[9] = (threads + 63) / 64 * 64;
+            if (corners.Length < seen.Length / 8)
+                Array.Resize(ref corners, seen.Length / 8);
             CpuKernel.Run("split_field_cpu.slang", ((uint)(threads + 63) / 64, 1, 1), cells, setup, cellLight, seen, gathered, Uints, LightSums,
-                RaySums, Light, Taken, beforeUints, beforeLight);
+                RaySums, Light, Taken, beforeUints, beforeLight, corners);
         }
 
         // Runs count frames of the store's passes at the eye.

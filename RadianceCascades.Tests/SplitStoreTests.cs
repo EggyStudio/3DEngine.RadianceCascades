@@ -27,6 +27,11 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
         private readonly float[] setup = new float[28];
         public readonly float[] Boxes = boxes is { Length: > 0 } ? boxes : [1000, 1000, 1000, 0, 1001, 1001, 1001, 0];
 
+        // The corner each seen point's ask keeps for the frame's trace (IVisiblePoints'
+        // keepProbeCorner), a uint a point, grown to the points a pass is handed and kept between
+        // passes, so the trace reads what the ask of its frame kept.
+        private uint[] corners = new uint[1];
+
         public float[] Run(int pass, Vector3 eye, uint frame, float[] points, int threads, int cascade = 0)
         {
             var count = points.Length / 8;
@@ -36,8 +41,10 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
             (setup[18], setup[19], setup[20], setup[21], setup[22], setup[23], setup[24]) = Change is { } box
                 ? (1, box.Low.X, box.Low.Y, box.Low.Z, box.High.X, box.High.Y, box.High.Z) : (0, 0, 0, 0, 0, 0, 0);
             var taken = new float[4 * Math.Max(Math.Max(2 * shape.Cascades * count, shape.Entries), Math.Max(160, threads))];
+            if (corners.Length < count)
+                Array.Resize(ref corners, count);
             CpuKernel.Run("split_store_cpu.slang", ((uint)(threads + 63) / 64, 1, 1), setup, points.Length == 0 ? new float[8] : points, Uints, LightSums, RaySums,
-                Light, taken, Boxes);
+                Light, taken, Boxes, corners);
             return taken;
         }
 
@@ -246,6 +253,36 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
         output.WriteLine(said);
         Assert.Equal(counts, standing);
         Assert.True(far <= MathF.Sqrt(3) / 2 + 1e-4f && counts[0] < dense / 2, said);
+    }
+
+    [CpuKernelFact]
+    public void A_Split_Points_Trace_Adds_Its_Rays_To_The_Probe_Its_Ask_Picked()
+    {
+        // The trace reads the cell of each seen point's probe of the finest cascade from the corner
+        // its frame's ask kept (IVisiblePoints' keepProbeCorner) rather than marching the sights
+        // again, so that cell is the one splitSeenCell picks, at the nearest cell of all and at the
+        // others a point picks where the corridor's walls hide its nearest, and a later frame's ask
+        // of other points keeps theirs over what the first kept.
+        var points = CorridorFaces();
+        var eye = new Vector3(0.3f, 1.5f, 0);
+        var store = new Store(Shape, CorridorLitBoxes);
+        var count = points.Length / 8;
+        var (half, apart) = (count / 2, 0);
+        foreach (var (frame, seen) in new[] { (1u, points), (2u, points[(8 * half)..]) })
+        {
+            store.Frame(eye, frame, seen);
+            var picked = store.Run(6, eye, frame, seen, seen.Length / 8);
+            var traced = store.Run(25, eye, frame, seen, seen.Length / 8);
+            for (int k = 0; k < seen.Length / 8; k++)
+            {
+                var (pick, trace) = (new Vector3(picked[4 * k], picked[4 * k + 1], picked[4 * k + 2]), new Vector3(traced[4 * k], traced[4 * k + 1], traced[4 * k + 2]));
+                Assert.True(pick == trace, $"at frame {frame} point {k} at {PlaceOf(seen, k)} asks for the probe at {pick} and traces into {trace}");
+                apart += traced[4 * k + 3] == 0 ? 1 : 0;
+            }
+        }
+        var said = $"over two frames of {count} and {count - half} points, {apart} add their rays to a probe other than their nearest";
+        output.WriteLine(said);
+        Assert.True(apart > 0, said);
     }
 
     [CpuKernelFact]

@@ -130,13 +130,24 @@ public SplitStore splitLaidOut(SplitStore shape)
 }
 
 // The points of the surfaces the eye sees in a frame, a pixel's place read from its depth and its
-// normal from the engine's normals, as the gather reads them (ISurfacePoints), and whether the
-// pixel sees a surface at all.
+// normal from the engine's normals, as the gather reads them (ISurfacePoints), whether the pixel
+// sees a surface at all, and which of the eight probes of the finest cascade about its point it
+// adds its rays to, kept by the ask for the trace of the same frame.
 public interface IVisiblePoints : ISurfacePoints
 {
     // Whether the pixel at index sees a surface, false where its depth is the far plane's and it
     // sees the sky, so its point inserts no probe and traces no ray.
     bool seenAt(uint index);
+
+    // Keeps which of the eight probes of the finest cascade about the point at index it adds its
+    // rays to, a corner from 0 to 7 (splitCornerOf), which askSeenProbes picks by the point's
+    // sight of each and traceSeenRays reads back in the same frame (probeCornerAt). A byte a pixel
+    // holds it, and a pixel the ask passes by keeps none.
+    void keepProbeCorner(uint index, uint corner);
+
+    // The corner keepProbeCorner kept for the point at index in the frame, read by a point the ask
+    // kept one for.
+    uint probeCornerAt(uint index);
 }
 
 // A part of a ray from a seen point, where it meets a surface and the light that surface sends
@@ -1034,9 +1045,11 @@ public void moveSplitOrigin<W : IStoreUints>(W uints, SplitStore shape, int3 by,
 }
 
 // Asks for the probe of the finest cascade the point at index adds its rays to (splitSeenCell), a
-// thread a point after keepSplitProbes, for a point the eye sees, and lets go the seed it holds
-// (askHitProbe), so a probe a seen point asks for is counted and kept as the seen points' and
-// takes their rays alone.
+// thread a point after keepSplitProbes, for a point the eye sees, keeps which corner about the
+// point it stands at for the frame's trace (IVisiblePoints.keepProbeCorner), and lets go the seed
+// it holds (askHitProbe), so a probe a seen point asks for is counted and kept as the seen points'
+// and takes their rays alone. The trace reads the corner rather than picking again, which would
+// march the eight sights a second time to the same cell, since it holds the same points.
 public void askSeenProbes<P : IVisiblePoints, H : IRayHits, W : IStoreUints>(P points, H hits, W uints, SplitFrame frame, SplitStore shape,
     uint index)
 {
@@ -1045,7 +1058,9 @@ public void askSeenProbes<P : IVisiblePoints, H : IRayHits, W : IStoreUints>(P p
     shape = splitLaidOut(shape);
     float3 p = points.placeAt(index);
     float3 origin = splitRayOrigin(frame, shape, p, points.normalAt(index));
-    uint entry = askSplitProbe(uints, frame, shape, splitKey(0u, splitSeenCell(hits, shape, p, origin)));
+    int3 cell = splitSeenCell(hits, shape, p, origin);
+    points.keepProbeCorner(index, splitCornerOf(shape, p, cell));
+    uint entry = askSplitProbe(uints, frame, shape, splitKey(0u, cell));
     if (entry != SplitNone && uints.load(splitPoolAt(shape) + SplitEntryUints * entry + 3u) != 0u)
         uints.store(splitPoolAt(shape) + SplitEntryUints * entry + 3u, 0u);
 }
@@ -1191,6 +1206,21 @@ public int3 splitSeenCell<H : IRayHits>(H hits, SplitStore shape, float3 p, floa
         least = distance;
     }
     return best;
+}
+
+// Which of the eight cells of the finest cascade about p cell is, a corner from 0 to 7 with the
+// step along x in the low bit, then y's and z's, as splitSeenCell walks them. The nearest cell of
+// all lies among them, so every cell splitSeenCell gives has its corner.
+public uint splitCornerOf(SplitStore shape, float3 p, int3 cell)
+{
+    uint3 step = uint3(cell - int3(floor(p / shape.spacing)));
+    return step.x | (step.y << 1u) | (step.z << 2u);
+}
+
+// The cell of the finest cascade at corner about p, which splitCornerOf names.
+public int3 splitCornerCell(SplitStore shape, float3 p, uint corner)
+{
+    return int3(floor(p / shape.spacing)) + int3(int(corner & 1u), int((corner >> 1u) & 1u), int(corner >> 2u));
 }
 
 // The light the point facing n takes of the finest probe at entry, its merged light along its
@@ -2308,8 +2338,9 @@ public static const uint SplitFreshFrames = 16u;
 public static const uint SplitFreshRays = 4u;
 
 // Sends the seen point at index its frame's rays (splitRayWay), a thread a point after
-// askCascadeProbes, SplitFreshRays where its probe of the finest (splitSeenCell) was taken within
-// the last SplitFreshFrames frames and one otherwise, as traceSeenRays with fresh frames gives.
+// askCascadeProbes, SplitFreshRays where its probe of the finest, at the corner the frame's ask
+// kept for it (IVisiblePoints.probeCornerAt), was taken within the last SplitFreshFrames frames
+// and one otherwise, as traceSeenRays with fresh frames gives.
 public void traceSeenRays<P : IVisiblePoints, H : IRayHits, W : IStoreUints, S : IStoreSums>(P points, H hits, W uints, S sums,
     SplitFrame frame, SplitStore shape, uint index)
 {
@@ -2326,11 +2357,11 @@ public void traceSeenRays<P : IVisiblePoints, H : IRayHits, W : IStoreUints, S :
 // part starts at the point's start, and each above's toward its probe's place where the way there
 // and on to its interval is clear (splitPartStart), so a probe takes the light of its interval
 // about where it stands rather than about each of its points, as the merge reads it. The ray goes
-// on to the next cascade's part where
-// interval's end and the march from the point's start met no surface within it, and ends where
-// either met a surface, the part left the world or it ended at the coarsest interval's end, so a
-// cascade's probe takes only the rays that reach its interval. A part whose march was capped adds
-// nothing and ends the ray, and a binding's cap counts each part's steps. A fresh probe's point's
+// on to the next cascade's part where a part reached its interval's end and the march from the
+// point's start met no surface within it, and ends where either met a surface, the part left the
+// world or it ended at the coarsest interval's end, so a cascade's probe takes only the rays that
+// reach its interval. A part whose march was capped adds nothing and ends the ray, and a binding's
+// cap counts each part's steps. A fresh probe's point's
 // further rays of a frame take the steps of its sequence a quarter of their range past the frame's,
 // each moving the step's point of the square a quarter across it and half up it, so the frame's
 // rays lie on a lattice of four over the square.
@@ -2343,7 +2374,7 @@ public void traceSeenRays<P : IVisiblePoints, H : IRayHits, W : IStoreUints, S :
     float3 p = points.placeAt(index);
     float3 n = points.normalAt(index);
     float3 origin = splitRayOrigin(frame, shape, p, n);
-    int3 cell = splitSeenCell(hits, shape, p, origin);
+    int3 cell = splitCornerCell(shape, p, points.probeCornerAt(index));
     uint finest = findSplitProbe(uints, shape, splitKey(0u, cell));
     uint rays = finest != SplitNone && frame.frame - uints.load(splitPoolAt(shape) + SplitEntryUints * finest + 2u) < fresh
         ? SplitFreshRays : 1u;

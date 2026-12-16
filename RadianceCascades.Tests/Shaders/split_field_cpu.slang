@@ -54,6 +54,10 @@ RWStructuredBuffer<float4> taken;
 RWStructuredBuffer<uint> beforeUints;
 RWStructuredBuffer<float4> beforeLight;
 
+// The corner each seen point's ask keeps for its trace, a uint a point, where an engine's takes a
+// byte.
+RWStructuredBuffer<uint> corners;
+
 // The frame and the store's shape as the setup holds them.
 SplitFrame setupFrame()
 {
@@ -171,6 +175,8 @@ struct SeenPoints : IVisiblePoints
     float3 normalAt(uint index) { return seen[index * 2u + 1u].xyz; }
     void keepTaken(uint index, float3 value) {}
     bool seenAt(uint index) { return seen[index * 2u].w > 0.0; }
+    void keepProbeCorner(uint index, uint corner) { corners[index] = corner; }
+    uint probeCornerAt(uint index) { return corners[index]; }
 };
 
 struct GatheredPoints : ISurfacePoints
