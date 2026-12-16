@@ -20,6 +20,21 @@ RWStructuredBuffer<float4> coarseMergedPast;
 RWStructuredBuffer<float4> written;
 RWStructuredBuffer<Atomic<uint>> corners;
 
+// The store's shape as an engine hands it in its constants, its slots, spacing and cascades and its
+// pools laid out on the CPU, the side of the square the finest pool's slots cover and the first
+// entries of the pools of cascades 1 to 4 in low and 5 to 8 in high (SplitStoreShape.PoolSide,
+// SplitStoreShape.PoolFirst).
+struct HandShape
+{
+    uint slots;
+    float spacing;
+    uint cascades;
+    uint side;
+    uint4 low;
+    uint4 high;
+};
+ConstantBuffer<HandShape> sent;
+
 // A pixel's place in xyz and its depth in w, its normal in the next, and w 0 where it sees the sky,
 // and the corner its ask keeps for its trace in a byte, four pixels to a uint, cleared and set by
 // atomics since a pixel's thread shares its uint with three others'.
@@ -188,7 +203,7 @@ void test(uint3 id : SV_DispatchThreadID)
     SplitFrame frame;
     frame.eye = float3(0.0, 1.5, 0.0);
     frame.frame = id.y;
-    SplitStore shape = SplitStore(1024u, 0.25, 6u);
+    SplitStore shape = SplitStore(sent.slots, sent.spacing, sent.cascades, sent.side, sent.low, sent.high);
     SplitStore laid = splitLaidOut(shape);
     uint cut = splitLightCut(laid);
     BufferSums sums;

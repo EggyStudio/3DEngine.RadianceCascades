@@ -46,22 +46,29 @@ public struct SplitFrame
 }
 
 // The store's shape, which the engine sets once and lays out its uints and its light by, made once
-// a dispatch as SplitStore(slots, spacing, cascades) or the three in braces, which call the same
-// constructor and hold the three alone. Each pass lays the pools out once (splitLaidOut) past the
-// tests that end most of its threads, the side of the square the finest pool's slots cover and the
-// first entry, own light and merged light of each cascade above the finest, and hands the shape so
-// laid out to every read under it. So a thread that leaves at its first test pays for no layout,
-// and the reads take each first from the shape where they once laid the pools out again at every
-// read of the light. Every read of a first or a count of the pools (splitPoolFirst,
+// a dispatch as SplitStore(slots, spacing, cascades, side, low, high), the three and the pools as
+// SplitStoreShape lays them out on the CPU, the side of the square the finest pool's slots cover
+// (SplitStoreShape.PoolSide) and the first entries of the pools of cascades 1 to 4 in low and 5 to
+// 8 in high (SplitStoreShape.PoolFirst), or as SplitStore(slots, spacing, cascades) or the three in
+// braces, which hold the three alone. Each pass lays the store out once (splitLaidOut) past the
+// tests that end most of its threads, the first own light and merged light of each cascade above
+// the finest from the pools' firsts, and the pools first where the shape holds the three alone, and
+// hands the shape so laid out to every read under it. So a thread that leaves at its first test
+// pays for no layout, and the reads take each first from the shape where they once laid the pools
+// out again at every read of the light. The pools' layout takes a root and a division for each
+// cascade, which the CPU works out once for every thread of a dispatch, and the light's firsts take
+// a running sum of a product a cascade, so a dispatch's constants carry the side and the pools'
+// firsts, 36 bytes, where the light's firsts too would take 100 of the 128 bytes of push constants
+// every device holds. Every read of a first or a count of the pools or the light (splitPoolFirst,
 // splitLightFirst, splitMergedFirst, splitLightAt, splitEntries, splitUints, splitSums and the
-// reads that call them) takes a shape laid out, and reads 0 for each first of one the constructor
-// made, so an engine's own code that reads one lays its shape out past its own tests as a pass
-// does. The three are read through properties without a setter, since a laid shape changed field
-// by field would keep the layout of the three before. Each first is kept in a pair of uint4,
-// cascades 1 to 4 and 5 to 8, and picked by selects (splitFirstOf), as an array a thread keeps in
-// its own memory is one a kernel holds none of, and a first past the count of cascades holds the
-// count of the whole, so the first at the count and the last of each pair read the whole and each
-// entry of a pool lies under every first past its own cascade.
+// reads that call them) takes a shape laid out, and reads 0 for each first the constructor left
+// unset, so an engine's own code that reads one lays its shape out past its own tests as a pass
+// does. The three are read through properties without a setter, since a laid shape changed field by
+// field would keep the layout of the three before. Each first is kept in a pair of uint4, cascades
+// 1 to 4 and 5 to 8, and picked by selects (splitFirstOf), as an array a thread keeps in its own
+// memory is one a kernel holds none of, and a first past the count of cascades holds the count of
+// the whole, so the first at the count and the last of each pair read the whole and each entry of a
+// pool lies under every first past its own cascade.
 public struct SplitStore
 {
     internal uint finestSlots;
@@ -99,33 +106,69 @@ public struct SplitStore
         mergedLow = uint4(0u);
         mergedHigh = uint4(0u);
     }
+
+    // The shape of slots, spacing and cascades with its pools laid out on the CPU, the side of the
+    // square the finest pool's slots cover and the first entries of the pools of cascades 1 to 4 in
+    // low and 5 to 8 in high, each past the count of cascades the entries of every pool
+    // (SplitStoreShape.PoolSide, SplitStoreShape.PoolFirst), its light not laid out (splitLaidOut).
+    public __init(uint slots, float spacing, uint cascades, uint side, uint4 low, uint4 high)
+    {
+        finestSlots = slots;
+        finestSpacing = spacing;
+        cascadeCount = cascades;
+        poolSide = side;
+        poolLow = low;
+        poolHigh = high;
+        ownLow = uint4(0u);
+        ownHigh = uint4(0u);
+        mergedLow = uint4(0u);
+        mergedHigh = uint4(0u);
+    }
 }
 
-// The shape with its pools laid out, the side of the square the finest pool's slots cover
-// (splitPoolSide) and the firsts of each cascade's pool, own light and merged light, or the shape
-// as it is where they are laid out, so a read a pass hands its laid shape to lays nothing out
-// again. A pass's tests before it lays its shape out read what they need of the pools from the
-// three (splitPoolProbesOf, splitPoolFirstOf).
+// The shape with its light laid out, the first own light and merged light of each cascade worked
+// out from its pools' firsts, its pools laid out first where it holds the three alone, the side of
+// the square the finest pool's slots cover (splitPoolSide) and the first of each cascade's pool,
+// or the shape as it is where its light is laid out, which the finest's own light is never empty
+// for, so a read a pass hands its laid shape to lays nothing out again. A cascade's own light holds
+// its ways for each entry of its pool, and above the finest its merged light as many (splitWays,
+// splitMergedSlots), so each first of the merged light is the own light's and, for each entry of
+// the finest's pool, the slots its merged light holds past its own ways. A pass's tests before it
+// lays its shape out read what they need of the pools from the three (splitPoolProbesOf,
+// splitPoolFirstOf).
 public SplitStore splitLaidOut(SplitStore shape)
 {
-    if (shape.poolSide != 0u)
+    if (shape.ownHigh.w != 0u)
         return shape;
-    uint slots = shape.slots;
-    uint cascades = shape.cascades;
-    uint side = splitSquareSide(slots);
-    uint4 low = uint4(splitPoolCount(slots, side, cascades, 0u), splitPoolCount(slots, side, cascades, 1u),
-        splitPoolCount(slots, side, cascades, 2u), splitPoolCount(slots, side, cascades, 3u));
-    uint4 high = uint4(splitPoolCount(slots, side, cascades, 4u), splitPoolCount(slots, side, cascades, 5u),
-        splitPoolCount(slots, side, cascades, 6u), splitPoolCount(slots, side, cascades, 7u));
     SplitStore laid = shape;
-    laid.poolSide = side;
-    laid.poolLow = splitRunning(low, 0u);
-    laid.poolHigh = splitRunning(high, laid.poolLow.w);
-    laid.ownLow = splitRunning(low * uint4(splitWays(0u), splitWays(1u), splitWays(2u), splitWays(3u)), 0u);
-    laid.ownHigh = splitRunning(high * uint4(splitWays(4u), splitWays(5u), splitWays(6u), splitWays(7u)), laid.ownLow.w);
-    laid.mergedLow = splitRunning(low * uint4(splitMergedSlots(0u), splitMergedSlots(1u), splitMergedSlots(2u), splitMergedSlots(3u)), 0u);
-    laid.mergedHigh = splitRunning(high * uint4(splitMergedSlots(4u), splitMergedSlots(5u), splitMergedSlots(6u), splitMergedSlots(7u)),
-        laid.mergedLow.w);
+    if (shape.poolSide == 0u)
+    {
+        uint slots = shape.slots;
+        uint cascades = shape.cascades;
+        uint side = splitSquareSide(slots);
+        uint4 low = uint4(splitPoolCount(slots, side, cascades, 0u), splitPoolCount(slots, side, cascades, 1u),
+            splitPoolCount(slots, side, cascades, 2u), splitPoolCount(slots, side, cascades, 3u));
+        uint4 high = uint4(splitPoolCount(slots, side, cascades, 4u), splitPoolCount(slots, side, cascades, 5u),
+            splitPoolCount(slots, side, cascades, 6u), splitPoolCount(slots, side, cascades, 7u));
+        laid.poolSide = side;
+        laid.poolLow = splitRunning(low, 0u);
+        laid.poolHigh = splitRunning(high, laid.poolLow.w);
+    }
+    uint4 p = laid.poolLow;
+    uint4 q = laid.poolHigh;
+    uint o1 = p.x * splitWays(0u);
+    uint o2 = o1 + (p.y - p.x) * splitWays(1u);
+    uint o3 = o2 + (p.z - p.y) * splitWays(2u);
+    uint o4 = o3 + (p.w - p.z) * splitWays(3u);
+    uint o5 = o4 + (q.x - p.w) * splitWays(4u);
+    uint o6 = o5 + (q.y - q.x) * splitWays(5u);
+    uint o7 = o6 + (q.z - q.y) * splitWays(6u);
+    uint o8 = o7 + (q.w - q.z) * splitWays(7u);
+    uint over = p.x * (splitMergedSlots(0u) - splitWays(0u));
+    laid.ownLow = uint4(o1, o2, o3, o4);
+    laid.ownHigh = uint4(o5, o6, o7, o8);
+    laid.mergedLow = uint4(o1 + over, o2 + over, o3 + over, o4 + over);
+    laid.mergedHigh = uint4(o5 + over, o6 + over, o7 + over, o8 + over);
     return laid;
 }
 
@@ -2361,10 +2404,10 @@ public void traceSeenRays<P : IVisiblePoints, H : IRayHits, W : IStoreUints, S :
 // point's start met no surface within it, and ends where either met a surface, the part left the
 // world or it ended at the coarsest interval's end, so a cascade's probe takes only the rays that
 // reach its interval. A part whose march was capped adds nothing and ends the ray, and a binding's
-// cap counts each part's steps. A fresh probe's point's
-// further rays of a frame take the steps of its sequence a quarter of their range past the frame's,
-// each moving the step's point of the square a quarter across it and half up it, so the frame's
-// rays lie on a lattice of four over the square.
+// cap counts each part's steps. A fresh probe's point's further rays of a frame take the steps of
+// its sequence a quarter of their range past the frame's, each moving the step's point of the
+// square a quarter across it and half up it, so the frame's rays lie on a lattice of four over the
+// square.
 public void traceSeenRays<P : IVisiblePoints, H : IRayHits, W : IStoreUints, S : IStoreSums>(P points, H hits, W uints, S sums,
     SplitFrame frame, SplitStore shape, uint index, uint fresh)
 {

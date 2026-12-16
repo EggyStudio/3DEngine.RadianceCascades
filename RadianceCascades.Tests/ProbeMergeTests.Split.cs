@@ -77,7 +77,7 @@ public sealed partial class ProbeMergeTests
     private class SplitRun
     {
         private readonly float[] cellLight, gathered;
-        private readonly float[] setup = new float[131];
+        private readonly float[] setup = new float[140];
         private float[] cells = [], seen = [], beforeLight = new float[4];
         private uint[] beforeUints = [0];
 
@@ -97,6 +97,9 @@ public sealed partial class ProbeMergeTests
             (Uints, LightSums, RaySums) = (new uint[Shape.Uints], new uint[Shape.Sums], new uint[Shape.Sums]);
             (Light, Taken) = (new float[4 * Shape.Lights], new float[4 * points.Length]);
             (setup[5], setup[6], setup[7]) = (Shape.Slots, Shape.Spacing, Shape.Cascades);
+            setup[131] = Shape.PoolSide;
+            for (int c = 1; c <= 8; c++)
+                setup[131 + c] = Shape.PoolFirst(c);
             (setup[13], setup[14], setup[48]) = (points.Length, Size, sky);
             (setup[49], setup[50], setup[51], setup[52], setup[53]) = (Corner.X, Corner.Y, Corner.Z, Cell, Size);
             if (bounceGrid is { } grid)

@@ -27,8 +27,10 @@ RWStructuredBuffer<float> cells;
 // the bounce's grid holds the share of its light each cell's surface reflects, of the light the
 // store of the round before gives a hit there (splitHitLight), rather than the light it reflects,
 // and at 126 whether it holds that share of the light the store itself gives the hit, each hit
-// asking for the probe it reads (askHitProbe), and from 128 the steps the frame's origin moved by
-// along each axis (moveSplitOrigin).
+// asking for the probe it reads (askHitProbe), from 128 the steps the frame's origin moved by
+// along each axis (moveSplitOrigin), and from 131 the pools laid out on the CPU, the side of the
+// square the finest pool's slots cover and the first entries of the pools of cascades 1 to 8, as
+// an engine hands them.
 RWStructuredBuffer<float> setup;
 
 // The light of each cell of the grid the setup gives from 49, x fastest, or of each cell of the
@@ -69,7 +71,9 @@ SplitFrame setupFrame()
 
 SplitStore setupShape()
 {
-    return SplitStore(uint(setup[5]), setup[6], uint(setup[7]));
+    return SplitStore(uint(setup[5]), setup[6], uint(setup[7]), uint(setup[131]),
+        uint4(uint(setup[132]), uint(setup[133]), uint(setup[134]), uint(setup[135])),
+        uint4(uint(setup[136]), uint(setup[137]), uint(setup[138]), uint(setup[139])));
 }
 
 struct FieldCells : IProbeField

@@ -717,6 +717,13 @@ pointer. One commit an engine, after item 3's first part.
     bit. The merge's 0.12 to 0.21 ms and the ask's 0.02 to 0.20 ms over the pin before read higher
     beyond their spread and are read last. Order: B with S, the layout, the corner sights, then the
     merge's rise, one cut a commit, the host timing each at its pin.
+    B done at `927b213`, pushed on 2026-12-16: the trace reads the corner the ask kept, every trace's
+    cell the ask's pick over two corridor frames, and the hand kernel 58 instructions shorter. S is
+    refused, since a capped march reads unequal at caps 2 to 4, each sight that differs turning from
+    hidden to seen; it stays out until a form leaves a capped march's reading unchanged. Decided:
+    the layout in the 36-byte form, the side and the pool firsts of cascades 1 to 8, the own and
+    merged firsts worked from them past each pass's exits; the 12 bytes left stay unspent unless
+    the count shows one worked field costing more than a tenth of what the laid form saves.
 
 ## Verdicts
 
@@ -1090,3 +1097,54 @@ and reads 0, and S's reaches its end and reads 1, so the sight turns from hidden
 The room's sights take at most 4 steps, so an engine's cap of 64 meets none of them there, but a
 sight that takes more steps than the cap reads seen with S and hidden without it. S waits on a form
 whose end does not move what a capped march reads.
+
+Item 58's layout, in the commit carrying this line. `SplitStore` takes a form of six,
+`SplitStore(slots, spacing, cascades, side, low, high)`, with the side of the square the finest
+pool's slots cover (`SplitStoreShape.PoolSide`) and the first entries of the pools of cascades 1 to
+8 (`SplitStoreShape.PoolFirst`), 36 bytes of a dispatch's constants, and the README names it. With
+an engine's 80 bytes the constants come to 116 of the 128 every device holds. `splitLaidOut` works
+the first own and merged light of each cascade out from the pools' firsts by a running sum, past
+each pass's exits, and lays the pools out too where the shape holds the three alone, so a shape of
+three reads the same firsts. A test lays out seven shapes, of 1 to 8 cascades and 64 to 32,768
+slots, in both forms, and holds each cascade's pool, own and merged first, cascades 0 to 8, and the
+side to `SplitStoreShape`'s. The hand kernel takes its shape from a constant buffer in the form of
+six, so the Slang tests build the form an engine sends.
+
+The hits' pass was counted as item 58's D4 counts it, over the lamp's room and four grids at 8,432
+points, 16 frames and then 32 reads of the hits' light, its 269,824 threads reading their shape from
+the scratch kernel's floats, by readings not committed. The stores the passes write hash to
+e604e77b8e702ceb over the 16 frames in each form, as at `927b213`, so the light is equal bit for bit
+and the ladder is not run again.
+
+| Sent | The light's firsts | Floats read | The hits' pass | A thread |
+|---|---|---|---|---|
+| The three, at `927b213` | Worked by products | 3 | 1.125 G | 4,169 |
+| The side and the pools' firsts | Worked by products | 12 | 1.031 G | 3,821 |
+| The side and the pools' firsts, taken | Worked by a running sum | 12 | 0.992 G | 3,676 |
+| Every first, the light's as 0 | Worked by products | 25 | 1.051 G | 3,895 |
+| Every first, the light's as 0 | Worked by a running sum | 25 | 1.012 G | 3,751 |
+| Every first | Sent | 25 | 0.983 G | 3,643 |
+
+The fully laid form counted 0.961 G against a base of 1.122 G in the count before, its firsts read
+as uints from a scratch buffer where these forms read floats, which the CPU converts in each thread.
+The taken form keeps 493 of the 597 instructions a thread the fully laid form saved there, and 493
+of the 526 it saves on this tree, so the hits' pass keeps its count and the constants carry the
+form, with no buffer. The running sum takes 108 instructions a thread, a fifth of the 526, where the
+products of `927b213` take 252, so the own and the merged firsts worked together cost more than a
+tenth of the saving, the two not counted apart. Each takes 32 bytes, past the 12 left, so neither is
+carried and the 12 bytes stay unspent.
+
+The passes that read the shape and leave at their first tests rise on the CPU with the floats the
+scratch kernel reads for its shape in every thread before any test. keepSplitLight goes from 48.173
+G to 49.092 G, 1.9%, the seed rays' pass from 0.632 G to 0.762 G, 20.6%, and the merges of cascades
+1 to 3 rise 2.1, 5.4 and 4.7%, where the merges of cascades 0 and 5 fall 0.1 and 4.3% and the seen
+rays' trace 0.3%. Reading every first, 25 floats, keepSplitLight counts 57.309 G, 19.0% over
+`927b213`, with less of the layout to work, and a scratch form of the layout reading the three alone
+counts 47.406 G, under `927b213`, so the rise follows the reads and not the layout. A device reads a
+dispatch's constants as uniform values, and the host's times at its pin weigh it.
+
+The README's paragraph from line 209 is refilled to 100 columns through its end with no word
+changed, and so is `traceSeenRays`' comment.
+
+The library builds with warnings failing it, and the suite passes 282 of its 284 tests and skips
+the 2 marked to skip, in 17 minutes on 16 threads.

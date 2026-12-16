@@ -24,7 +24,7 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
         public readonly uint[] LightSums = new uint[shape.Sums];
         public readonly uint[] RaySums = new uint[shape.Sums];
         public readonly float[] Light = new float[4 * shape.Lights];
-        private readonly float[] setup = new float[28];
+        private readonly float[] setup = new float[37];
         public readonly float[] Boxes = boxes is { Length: > 0 } ? boxes : [1000, 1000, 1000, 0, 1001, 1001, 1001, 0];
 
         // The corner each seen point's ask keeps for the frame's trace (IVisiblePoints'
@@ -36,7 +36,7 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
         {
             var count = points.Length / 8;
             (setup[0], setup[1], setup[2], setup[3], setup[4]) = (pass, eye.X, eye.Y, eye.Z, frame);
-            (setup[5], setup[6], setup[7]) = (shape.Slots, shape.Spacing, shape.Cascades);
+            Shaped(setup, shape);
             (setup[11], setup[12], setup[13], setup[14], setup[15], setup[16], setup[17]) = (cascade, count, Boxes.Length / 8, 64, 1, FreshFrames, AgreeSpread);
             (setup[18], setup[19], setup[20], setup[21], setup[22], setup[23], setup[24]) = Change is { } box
                 ? (1, box.Low.X, box.Low.Y, box.Low.Z, box.High.X, box.High.Y, box.High.Z) : (0, 0, 0, 0, 0, 0, 0);
@@ -135,6 +135,16 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
         }
     }
 
+    // Puts a shape's slots, spacing and cascades from 5 of a run's setup and its pools laid out on
+    // the CPU from 28, the side of the square the finest pool's slots cover and the first entries
+    // of the pools of cascades 1 to 8, as an engine hands them.
+    private static void Shaped(float[] setup, SplitStoreShape shape)
+    {
+        (setup[5], setup[6], setup[7], setup[28]) = (shape.Slots, shape.Spacing, shape.Cascades, shape.PoolSide);
+        for (int c = 1; c <= 8; c++)
+            setup[28 + c] = shape.PoolFirst(c);
+    }
+
     // The inside faces of the corridor of the merge's tests seen from an eye in it, which sees them
     // all, from -12 to 12 along it an eighth of a unit apart, the gap in its roof left out.
     private static float[] CorridorFaces() => ProbeMergeTests.CorridorSeenFaces(-12, 12);
@@ -216,6 +226,37 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
         Assert.Throws<ArgumentOutOfRangeException>(() => (Shape with { Slots = 32 }).Uints);
         Assert.Throws<ArgumentOutOfRangeException>(() => (Shape with { Cascades = 9, Slots = 1 << 16 }).Lights);
         Assert.Throws<ArgumentOutOfRangeException>(() => (Shape with { Spacing = 0 }).Lights);
+    }
+
+    [CpuKernelFact]
+    public void A_Split_Stores_Layout_From_Its_Pools_Laid_Out_On_The_CPU_Is_The_Layout_Of_Its_Three()
+    {
+        // An engine hands the store the side of the finest pool's square and the pools' first
+        // entries, which the kernel would take a root and a division a cascade to lay out, and the
+        // kernel works each cascade's first own and merged light out from them. Each first and the
+        // side, laid out from those and from the slots, spacing and cascades alone, are the
+        // library's at every cascade to the ninth, past a shape's count of cascades the whole. The
+        // shapes run alone with buffers of a float or a uint, since the pass reads no store.
+        foreach (var shape in new[]
+        {
+            Shape, new SplitStoreShape(), Shape with { Cascades = 1, Slots = 64 }, new SplitStoreShape { Slots = 1024 },
+            new SplitStoreShape { Slots = 2048 }, new SplitStoreShape { Cascades = 8 }, new SplitStoreShape { Slots = 1 << 15, Cascades = 7 },
+        })
+        {
+            var setup = new float[37];
+            setup[0] = 26;
+            Shaped(setup, shape);
+            var taken = new float[72];
+            CpuKernel.Run("split_store_cpu.slang", (1, 1, 1), setup, new float[8], new uint[1], new uint[1], new uint[1], new float[4], taken,
+                new float[8], new uint[1]);
+            var bits = taken.Select(BitConverter.SingleToInt32Bits).ToArray();
+            for (int c = 0; c <= 8; c++)
+            {
+                (int, int, int, int) library = (shape.PoolFirst(c), shape.LightFirst(c), shape.MergedFirst(c), shape.PoolSide);
+                Assert.Equal(library, (bits[4 * c], bits[4 * c + 1], bits[4 * c + 2], bits[4 * c + 3]));
+                Assert.Equal(library, (bits[36 + 4 * c], bits[37 + 4 * c], bits[38 + 4 * c], bits[39 + 4 * c]));
+            }
+        }
     }
 
     [CpuKernelFact]

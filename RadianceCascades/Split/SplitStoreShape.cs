@@ -150,10 +150,7 @@ public sealed record SplitStoreShape
         var slots = Checked().Slots;
         if (cascade == 0)
             return slots;
-        var side = (int)Math.Sqrt(slots);
-        while (side * side < slots)
-            side++;
-        long across = (side + (1 << cascade) - 1) >> cascade;
+        long across = (PoolSide + (1 << cascade) - 1) >> cascade;
         var probes = cascade < 6 ? (PoolHundredths(cascade) * (across + 6) * (across + 6) + 99) / 100 : 2 * (across + 2) * (across + 2);
         return (int)Math.Min(probes, slots);
     }
@@ -161,6 +158,39 @@ public sealed record SplitStoreShape
     // The hundredths of the square with six rows more along each edge that the pool of the second
     // to the sixth cascade holds, as the Slang splitPoolHundredths.
     private static long PoolHundredths(int cascade) => cascade switch { 1 => 237, 2 => 278, 3 => 213, 4 => 154, _ => 88 };
+
+    /// <summary>
+    /// The probes along a side of the square of the finest cascade's probes the slots cover, the
+    /// fewest whose square holds them, as the Slang <c>splitPoolSide</c>, which an engine hands the
+    /// passes in a dispatch's constants with the pools' firsts (<see cref="PoolFirst"/>) as the
+    /// Slang <c>SplitStore</c>'s <c>side</c>.
+    /// </summary>
+    public int PoolSide
+    {
+        get
+        {
+            var slots = Checked().Slots;
+            var side = (int)Math.Sqrt(slots);
+            while (side * side < slots)
+                side++;
+            return side;
+        }
+    }
+
+    /// <summary>
+    /// The first entry of a cascade's pool, as the Slang <c>splitPoolFirst</c>, the entries of the
+    /// pools below it, <see cref="Entries"/> at the count of cascades and past it, which an engine
+    /// hands the passes for the second to the fifth cascade as the Slang <c>SplitStore</c>'s
+    /// <c>low</c> and for the sixth to the ninth as its <c>high</c>.
+    /// </summary>
+    /// <remarks>
+    /// The pools' layout takes a root and a division for each cascade, so the CPU lays the pools
+    /// out once for every thread of a dispatch, and each pass works the firsts of the light out
+    /// from these past its own tests (the Slang <c>splitLaidOut</c>), a running sum of a product a
+    /// cascade. The side and the eight firsts take 36 bytes of the dispatch's constants, where the
+    /// light's firsts too would take 100 of the 128 bytes of push constants every device holds.
+    /// </remarks>
+    public int PoolFirst(int cascade) => Enumerable.Range(0, Math.Min(cascade, Checked().Cascades)).Sum(PoolProbes);
 
     /// <summary>The entries of every pool.</summary>
     public int Entries => Enumerable.Range(0, Checked().Cascades).Sum(PoolProbes);

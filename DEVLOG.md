@@ -10,6 +10,9 @@ names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit 
 
 Commits that day
 
+- `927b213` The seen points' interface keeps which of the eight probes about each point its ask
+  picked, a byte a pixel, and the trace adds the point's rays to that probe without marching its
+  sights again.
 - `3d3793d` The split store takes a way's texel by a polynomial in place of the concentric map's
   angle.
 - `0450bd8` The hits' light and the merge read each probe's light at the index of the cascade they

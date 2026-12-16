@@ -10,10 +10,12 @@
 // light at 15, the frames within which a probe is fresh at 16, 0 for one ray a point always, and
 // the spreads past which a way's frames disagree with its light at 17, 0 for a way that keeps its
 // history always, and the boxes the frame changed at 18, 0 or 1, the box's low corner from 19 and
-// its high corner from 22, and the steps the frame's origin moved by along each axis from 25. A
-// point is two float4, its place with 1 in w where the eye sees it, then its normal, and a box two,
-// its low corner with the light it sends in w, then its high corner. The corner each point's ask
-// keeps for its trace takes a uint a point, where an engine's takes a byte.
+// its high corner from 22, the steps the frame's origin moved by along each axis from 25, and the
+// pools laid out on the CPU from 28, the side of the square the finest pool's slots cover and the
+// first entries of the pools of cascades 1 to 8, as an engine hands them. A point is two float4,
+// its place with 1 in w where the eye sees it, then its normal, and a box two, its low corner with
+// the light it sends in w, then its high corner. The corner each point's ask keeps for its trace
+// takes a uint a point, where an engine's takes a byte.
 import rc_split;
 
 RWStructuredBuffer<float> setup;
@@ -151,7 +153,9 @@ void test(uint3 id : SV_DispatchThreadID)
     SplitFrame frame;
     frame.eye = float3(setup[1], setup[2], setup[3]);
     frame.frame = uint(setup[4]);
-    SplitStore shape = SplitStore(uint(setup[5]), setup[6], uint(setup[7]));
+    SplitStore shape = SplitStore(uint(setup[5]), setup[6], uint(setup[7]), uint(setup[28]),
+        uint4(uint(setup[29]), uint(setup[30]), uint(setup[31]), uint(setup[32])),
+        uint4(uint(setup[33]), uint(setup[34]), uint(setup[35]), uint(setup[36])));
     uint pass = uint(setup[0]), index = id.x;
     BufferPoints seen;
     PlainUints store;
@@ -333,4 +337,16 @@ void test(uint3 id : SV_DispatchThreadID)
     }
     else if (pass == 22u)
         moveSplitOrigin(store, shape, int3(int(setup[25]), int(setup[26]), int(setup[27])), index);
+    else if (pass == 26u && index < 9u)
+    {
+        // The first entry of the pool, own light and merged light of the cascade at index from 0
+        // to 8 and the side of the square, each uint's bits in a float, laid out from the pools the
+        // setup holds, then the same laid out from the three alone.
+        SplitStore host = splitLaidOut(shape);
+        SplitStore three = splitLaidOut(SplitStore(shape.slots, shape.spacing, shape.cascades));
+        taken[index] = asfloat(uint4(splitPoolFirst(host, index), splitLightFirst(host, index),
+            splitMergedFirst(host, index), splitPoolSide(host)));
+        taken[9u + index] = asfloat(uint4(splitPoolFirst(three, index), splitLightFirst(three, index),
+            splitMergedFirst(three, index), splitPoolSide(three)));
+    }
 }
