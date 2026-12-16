@@ -10,6 +10,10 @@ names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit 
 
 Commits that day
 
+- `4a196c7` The store's shape takes the side and the pools' firsts the CPU lays out as
+  SplitStore(slots, spacing, cascades, side, low, high), 36 bytes of a dispatch's constants from
+  SplitStoreShape.PoolSide and PoolFirst, and each pass works the light's firsts out from them past
+  its exits.
 - `927b213` The seen points' interface keeps which of the eight probes about each point its ask
   picked, a byte a pixel, and the trace adds the point's rays to that probe without marching its
   sights again.

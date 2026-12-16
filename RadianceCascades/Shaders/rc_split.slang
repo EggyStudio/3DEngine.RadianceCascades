@@ -1560,14 +1560,115 @@ uint splitCornerEntry<W : IStoreUints>(W uints, SplitStore shape, int3 base, flo
     return findSplitProbe(uints, shape, splitKey(0u, base + offset));
 }
 
+// The entries of the eight finest probes about a point and how much of each the point sees from
+// where its rays start, as splitCornerSights gives them, so a pass that reads those probes more
+// than once, the gather (gatherSurface) and a binding's own read of their light, finds each in the
+// table and marches toward it once. Corner k is the corner of the point's cell whose bits give its
+// offset along x, y and z, corners 0 to 3 kept in the low vectors and 4 to 7 in the high ones and
+// picked by selects (entryAt, sightAt), as an array a thread keeps in its own memory is one a
+// kernel holds none of. An entry is SplitNone where its probe does not stand or the point gives it
+// no trilinear weight (splitCornerEntry), and a sight is how much of the probe the point sees, from
+// 0 to 1 as splitProbeSight reads it, and 0 where the entry is SplitNone.
+public struct SplitCornerSights
+{
+    // The entries of the probes at corners 0 to 3 and at 4 to 7.
+    public uint4 entriesLow;
+    public uint4 entriesHigh;
+
+    // How much of the probes at corners 0 to 3 and at 4 to 7 the point sees.
+    public float4 sightsLow;
+    public float4 sightsHigh;
+
+    // The entry of the probe at corner, from 0 to 7.
+    public uint entryAt(int corner)
+    {
+        uint4 four = corner < 4 ? entriesLow : entriesHigh;
+        int k = corner & 3;
+        return k == 0 ? four.x : k == 1 ? four.y : k == 2 ? four.z : four.w;
+    }
+
+    // How much of the probe at corner, from 0 to 7, the point sees.
+    public float sightAt(int corner)
+    {
+        float4 four = corner < 4 ? sightsLow : sightsHigh;
+        int k = corner & 3;
+        return k == 0 ? four.x : k == 1 ? four.y : k == 2 ? four.z : four.w;
+    }
+}
+
+// Corner sights with every entry SplitNone and every sight 0, a point's where the store does not
+// hold it, and the ones the gather is handed where it finds and marches each probe itself.
+SplitCornerSights splitNoCornerSights()
+{
+    SplitCornerSights sights;
+    sights.entriesLow = uint4(SplitNone);
+    sights.entriesHigh = uint4(SplitNone);
+    sights.sightsLow = float4(0.0);
+    sights.sightsHigh = float4(0.0);
+    return sights;
+}
+
+// Keeps entry and sight as those of the probe at corner, from 0 to 7, of sights.
+void splitKeepCornerSight(inout SplitCornerSights sights, int corner, uint entry, float sight)
+{
+    if (corner < 4)
+    {
+        sights.entriesLow[corner] = entry;
+        sights.sightsLow[corner] = sight;
+    }
+    else
+    {
+        sights.entriesHigh[corner - 4] = entry;
+        sights.sightsHigh[corner - 4] = sight;
+    }
+}
+
+// The entries of the eight finest probes about the seen point at p facing n and how much of each
+// it sees from where its rays start (SplitCornerSights), the march toward each standing probe the
+// point gives a trilinear weight as the gather takes it (splitSeenLight, splitProbeSight). A
+// binding's pass that reads those probes more than once, as one that gathers the point and reads
+// the same probes' share of the sky along the eye's mirror, takes them here once and hands them to
+// gatherSurface and to its own read, where each read would find every probe in the table and march
+// toward it again, and the gather takes the same light to the bit from them. Every standing probe
+// with a weight is marched, where the gather alone marches only those keeping light facing n, so a
+// pass that reads the probes once takes gatherSurface alone. A point the store does not hold
+// (splitHolds) is given no probe, every entry SplitNone. The shape is laid out here (splitLaidOut),
+// so a binding hands it as it hands gatherSurface.
+public SplitCornerSights splitCornerSights<H : IRayHits, W : IStoreUints>(H hits, W uints, SplitFrame frame, SplitStore shape,
+    float3 p, float3 n)
+{
+    SplitCornerSights sights = splitNoCornerSights();
+    if (!splitHolds(frame, shape, p))
+        return sights;
+    shape = splitLaidOut(shape);
+    float3 origin = splitRayOrigin(frame, shape, p, n);
+    float3 q = p / shape.spacing;
+    int3 base = int3(floor(q));
+    float3 f = q - float3(base);
+    for (int corner = 0; corner < 8; corner++)
+    {
+        uint entry = splitCornerEntry(uints, shape, base, f, corner);
+        float sight = 0.0;
+        if (entry != SplitNone)
+        {
+            float3 place = float3(base + int3(corner & 1, (corner >> 1) & 1, corner >> 2)) * shape.spacing;
+            sight = splitProbeSight(hits, p, origin, place, SeeingSlack * shape.spacing);
+        }
+        splitKeepCornerSight(sights, corner, entry, sight);
+    }
+    return sights;
+}
+
 // One of splitSeenLight's eight probes, at the corner of the cell at base its bits give, standing
 // at entry, its light facing the normal read stands for (splitGatherFacingSum) added to the sums by
 // trilinear weight alone and by that weight times how much of it the point sees, the probe asked
-// for where asks is true and the point sees it. A probe that keeps no light facing n is passed
-// over. Its bit in alone is set where it adds to the sums by weight alone.
+// for where asks is true and the point sees it. How much of it the point sees is sight where that
+// is 0 or more, as splitCornerSights gives it, and is marched here where it is below 0, so the
+// march is paid only for a probe that keeps light facing n. A probe that keeps none is passed over.
+// Its bit in alone is set where it adds to the sums by weight alone.
 void splitSeenCorner<H : IRayHits, W : IStoreUints, L : IStoreLight>(H hits, W uints, L light, SplitFrame frame, SplitStore shape,
-    float3 p, float3 n, float3 origin, int3 base, float3 f, int corner, uint entry, SplitFacingRead read, bool asks, inout float3 sum,
-    inout float weights, inout float behind, inout float3 plain, inout float plainWeights, inout uint alone)
+    float3 p, float3 n, float3 origin, int3 base, float3 f, int corner, uint entry, float sight, SplitFacingRead read, bool asks,
+    inout float3 sum, inout float weights, inout float behind, inout float3 plain, inout float plainWeights, inout uint alone)
 {
     if (entry == SplitNone)
         return;
@@ -1582,7 +1683,9 @@ void splitSeenCorner<H : IRayHits, W : IStoreUints, L : IStoreLight>(H hits, W u
     plainWeights += weight;
     alone |= 1u << uint(corner);
     float3 place = float3(base + offset) * shape.spacing;
-    weight *= splitProbeSight(hits, p, origin, place, SeeingSlack * shape.spacing);
+    if (sight < 0.0)
+        sight = splitProbeSight(hits, p, origin, place, SeeingSlack * shape.spacing);
+    weight *= sight;
     if (weight <= 0.0)
         return;
     if (asks)
@@ -1612,6 +1715,17 @@ void splitSeenCorner<H : IRayHits, W : IStoreUints, L : IStoreLight>(H hits, W u
 public float3 splitSeenLight<H : IRayHits, W : IStoreUints, L : IStoreLight>(H hits, W uints, L light, SplitFrame frame,
     SplitStore shape, float3 p, float3 n, bool asks, out float weights, out float behind, out float3 plain, out float plainWeights)
 {
+    return splitSightedLight(hits, uints, light, frame, shape, p, n, asks, false, splitNoCornerSights(), weights, behind, plain,
+        plainWeights);
+}
+
+// The light splitSeenLight takes, each probe's entry and how much of it the point sees taken from
+// sights where given is true, as splitCornerSights gave them for p and n, and found in the table
+// and marched toward for each probe that keeps light facing n where it is false.
+float3 splitSightedLight<H : IRayHits, W : IStoreUints, L : IStoreLight>(H hits, W uints, L light, SplitFrame frame,
+    SplitStore shape, float3 p, float3 n, bool asks, bool given, SplitCornerSights sights, out float weights, out float behind,
+    out float3 plain, out float plainWeights)
+{
     float3 origin = splitRayOrigin(frame, shape, p, n);
     float3 q = p / shape.spacing;
     int3 base = int3(floor(q));
@@ -1624,14 +1738,31 @@ public float3 splitSeenLight<H : IRayHits, W : IStoreUints, L : IStoreLight>(H h
     plainWeights = 0.0;
     uint alone = 0u;
     for (int corner = 0; corner < 8; corner++)
-        splitSeenCorner(hits, uints, light, frame, shape, p, n, origin, base, f, corner, splitCornerEntry(uints, shape, base, f, corner), read,
-            asks, sum, weights, behind, plain, plainWeights, alone);
+    {
+        uint entry;
+        float sight = -1.0;
+        if (given)
+        {
+            entry = sights.entryAt(corner);
+            sight = sights.sightAt(corner);
+        }
+        else
+            entry = splitCornerEntry(uints, shape, base, f, corner);
+        splitSeenCorner(hits, uints, light, frame, shape, p, n, origin, base, f, corner, entry, sight, read, asks, sum, weights, behind,
+            plain, plainWeights, alone);
+    }
     if (asks && weights <= 0.0)
     {
         for (int corner = 0; corner < 8; corner++)
         {
-            if ((alone & (1u << uint(corner))) != 0u)
-                splitAskRead(uints, frame, shape, findSplitProbe(uints, shape, splitKey(0u, base + int3(corner & 1, (corner >> 1) & 1, corner >> 2))));
+            if ((alone & (1u << uint(corner))) == 0u)
+                continue;
+            uint entry;
+            if (given)
+                entry = sights.entryAt(corner);
+            else
+                entry = findSplitProbe(uints, shape, splitKey(0u, base + int3(corner & 1, (corner >> 1) & 1, corner >> 2)));
+            splitAskRead(uints, frame, shape, entry);
         }
     }
     plain = plainWeights > 0.0 ? plain / plainWeights : float3(0.0);
@@ -1653,6 +1784,26 @@ public float3 splitSeenLight<H : IRayHits, W : IStoreUints, L : IStoreLight>(H h
 public void gatherSurface<H : IRayHits, W : IStoreUints, L : IStoreLight, A : ISurfacePoints>(H hits, W uints, L light,
     SplitFrame frame, SplitStore shape, A surfaces, uint index)
 {
+    splitGatherSighted(hits, uints, light, frame, shape, surfaces, index, false, splitNoCornerSights());
+}
+
+// Gathers the light the point at index takes as the gatherSurface above does, each of the eight
+// probes about it taken at the entry and by how much of it the point sees that sights holds, as
+// splitCornerSights gave them for the point's place and normal and the same shape, so a binding's
+// pass that reads those probes again for its own light finds and marches each once for both. The
+// light kept and the probes asked for are the same to the bit as the gatherSurface above keeps and
+// asks for.
+public void gatherSurface<H : IRayHits, W : IStoreUints, L : IStoreLight, A : ISurfacePoints>(H hits, W uints, L light,
+    SplitFrame frame, SplitStore shape, A surfaces, uint index, SplitCornerSights sights)
+{
+    splitGatherSighted(hits, uints, light, frame, shape, surfaces, index, true, sights);
+}
+
+// The gather of both gatherSurface, the sights taken from sights where given is true
+// (splitSightedLight).
+void splitGatherSighted<H : IRayHits, W : IStoreUints, L : IStoreLight, A : ISurfacePoints>(H hits, W uints, L light,
+    SplitFrame frame, SplitStore shape, A surfaces, uint index, bool given, SplitCornerSights sights)
+{
     float3 p = surfaces.placeAt(index);
     if (!splitHolds(frame, shape, p))
     {
@@ -1663,7 +1814,7 @@ public void gatherSurface<H : IRayHits, W : IStoreUints, L : IStoreLight, A : IS
     float3 n = surfaces.normalAt(index);
     float weights, behind, plainWeights;
     float3 plain;
-    float3 taken = splitSeenLight(hits, uints, light, frame, shape, p, n, true, weights, behind, plain, plainWeights);
+    float3 taken = splitSightedLight(hits, uints, light, frame, shape, p, n, true, given, sights, weights, behind, plain, plainWeights);
     surfaces.keepTaken(index, (weights > 0.0 ? taken : plain) * 3.14159265);
 }
 

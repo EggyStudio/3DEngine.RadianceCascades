@@ -190,6 +190,7 @@ float4 handed<P : IVisiblePoints, H : IRayHits, W : IStoreUints, S : IStoreSums,
     mergeSplitCascade(hits, store, sums, kept, sky, frame, shape, 0u, index);
     keepSplitFacings(store, kept, shape, index);
     gatherSurface(hits, store, kept, frame, shape, seen, index);
+    gatherSurface(hits, store, kept, frame, shape, seen, index, splitCornerSights(hits, store, frame, shape, place, seen.normalAt(index)));
     return float4(place - frame.eye, float(shape.slots + shape.cascades));
 }
 

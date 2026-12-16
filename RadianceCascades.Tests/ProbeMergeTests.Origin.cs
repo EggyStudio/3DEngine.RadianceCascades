@@ -11,6 +11,12 @@ public sealed partial class ProbeMergeTests
     /// world's origin and its origin stepped while it runs, a class of its own so xunit runs its
     /// test beside the other tests of ProbeMergeTests.
     /// </summary>
+    /// <remarks>
+    /// Its runs go side by side as far as the bytes free at its start hold them, so it shares a
+    /// collection with CornerSights, whose two stores of the corridor's shape would take from
+    /// those bytes while the runs hold them.
+    /// </remarks>
+    [Collection(nameof(Origins))]
     public sealed class Origins(ITestOutputHelper output)
     {
         // The lamp wall's room with the floor before the wall, the floor's middle, the floor

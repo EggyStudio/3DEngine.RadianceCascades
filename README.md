@@ -558,6 +558,20 @@ light of probes that hold few rays, and one whose share from behind its plane is
 most of its light from probes on the face it lies on or past it (`dotnet test RadianceCascades.Tests
 --filter FullyQualifiedName~A_Split_Gathers_Cause`).
 
+A binding's pass that reads the eight finest probes about a point more than once, as one that
+gathers the point and reads the same probes' share of the sky along the mirror of the way toward the
+eye, takes their entries and how much of each the point sees once with `splitCornerSights` and hands
+them to `gatherSurface` and to its own read, which takes each corner's entry and sight with
+`entryAt` and `sightAt`, where each read would find every probe in the table and march toward it
+again. The gather handed them keeps the same light and asks for the same probes to the bit, at
+points before a face and behind it (`dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~CornerSights`). `splitCornerSights` marches toward every standing probe the point
+gives a trilinear weight, where the gather alone marches toward those keeping light facing the
+point, so a pass that reads the probes once calls `gatherSurface` alone. Over 8,432 points of a wall
+under a lamp, a pass that gathers each and reads its share of the sky took 2.92 billion instructions
+on the CPU over 8 frames handed the sights, where it took 5.40 with each read marching for itself
+and the gather alone took 2.74 (by readings not committed).
+
 On the CPU over the inside faces of a corridor from an eye in it, a store of 4 cascades from a
 spacing of 0.5 holds 1,164, 348, 78 and 28 probes by cascade where a dense grid of the finest over
 the faces' bounds stands 3,150, each within 0.707 of its spacing of what asked for it, and over 16

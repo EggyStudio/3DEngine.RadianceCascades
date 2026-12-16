@@ -1148,3 +1148,83 @@ changed, and so is `traceSeenRays`' comment.
 
 The library builds with warnings failing it, and the suite passes 282 of its 284 tests and skips
 the 2 marked to skip, in 17 minutes on 16 threads.
+
+Item 58's corner sights, in the commit carrying this line. `splitCornerSights(hits, uints, frame,
+shape, p, n)` gives the entries of the eight finest probes about a seen point and how much of each
+the point sees from where its rays start, a `SplitCornerSights` of two uint4 and two float4 that
+`entryAt` and `sightAt` read by selects, since a kernel holds no array in a thread's memory.
+`gatherSurface` takes them in a second form, `gatherSurface(hits, uints, light, frame, shape,
+surfaces, index, sights)`, and the README names the function, the gather's second form and the two
+reads (N 7.1). An engine's `splitSkyAlong` takes each corner's entry and sight with `entryAt` and
+`sightAt` where it finds each probe in the table and marches toward it, a change of the engine's
+once this commit is pushed. The gather's first form is the second handed no sights, and
+`splitSeenLight` keeps its form. `splitCornerSights` marches toward every standing probe the point
+gives a trilinear weight, where the gather alone marches only those keeping light facing the point,
+so a pass that reads the probes once keeps the first form.
+
+A test, `CornerSights`, gathers the 400 points of the lamp's room and two grids of its floor warmed
+16 frames, and 400 points a fifth of a unit behind each face facing away from it, whose probes keep
+no light facing them, from two copies of one store, once by the gather that finds and marches each
+probe itself and once by the gather handed the sights. The two keep the same light and the same
+uints to the bit, and each corner's entry and sight are those found and marched apart in the test's
+kernel, 2,848 corners seen.
+
+The pass that gathers each point and reads its sky share along the eye's mirror was counted over the
+lamp's room and four grids at 8,432 points, warmed 16 frames and then read 8 times, with a copy of
+an engine's `splitSkyAlong` in the scratch kernel, by readings not committed. The hash is of the
+light each gather keeps, the sky share in w where it is read, and of the store's uints after each of
+the 8 reads, so the light and the probes asked for are equal bit for bit in every form that reads
+the sky, and in both that gather alone.
+
+| Form | The pass | Hash |
+|---|---|---|
+| The gather alone, at `4a196c7` | 2.719 G | 795600def48874a0 |
+| Each read finds and marches its own, at `4a196c7` | 5.383 G | 5b022f776c8874a0 |
+| Each read finds and marches its own | 5.402 G | 5b022f776c8874a0 |
+| One function finds and marches each once, taken | 2.916 G | 5b022f776c8874a0 |
+| The gather alone | 2.738 G | 795600def48874a0 |
+
+Three other forms were counted at `4a196c7` against the taken form there, 2.901 G, its vectors
+indexed where the committed one selects. A function marching the sights alone, both reads finding
+the entries again, 24 a point, counted 3.021 G. The gather giving out the entries and sights,
+marching every standing probe, counted 2.868 G, 1.1% under, and is not taken, since `gatherSurface`
+would give its probes out through its own form and march every standing probe for a pass that reads
+them once. The gather giving out the entries and the sights it marched, the sky's read marching the
+rest, counted 2.878 G, 0.8% under, and is not taken, since the sky's read would keep its march for
+the few it saves. The gather alone rises 0.7% and the seen light's read, which takes the same code
+handed no sights, 0.1%, 13.218 G to 13.234 G.
+
+The hand kernel's hits entry was counted by its SPIR-V instructions, by readings not committed.
+
+| The hand kernel's pass | At `4a196c7` | In this commit |
+|---|---|---|
+| The gather alone | 8,273 | 8,274 |
+| The gather and a copy of `splitSkyAlong`, each finding and marching | 8,631 | 8,632 |
+| The gather and the copy handed the sights | 8,618 | 8,644 |
+| Both forms of the gather, as committed | | 8,884 |
+
+The third row's form at `4a196c7` indexed the vectors, and the selects take the 26 it rises by. A
+count of the code cannot see how many marches a point takes, so the cut reads in the CPU's count,
+and the host's times at its pin weigh it. The layout, `4a196c7`, raised the hand's gather alone from
+6,535 at `927b213` to 8,273, which its reply did not give and which is not split apart here.
+
+No pass that writes the store changed, so the stores' hash at the layout, e604e77b8e702ceb, was not
+read again, and the light being equal bit for bit, the ladder is not run again.
+
+The test runs each pass on a copy of the store that none holds past it, and it shares an xunit
+collection with the Origins test, so the two never run at once. The Origins test sets how many of
+its runs go side by side by the bytes free at its start, and on 16 threads it runs all 7 at once.
+Alone in a 24 GB scope, of which the runtime may take 18 GB, the Origins test peaks at 14,693 MB,
+the corner test at 1,757 MB and the two together at 15,796 MB, by readings not committed. The whole
+run at `4a196c7` passed, and the two whole runs with the corner test and no collection ran the
+Origins test out of memory, the first of them with the corner test holding three copies at once. The
+whole run with the collection peaked at 12,788 MB. On the build's four threads the Origins test runs
+2 at once, and at `4a196c7` it ran 236 seconds on Linux.
+
+Rule: a test that sizes its work by the bytes free counts them once, at its start, and the tests
+xunit runs beside it are not in that count, so a new test beside the Origins test can take the bytes
+it counted. The collection keeps the corner test apart, and the other tests beside it are left as
+they are.
+
+The library builds with warnings failing it, and the suite passes 283 of its 285 tests and skips the
+2 marked to skip, in 17 minutes on 16 threads.

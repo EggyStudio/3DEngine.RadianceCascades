@@ -253,6 +253,36 @@ struct BeforeLight : IStoreLight
     void keepLight(uint index, float4 value) {}
 };
 
+// The corners of sights whose entry is not the finest probe the table holds at that corner of the
+// cell about p where the store holds p and p gives it a trilinear weight, SplitNone elsewhere, or
+// whose sight is not the march toward it from where the point's rays start, 0 where the entry is
+// SplitNone, each found and marched here apart from splitCornerSights.
+uint cornerMisses(FieldHits<FieldCells> hits, PlainUints store, SplitFrame frame, SplitStore shape, float3 p, float3 n,
+    SplitCornerSights sights)
+{
+    bool holds = splitHolds(frame, shape, p);
+    SplitStore laid = splitLaidOut(shape);
+    float3 origin = splitRayOrigin(frame, laid, p, n);
+    float3 q = p / laid.spacing;
+    int3 base = int3(floor(q));
+    float3 f = q - float3(base);
+    uint misses = 0u;
+    for (int corner = 0; corner < 8; corner++)
+    {
+        int3 offset = int3(corner & 1, (corner >> 1) & 1, corner >> 2);
+        float3 lerps = lerp(1.0 - f, f, float3(offset));
+        uint entry = SplitNone;
+        if (holds && lerps.x * lerps.y * lerps.z > 0.0)
+            entry = findSplitProbe(store, laid, splitKey(0u, base + offset));
+        float sight = 0.0;
+        if (entry != SplitNone)
+            sight = splitProbeSight(hits, p, origin, float3(base + offset) * laid.spacing, SeeingSlack * laid.spacing);
+        if (sights.entryAt(corner) != entry || sights.sightAt(corner) != sight)
+            misses++;
+    }
+    return misses;
+}
+
 [shader("compute")]
 [numthreads(64, 1, 1)]
 void test(uint3 id : SV_DispatchThreadID)
@@ -324,4 +354,20 @@ void test(uint3 id : SV_DispatchThreadID)
         keepSplitFacings(store, kept, shape, index);
     else if (pass == 14u)
         moveSplitOrigin(store, shape, int3(int(setup[128]), int(setup[129]), int(setup[130])), index);
+    else if (pass == 15u && index < uint(setup[13]))
+    {
+        // The gather handed the corner sights of the point's place and normal, as a binding that
+        // reads those probes again hands them, with in w the count of the corners it sees any of
+        // where every corner's entry and sight are those found and marched apart (cornerMisses),
+        // and minus the count of those that are not where any is not.
+        float3 p = surfaces.placeAt(index);
+        float3 n = surfaces.normalAt(index);
+        SplitCornerSights sights = splitCornerSights(hits, store, frame, shape, p, n);
+        uint misses = cornerMisses(hits, store, frame, shape, p, n, sights);
+        uint sighted = 0u;
+        for (int corner = 0; corner < 8; corner++)
+            sighted += sights.sightAt(corner) > 0.0 ? 1u : 0u;
+        gatherSurface(hits, store, kept, frame, shape, surfaces, index, sights);
+        taken[index].w = misses > 0u ? -float(misses) : float(sighted);
+    }
 }
