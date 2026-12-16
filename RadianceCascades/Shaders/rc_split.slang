@@ -2001,28 +2001,28 @@ public uint splitWayOf(uint cascade, float3 way)
 }
 
 // The point of the square from -1 to 1 that way falls at on the square of its half of the sphere
-// (splitSquareWay), by the equal-area lift and the concentric map taken back.
+// (splitSquareWay), by the equal-area lift and the concentric map taken back. The map takes the
+// angle about z to a place along the side of the square's quarter the way falls in, 4/π of the
+// arctangent of the smaller coordinate over the larger, and an odd polynomial to degree 13 in
+// that ratio gives it without the angle. Its coefficients are fitted to the least worst error
+// over the ratios from -1 to 1, and at a ratio of 1 it gives 1 exactly in floats, so a way
+// between two quarters falls on the diagonal between them. The way's texel (splitWayOf) is taken
+// for each probe a hit or a gathered point reads and in the merge, and an arctangent of two
+// arguments costs a range reduction and a polynomial of its own besides the quarters' branches.
 float2 splitSquareOf(float3 way)
 {
     float az = abs(way.z);
     float2 d = way.xy / sqrt(1.0 + az);
     float r = length(d);
-    float2 uv = float2(0.0);
-    if (r > 0.0)
-    {
-        float phi = atan2(d.y, d.x);
-        if (phi < -0.785398163)
-            phi += 6.283185307;
-        if (phi < 0.785398163)
-            uv = float2(r, phi * r / 0.785398163);
-        else if (phi < 2.356194490)
-            uv = float2(-(phi - 1.570796327) * r / 0.785398163, r);
-        else if (phi < 3.926990817)
-            uv = float2(-r, -(phi - 3.141592654) * r / 0.785398163);
-        else
-            uv = float2((phi - 4.712388980) * r / 0.785398163, -r);
-    }
-    return uv;
+    if (!(r > 0.0))
+        return float2(0.0);
+    bool wide = abs(d.x) > abs(d.y);
+    float t = wide ? d.y / d.x : d.x / d.y;
+    float u = t * t;
+    float s = r * (t * (1.27323425 + u * (-0.424200207 + u * (0.252111644 + u * (-0.168145984
+        + u * (0.100737244 + u * (-0.0422199741 + u * 0.00848299731)))))));
+    float2 uv = wide ? float2(r, s) : float2(s, r);
+    return (wide ? d.x : d.y) > 0.0 ? uv : -uv;
 }
 
 // The normals along each side of each half's square that a probe of the finest cascade keeps its

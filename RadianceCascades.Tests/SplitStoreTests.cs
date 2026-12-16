@@ -387,6 +387,70 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
         Assert.All(held, h => Assert.Equal(4, h));
     }
 
+    [CpuKernelFact]
+    public void A_Split_Way_Falls_In_The_Texel_The_Concentric_Maps_Angle_Gives_It()
+    {
+        // The ways from the middle of a cube of 33 points a side to each of its points, each read
+        // at cascades 0 to 5 by the kernel's polynomial in place of the concentric map's angle
+        // (splitWayOf), fall in the texel the angle gives them taken in doubles, but for a way
+        // whose place on the square lies within 1e-5 of a texel's edge and not on it, which the
+        // polynomial's worst error of 4.9e-7 and the kernel's floats may move across the edge.
+        var ways = (from x in Enumerable.Range(-16, 33) from y in Enumerable.Range(-16, 33) from z in Enumerable.Range(-16, 33)
+                    where x != 0 || y != 0 || z != 0
+                    select Vector3.Normalize(new(x, y, z))).ToArray();
+        var points = Floats(ways.Select(w => (Vector3.Zero, w)));
+        var store = new Store(Shape);
+        var (apart, excused, within) = (0, 0, 0.0);
+        for (int c = 0; c <= 5; c++)
+        {
+            var side = 4 << c;
+            var taken = store.Run(15, Vector3.Zero, 0, points, ways.Length, c);
+            for (int k = 0; k < ways.Length; k++)
+            {
+                var (u, v) = SquareOfByAngle(ways[k]);
+                var expected = (ways[k].Z >= 0 ? 0 : side * side) + TexelOf(v, side) * side + TexelOf(u, side);
+                if ((int)taken[4 * k] == expected)
+                    continue;
+                var near = Math.Min(EdgeDistance(u, side), EdgeDistance(v, side));
+                if (near > 0 && near < 1e-5)
+                    (excused, within) = (excused + 1, Math.Max(within, near));
+                else
+                    apart++;
+            }
+        }
+        var said = $"of {6 * ways.Length} ways over six cascades {apart} fell in another texel than the angle's away "
+            + $"from an edge and {excused} within {within:0.0e0} of one";
+        output.WriteLine(said);
+        Assert.True(apart == 0, said);
+
+        static int TexelOf(double at, int side) => Math.Clamp((int)Math.Floor((at + 1) * 0.5 * side), 0, side - 1);
+
+        static double EdgeDistance(double at, int side)
+        {
+            var texels = (at + 1) * 0.5 * side;
+            return Math.Abs(texels - Math.Round(texels)) * 2 / side;
+        }
+    }
+
+    // The place on the square from -1 to 1 of its half of the sphere that way falls at, by the
+    // equal-area lift and the concentric map taken back with the map's angle, in doubles, the
+    // smaller coordinate's arctangent over the larger's along the side of the quarter it falls in.
+    private static (double U, double V) SquareOfByAngle(Vector3 way)
+    {
+        var lift = Math.Sqrt(1 + Math.Abs((double)way.Z));
+        var (x, y) = (way.X / lift, way.Y / lift);
+        var r = Math.Sqrt(x * x + y * y);
+        if (r <= 0)
+            return (0, 0);
+        if (Math.Abs(x) > Math.Abs(y))
+        {
+            var along = r * 4 / Math.PI * Math.Atan(y / x);
+            return x > 0 ? (r, along) : (-r, -along);
+        }
+        var across = r * 4 / Math.PI * Math.Atan(x / y);
+        return y > 0 ? (across, r) : (-across, -r);
+    }
+
     // The index of the way of entry's probe of cascade among the probes' own light, the cascades
     // below first, then its pool's entries in order, each its ways.
     private static int LightAt(int cascade, int entry, int way) =>

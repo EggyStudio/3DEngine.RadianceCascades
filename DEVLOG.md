@@ -10,6 +10,8 @@ names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit 
 
 Commits that day
 
+- `0450bd8` The hits' light and the merge read each probe's light at the index of the cascade they
+  know, without searching the pools for it.
 - `4ae82a5` The finest probes keep their light facing the normals a thread for each two normals of
   each block of sixteen probes, each way's cosines taken once for the block and every sum named
   apart, which brings the facing pass from 488 to 33 billion instructions on the CPU with the kept

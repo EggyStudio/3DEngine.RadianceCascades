@@ -1,6 +1,6 @@
 # The ladder of merges
 
-Measured on 2026-12-14 on the tree of 6a56406 with the changes committed beside it, every merge the
+Measured on 2026-12-16 on the tree of 0450bd8 with the changes committed beside it, every merge the
 passes take by name (`IMerge`) run over 11 scenes on the CPU at 2 configurations, as `dotnet test
 RadianceCascades.Tests` writes it with `RC_LADDER` naming this file. The module's configuration is
 its tests' chain of four levels in one cascade of the field of 64 cells of 0.25. An engine's is one
@@ -9,12 +9,10 @@ cascades of 64 cells from 0.125, the finest two traced at 16 texels a side and r
 from its probe to four times its spacing but the last two's to the field's diagonal, each point
 gathered from the finest level about it.
 
-That command ran under `systemd-run --user --scope -p MemoryMax=24G` on 16 threads, where the ladder
-ran its split loops 8 at once, with 18,757,741,736 bytes free at 1,222,646,515 a loop as its output
-gives them, and the scope's `memory.peak` read 16,462 MB. Every row reads as in the reading on the
-tree of cad626f, the gather reading each finest probe's light facing 130 normals kept beside its
-merged ways where it looped over them, since every face of the ladder's scenes lies along an axis,
-where that light reads as the loop. The split store takes 16.3 MB more for that light.
+That command ran under `systemd-run --user --scope -p MemoryMax=24G` on 16 threads in 3 hours
+and 50 minutes. Every row reads as in the merges' reading on the tree of 6a56406 and the cones' on
+the tree of ec9ca86, the split store taking a way's texel by a polynomial in place of the
+concentric map's angle (`splitSquareOf`).
 
 Each merge runs to a steady state of the bounce. A round runs the whole chain with every hit taking
 its surface's own light and what the surface reflects of the light the probes gave it the round
@@ -257,13 +255,13 @@ world, the points it sees the corridor's faces within 16 of the eye along it.
 
 ## The cones by roughness
 
-Measured on 2026-12-10 on the tree of ec9ca86, the cone a rough surface reflects read from the
-cascades by `ConeAtProbes` (`IConeRead`) over 13 scenes, the ladder's and two of their own, on the
-CPU at 2 configurations after one gather, as `dotnet test RadianceCascades.Tests` writes it with
-`RC_LADDER` naming this file. Each point of a scene reflects toward an eye 45 degrees off its
-normal, at each roughness of 0.1, 0.2, 0.3, 0.5, 0.7, 1.0, the lobe of a GGX surface whose alpha is
-the roughness squared, and the trace draws the same lobe's ways with 4,096 rays a cone, each taking
-the light of the surface it meets or the sky's.
+Measured on 2026-12-16 on the tree of 0450bd8 with the changes committed beside it, the cone a rough
+surface reflects read from the cascades by `ConeAtProbes` (`IConeRead`) over 13 scenes, the ladder's
+and two of their own, on the CPU at 2 configurations after one gather, as `dotnet test
+RadianceCascades.Tests` writes it with `RC_LADDER` naming this file. Each point of a scene reflects
+toward an eye 45 degrees off its normal, at each roughness of 0.1, 0.2, 0.3, 0.5, 0.7, 1.0, the lobe
+of a GGX surface whose alpha is the roughness squared, and the trace draws the same lobe's ways with
+4,096 rays a cone, each taking the light of the surface it meets or the sky's.
 
 A part's difference is the sum over its points of the reading less the trace, taken whole, over the
 count of its points times the scene's light, its traced light on the mean over its points at
