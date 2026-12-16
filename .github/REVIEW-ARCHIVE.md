@@ -7493,6 +7493,351 @@ gather's four reads, and wraps the test's line at 1499 under the width. The libr
 warnings failing it, and the store's 25 tests, the source test and the 7 module tests pass, 33 of 33
 in 232 seconds.
 
+Item 58's facing pass count, in the commit carrying this line. `keepSplitFacings` runs a thread for
+each two normals of each block of 16 entries of the finest pool, (pool + 15) / 16 times 101
+threads, which `SplitStoreShape.FacingThreads` gives in place of `FacingLights` and its pool times
+202, with no alias kept. A thread marks the block's standing probes in the bits of one uint, takes
+each way's middle and the two normals' cosines once for the block, and adds the way's light at each
+standing probe to two sums, 32 float4 each named apart, so no array stands in a thread's own
+memory. Each form was counted by a scratch counter of user-space instructions around the pass, the
+Origins test alone on sixteen cores, by readings not committed, and each form's light after every
+facing pass hashes to f412c720adabe864 over the test's 126 calls, as at `d19257f`.
+
+| Form | Block | Count | Note |
+|---|---|---|---|
+| At `d19257f`, a thread a normal of each entry | 1 | 488.19 G | The base |
+| A, a block of probes, their places and sums in arrays | 4, 8, 16, 32 | 98.43, 60.27, 40.49, 31.41 G | Arrays in a thread's own memory |
+| B, a block of normals, their sums in an array | 9 hit and 10 gather, 18 and 13 | 83.62, 74.73 G | An array of sums |
+| L, A with the places laid from the first's, a loop to the block's last entry | 16, 32 | 37.01, 27.81 G | An array of sums |
+| M, L's loop to the whole block, an entry with no probe skipped | 16, 32 | 40.32, 30.87 G | An array of sums, at 32 failing the thread array test in the three test kernels |
+| H, a block of probes by two normals | 8, 16, 32 | 43.61, 31.36, 25.18 G | Arrays of normals and of sums |
+| N, a block of probes, each sum named apart | 4, 8, 16, 32 | 103.52, 65.41, 45.88, 36.47 G | Above P at as many sums |
+| P, N by two normals, two sums named apart a probe | 4, 8, 16, 32 | 65.26, 43.55, 32.57, 27.25 G | Taken at 16 |
+| O, N with each sum kept in the store's slot as it grows | 16, 32 | 41.69, 32.22 G | Not under P at 16 by more than a quarter, with a read and a write of the store a probe a way |
+
+P at 32 reads lowest of the forms that keep no array, 16% under P at 16, and is not taken. Its 64
+float4 sums alone fill 256 registers, the most many devices give a thread, so a compiler would
+spill them to the thread's own memory the array test keeps them out of. P at 16 holds 128.
+At as many sums P reads under N, 32.57 G at 16 probes against 36.47 at 32 and 43.55 at 8 against
+45.88 at 16, since a way's middle and its read serve two normals. The 72 facing normals alone read
+4.71 G under P at 16, where they read 69.74 at `6a56406`, and the gather 9.35 against 9.34 at
+`d19257f`, its code unchanged. The text committed, counted the same way in the scratch tree, reads
+32.56 G with the same hash. Since the kept light is equal bit for bit, the ladder is not run again.
+
+By the same counts a host's view at 1920 by 1080 would retire 187.7 G fewer a frame in its gather
+and at most 5.8 G more in its tables at the default slots' 16,384 probes of the finest, the two
+even at 526,209 standing probes, 32 times the pool, where `ba03ddc` gave 2.1 times. Scaled as
+before from the host's times by readings not committed, the tables would take 0.40 ms against 0.85
+at `45d4b38`, and with the gather's cut the three views 18.5, 14.8 and 16.5 ms less. These stay an
+estimate from the CPU's counts, which the engine's binding will time. An engine dispatching
+`FacingLights` moves to `FacingThreads` when its pin moves to this commit.
+
+The library builds with warnings failing it, and the 72 Slang tests pass, the thread array test
+among them. The store's 25 tests, the source test and the 7 module tests pass, 33 of 33 in 84
+seconds, beside which the Origins test ran out of memory under the 24 GB bound the tests run in
+here, and the Origins test alone passes in 29 seconds.
+
+Item 58's count of the hits' probe light and of the merge's reads of the same index, in the commit
+carrying this line, taken without a host's times since the light is equal bit for bit and a device's
+code for both passes is smaller. `splitHitLight` reads at each of a point's eight corner probes the
+share of its rays toward the hit (`splitShareToward`) and, where light passes, the probe's light at
+its four facing normals (`splitProbeFacingLight`). Each of those reads found its index through
+`splitLightAt`, which searches the pools' bounds for the entry's cascade (`splitCascadeOf`) and
+picks three firsts by selects, though every caller of `splitShareToward` gives it the entry's
+cascade and the finest's means and facing light belong to cascade 0 by what they are. Each form was
+counted by a scratch test of the lamp room's 8,432 points, warmed 16 frames, with the hit light's
+pass run 32 times over them, 269,824 calls, and a scratch counter of user-space instructions around
+the pass, by readings not committed. The light the pass takes hashes to 498df9926c7be30d at
+`4ae82a5`.
+
+| Form | Count | Light | Note |
+|---|---|---|---|
+| At `4ae82a5` | 1.709 G | 498df9926c7be30d | The base |
+| D1, the share toward the hit left out | 1.103 G | Moved | The share's reads take 0.606 G |
+| D2, the facing light held to a constant | 1.368 G | Moved | The facing light's reads take 0.341 G |
+| D1 with D2 | 0.625 G | Moved | The corners' search, weights and setup |
+| D4, the way toward the hit held to a constant | 1.424 G | Moved | `splitWayOf` takes 0.285 G |
+| F1, a share and a facing read of the finest's own, each index written out | 1.137 G | Equal | Two reads copied |
+| F2, `splitLightOf` given the cascade by its caller | 1.252 G | Equal | Taken |
+| F4, the facing loads begun before the share is tested | 1.709 G | Equal | As the base |
+| F2 with F4 | 1.252 G | Equal | As F2 |
+
+F2 reads 26.7% under the base with the light equal bit for bit and is taken. `splitLightAt` gives
+`splitLightOf` the cascade it finds, `splitShareToward` gives it the cascade its caller passes, and
+the finest's mean and facing reads give it 0. F1 reads 33.5% under the base and is not taken,
+since it copies the share's and the facing light's reads for the finest, and a device's code from
+it matches F2's instruction for instruction (below), so its further cut is the CPU's alone. F4
+reads as the base and is not taken, since a device would gain from it only where the loads' wait
+overlaps the share's, which no count here shows and a compiler may undo by sinking the loads, so
+only a host's time would show it. D4's cut, 17% of the pass, would take a `splitWayOf` without its
+angle, which cannot keep the light equal, since the concentric map of a way's texel takes the
+angle about z, and it is not taken, as it would need the ladder. The fallback over refused probes
+kept by name, eight more live values on a device for a path few points take, and the 32 own shares
+kept beside the facing block, a write each frame and 2.2% more of the finest's merged light, were
+weighed and not counted.
+
+The merge reads the index the same way and gives its cascade as well. `mergeSplitCascade` and
+`markSplitMoved` know the cascade of the probe they merge, the probe at half the cell and the
+probes lending at its eight corners stand in the cascade above it, and the finest's kept sights and
+merged ways stand in cascade 0, so every index read of the merge gives `splitLightOf` its cascade,
+and `splitLentAlong` takes the lending probe's cascade with it. The reads outside the hits and the
+merge, the probe light's reads, the sums' adds and the moved light's reads, keep `splitLightAt`,
+since their passes were not counted.
+
+A CPU's count is not a device's, so a scratch kernel calling `splitHitLight` alone through the
+hand kernel's bindings was built for SPIR-V at -O2, and its instructions were counted past labels,
+branches, phis, access chains and variables, by readings not committed. The base holds 816, with
+58 loads and 38 selects, F2 666 with 56 and 18, F1 the same 666, D1 698, D2 703 and F4 795. A
+device would see 18% fewer instructions in the pass, under the CPU's 26.7%. A second scratch kernel
+calls `mergeSplitCascade` alone the same way, its rays meeting nothing as the hand kernel's do, once
+given its cascade at dispatch and once each given cascade 0 and cascade 3 as a constant.
+
+| Kernel | At `4ae82a5` | F2 alone | F2 with the merge's reads |
+|---|---|---|---|
+| The hits' light alone | 816 | 666 | 666 |
+| The merge, its cascade given at dispatch | 2,348 | 2,348 | 2,071 |
+| The merge of cascade 0 | 2,179 | 2,097 | 1,543 |
+| The merge of cascade 3 | 1,871 | 1,813 | 1,392 |
+| The whole hand kernel | 6,076 | 5,821 | 5,247 |
+
+The merge's selects fall from 126 to 92 with its cascade given at dispatch, from 123 to 31 for
+cascade 0 and from 103 to 27 for cascade 3, and the whole hand kernel's from 226 to 107.
+
+The closed room seen at its floor alone hashes to 81093a23d78de12a over its 130 calls with both
+changes as at `4ae82a5`, and the lamp room's hit light to 498df9926c7be30d, so the kept light is
+equal bit for bit and the ladder is not run again. The closed room counts 753.95 G against 769.69
+at `4ae82a5`, 2.0% under, where F2 alone counted 770.60. The seen rays' and the seed rays' passes,
+which read the hit light, read 0.8% and 1.3% under. The merges of cascades 0 to 5 read 6.7, 4.2,
+1.5, 1.0, 2.8 and 6.7% under, where with F2 alone the merges of cascades 2 to 5 read 0.3 to 0.6%
+above, each read paying the search and the helper's call. In the lamp room's count the six merges
+read 4.5 to 8.1% under F2 alone.
+
+The library builds with warnings failing it, and the 72 Slang tests, the store's 25, the source
+test, the 7 module tests, the order test and the closed room pass, 107 of 107 in 73 seconds.
+
+Item 58's count of the sight's marches, by readings not committed, the forms held in a scratch tree
+and none committed until a host's times at its pin rank them. Four passes march a point's sight of a
+probe (`splitProbeSight`). The ask for the seen probes (`askSeenProbes`) and the seen rays' trace
+(`traceSeenRays`) each pick the point's probe of the finest cascade (`splitSeenCell`), which marches
+toward the nearest cell and, where the point sees it less than half, toward the other corners of the
+point's cell. The gather (`gatherSurface`) and the read of a pixel's gather by its causes
+(`splitGatherCause`), which a host runs where it asks for them, weigh each of a point's eight corner
+probes by its sight (`splitSeenLight`). Each form was counted by a scratch test of the lamp room,
+its 7,936 seen points asking and tracing over 16 frames and its 8,432 points gathered and read 8
+times after them, the read standing for the causes' pass, with a scratch counter of user-space
+instructions around each pass. The stores the passes write, from the ask's uints to the kept facing
+light, hash together to 8f45051c0455e2d6 at `0450bd8`. Counts are in G.
+
+| Form | Ask | Trace | Gather | Read | Sum | Light | Note |
+|---|---|---|---|---|---|---|---|
+| At `0450bd8` | 0.804 | 23.969 | 2.756 | 13.253 | 40.782 | 8f45051c0455e2d6 | The base |
+| D, every sight held to 1 | 0.152 | 23.299 | 0.209 | 10.707 | 34.367 | Moved | The marches take 6.415 G |
+| N, the seen probe held to the nearest cell | 0.136 | 23.288 | 2.752 | 13.252 | 39.428 | Moved | The seen probe's marches take 1.349 G |
+| A, the other corners marched nearest first to the first seen | 0.794 | 23.959 | 2.756 | 13.253 | 40.762 | Equal | 0.05% under |
+| C, a corner of no weight left before its march | 0.804 | 23.969 | 2.758 | 13.256 | 40.787 | Equal | As the base |
+| S, the sight's march ended 0.45 of the slack short | 0.709 | 23.874 | 2.708 | 13.205 | 40.496 | Equal | 0.70% under |
+| E, the seen probe's march ended 0.7 of the slack short | 0.708 | 23.874 | 2.754 | 13.252 | 40.588 | Equal | 0.48% under |
+| A, C, S and E | 0.699 | 23.864 | 2.706 | 13.203 | 40.472 | Equal | 0.76% under |
+| B, the ask's cell kept for the trace | 0.806 | 23.288 | 2.756 | 13.254 | 40.104 | Equal | 1.66% under |
+| B with S | 0.711 | 23.288 | 2.708 | 13.206 | 39.913 | Equal | 2.13% under |
+| B with A, C, S and E | 0.701 | 23.288 | 2.706 | 13.204 | 39.899 | Equal | 2.17% under |
+
+By D the marches take 6.415 G of the four passes' 40.782, 2.547 G of the gather's 2.756 and 2.546 G
+of the read's 13.253, and by N the seen probe's marches take 0.668 G of the ask, 83% of it, and
+0.681 G of the trace, 2.8% of it. A scratch copy of `splitSeenCell` in the kernel, counting its
+marches over the 126,976 points of the 16 frames, picks the same cell as `splitSeenCell` at every
+point. Every point marches toward its nearest cell, and 126,464 see it at that one march, its mean
+length 0.374 of a spacing. The 512 left, 0.4%, each find a seen corner, 128 at a second march, 256
+at a fourth and 128 at a fifth. Of the 128,384 marches 126,592 pass and 1,792 meet a face, about
+5,100 instructions each in the ask. The seen probe's cost is its one march to the nearest cell, and
+the corners tried behind it are too few to weigh.
+
+B keeps the ask's cell for the trace. The ask and the trace pick the same cell, since both take the
+point's place and its rays' start (`splitRayOrigin`) of the same frame under the same tests of the
+point (`seenAt`, `splitHolds`), so the trace's pick repeats the ask's march for march, and B keeps
+the light equal bit for bit by its form. The trace falls 0.681 G, 2.8%, the whole of its seen
+probe's marches. Its price is two members added to `IVisiblePoints`, which each engine's binding
+gives over a buffer a pixel the ask writes and the trace reads, 12 bytes a pixel as the scratch tree
+keeps the cell, 24.9 MB at 1920 by 1080. Since the nearest cell and every corner tried are corners
+of the point's cell, three bits name the cell, a byte a pixel or 2.1 MB.
+
+S ends the march of `splitProbeSight` 0.45 of the slack short of the probe, past which a face met
+gives the whole sight, and E ends the seen probe's test 0.7 of the slack short, past which a face
+met gives more than half. Both keep the light equal bit for bit on the CPU, where a march's steps do
+not depend on its end. Through a device's rays they shorten each query's range alone, and a field
+march with a cap on its steps could differ where the cap falls between the shortened end and the
+whole one. S cuts the ask and the trace by 0.095 G each, 14% of their marches, and the gather and
+the read by 0.048 G each, 1.9% of theirs. E's cut lies inside S's. A, C and E with S read 0.024 G
+under S alone, and E is not taken beside S. A tries the other corners nearest first and stops at the
+first the point sees, where the base marches every corner nearer than the best seen so far, and cuts
+0.010 G in the ask and in the trace from the 0.4% that try them. It adds 38 instructions to a
+device's code below, and it is not taken. C leaves a corner of no weight before its march, reads as
+the base and is not taken.
+
+The hand kernel was built for SPIR-V at -O2 with its rays read from a buffer, one read a march, so a
+compiler cannot fold the marches as it does where its rays meet nothing (5,247 at `0450bd8`), and
+its instructions were counted past labels, branches, phis, access chains and variables, beside a
+scratch kernel calling `splitSeenCell` alone and one calling `splitSeenLight` alone the same way, by
+readings not committed.
+
+| Form | The hand kernel | `splitSeenCell` alone | `splitSeenLight` alone |
+|---|---|---|---|
+| At `0450bd8` | 6,560 | 115 | 494 |
+| A | 6,598 | 134 | 494 |
+| C | 6,560 | 115 | 494 |
+| S | 6,565 | 119 | 496 |
+| E | 6,566 | 120 | 494 |
+| A, C, S and E | 6,603 | 138 | 496 |
+| B | 6,487 | | |
+| B with S | 6,490 | | |
+| B with A, C, S and E | 6,509 | | |
+
+B takes 73 instructions out of the hand kernel, the trace's march and its pick, for the kept cell's
+load and store, and S adds 5. At the host's reading of `93d391e`, with `splitProbeSight` returning
+1, the gather reads 0.66 to 1.05 ms less and the four passes 4.31 to 6.64 ms less. The rest, 3.65 to
+5.59 ms, lies in the ask, the trace and the causes' read where it runs, with whatever the probes
+asked for the nearest cells change after them, a share far above the 3% of the four passes the CPU
+gives the seen probe's marches. B and S stand as the candidates, B the larger on both counts but
+with the interface grown and a buffer a pixel in each host, S smaller with nothing outside the
+shader changed. Neither moves the light, so the ladder is not run, and the host's 339 times at its
+pin decide whether either is committed.
+
+The host's gather pass also marches each corner's sight for the sky's share along a pixel's mirror
+way, from the same place and start toward the same corners with the same slack as the gather, so the
+two passes' sights of a corner both take are equal. Sharing them would take a module function giving
+the eight sights and the gather reading them, with the host's sky share reading them too. That was
+weighed and not counted, since the sky's share is the host's own code.
+
+Item 58's D4, the way's texel taken without an angle, in the commit carrying this line. The
+concentric map in `splitSquareOf` places a way along its quarter's side at 4/π of the arctangent of
+the smaller coordinate over the larger, and an odd polynomial to degree 13 in that ratio stands for
+it, fitted to the least worst error over the ratios from -1 to 1, 4.9e-7 of the square's side, and
+giving 1 exactly in floats at a ratio of 1 so a way between two quarters falls on their diagonal.
+The hits' pass counted 1.252 G instructions at `0450bd8` and 1.125 G with the polynomial, 10.1%
+under, each form read twice alike, over the lamp's room and four grids at 8,432 points, 16 frames
+and then 32 reads of the hits' light, by readings not committed. The seen rays' pass went from
+23.969 G to 23.814 G, and each merge's pass moved by under 0.06 G either way.
+
+No point's way moves on the hits' pass. Of the 1,096,704 ways the hits' light asked a probe for over
+269,824 points, the polynomial and the angle gave every one the same texel. Over 1,274,624 ways, a
+lattice of half steps from -16 to 16 and a million drawn evenly over the sphere, the texel moved for
+0, 0, 2, 2, 5 and 9 of them at cascades 0 to 5, each within 7.1e-6 of a texel's edge, by readings
+not committed. The light moves where the facing read and the gather take bilinear weights from the
+square's place, which shifts by under 4.9e-7 of its side.
+
+| Form | The hits' pass |
+|---|---|
+| At `0450bd8`, the angle | 1.252 G |
+| The ratio of `way.xy` over the lift's root, degree 13, taken | 1.125 G |
+| `way.xy` with the root of 1 less the height, degree 13 | 1.193 G |
+| The same, degree 11 | 1.190 G |
+| The same, degree 9 | 1.188 G |
+| The same, degree 13, the root of the height's distance from 1 | 1.175 G |
+| The same, degree 9, the root of the height's distance from 1 | 1.170 G |
+
+The forms from `way.xy` take one root where the taken form takes two, and the CPU counts each dearer
+at every degree, so none is taken. A count of SPIR-V cannot rank the forms, since the arctangent of
+two arguments is one instruction of GLSL.std.450 there, which each driver expands into its own code.
+
+The ladder ran on the tree of `0450bd8` with the polynomial, by `RC_LADDER=.github/LADDER.md dotnet
+test RadianceCascades.Tests --filter FullyQualifiedName~The_Ladder` under `systemd-run --user
+--scope -p MemoryMax=24G` on 16 threads in 3 hours and 50 minutes, and each of the 335 rows of
+figures in LADDER.md's 10 tables reads as at `0450bd8` to its last written digit. No row lies
+further from the trace, so the polynomial is committed with LADDER.md's dates and trees moved to
+that reading. A test holds the kernel's texel to the one the angle gives in doubles over the 35,936
+ways from the middle of a cube of 33 points a side to its points, at cascades 0 to 5, excusing a way
+within 1e-5 of a texel's edge, and at the commit none of the 215,616 falls apart and none is
+excused. With the polynomial's first coefficient at 1.2732 in place of 1.27323425, 80 fall apart and
+it fails.
+
+Item 58's B, the corner of each seen point's probe kept for the frame's trace, in the commit
+carrying this line. `IVisiblePoints` gains `keepProbeCorner` and `probeCornerAt`, which an engine's
+binding gives over a byte a pixel, 2.1 MB at 1920 by 1080, written by `askSeenProbes` and read by
+`traceSeenRays` in the same frame, and the README names both. `splitCornerOf` names the cell
+`splitSeenCell` picks by its step from the point's own cell, x in the low bit, then y and z, and
+`splitCornerCell` gives the cell back. The trace marches no sight of its own and picks no cell, and
+its light is equal to the bit by the form, since the ask and the trace take the same points, places
+and starts in a frame. A test asks and traces the corridor's points over two frames, 18,985 points
+and then the last 9,493 of them, and holds the cell each point's trace adds its rays to equal to the
+cell its ask picked. Of the 28,478 reads, 7,822 lie at a cell other than the nearest, which the
+corridor's walls hide from the point.
+
+The hand kernel, counted as the reply above counts it, reads 6,593 instructions at `3d3793d` and
+6,535 with B, 58 fewer, where the cell kept in 12 bytes took 73 out at `0450bd8`. The byte's clear
+and set by atomics and the corner's sum and step take the 15 between, by readings not committed.
+
+S is not taken, since its condition reads unequal. A scratch kernel marched the eight corners'
+sights of each of the lamp's room's 4,896 seen and gathered points, 39,168 sights, under fourteen
+caps on the field march's steps from 1 to 64 and with none, once to the full end and once to S's, by
+readings not committed. Where the cap falls between the two ends, the full march stops at its cap
+and reads 0, and S's reaches its end and reads 1, so the sight turns from hidden to seen.
+
+| Cap on the steps | Sights capped at the full end | Sights that differ | Of them, the cap between the ends |
+|---|---|---|---|
+| None | 0 | 0 | 0 |
+| 1 | 38,016 | 0 | 0 |
+| 2 | 35,712 | 1,152 | 1,152 |
+| 3 | 28,800 | 1,152 | 1,152 |
+| 4 | 6,912 | 2,304 | 2,304 |
+| 5, 6, 8, 10, 12, 16, 24, 32, 48 and 64 | 0 | 0 | 0 |
+
+The room's sights take at most 4 steps, so an engine's cap of 64 meets none of them there, but a
+sight that takes more steps than the cap reads seen with S and hidden without it. S waits on a form
+whose end does not move what a capped march reads.
+
+Item 58's layout, in the commit carrying this line. `SplitStore` takes a form of six,
+`SplitStore(slots, spacing, cascades, side, low, high)`, with the side of the square the finest
+pool's slots cover (`SplitStoreShape.PoolSide`) and the first entries of the pools of cascades 1 to
+8 (`SplitStoreShape.PoolFirst`), 36 bytes of a dispatch's constants, and the README names it. With
+an engine's 80 bytes the constants come to 116 of the 128 every device holds. `splitLaidOut` works
+the first own and merged light of each cascade out from the pools' firsts by a running sum, past
+each pass's exits, and lays the pools out too where the shape holds the three alone, so a shape of
+three reads the same firsts. A test lays out seven shapes, of 1 to 8 cascades and 64 to 32,768
+slots, in both forms, and holds each cascade's pool, own and merged first, cascades 0 to 8, and the
+side to `SplitStoreShape`'s. The hand kernel takes its shape from a constant buffer in the form of
+six, so the Slang tests build the form an engine sends.
+
+The hits' pass was counted as item 58's D4 counts it, over the lamp's room and four grids at 8,432
+points, 16 frames and then 32 reads of the hits' light, its 269,824 threads reading their shape from
+the scratch kernel's floats, by readings not committed. The stores the passes write hash to
+e604e77b8e702ceb over the 16 frames in each form, as at `927b213`, so the light is equal bit for bit
+and the ladder is not run again.
+
+| Sent | The light's firsts | Floats read | The hits' pass | A thread |
+|---|---|---|---|---|
+| The three, at `927b213` | Worked by products | 3 | 1.125 G | 4,169 |
+| The side and the pools' firsts | Worked by products | 12 | 1.031 G | 3,821 |
+| The side and the pools' firsts, taken | Worked by a running sum | 12 | 0.992 G | 3,676 |
+| Every first, the light's as 0 | Worked by products | 25 | 1.051 G | 3,895 |
+| Every first, the light's as 0 | Worked by a running sum | 25 | 1.012 G | 3,751 |
+| Every first | Sent | 25 | 0.983 G | 3,643 |
+
+The fully laid form counted 0.961 G against a base of 1.122 G in the count before, its firsts read
+as uints from a scratch buffer where these forms read floats, which the CPU converts in each thread.
+The taken form keeps 493 of the 597 instructions a thread the fully laid form saved there, and 493
+of the 526 it saves on this tree, so the hits' pass keeps its count and the constants carry the
+form, with no buffer. The running sum takes 108 instructions a thread, a fifth of the 526, where the
+products of `927b213` take 252, so the own and the merged firsts worked together cost more than a
+tenth of the saving, the two not counted apart. Each takes 32 bytes, past the 12 left, so neither is
+carried and the 12 bytes stay unspent.
+
+The passes that read the shape and leave at their first tests rise on the CPU with the floats the
+scratch kernel reads for its shape in every thread before any test. keepSplitLight goes from 48.173
+G to 49.092 G, 1.9%, the seed rays' pass from 0.632 G to 0.762 G, 20.6%, and the merges of cascades
+1 to 3 rise 2.1, 5.4 and 4.7%, where the merges of cascades 0 and 5 fall 0.1 and 4.3% and the seen
+rays' trace 0.3%. Reading every first, 25 floats, keepSplitLight counts 57.309 G, 19.0% over
+`927b213`, with less of the layout to work, and a scratch form of the layout reading the three alone
+counts 47.406 G, under `927b213`, so the rise follows the reads and not the layout. A device reads a
+dispatch's constants as uniform values, and the host's times at its pin weigh it.
+
+The README's paragraph from line 209 is refilled to 100 columns through its end with no word
+changed, and so is `traceSeenRays`' comment.
+
+The library builds with warnings failing it, and the suite passes 282 of its 284 tests and skips
+the 2 marked to skip, in 17 minutes on 16 threads.
+
+
+
 
 ## Decisions
 

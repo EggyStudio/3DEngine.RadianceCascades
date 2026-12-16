@@ -10,6 +10,9 @@ names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit 
 
 Commits that day
 
+- `6bd0147` The gather takes the eight corners' entries and sights from splitCornerSights when a
+  binding hands them, so a pass that also reads the probes' sky share marches toward each probe
+  once, with the light unchanged to the bit.
 - `4a196c7` The store's shape takes the side and the pools' firsts the CPU lays out as
   SplitStore(slots, spacing, cascades, side, low, high), 36 bytes of a dispatch's constants from
   SplitStoreShape.PoolSide and PoolFirst, and each pass works the light's firsts out from them past
