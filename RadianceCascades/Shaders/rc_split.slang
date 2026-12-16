@@ -1427,8 +1427,9 @@ void splitSeenCorner<H : IRayHits, W : IStoreUints, L : IStoreLight>(H hits, W u
 // alone, as splitFinestLight reads it, goes in plain with its weights in plainWeights. Where asks
 // is true it asks for each probe it reads for the frame after (splitAskRead), and where the point
 // sees none of them, for each probe the read by weight alone takes. A probe's light facing n is
-// four reads of the light it keeps facing the gather normals (keepSplitFacings), where its merged
-// ways facing n took about 64, since the gather reads eight probes at every point the eye sees.
+// four reads of the light it keeps facing the gather normals (keepSplitFacings), where
+// splitProbeLight reads each of the about 64 merged ways facing n, since the gather reads eight
+// probes at every point the eye sees.
 public float3 splitSeenLight<H : IRayHits, W : IStoreUints, L : IStoreLight>(H hits, W uints, L light, SplitFrame frame,
     SplitStore shape, float3 p, float3 n, bool asks, out float weights, out float behind, out float3 plain, out float plainWeights)
 {
@@ -1920,12 +1921,12 @@ float2 splitSquareOf(float3 way)
 
 // The normals along each side of each half's square that a probe of the finest cascade keeps its
 // light facing (keepSplitFacings), laid out on the sphere as its ways are (splitSquareWay). A hit
-// reads the four about its face's normal (splitFacingRead) where the loop over the finest's ways
-// (splitProbeMeanLight) read the 16 of the 32 its face sees. A way's light falls across the share
-// of the sphere the way stands for, and at 6 a side the four normals a hit reads by their bilinear
-// weights follow that share as the loop over the ways does. Fewer normals smear the light of a
-// lamp that falls along a single way over the normals about it, and more bring the read no nearer
-// the light a face takes, since the merge keeps one mean a way.
+// reads the four about its face's normal (splitFacingRead) where splitProbeMeanLight reads the 16
+// of the 32 ways its face sees. A way's light falls across the share of the sphere the way stands
+// for, and at 6 a side the four normals a hit reads by their bilinear weights follow that share as
+// the loop over the ways does. Fewer normals smear the light of a lamp that falls along a single
+// way over the normals about it, and more bring the read no nearer the light a face takes, since
+// the merge keeps one mean a way.
 public static const uint SplitFacingSide = 6u;
 
 // The normals a probe of the finest cascade keeps its light facing, a square of SplitFacingSide a
@@ -1983,8 +1984,8 @@ uint splitFacingOf(int2 texel, bool above)
 // The texels along each side of each half's square whose corners are the normals a probe of the
 // finest cascade keeps its light facing for the gather (keepSplitFacings), laid out on the sphere
 // as its ways are (splitSquareWay). A point's gather reads the four about its face's normal by
-// their bilinear weights (splitGatherRead), where the loop over the merged ways read each way the
-// face sees. Four normals' cosines blended by those weights make a lobe wider than the face's own
+// their bilinear weights (splitGatherRead), where splitProbeLight reads each merged way the face
+// sees. Four normals' cosines blended by those weights make a lobe wider than the face's own
 // cosine, which takes light from ways behind the face, so the normals stand at the texels'
 // corners, where the six axes and the circle between the halves lie, and a face along an axis
 // reads its own cosine as the loop does. More a side bring the lobe nearer the face's cosine off

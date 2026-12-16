@@ -1308,7 +1308,10 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
         // past its light facing the facing normals as the sum of its merged light along the second
         // cascade's ways, each by the cosine of the way's middle off the normal where the way faces
         // it, with the sum of those cosines in w, a way merged to none left out, so a point facing
-        // one of those normals reads the light the loop over the probe's merged ways gives it.
+        // one of those normals reads the light the loop over the probe's merged ways gives it. Each
+        // normal's difference is read as a share of the size of its own sum, at least 1, since over
+        // every merged way w reaches tens and a compiled kernel that orders or fuses its
+        // multiply-adds apart from this sum lands units in its last place off it.
         var points = CorridorFaces();
         var eye = new Vector3(0, 1.5f, 0);
         var store = new Store(Shape, CorridorLitBoxes);
@@ -1335,13 +1338,14 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
                         want += new Vector4(store.Light[i], store.Light[i + 1], store.Light[i + 2], 1) * cosine;
                 }
                 var at = 4 * MergedAt(0, entry, merged + SplitStoreShape.BaseWays + SplitStoreShape.Facings + f);
-                worst = MathF.Max(worst, (new Vector4(store.Light[at], store.Light[at + 1], store.Light[at + 2], store.Light[at + 3]) - want).Length());
+                var kept = new Vector4(store.Light[at], store.Light[at + 1], store.Light[at + 2], store.Light[at + 3]);
+                worst = MathF.Max(worst, (kept - want).Length() / MathF.Max(want.Length(), 1));
             }
         }
         var said = $"over {facings} gather normals of {probes.Count(p => p.Cascade == 0)} probes of the finest, {unmerged} of their merged ways "
-            + $"merged to none, the light kept facing each lies within {worst:0.000000} of the merged ways by their cosines";
+            + $"merged to none, the light kept facing each lies off the merged ways by their cosines by at most {worst:0.00000000} of their sum";
         output.WriteLine(said);
-        Assert.True(worst < 1e-5f && unmerged > 0, said);
+        Assert.True(worst < 1e-6f && unmerged > 0, said);
     }
 
     [CpuKernelFact]
@@ -1496,7 +1500,8 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
                 var sight = sights[4 * (8 * i + k)];
                 var gathers = SplitStoreShape.MergedWays(0) + SplitStoreShape.BaseWays + SplitStoreShape.Facings;
                 var facing = Enumerable.Range(0, 4).Sum(j => facings[8 * i + 4 + j]
-                    * store.Light[4 * MergedAt(0, entry, gathers + (int)facings[8 * i + j]) + 3]) > 0;
+                    * store.Light[4 * MergedAt(0, entry, gathers + (int)facings[8 * i + j])
+                        + 3]) > 0;
                 if (weight <= 0 || !facing)
                     continue;
                 y += weight;

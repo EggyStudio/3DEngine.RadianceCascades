@@ -423,14 +423,15 @@ that way (`splitMergedWays`), and its light facing each of 130 gather normals we
 by the cosine at its middle (`keepSplitFacings`), since through the finest's own ways the gather
 reads a point by a lamp's edge under its trace past the bound of the lamp's edge test even where
 each way holds its exact mean. The gather reads each probe at the four gather normals about the
-point's own by their bilinear weights (`splitGatherFacingSum`), four reads a probe where its ways
-facing the point took about 64. The share a probe's own rays let through along the way toward the
-point refuses the probes before the face whose rays along that way meet the face within their
-interval, which see the point, and lets all through along a way no ray reached, as none reaches a
-probe behind the face toward it, so a point weighed by that share takes its light from past its
-face. A ray's hit (`splitHitLight`) takes the probes by that share, since a march within a hit's
-own march does not recur. The cascades above feed the merge and are never gathered from, so a fixed
-point's light is read from the same probes and the same chain above them wherever the eye stands.
+point's own by their bilinear weights (`splitGatherFacingSum`), four reads a probe where
+`splitProbeLight` reads about 64 ways facing the point. The share a probe's own rays let through
+along the way toward the point refuses the probes before the face whose rays along that way meet the
+face within their interval, which see the point, and lets all through along a way no ray reached, as
+none reaches a probe behind the face toward it, so a point weighed by that share takes its light
+from past its face. A ray's hit (`splitHitLight`) takes the probes by that share, since a march
+within a hit's own march does not recur. The cascades above feed the merge and are never gathered
+from, so a fixed point's light is read from the same probes and the same chain above them wherever
+the eye stands.
 The gather asks for each probe it reads with any weight for the frame after
 (`splitAskRead`), so that probe and the probes above lending it their light stand while a point
 reads them. No seen point asks for a probe beside the one it adds its rays to, and a pool that

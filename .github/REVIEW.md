@@ -46,7 +46,8 @@ then item 59, then item 58's next cut; cut 4 stays parked unbuilt. On 2026-12-13
 `3bdd5d4`; item 59's mend comes next, then item 60, then item 58's next cut; cut 4 stays parked
 unbuilt. Item 59 is done at `6a56406`; item 60 is closed as read; item 58's next cut is the gather
 reading the facing table, the table as built first, built from the child ways only if that moves a
-ladder row or the edge past its bound.
+ladder row or the edge past its bound. The gather's cut is at `ba03ddc`; its test bound's mend comes next, then the
+table pass's count.
 
 3. **The code's move.** The source is 3DEngine's Rendering/Lighting and Shaders and the bridge's
 render graph, each engine keeping its own resource binding, Slang compiling to SPIR-V for 3DEngine
@@ -660,6 +661,27 @@ pointer. One commit an engine, after item 3's first part.
     tests 25/25; its whole ladder equal to the committed rows at both configurations, the store 513.8
     to 530.0 MB at 8,192 slots.
 
+    Committed at `ba03ddc` and pushed on 2026-12-14: the gather on the corners table, the hits on
+    the committed table, the whole ladder equal to the committed rows at both configurations, the
+    gather table's stray off the loop by light .054 and .051 on the thin wall, .022 and .021 on the
+    wall under a lamp, .006 on the open box and .024 on the court, none at the axes. Decided: the
+    hits' cosine read of the merged ways is closed as read, since way (3)'s whole ladder raised the
+    thin wall's worst and the wall under a lamp's at one configuration each where the gather read as
+    the loop, so it stands above at neither and no ladder is spent on it again. Next, the table
+    pass's count (keepSplitFacings, 69.7 to 488.2 G in the Origins test's short form) brought as low
+    as it goes with the kept light equal on the store tests, each gather normal's facing ways and
+    their cosines taken once for every probe rather than at each; the ladder is run again only if a
+    kept value moves. A host's three views with a sheet and the passes' times at a host come before
+    the pin moves, read by the host's session.
+
+    `ba03ddc`'s run is red on macOS alone, read from its test results on 2026-12-16: the gather
+    normals' store test reads 0.000016 against its bound of 1e-5, where Ubuntu and Windows pass and
+    278 of 279 pass on macOS. Verdict: the bound, not the kernel; the sum over every merged way
+    carries a weight of tens and that runner's compiled kernel orders and fuses its multiply-adds
+    apart from the test's sum by a few units in the last place. Decided: the test bounds each
+    normal's difference by the size of its own sum, under 1e-6, in a commit of its own with the
+    three comment mends, and a host's pin moves to that commit once its run is green.
+
 60. **A let-go frame reads the same wherever the room stands from O.** Written on 2026-12-13 from
     item 59's reading: in the whole Origins form the room a step along x from O, held or stepped,
     reads the second frame after the lamp's switch 172 points past 1 on one wall part, at most
@@ -1025,3 +1047,19 @@ A point's read holds one gather normal alone at its own by at least 0.999998, it
 the table at a point's four normals. The store's 25 tests pass. The hits' read of the merged ways
 at the corners, which moved the thin wall's worst and the wall under a lamp in way (3), waits as a
 light change of its own under LADDER.md's rule.
+
+Item 58's store test bound, in the commit carrying this line. The gather normals' store test bounds
+each normal's difference by the size of its own sum, at least 1, under 1e-6, and says that share in
+its message. Here the kernel's sum and the test's agree bit for bit at every normal, so the share
+reads 0. By readings not committed, a scratch copy of the test summing the same ways by fused
+multiply-adds, in both orders of the cosine's three products, lands 0.0000162 to 0.0000206 off the
+test's sum over nine runs, where run 49299174793 read 0.000016 on macOS, so each run would fail the
+old bound. As a share of the sum it reads 0.000000212 to 0.000000243, at least 4.1 times under the
+new bound, and no normal's sum is smaller than 14.9 or its w larger than 33. The test's light
+differs on each run, since `HashCode.Combine` takes a seed of its own in each process, which is why
+the count of merged ways merged to none moves between runs and between systems. The same commit puts
+the two comments the review named in the present tense set against `splitProbeLight`, with the like
+sentence over `SplitFacingSide` set against `splitProbeMeanLight` and the README's sentence on the
+gather's four reads, and wraps the test's line at 1499 under the width. The library builds with
+warnings failing it, and the store's 25 tests, the source test and the 7 module tests pass, 33 of 33
+in 232 seconds.
