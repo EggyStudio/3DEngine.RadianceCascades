@@ -454,20 +454,21 @@ past the means of the four merged ways within each of its own ways that the merg
 (`splitMergedSlots`), each the mean of those means weighed by the cosine at the way's middle, and
 past those its light facing each of the 130 gather normals, the corners of the texels of a square of
 8 a side for each half of the sphere laid out as its ways are (`SplitGatherSide`), each the mean of
-its merged ways weighed by the cosine at the way's middle, a thread a normal of each entry of the
-finest pool (`SplitStoreShape.FacingLights`). A hit reads each probe at the four normals about its
-own by their bilinear weights (`splitProbeFacingLight`), four reads where the means would take one
-for each of the 16 of a probe's 32 ways its face sees at the mean. Four normals' cosines blended by
-those weights make a lobe wider than the face's own cosine, which takes light from ways behind the
-face, so the gather normals stand at the texels' corners, where the six axes lie, and a face along
-an axis reads its own cosine as the loop over the merged ways gives it. On the CPU the facing pass
-costs more than the gather saves. Over the frames of the test of a store handed against its origin
-(`Origins`) the gather takes 9.38 billion instructions and the facing pass 488.16, 497.54 in sum,
-where the gather reading the merged ways took 29.45 and the facing pass keeping the 72 normals
-alone 69.74, 99.18 in sum (by readings not committed). A host gathers far more points against as
-many probes, and at 1920 by 1080 points over the default slots' 16,384 probes of the finest those
-counts give a cut in sum until the finest stands 2.1 times that pool, an estimate an engine's
-binding will time.
+its merged ways weighed by the cosine at the way's middle, a thread for each two normals of each
+block of 16 entries of the finest pool (`SplitStoreShape.FacingThreads`), each way's cosines taken
+once for the block's probes (`SplitFacingProbes`). A hit reads each probe at the four normals about
+its own by their bilinear weights (`splitProbeFacingLight`), four reads where the means would take
+one for each of the 16 of a probe's 32 ways its face sees at the mean. Four normals' cosines blended
+by those weights make a lobe wider than the face's own cosine, which takes light from ways behind
+the face, so the gather normals stand at the texels' corners, where the six axes lie, and a face
+along an axis reads its own cosine as the loop over the merged ways gives it. On the CPU the facing
+pass costs more than the gather saves. Over the frames of the test of a store handed against its
+origin (`Origins`) the gather takes 9.34 billion instructions and the facing pass 32.57, 41.92 in
+sum, where the gather reading the merged ways took 29.45 and the facing pass keeping the 72 normals
+alone 4.71, 34.16 in sum (by readings not committed). A host gathers far more points against as many
+probes, and at 1920 by 1080 points over the default slots' 16,384 probes of the finest those counts
+give a cut in sum until the finest stands 32 times that pool, an estimate an engine's binding will
+time.
 A binding's `hitLight` adds the face's albedo over pi times it to
 the face's own light, so the store's probes carry the light's bounces from frame to frame with no
 grid of probes beside them. The probes a face's points ask for stand about those points on the side

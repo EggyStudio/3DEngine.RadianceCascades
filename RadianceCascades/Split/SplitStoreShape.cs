@@ -306,12 +306,25 @@ public sealed record SplitStoreShape
     public const int GatherFacings = 2 * GatherSide * GatherSide + 2;
 
     /// <summary>
-    /// The float4 of the finest cascade's light facing its normals, <see cref="Facings"/> and
-    /// <see cref="GatherFacings"/> for each entry of its pool, which an engine dispatches
-    /// <c>keepSplitFacings</c> over once a frame after <c>mergeSplitCascade</c> at the finest and
-    /// before <c>gatherSurface</c> and the next frame's trace, a thread each.
+    /// The entries of the finest pool, one after another, a thread of <c>keepSplitFacings</c>
+    /// keeps the light facing its two normals for, each way's cosines taken once for all of them,
+    /// as the Slang <c>SplitFacingProbes</c>.
     /// </summary>
-    public int FacingLights => PoolProbes(0) * (Facings + GatherFacings);
+    /// <remarks>
+    /// A thread holds a sum for each normal at each of them through its loop over the ways, each
+    /// named apart rather than in an array, which a thread keeps in its own memory, where one macOS
+    /// device reads it wrong. It marks those with a probe in the bits of one uint, so they are at
+    /// most 32, and at 32 its sums alone would fill 256 registers of a thread.
+    /// </remarks>
+    public const int FacingProbes = 16;
+
+    /// <summary>
+    /// The threads an engine dispatches <c>keepSplitFacings</c> over once a frame after
+    /// <c>mergeSplitCascade</c> at the finest and before <c>gatherSurface</c> and the next frame's
+    /// trace, one for each two of <see cref="Facings"/> and of <see cref="GatherFacings"/> normals
+    /// of each block of <see cref="FacingProbes"/> entries of the finest pool.
+    /// </summary>
+    public int FacingThreads => (PoolProbes(0) + FacingProbes - 1) / FacingProbes * ((Facings + GatherFacings) / 2);
 
     /// <summary>
     /// The float4 of the finest cascade's merged light, <see cref="MergedSlots"/> a probe of its

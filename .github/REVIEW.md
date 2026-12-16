@@ -1063,3 +1063,47 @@ sentence over `SplitFacingSide` set against `splitProbeMeanLight` and the README
 gather's four reads, and wraps the test's line at 1499 under the width. The library builds with
 warnings failing it, and the store's 25 tests, the source test and the 7 module tests pass, 33 of 33
 in 232 seconds.
+
+Item 58's facing pass count, in the commit carrying this line. `keepSplitFacings` runs a thread for
+each two normals of each block of 16 entries of the finest pool, (pool + 15) / 16 times 101
+threads, which `SplitStoreShape.FacingThreads` gives in place of `FacingLights` and its pool times
+202, with no alias kept. A thread marks the block's standing probes in the bits of one uint, takes
+each way's middle and the two normals' cosines once for the block, and adds the way's light at each
+standing probe to two sums, 32 float4 each named apart, so no array stands in a thread's own
+memory. Each form was counted by a scratch counter of user-space instructions around the pass, the
+Origins test alone on sixteen cores, by readings not committed, and each form's light after every
+facing pass hashes to f412c720adabe864 over the test's 126 calls, as at `d19257f`.
+
+| Form | Block | Count | Note |
+|---|---|---|---|
+| At `d19257f`, a thread a normal of each entry | 1 | 488.19 G | The base |
+| A, a block of probes, their places and sums in arrays | 4, 8, 16, 32 | 98.43, 60.27, 40.49, 31.41 G | Arrays in a thread's own memory |
+| B, a block of normals, their sums in an array | 9 hit and 10 gather, 18 and 13 | 83.62, 74.73 G | An array of sums |
+| L, A with the places laid from the first's, a loop to the block's last entry | 16, 32 | 37.01, 27.81 G | An array of sums |
+| M, L's loop to the whole block, an entry with no probe skipped | 16, 32 | 40.32, 30.87 G | An array of sums, at 32 failing the thread array test in the three test kernels |
+| H, a block of probes by two normals | 8, 16, 32 | 43.61, 31.36, 25.18 G | Arrays of normals and of sums |
+| N, a block of probes, each sum named apart | 4, 8, 16, 32 | 103.52, 65.41, 45.88, 36.47 G | Above P at as many sums |
+| P, N by two normals, two sums named apart a probe | 4, 8, 16, 32 | 65.26, 43.55, 32.57, 27.25 G | Taken at 16 |
+| O, N with each sum kept in the store's slot as it grows | 16, 32 | 41.69, 32.22 G | Not under P at 16 by more than a quarter, with a read and a write of the store a probe a way |
+
+P at 32 reads lowest of the forms that keep no array, 16% under P at 16, and is not taken. Its 64
+float4 sums alone fill 256 registers, the most many devices give a thread, so a compiler would
+spill them to the thread's own memory the array test keeps them out of. P at 16 holds 128.
+At as many sums P reads under N, 32.57 G at 16 probes against 36.47 at 32 and 43.55 at 8 against
+45.88 at 16, since a way's middle and its read serve two normals. The 72 facing normals alone read
+4.71 G under P at 16, where they read 69.74 at `6a56406`, and the gather 9.35 against 9.34 at
+`d19257f`, its code unchanged. The text committed, counted the same way in the scratch tree, reads
+32.56 G with the same hash. Since the kept light is equal bit for bit, the ladder is not run again.
+
+By the same counts a host's view at 1920 by 1080 would retire 187.7 G fewer a frame in its gather
+and at most 5.8 G more in its tables at the default slots' 16,384 probes of the finest, the two
+even at 526,209 standing probes, 32 times the pool, where `ba03ddc` gave 2.1 times. Scaled as
+before from the host's times by readings not committed, the tables would take 0.40 ms against 0.85
+at `45d4b38`, and with the gather's cut the three views 18.5, 14.8 and 16.5 ms less. These stay an
+estimate from the CPU's counts, which the engine's binding will time. An engine dispatching
+`FacingLights` moves to `FacingThreads` when its pin moves to this commit.
+
+The library builds with warnings failing it, and the 72 Slang tests pass, the thread array test
+among them. The store's 25 tests, the source test and the 7 module tests pass, 33 of 33 in 84
+seconds, beside which the Origins test ran out of memory under the 24 GB bound the tests run in
+here, and the Origins test alone passes in 29 seconds.

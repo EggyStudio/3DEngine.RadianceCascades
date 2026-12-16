@@ -6,6 +6,14 @@ kept under `.github/assets/readings` as WebP files named by their day, each on t
 says, and the notes written beside them as Markdown files named the same way. A line under Done
 names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit that closed it.
 
+## 2026-12-16
+
+Commits that day
+
+- `d19257f` The gather normals' store test bounds each normal's difference by the size of its own
+  sum, so a compiler that fuses the kernel's multiply-adds stays within it, and four comments on the
+  facing reads name the loops they stand against.
+
 ## 2026-12-14
 
 Commits that day

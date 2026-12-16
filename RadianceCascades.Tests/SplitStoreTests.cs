@@ -67,7 +67,7 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
         {
             for (int c = shape.Cascades - 1; c >= 0; c--)
                 Run(14, eye, frame, [], shape.CascadeLights(c), c);
-            Run(19, eye, frame, [], shape.FacingLights);
+            Run(19, eye, frame, [], shape.FacingThreads);
         }
 
         // Keeps each way's light from the frame's sums.
@@ -352,7 +352,7 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
                 var light = 1 + place.X / 4;
                 (store.Light[at], store.Light[at + 1], store.Light[at + 2]) = (light, light, light);
             }
-        store.Run(19, eyes[0], 1, [], Shape.FacingLights);
+        store.Run(19, eyes[0], 1, [], Shape.FacingThreads);
         var taken = eyes.Select(eye => store.Run(4, eye, 1, points, line.Length)).ToArray();
         float worst = 0, apart = 0, steepest = 0;
         for (int k = 0; k < line.Length; k++)
@@ -1468,7 +1468,7 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
                 }
         var points = Enumerable.Range(0, faces.Length / 8).Select(k => (Normal: new Vector3(faces[8 * k + 4], faces[8 * k + 5], faces[8 * k + 6]), Place: PlaceOf(faces, k)))
             .Select(p => (Place: p.Place + p.Normal * 0.1f, p.Normal)).ToArray();
-        store.Run(19, eye, 5, [], Shape.FacingLights);
+        store.Run(19, eye, 5, [], Shape.FacingThreads);
         var read = store.Run(16, eye, 5, Floats(points), points.Length);
         var facings = store.Run(24, eye, 5, Floats(points), points.Length);
         var standing = probes.ToDictionary(CellOf, p => p.Entry);

@@ -1260,60 +1260,158 @@ float4 splitGatherFacingSum<L : IStoreLight>(L light, SplitStore shape, uint ent
         + light.lightAt(at + read.facings.z) * read.weights.z + light.lightAt(at + read.facings.w) * read.weights.w;
 }
 
-// Keeps the light of a probe of the finest cascade facing one of the facing normals
-// (splitFacing) or of the gather normals (splitGatherFacing), a thread for each of SplitFacings
-// and SplitGatherFacings normals of each entry of the finest pool, which an engine dispatches once
-// a frame after the merge into the finest (mergeSplitCascade) and before the gather
-// (gatherSurface). Facing a facing normal it keeps the sum of the means within the probe's own
-// ways the merge kept at the frame (splitFinestMeanAt), each by the cosine of its way's middle off
-// the normal, so a hit reads a probe's light facing its face in four reads
-// (splitProbeFacingLight). Facing a gather normal it keeps the sum of the probe's merged light
-// along its merged ways (splitMergedWays), each by the cosine of its way's middle off the normal,
-// so a point's gather reads it in four reads (splitGatherFacingSum), since kept from the means it
-// reads a point by a lamp's edge under its trace past the bound of the lamp's edge test, as the
-// gather through those ways does. Each keeps the sum of its cosines in w, a way merged to none left
-// out. Every standing probe of the finest merges at every frame, so every standing probe's facing
-// light is kept anew, and an entry with no probe is left as it is, since neither a hit nor a point
-// finds a probe there.
+// The entries of the finest pool, one after another, a thread of keepSplitFacings keeps the
+// light facing its two normals for, each way's cosines taken once for all of them, since the
+// normals and the way are the same at each. A thread holds a sum for each normal at each of them
+// through its loop over the ways, each named apart rather than in an array, which a thread keeps in
+// its own memory, where one macOS device reads it wrong. It marks those with a probe in the bits of
+// one uint, so they are at most 32, and at 32 its sums alone would fill 256 registers of a thread.
+public static const uint SplitFacingProbes = 16u;
+
+// Keeps the light of the probes of the finest cascade facing one of the facing normals
+// (splitFacing) or of the gather normals (splitGatherFacing), a thread for each two of SplitFacings
+// and of SplitGatherFacings normals of each block of SplitFacingProbes entries of the finest pool,
+// which an engine dispatches once a frame after the merge into the finest (mergeSplitCascade) and
+// before the gather (gatherSurface). Facing a facing normal it keeps the sum of the means within
+// a probe's own ways the merge kept at the frame (splitFinestMeanAt), each by the cosine of its
+// way's middle off the normal, so a hit reads a probe's light facing its face in four reads
+// (splitProbeFacingLight). Facing a gather normal it keeps the sum of a probe's merged light along
+// its merged ways (splitMergedWays), each by the cosine of its way's middle off the normal, so a
+// point's gather reads it in four reads (splitGatherFacingSum), since kept from the means it reads
+// a point by a lamp's edge under its trace past the bound of the lamp's edge test, as the gather
+// through those ways does. Each keeps the sum of its cosines in w, a way merged to none left out.
+// The light of the block's entries lies splitMergedSlots apart, so each way's middle, the costly
+// part of the loop, stands for the reads at every probe of the block and for both normals, an even
+// one and the next, since SplitFacings and SplitGatherFacings are each twice a count and a pair
+// never holds one of each. Every standing probe of the finest merges at every frame, so every
+// standing probe's facing light is kept anew, and an entry with no probe is neither read nor kept,
+// since neither a hit nor a point finds a probe there.
 public void keepSplitFacings<W : IStoreUints, L : IStoreLight>(W uints, L light, SplitStore shape, uint index)
 {
     uint side = splitSquareSide(shape.slots);
-    uint facings = SplitFacings + SplitGatherFacings;
-    if (index >= splitPoolProbesOf(shape.slots, side, 0u) * facings)
+    uint pairs = (SplitFacings + SplitGatherFacings) / 2u;
+    uint probes = splitPoolProbesOf(shape.slots, side, 0u);
+    if (index >= (probes + SplitFacingProbes - 1u) / SplitFacingProbes * pairs)
         return;
-    uint entry = splitPoolFirstOf(shape.slots, side, 0u) + index / facings;
-    if (uints.load(splitPoolAt(shape) + SplitEntryUints * entry) == 0u)
+    uint first = index / pairs * SplitFacingProbes;
+    uint pool = splitPoolFirstOf(shape.slots, side, 0u);
+    uint held = 0u;
+    for (uint p = 0u; p < SplitFacingProbes; p++)
+        if (first + p < probes && uints.load(splitPoolAt(shape) + SplitEntryUints * (pool + first + p)) != 0u)
+            held |= 1u << p;
+    if (held == 0u)
         return;
     shape = splitLaidOut(shape);
-    uint facing = index % facings;
-    float4 sum = float4(0.0);
-    if (facing < SplitFacings)
+    uint facing = index % pairs * 2u;
+    uint at = splitLightAt(shape, pool + first, 0u, true);
+    float4 even0 = float4(0.0);
+    float4 odd0 = float4(0.0);
+    float4 even1 = float4(0.0);
+    float4 odd1 = float4(0.0);
+    float4 even2 = float4(0.0);
+    float4 odd2 = float4(0.0);
+    float4 even3 = float4(0.0);
+    float4 odd3 = float4(0.0);
+    float4 even4 = float4(0.0);
+    float4 odd4 = float4(0.0);
+    float4 even5 = float4(0.0);
+    float4 odd5 = float4(0.0);
+    float4 even6 = float4(0.0);
+    float4 odd6 = float4(0.0);
+    float4 even7 = float4(0.0);
+    float4 odd7 = float4(0.0);
+    float4 even8 = float4(0.0);
+    float4 odd8 = float4(0.0);
+    float4 even9 = float4(0.0);
+    float4 odd9 = float4(0.0);
+    float4 even10 = float4(0.0);
+    float4 odd10 = float4(0.0);
+    float4 even11 = float4(0.0);
+    float4 odd11 = float4(0.0);
+    float4 even12 = float4(0.0);
+    float4 odd12 = float4(0.0);
+    float4 even13 = float4(0.0);
+    float4 odd13 = float4(0.0);
+    float4 even14 = float4(0.0);
+    float4 odd14 = float4(0.0);
+    float4 even15 = float4(0.0);
+    float4 odd15 = float4(0.0);
+    // A facing normal reads the means past the merged ways (splitFinestMeanAt) along the
+    // finest's own ways, and a gather normal the merged ways along cascade 1's.
+    bool hit = facing < SplitFacings;
+    float3 even = hit ? splitFacing(facing) : splitGatherFacing(facing - SplitFacings);
+    float3 odd = hit ? splitFacing(facing + 1u) : splitGatherFacing(facing + 1u - SplitFacings);
+    uint ways = hit ? splitWays(0u) : splitMergedWays(0u);
+    uint past = hit ? splitMergedWays(0u) : 0u;
+    for (uint way = 0u; way < ways; way++)
     {
-        float3 n = splitFacing(facing);
-        for (uint way = 0u; way < splitWays(0u); way++)
-        {
-            float cosine = max(dot(n, splitWay(0u, way)), 0.0);
-            if (cosine <= 0.0)
-                continue;
-            float4 mean = light.lightAt(splitFinestMeanAt(shape, entry, way));
-            if (mean.w >= 0.0)
-                sum += float4(mean.xyz, 1.0) * cosine;
-        }
+        float3 middle = splitWay(hit ? 0u : 1u, way);
+        float evenCosine = max(dot(even, middle), 0.0);
+        float oddCosine = max(dot(odd, middle), 0.0);
+        if (evenCosine <= 0.0 && oddCosine <= 0.0)
+            continue;
+        uint read = at + past + way;
+        splitAddFacings(light, held, 0u, read, evenCosine, oddCosine, even0, odd0);
+        splitAddFacings(light, held, 1u, read, evenCosine, oddCosine, even1, odd1);
+        splitAddFacings(light, held, 2u, read, evenCosine, oddCosine, even2, odd2);
+        splitAddFacings(light, held, 3u, read, evenCosine, oddCosine, even3, odd3);
+        splitAddFacings(light, held, 4u, read, evenCosine, oddCosine, even4, odd4);
+        splitAddFacings(light, held, 5u, read, evenCosine, oddCosine, even5, odd5);
+        splitAddFacings(light, held, 6u, read, evenCosine, oddCosine, even6, odd6);
+        splitAddFacings(light, held, 7u, read, evenCosine, oddCosine, even7, odd7);
+        splitAddFacings(light, held, 8u, read, evenCosine, oddCosine, even8, odd8);
+        splitAddFacings(light, held, 9u, read, evenCosine, oddCosine, even9, odd9);
+        splitAddFacings(light, held, 10u, read, evenCosine, oddCosine, even10, odd10);
+        splitAddFacings(light, held, 11u, read, evenCosine, oddCosine, even11, odd11);
+        splitAddFacings(light, held, 12u, read, evenCosine, oddCosine, even12, odd12);
+        splitAddFacings(light, held, 13u, read, evenCosine, oddCosine, even13, odd13);
+        splitAddFacings(light, held, 14u, read, evenCosine, oddCosine, even14, odd14);
+        splitAddFacings(light, held, 15u, read, evenCosine, oddCosine, even15, odd15);
     }
-    else
-    {
-        float3 n = splitGatherFacing(facing - SplitFacings);
-        for (uint way = 0u; way < splitMergedWays(0u); way++)
-        {
-            float cosine = max(dot(n, splitWay(1u, way)), 0.0);
-            if (cosine <= 0.0)
-                continue;
-            float4 merged = light.lightAt(splitLightAt(shape, entry, way, true));
-            if (merged.w >= 0.0)
-                sum += float4(merged.xyz, 1.0) * cosine;
-        }
-    }
-    light.keepLight(splitFacingAt(shape, entry, facing), sum);
+    uint kept = at + splitMergedWays(0u) + splitWays(0u) + facing;
+    splitKeepFacings(light, held, 0u, kept, even0, odd0);
+    splitKeepFacings(light, held, 1u, kept, even1, odd1);
+    splitKeepFacings(light, held, 2u, kept, even2, odd2);
+    splitKeepFacings(light, held, 3u, kept, even3, odd3);
+    splitKeepFacings(light, held, 4u, kept, even4, odd4);
+    splitKeepFacings(light, held, 5u, kept, even5, odd5);
+    splitKeepFacings(light, held, 6u, kept, even6, odd6);
+    splitKeepFacings(light, held, 7u, kept, even7, odd7);
+    splitKeepFacings(light, held, 8u, kept, even8, odd8);
+    splitKeepFacings(light, held, 9u, kept, even9, odd9);
+    splitKeepFacings(light, held, 10u, kept, even10, odd10);
+    splitKeepFacings(light, held, 11u, kept, even11, odd11);
+    splitKeepFacings(light, held, 12u, kept, even12, odd12);
+    splitKeepFacings(light, held, 13u, kept, even13, odd13);
+    splitKeepFacings(light, held, 14u, kept, even14, odd14);
+    splitKeepFacings(light, held, 15u, kept, even15, odd15);
+}
+
+// Adds the light along a way of the probe p entries past the first of a block of keepSplitFacings,
+// read past the first's at read, to the sums of the even normal and the next by their cosines,
+// where the probe stands and its light along the way is known and the normal faces the way.
+void splitAddFacings<L : IStoreLight>(L light, uint held, uint p, uint read, float evenCosine, float oddCosine,
+    inout float4 even, inout float4 odd)
+{
+    if ((held & (1u << p)) == 0u)
+        return;
+    float4 x = light.lightAt(read + p * splitMergedSlots(0u));
+    if (!(x.w >= 0.0))
+        return;
+    if (evenCosine > 0.0)
+        even += float4(x.xyz, 1.0) * evenCosine;
+    if (oddCosine > 0.0)
+        odd += float4(x.xyz, 1.0) * oddCosine;
+}
+
+// Keeps the sums of keepSplitFacings at the probe p entries past the first of its block, the even
+// normal's at kept past the first's and the next's after it, where the probe stands.
+void splitKeepFacings<L : IStoreLight>(L light, uint held, uint p, uint kept, float4 even, float4 odd)
+{
+    if ((held & (1u << p)) == 0u)
+        return;
+    light.keepLight(kept + p * splitMergedSlots(0u), even);
+    light.keepLight(kept + p * splitMergedSlots(0u) + 1u, odd);
 }
 
 // Asks for the probe at entry, which a point's gather reads in the frame or which lends light to a
