@@ -10,6 +10,10 @@ names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit 
 
 Commits that day
 
+- `4ae82a5` The finest probes keep their light facing the normals a thread for each two normals of
+  each block of sixteen probes, each way's cosines taken once for the block and every sum named
+  apart, which brings the facing pass from 488 to 33 billion instructions on the CPU with the kept
+  light unchanged.
 - `d19257f` The gather normals' store test bounds each normal's difference by the size of its own
   sum, so a compiler that fuses the kernel's multiply-adds stays within it, and four comments on the
   facing reads name the loops they stand against.

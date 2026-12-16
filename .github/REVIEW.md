@@ -1107,3 +1107,81 @@ The library builds with warnings failing it, and the 72 Slang tests pass, the th
 among them. The store's 25 tests, the source test and the 7 module tests pass, 33 of 33 in 84
 seconds, beside which the Origins test ran out of memory under the 24 GB bound the tests run in
 here, and the Origins test alone passes in 29 seconds.
+
+Item 58's count of the hits' probe light and of the merge's reads of the same index, in the commit
+carrying this line, taken without a host's times since the light is equal bit for bit and a device's
+code for both passes is smaller. `splitHitLight` reads at each of a point's eight corner probes the
+share of its rays toward the hit (`splitShareToward`) and, where light passes, the probe's light at
+its four facing normals (`splitProbeFacingLight`). Each of those reads found its index through
+`splitLightAt`, which searches the pools' bounds for the entry's cascade (`splitCascadeOf`) and
+picks three firsts by selects, though every caller of `splitShareToward` gives it the entry's
+cascade and the finest's means and facing light belong to cascade 0 by what they are. Each form was
+counted by a scratch test of the lamp room's 8,432 points, warmed 16 frames, with the hit light's
+pass run 32 times over them, 269,824 calls, and a scratch counter of user-space instructions around
+the pass, by readings not committed. The light the pass takes hashes to 498df9926c7be30d at
+`4ae82a5`.
+
+| Form | Count | Light | Note |
+|---|---|---|---|
+| At `4ae82a5` | 1.709 G | 498df9926c7be30d | The base |
+| D1, the share toward the hit left out | 1.103 G | Moved | The share's reads take 0.606 G |
+| D2, the facing light held to a constant | 1.368 G | Moved | The facing light's reads take 0.341 G |
+| D1 with D2 | 0.625 G | Moved | The corners' search, weights and setup |
+| D4, the way toward the hit held to a constant | 1.424 G | Moved | `splitWayOf` takes 0.285 G |
+| F1, a share and a facing read of the finest's own, each index written out | 1.137 G | Equal | Two reads copied |
+| F2, `splitLightOf` given the cascade by its caller | 1.252 G | Equal | Taken |
+| F4, the facing loads begun before the share is tested | 1.709 G | Equal | As the base |
+| F2 with F4 | 1.252 G | Equal | As F2 |
+
+F2 reads 26.7% under the base with the light equal bit for bit and is taken. `splitLightAt` gives
+`splitLightOf` the cascade it finds, `splitShareToward` gives it the cascade its caller passes, and
+the finest's mean and facing reads give it 0. F1 reads 33.5% under the base and is not taken,
+since it copies the share's and the facing light's reads for the finest, and a device's code from
+it matches F2's instruction for instruction (below), so its further cut is the CPU's alone. F4
+reads as the base and is not taken, since a device would gain from it only where the loads' wait
+overlaps the share's, which no count here shows and a compiler may undo by sinking the loads, so
+only a host's time would show it. D4's cut, 17% of the pass, would take a `splitWayOf` without its
+angle, which cannot keep the light equal, since the concentric map of a way's texel takes the
+angle about z, and it is not taken, as it would need the ladder. The fallback over refused probes
+kept by name, eight more live values on a device for a path few points take, and the 32 own shares
+kept beside the facing block, a write each frame and 2.2% more of the finest's merged light, were
+weighed and not counted.
+
+The merge reads the index the same way and gives its cascade as well. `mergeSplitCascade` and
+`markSplitMoved` know the cascade of the probe they merge, the probe at half the cell and the
+probes lending at its eight corners stand in the cascade above it, and the finest's kept sights and
+merged ways stand in cascade 0, so every index read of the merge gives `splitLightOf` its cascade,
+and `splitLentAlong` takes the lending probe's cascade with it. The reads outside the hits and the
+merge, the probe light's reads, the sums' adds and the moved light's reads, keep `splitLightAt`,
+since their passes were not counted.
+
+A CPU's count is not a device's, so a scratch kernel calling `splitHitLight` alone through the
+hand kernel's bindings was built for SPIR-V at -O2, and its instructions were counted past labels,
+branches, phis, access chains and variables, by readings not committed. The base holds 816, with
+58 loads and 38 selects, F2 666 with 56 and 18, F1 the same 666, D1 698, D2 703 and F4 795. A
+device would see 18% fewer instructions in the pass, under the CPU's 26.7%. A second scratch kernel
+calls `mergeSplitCascade` alone the same way, its rays meeting nothing as the hand kernel's do, once
+given its cascade at dispatch and once each given cascade 0 and cascade 3 as a constant.
+
+| Kernel | At `4ae82a5` | F2 alone | F2 with the merge's reads |
+|---|---|---|---|
+| The hits' light alone | 816 | 666 | 666 |
+| The merge, its cascade given at dispatch | 2,348 | 2,348 | 2,071 |
+| The merge of cascade 0 | 2,179 | 2,097 | 1,543 |
+| The merge of cascade 3 | 1,871 | 1,813 | 1,392 |
+| The whole hand kernel | 6,076 | 5,821 | 5,247 |
+
+The merge's selects fall from 126 to 92 with its cascade given at dispatch, from 123 to 31 for
+cascade 0 and from 103 to 27 for cascade 3, and the whole hand kernel's from 226 to 107.
+
+The closed room seen at its floor alone hashes to 81093a23d78de12a over its 130 calls with both
+changes as at `4ae82a5`, and the lamp room's hit light to 498df9926c7be30d, so the kept light is
+equal bit for bit and the ladder is not run again. The closed room counts 753.95 G against 769.69
+at `4ae82a5`, 2.0% under, where F2 alone counted 770.60. The seen rays' and the seed rays' passes,
+which read the hit light, read 0.8% and 1.3% under. The merges of cascades 0 to 5 read 6.7, 4.2,
+1.5, 1.0, 2.8 and 6.7% under, where with F2 alone the merges of cascades 2 to 5 read 0.3 to 0.6%
+above, each read paying the search and the helper's call. In the lamp room's count the six merges
+read 4.5 to 8.1% under F2 alone.
+
+The library builds with warnings failing it, and the 72 Slang tests, the store's 25, the source
+test, the 7 module tests, the order test and the closed room pass, 107 of 107 in 73 seconds.
