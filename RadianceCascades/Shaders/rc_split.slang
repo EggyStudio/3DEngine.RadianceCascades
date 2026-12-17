@@ -183,9 +183,10 @@ public interface IVisiblePoints : ISurfacePoints
     bool seenAt(uint index);
 
     // Keeps which of the eight probes of the finest cascade about the point at index it adds its
-    // rays to, a corner from 0 to 7 (splitCornerOf), which askSeenProbes picks by the point's
-    // sight of each and traceSeenRays reads back in the same frame (probeCornerAt). A byte a pixel
-    // holds it, and a pixel the ask passes by keeps none.
+    // rays to, the probe's cell by its low two bits on each axis (splitCornerOf), which
+    // askSeenProbes picks by the point's sight of each and traceSeenRays reads back in the same
+    // frame (probeCornerAt). Six bits of a byte a pixel hold it, and a pixel the ask passes by
+    // keeps none.
     void keepProbeCorner(uint index, uint corner);
 
     // The corner keepProbeCorner kept for the point at index in the frame, read by a point the ask
@@ -1251,19 +1252,27 @@ public int3 splitSeenCell<H : IRayHits>(H hits, SplitStore shape, float3 p, floa
     return best;
 }
 
-// Which of the eight cells of the finest cascade about p cell is, a corner from 0 to 7 with the
-// step along x in the low bit, then y's and z's, as splitSeenCell walks them. The nearest cell of
-// all lies among them, so every cell splitSeenCell gives has its corner.
+// Which of the eight cells of the finest cascade about p cell is, kept as the cell's low two bits
+// on each axis, x's in the lowest pair, then y's and z's, six bits in all. The ask that keeps it
+// and the trace that reads it back are kernels compiled apart, and at a cell's face the two may
+// floor the same place to cells a float step apart, so the bits name the cell itself rather than
+// its step from the keeper's floor, which splitCornerCell reads back whole wherever the reader's
+// floor is the keeper's or one cell from it on any axis.
 public uint splitCornerOf(SplitStore shape, float3 p, int3 cell)
 {
-    uint3 step = uint3(cell - int3(floor(p / shape.spacing)));
-    return step.x | (step.y << 1u) | (step.z << 2u);
+    uint3 low = uint3(cell & 3);
+    return low.x | (low.y << 2u) | (low.z << 4u);
 }
 
-// The cell of the finest cascade at corner about p, which splitCornerOf names.
+// The cell of the finest cascade whose low two bits on each axis are corner's, the one nearest p's
+// own floor. The keeper's cell lies at the keeper's floor or one past it, and the reader's floor
+// lies within one cell of the keeper's, so the cell lies from one below the reader's floor to two
+// above it, four cells the two bits tell apart.
 public int3 splitCornerCell(SplitStore shape, float3 p, uint corner)
 {
-    return int3(floor(p / shape.spacing)) + int3(int(corner & 1u), int((corner >> 1u) & 1u), int(corner >> 2u));
+    int3 base = int3(floor(p / shape.spacing));
+    int3 low = int3(int(corner & 3u), int((corner >> 2u) & 3u), int((corner >> 4u) & 3u));
+    return base - 1 + ((low - base + 1) & 3);
 }
 
 // The light the point facing n takes of the finest probe at entry, its merged light along its

@@ -49,7 +49,12 @@ reading the facing table, the table as built first, built from the child ways on
 ladder row or the edge past its bound. The gather's cut is at `ba03ddc`, its test bound's mend at
 `d19257f`, the table pass's count at `4ae82a5` and the hits' and the merges' reads told their
 cascade at `0450bd8`; the sight's marches are counted next, committed only once a host's times of
-the passes rank them.
+the passes rank them. On 2026-12-17 item 56 is worked in a scratch tree and committed only once
+ruled, item 58's next cut drafted while its rows run and taken up after its commit, the host's times
+having come the same evening; item 61 follows that cut. Later on 2026-12-17 the direction takes four cuts of the
+frame's cost, two of them this module's: after item 62 and item 56's commit come item 63's first
+commit, item 64, then item 63's published form, then item 61; item 58's split of the rise and its
+half form wait behind them and are read again on their figures.
 
 3. **The code's move.** The source is 3DEngine's Rendering/Lighting and Shaders and the bridge's
 render graph, each engine keeping its own resource binding, Slang compiling to SPIR-V for 3DEngine
@@ -518,6 +523,17 @@ pointer. One commit an engine, after item 3's first part.
     row is read by cascade, the closed box and the held-out points first, with its cause named
     before any shape.
 
+    Decided on 2026-12-17 from the plane tree's figures. The line test gains a level clause beside
+    its step rule: each wall's points 0 to 16 sum to at least 0.8 of the trace's, at the test's own
+    draw and frame count, at all four moves. The step rule compares the walls with each other, so it
+    passes base cases whose walls stand 0.17 to 0.31 apart in level, and the far third, whose
+    shortfall both starts keep, is left out of the sum. The plane start's least is 0.887 at 32
+    frames and 0.896 at 64; the base's dim walls read 0.588 to 0.718 and fail the clause at no move,
+    an eighth and a quarter, which the reply names. The walls bar's worst gaps at the moved places,
+    0.034 to 0.037, lie within the four-draw mean's error and are the up wall's lead, the plane's up
+    wall at no move the same to the bit as the base's, so the plane start meets the bar as read on
+    2026-12-06; the lead paired by draw, 0.015 to 0.037, goes to item 38 with its figures.
+
 57. **The line steps again with the room moved along z.** Written on 2026-12-06 from item 55's
     reading. With item 51's mend in place, the down-z wall's line steps by 0.121 at its steepest
     unmoved, 0.379 moved a quarter (0.358 on another draw) and 0.199 moved a half, where the up-z
@@ -724,6 +740,79 @@ pointer. One commit an engine, after item 3's first part.
     the layout in the 36-byte form, the side and the pool firsts of cascades 1 to 8, the own and
     merged firsts worked from them past each pass's exits; the 12 bytes left stay unspent unless
     the count shows one worked field costing more than a tenth of what the laid form saves.
+
+    Decided on 2026-12-17 from the draft over a host's figures at `d11a434`. The next cut is the
+    hit's facing reads. The 45d4b38 to 0450bd8 rise is separated first by a scratch form with the
+    gather facings in a region of their own, its first in the layout's spare bytes, the light the
+    same to the bit. A host times that form's cascade 0 merge in pairs against `d11a434` and, in the
+    same sitting, the trace with the facing reads left out, so one host run sizes both. The half
+    form is built only if the leave-out saves at least a tenth of the trace at two of the three
+    views. Before it is laid, the largest facing at the sunlit scenes is read against a half's range
+    with room to spare, and a shared-exponent form in four bytes is counted beside it if it falls
+    short. Its light is read against the ladder before any host time. The ask's rise of 0.008 to
+    0.029 ms is the layout's running sum and is closed as read. The order: item 56's commit, the
+    split of the rise, then the half form on those figures.
+
+61. **Following rounds half up.** Written on 2026-12-17 from a host's ask. `FrameOrigin.Following`
+    takes the multiple of step nearest the eye with `Math.Round`, which goes to the even multiple
+    where the eye stands midway between two. A room midway between two steps then stands past its
+    origin at one midpoint and short of it at the next. A host that keeps a store's first origin
+    rounds it half up itself for that reason. Decided: `Along` takes `Math.Floor(eye / step + 0.5)`,
+    which rounds toward the greater multiple on either sign, and the remark says so. `StepsFrom` is
+    left as it is, since the origins it parts are whole multiples apart. SplitStoreTests gains the
+    midpoints at 1.5, 2.5, -1.5 and -2.5 steps on each axis, each taking the greater multiple, with
+    the three-quarter hold unchanged. One commit, the README's line on Following brought to it if
+    it says how it rounds, and the change named in the commit under N 7.1, since a host's store
+    can then take its first origin from Following again. It comes after item 58's next cut.
+
+62. **The kept corner read back whatever floor the reader takes.** Written on 2026-12-17 from a
+    host's ask after a red run on a device without rays. `splitCornerOf` keeps the step of the
+    point's cell from the floor of its place, and `splitCornerCell` adds it to its own floor of the
+    place. Two kernels compiled apart can round a place one float step apart at a cell face, so the
+    trace sends that pixel's rays to the neighboring probe. A host that moved the trace's cell by
+    two float steps alone failed three far-origin cases by over a thousand texels. Decided:
+    `splitCornerOf` keeps the cell's low two bits on each axis, `low.x | (low.y << 2u) |
+    (low.z << 4u)` with `low = uint3(cell & 3)`, six bits in the byte. `splitCornerCell` reads back
+    the cell with those bits nearest its own floor, `base - 1 + ((low - base + 1) & 3)` with
+    `base = int3(floor(p / spacing))`, which is exact where the two floors differ by one either way.
+    The remarks that call it a corner from 0 to 7 say what it keeps. SplitStoreTests gains the read
+    back at the cell, and with the reader's floor one below and one above, on each axis and at
+    negative cells. One commit, ahead of item 56's, carrying the review's working copy; the host
+    pins it with its mask in the commit that mends the red run.
+
+63. **A part's hit shaded once, then the published single march read.** Written on 2026-12-17 from
+    the direction of that evening, which takes four cuts of the frame's cost, two of them this
+    module's. At a host's three views at 1920 by 1080 at its pin of `d11a434` the trace reads 43.14,
+    29.71 and 36.21 ms of split passes of 63.1, 54.3 and 59.2. `addSeenRay` marches each interval
+    from the point lit (`IRayHits.along`), and where the part's start moves it marches the start's
+    two tests unlit and the part again lit, keeping the point's march only where that met a surface
+    the part passed. A hit of the point's march above the finest is then shaded where its light is
+    thrown away, and shading a hit asks the host for its lights and its probe. Decided, first: the
+    start is found before the point's march, and where it moves the point's march is unlit
+    (`alongUnlit`), the point's interval marched again lit only where the part passes and that march
+    met a surface. The kernels' results unchanged to the bit and the ladder the same to the digit,
+    one commit, timed by a host in pairs. Second, in a scratch tree after item 64: the published
+    form, every part taken from the point's one march with no start moved and none of the three
+    further marches, read on the ladder under LADDER.md's rule, on item 56's walls with the level
+    clause at 0.8 and on the thin wall's and the closed box's leaks. It is committed only where
+    every row is no further from the trace than the first form's and the walls hold; otherwise its
+    figures close it, and the start's stretch march, the longest of the three, is the next lever
+    read.
+
+64. **Rays from one pixel in four a frame.** Written on 2026-12-17 under the same direction. Each
+    seen pixel sends one ray a frame, four where its finest probe is fresh, and neighboring pixels
+    mostly ask the same finest probe, so most rays add to a mean already full. Decided: the trace's
+    threads are laid over one pixel of each two by two block, the pixel taken in turn over four
+    frames, so no lane idles; a pixel whose probe is fresh sends four times its fresh rays, so a
+    fresh probe takes as many a frame as now. The share is a field of the frame, 1 meaning every
+    pixel with the kernels' results then unchanged to the bit, and a host binds it with its
+    dispatch, an interface change named in the commit and the README (N 7.1). The bar at 1 in 4: the
+    ladder's rows no further from the trace under LADDER.md's rule, the walk's step under 2%, and
+    the restart on disagreement firing on the frame after the lamp switch and the sun step on the
+    ladder's scenes, as at the pin. Where the restart fires later, 1 in 2 is read on the same bar;
+    where that fails too, the item closes as read with its figures, and `SplitAgreeRays` is not
+    lowered to pass it. A host binds and times it in pairs at the three views, the lamp switch's
+    frames beside. One commit, after item 63's first.
 
 ## Verdicts
 
@@ -940,3 +1029,20 @@ which no reading here parts. The part taken is the shape laid once at `4a196c7`,
 from the host at `3d3793d` a host timed 0.12, 0.07 and 0.11 ms off the merge. A host's next timing
 at its pin gives cascade 0's merge apart, and the facing tables move to a block of their own apart
 from the finest's merged light only if that cascade carries the rise.
+
+Item 62's kept corner, in the commit carrying this line. `splitCornerOf` keeps the cell's low two
+bits on each axis in six bits of the byte, and `splitCornerCell` reads back the cell with those bits
+nearest its own floor, as decided, with the remarks at `keepProbeCorner` and at the two functions
+and the README's row of `IVisiblePoints` saying what is kept.
+`A_Split_Points_Kept_Corner_Reads_Back_Its_Cell_Where_The_Readers_Floor_Is_One_Away` keeps each of
+the eight corners about the middles of the finest cells (-3, -2, -1), (-1, 0, 2) and (5, -7, 3) and
+reads each back at that middle and at its six neighbors' middles, and at each cell's low face along
+x from the face to a float step below it and the other way, 216 reads, 192 of them where the reader
+floors the place one cell away. At the parent commit it fails at its first such read, corner 0 of
+(-3, -2, -1) read from the next cell along x giving (-2, -2, -1). With the change every read gives
+its cell, and 284 of the suite's 286 tests pass with 2 skipped (`dotnet test
+RadianceCascades.Tests`, 16 min 19 s on cores 16 to 31 beside other readings), the test of
+`ProbeMergeTests+Origins` passing alone under its own memory scope where the whole run beside those
+readings ran out of memory in it. Where the ask and the trace floor a place alike, as the module's
+CPU kernel does in its one compiled code, the old and the new forms read back the same cell, so no
+kept figure moves and the ladder was not run again.

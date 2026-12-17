@@ -268,6 +268,20 @@ void test(uint3 id : SV_DispatchThreadID)
         int3 cell = splitCornerCell(shape, p, seen.probeCornerAt(index));
         taken[index] = float4(float3(cell) * shape.spacing, all(cell == splitNearestCell(shape, 0u, p)) ? 1.0 : 0.0);
     }
+    else if (pass == 27u && index < 4u * uint(setup[12]))
+    {
+        // The cell each of the eight corners about a pair's first point names, read back from the
+        // corner splitCornerOf keeps for it at the pair's second point, as a trace whose floor of
+        // the place differs from its ask's reads it, and 1 where that is the cell the corner named
+        // and the corner fits the byte an engine keeps it in.
+        uint pair = index / 8u, corner = index % 8u;
+        float3 p = seen.placeAt(2u * pair), reader = seen.placeAt(2u * pair + 1u);
+        int3 cell = int3(floor(p / shape.spacing))
+            + int3(int(corner & 1u), int((corner >> 1u) & 1u), int(corner >> 2u));
+        uint code = splitCornerOf(shape, p, cell);
+        int3 back = splitCornerCell(shape, reader, code);
+        taken[index] = float4(float3(back), all(back == cell) && code < 256u ? 1.0 : 0.0);
+    }
     else if (pass == 23u && index < SplitGatherFacings)
         taken[index] = float4(splitGatherFacing(index), 0.0);
     else if (pass == 24u && index < uint(setup[12]))

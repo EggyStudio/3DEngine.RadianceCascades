@@ -327,6 +327,45 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
     }
 
     [CpuKernelFact]
+    public void A_Split_Points_Kept_Corner_Reads_Back_Its_Cell_Where_The_Readers_Floor_Is_One_Away()
+    {
+        // The ask and the trace are kernels compiled apart, so at a cell's face one may floor a
+        // point's place to the cell and the other to its neighbor a float step away. The corner
+        // the ask keeps names its cell by the cell's low two bits on each axis, which the trace
+        // reads back nearest its own floor, so each of the eight cells about a point reads back
+        // whole where the reader floors the place to the writer's cell, one below it or one above
+        // it on any axis, at negative cells as at positive ones. Each pair is the writer's place,
+        // then the reader's, from a cell's middle to its own and its six neighbors' middles, and
+        // at the cell's low face along x from the face to a float step below it and back.
+        var s = Shape.Spacing;
+        var places = new List<(Vector3 Writer, Vector3 Reader)>();
+        foreach (var cell in new[] { new Vector3(-3, -2, -1), new Vector3(-1, 0, 2), new Vector3(5, -7, 3) })
+        {
+            var middle = (cell + new Vector3(0.5f)) * s;
+            foreach (var shift in new[] { Vector3.Zero, Vector3.UnitX, -Vector3.UnitX, Vector3.UnitY, -Vector3.UnitY, Vector3.UnitZ, -Vector3.UnitZ })
+                places.Add((middle, middle + shift * s));
+            var face = middle with { X = cell.X * s };
+            var below = face with { X = MathF.BitDecrement(face.X) };
+            places.AddRange([(face, below), (below, face)]);
+        }
+        var points = Floats(places.SelectMany(p => new[] { (p.Writer, Vector3.UnitY), (p.Reader, Vector3.UnitY) }));
+        var count = points.Length / 8;
+        var read = new Store(Shape).Run(27, Vector3.Zero, 1, points, 4 * count);
+        var (reads, moved) = (8 * places.Count, 0);
+        for (int k = 0; k < reads; k++)
+        {
+            var (writer, reader) = places[k / 8];
+            var floors = Vector3.Abs(Floor(writer / s) - Floor(reader / s));
+            moved += floors == Vector3.Zero ? 0 : 1;
+            Assert.True(read[4 * k + 3] == 1, $"corner {k % 8} kept at {writer} reads back the cell {new Vector3(read[4 * k], read[4 * k + 1], read[4 * k + 2])} at {reader}");
+        }
+        output.WriteLine($"{reads} reads of a kept corner, {moved} of them where the reader's floor is one away, each read back the cell its corner named");
+        Assert.Equal(8 * 3 * 8, moved);
+
+        static Vector3 Floor(Vector3 v) => new(MathF.Floor(v.X), MathF.Floor(v.Y), MathF.Floor(v.Z));
+    }
+
+    [CpuKernelFact]
     public void A_Split_Stores_Probe_Keeps_Its_Entry_While_The_Eye_Moves()
     {
         // The eye walks the corridor in quarter steps. A probe asked for at one step and the next
