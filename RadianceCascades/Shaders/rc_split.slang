@@ -2670,7 +2670,9 @@ void readSplitMoved<W : IStoreUints, S : IStoreSums>(W uints, S sums, SplitFrame
 // ray meets and the part holds that surface's light, as a closed room's rays hold its walls' light
 // whichever start a part takes. A march whose light no part takes is shaded nowhere, so it asks the
 // host for no light and no probe at its hit. A cascade standing no probe at its cell takes the
-// march from origin, so the ray goes on past it as far as it would without the probe.
+// march from origin, so the ray goes on past it as far as it would without the probe. A part's
+// marches with light lie in one loop of at most two passes, its start first and origin second,
+// since a host's binding inlines its shading at each place a march with light lies in the kernel.
 void addSeenRay<H : IRayHits, W : IStoreUints, S : IStoreSums>(H hits, W uints, S sums, SplitFrame frame, SplitStore shape,
     float3 origin, float3 normal, float3 way, int3 cell)
 {
@@ -2684,23 +2686,28 @@ void addSeenRay<H : IRayHits, W : IStoreUints, S : IStoreSums>(H hits, W uints, 
         float3 start = cascade > 0u && entry != SplitNone
             ? splitPartStart(hits, shape, cascade, cell, origin, normal, way) : origin;
         bool moved = any(start != origin);
-        ProbeRay own = cascade == 0u ? hits.offFace(origin, way, end)
-            : moved ? hits.alongUnlit(origin, way, from, end) : hits.along(origin, way, from, end);
-        if (own.ended == RayCapped)
-            return;
-        ProbeRay part = own;
-        float3 marched = origin;
+        bool met = false;
         if (moved)
         {
-            part = hits.along(start, way, from, end);
-            marched = start;
+            ProbeRay own = hits.alongUnlit(origin, way, from, end);
+            if (own.ended == RayCapped)
+                return;
+            met = own.ended == RayMet;
+        }
+        ProbeRay part;
+        float3 marched = moved ? start : origin;
+        [loop]
+        for (uint pass = 0u;; pass++)
+        {
+            if (cascade == 0u)
+                part = hits.offFace(origin, way, end);
+            else
+                part = hits.along(marched, way, from, end);
             if (part.ended == RayCapped)
                 return;
-            if (part.ended == RayPast && own.ended == RayMet)
-            {
-                part = hits.along(origin, way, from, end);
-                marched = origin;
-            }
+            if (pass > 0u || !met || part.ended != RayPast)
+                break;
+            marched = origin;
         }
         if (watch && entry != SplitNone && part.ended == RayMet)
             readSplitMoved(uints, sums, frame, shape, splitLightAt(shape, entry, splitWayOf(cascade, way), false),

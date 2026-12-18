@@ -1136,3 +1136,34 @@ With the change 285 of the suite's 287 tests pass with 2 skipped (`dotnet test
 RadianceCascades.Tests`, 14 min 19 s on cores 16 to 31 at a peak of 14,698 MB), the build stopping
 at no warning, and the comment test, read once more after two comment lines were wrapped to 100
 columns, passes. The test added is the line's wall moved an eighth.
+
+Item 63's first form timed against its parent by one engine at 1080p on its Sponza scene, at
+engine ca261661 with twelve paired profiles at each of three views (first view, door, gallery), by
+readings not committed. With its lamps lit the trace goes from 43.84 to 54.80 ms, from 30.26 to
+35.42 ms and from 36.77 to 46.19 ms, slower by 11.0, 5.2 and 9.4 ms beyond the spread at every view,
+and the frame from 121.2 to 131.5 ms, from 70.0 to 74.9 ms and from 114.4 to 122.8 ms. With its
+lamps off the trace goes from 15.32 to 14.23 ms, from 13.88 to 10.57 ms and from 13.24 to 11.92 ms,
+faster beyond the spread at every view. Its captures read within the noise, and its split tests on
+the first form pass 21 with 5 skipped and none failing. The engine read the cost in `addSeenRay`,
+whose parts above the finest marched with light (`IRayHits.along`) at three places in the first
+form against two in the parent, the march from origin where the start holds, the part from its
+start and the march from origin once more, and a host's binding inlines its lamp shading at each.
+
+The mend, in the commit carrying this line, lays a part's marches with light in one loop of at most
+two passes, the part from its start first, and from origin second only where the part passed and
+the unlit march from origin met a surface within the interval. Where the start holds, the loop's
+one pass is the part's march from origin. A seen point's ray and a seed's march with light at two
+places in the kernel, the finest's off its face and the loop, counted by `slangc` as the atomics of
+a binding that takes one in each march with light
+(`A_Seen_Points_Ray_Marches_With_Light_At_Two_Places_In_The_Kernel`), which read 3 on the parent's
+shaders and 4 on the first form's by readings not committed. The loop marches the same intervals
+from the same points in the same order as the first form, and its second pass takes the steps of
+the unlit march from origin before it, which was not capped, so the cap it reads there ends no ray
+and the light is the first form's. The march from origin that finds whether the part's hit lies
+past the probe's own takes no light where the start moves, so the gain with the lamps off holds.
+Shading once after the loop from the chosen hit asks the binding for a new method, an interface
+change, and waits on the engine's timing of this form.
+
+With the change 287 of the suite's 289 tests pass with 2 skipped (`dotnet test
+RadianceCascades.Tests`, 26 min 28 s on cores 16 to 31 at a peak of 13,371 MB), the build stopping
+at no warning.

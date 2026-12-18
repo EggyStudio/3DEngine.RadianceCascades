@@ -202,6 +202,91 @@ public sealed class SlangTests
             $"the shading lies within {around} loops, the innermost of them holding {nested} loops of its own, where the steps' loop is to lie within it");
     }
 
+    // A seen point's ray, or a seed's, marches with light at two places in the kernel, the finest's
+    // part off its face and the parts above in one loop over their start and origin (addSeenRay),
+    // since a host's binding inlines its shading at each place a march with light lies in the
+    // kernel. The binding here counts each march with light by an atomic of a kind the store's
+    // bindings take none of, and slangc writes one for each place a call lies in, since it inlines
+    // every call.
+    [SlangTheory]
+    [InlineData("traceSeenRays(points, hits, uints, sums, frame, shape, id.x)")]
+    [InlineData("traceSeedRays(hits, uints, sums, frame, shape, id.x)")]
+    public void A_Seen_Points_Ray_Marches_With_Light_At_Two_Places_In_The_Kernel(string trace)
+    {
+        var kernel = $$"""
+            import rc_split;
+            RWStructuredBuffer<float> read;
+            RWStructuredBuffer<uint> held;
+            RWStructuredBuffer<uint> lit;
+            struct ReadPoints : IVisiblePoints
+            {
+                float3 placeAt(uint index) { return float3(read[0], read[1], read[2]); }
+                float3 normalAt(uint index) { return float3(0.0, 1.0, 0.0); }
+                void keepTaken(uint index, float3 light) { read[3] = light.x; }
+                bool seenAt(uint index) { return read[4] > 0.0; }
+                void keepProbeCorner(uint index, uint corner) { held[index] = corner; }
+                uint probeCornerAt(uint index) { return held[index] & 7u; }
+            };
+            struct CountedHits : IRayHits
+            {
+                ProbeRay marched(float end)
+                {
+                    ProbeRay ray;
+                    ray.ended = read[5] > 0.0 ? RayMet : RayPast;
+                    ray.t = end * read[6];
+                    ray.carried = read[7];
+                    ray.light = float3(read[8]);
+                    return ray;
+                }
+                ProbeRay along(float3 origin, float3 way, float start, float end) { InterlockedXor(lit[0], 1u); return marched(end); }
+                ProbeRay offFace(float3 origin, float3 way, float end) { InterlockedXor(lit[0], 1u); return marched(end); }
+                ProbeRay alongUnlit(float3 origin, float3 way, float start, float end) { return marched(end); }
+                ProbeRay offFaceUnlit(float3 origin, float3 way, float end) { return marched(end); }
+            };
+            struct HeldUints : IStoreUints
+            {
+                uint load(uint index) { return held[index]; }
+                void store(uint index, uint value) { held[index] = value; }
+                uint add(uint index, uint value)
+                {
+                    uint before;
+                    InterlockedAdd(held[index], value, before);
+                    return before;
+                }
+                uint compareExchange(uint index, uint expected, uint desired)
+                {
+                    uint before;
+                    InterlockedCompareExchange(held[index], expected, desired, before);
+                    return before;
+                }
+            };
+            struct HeldSums : IStoreSums
+            {
+                uint loadLight(uint index) { return held[index]; }
+                void storeLight(uint index, uint value) { held[index] = value; }
+                void addLight(uint index, uint value) { InterlockedAdd(held[index], value); }
+                uint loadRays(uint index) { return held[index + 1u]; }
+                void storeRays(uint index, uint value) { held[index + 1u] = value; }
+                void addRays(uint index, uint value) { InterlockedAdd(held[index + 1u], value); }
+            };
+            [numthreads(64, 1, 1)]
+            void test(uint3 id : SV_DispatchThreadID)
+            {
+                ReadPoints points;
+                CountedHits hits;
+                HeldUints uints;
+                HeldSums sums;
+                SplitFrame frame;
+                frame.eye = float3(read[9]);
+                frame.frame = uint(read[10]);
+                SplitStore shape = SplitStore(256u, read[11], 4u, 16u, uint4(1u, 2u, 3u, 4u), uint4(5u, 6u, 7u, 8u));
+                {{trace}};
+            }
+            """;
+        var assembly = CompiledOf(kernel, "spirv-asm");
+        Assert.Equal(2, assembly.Count(line => line.Contains(" OpAtomicXor ", StringComparison.Ordinal)));
+    }
+
     // How many loops of a kernel's SPIR-V hold the block of its one atomic, and how many loops lie
     // within the innermost of them, read from the blocks' branches: a loop is every block its
     // header, the block holding its OpLoopMerge, reaches without passing its merge block or coming
