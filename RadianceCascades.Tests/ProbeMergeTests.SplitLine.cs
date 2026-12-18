@@ -66,6 +66,21 @@ public sealed partial class ProbeMergeTests
     private static float Steepest(float[] line) =>
         Enumerable.Range(0, line.Length - 1).Max(k => MathF.Abs(line[k] - line[k + 1]) / MathF.Max(MathF.Max(line[k], line[k + 1]), 1e-9f));
 
+    // The light traced to the line's 26 points in the pillar's room, the room's cells taking the
+    // lamp's light as the store's hits take it.
+    private static float[] PillarTrace(bool mirrored, float move)
+    {
+        var boxes = PillarBoxes(mirrored, move);
+        var normal = mirrored ? Vector3.UnitZ : -Vector3.UnitZ;
+        var light = CellLightBy(PillarLamp(mirrored, move));
+        return [.. Enumerable.Range(0, 26).Select(i =>
+            TracedAmongBoxes(boxes, PillarMirrored(new(i * 0.1f, 1.5f, 2.999f), mirrored, move), normal, light, 0))];
+    }
+
+    // A line's light over its first two thirds, points 0 to 16, as a share of the light traced to
+    // them.
+    private static float WallLevel(float[] line, float[] traced) => line.Take(17).Sum() / traced.Take(17).Sum();
+
     /// <summary>
     /// The line on the wall facing down z and on the wall mirrored, the room moved along z, a class
     /// of its own so xunit runs its cases beside the other tests of ProbeMergeTests, which it runs
@@ -75,6 +90,7 @@ public sealed partial class ProbeMergeTests
     {
         [CpuKernelTheory]
         [InlineData(0f)]
+        [InlineData(0.125f)]
         [InlineData(0.25f)]
         [InlineData(0.5f)]
         public void A_Line_Of_Light_On_A_Wall_Facing_Down_Z_Steps_No_More_Than_On_The_Wall_Mirrored(float move)
@@ -101,28 +117,49 @@ public sealed partial class ProbeMergeTests
             // to a layer of the cascade above behind the face, and the probes above beside the one
             // at half the cell lie along ways in the half the points' rays never reach, past the
             // seam, so they lend none and the line steps again. Read as probes above in the probe's
-            // own layer, their share along the way level with the probe and their gap marched with
-            // no rise along z, they lend as on the mirrored wall. At 64 frames the wall facing down
-            // z steps 0.118 moved a quarter and 0.118 moved a half against 0.104 and 0.114 on the
-            // mirrored wall, and 0.374 and 0.196 with those probes above lending none.
+            // own layer, their share along the way level with the probe and their gap marched
+            // with no rise along z, they lend as on the mirrored wall, and the line steps 0.374
+            // and 0.196 at 64 frames moved a quarter and a half with those probes above lending
+            // none.
+            //
+            // A part of a cascade above the finest that starts along the way toward its probe,
+            // taking the probe's height off the face with it, starts behind the face where the
+            // probe's cell rounds to a layer behind it, and its wall reads dim along its whole
+            // length while stepping as the other wall does, 0.67 and 0.60 of the light traced over
+            // the line's first two thirds on the wall facing down z unmoved and moved an eighth,
+            // and 0.65 and 0.71 on the mirrored wall moved an eighth and a quarter, where the other
+            // walls read 0.85 to 0.91 at 64 frames. Each part's start is held level with its point
+            // on either side (splitPartStart), and each wall reads 0.90 to 0.93. The steps' rule
+            // reads the two walls against each other and passes a pair dim together, so each
+            // wall's first two thirds also read at least 0.8 of the light traced. The far third
+            // reads 0.74 to 0.75 of the light traced on both walls at 256 frames and is left out.
+            // At 64 frames the wall facing down z steps 0.118, 0.119, 0.118 and 0.118 unmoved and
+            // moved an eighth, a quarter and a half against 0.116, 0.124, 0.121 and 0.121 on the
+            // mirrored wall.
             //
             // The cases read 64 frames where RC_LADDER is set, as in the ladder's run. Elsewhere,
             // as in the build's run, they read 32 frames, at which the wall facing down z steps
-            // 0.135, 0.118 and 0.118 unmoved, moved a quarter and moved a half against 0.119, 0.096
-            // and 0.112 on the mirrored wall (dotnet test RadianceCascades.Tests --filter
-            // FullyQualifiedName~A_Line_Of_Light), and 0.416 unmoved without both halves read and
-            // 0.372 and 0.195 moved with the probes above in another layer lending none, by
-            // readings not committed.
+            // 0.118, 0.121, 0.118 and 0.118 unmoved and moved an eighth, a quarter and a half
+            // against 0.119, 0.125, 0.122 and 0.122 on the mirrored wall and reads 0.912 to 0.923
+            // of the light traced over the first two thirds against 0.887 to 0.914 (dotnet test
+            // RadianceCascades.Tests --filter FullyQualifiedName~A_Line_Of_Light), and 0.416
+            // unmoved without both halves read and 0.372 and 0.195 moved with the probes above in
+            // another layer lending none, by readings not committed.
             var frames = string.IsNullOrEmpty(Environment.GetEnvironmentVariable("RC_LADDER")) ? 32 : 64;
             var down = PillarLine(false, move, frames);
             var up = PillarLine(true, move, frames);
             var (stepsDown, stepsUp) = (Steepest(down), Steepest(up));
+            var (levelDown, levelUp) = (WallLevel(down, PillarTrace(false, move)), WallLevel(up, PillarTrace(true, move)));
             output.WriteLine($"with the room moved {move} along z, at {frames} frames the line on the wall facing down z steps {stepsDown:0.000} "
-                + $"of a point's light at its steepest and {stepsUp:0.000} on the mirrored wall, its light "
+                + $"of a point's light at its steepest and {stepsUp:0.000} on the mirrored wall, its first two thirds read "
+                + $"{levelDown:0.000} and {levelUp:0.000} of the light traced, its light "
                 + $"{string.Join(" ", down.Select(v => v.ToString("0.0000")))} and on the mirrored wall "
                 + $"{string.Join(" ", up.Select(v => v.ToString("0.0000")))}");
             Assert.True(stepsDown <= 1.5f * stepsUp, $"with the room moved {move} along z the line on the wall facing down z steps "
                 + $"{stepsDown:0.000} at its steepest, over 1.5 times the {stepsUp:0.000} on the mirrored wall");
+            Assert.True(levelDown >= 0.8f && levelUp >= 0.8f, $"with the room moved {move} along z the line's first two thirds read "
+                + $"{levelDown:0.000} of the light traced on the wall facing down z and {levelUp:0.000} on the mirrored wall, "
+                + "where each reads at least 0.8");
         }
     }
 }

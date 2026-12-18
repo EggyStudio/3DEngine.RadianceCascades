@@ -1088,3 +1088,51 @@ refused or let go in either, by readings not committed. No bound fails and the f
 same frame, so the unlit march asks for no seed.
 With the change 284 of the suite's 286 tests pass with 2 skipped (`dotnet test
 RadianceCascades.Tests`, 13 min 24 s on cores 16 to 31), the build stopping at no warning.
+
+Item 56's plane start, in the commit carrying this line. Each part's start above the finest cascade
+is held along the normal at origin's height off the point's surface on either side, its move along
+the surface's plane kept (`splitPartStart`), where the parent commit raised a start sunk toward the
+surface and kept origin at the second cascade. At 32 frames the line's first two thirds read 0.677
+and 0.588 of the light traced at the parent commit on the wall facing down z unmoved and moved an
+eighth, and 0.647 and 0.718 on the mirrored wall moved an eighth and a quarter, against a least of
+0.887 with the change and 0.896 at 64 frames, by readings not committed, and the test of the line
+holds each wall at 0.8 of the light traced (`dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~A_Line_Of_Light`). Over 256 frames the walls' worst gaps at the moved places read
+0.034 to 0.037 against the four draws' error of 0.015 to 0.028, which meets the walls' bar as read
+on 2026-12-06, and the leaks hold, by readings not committed.
+
+The court lit in a strip reads 0.036 to 0.044 further at rotations 0 and 37, so it was read by
+cascade, as were the long hall and the vestibule at an engine's configuration, each point's light
+from the store and from the trace split by the cascade whose interval reaches it and the sky past
+the last, by readings not committed. On the court's high wall, whose trace takes 0.54 of its light
+from cascade 2 and 0.45 from cascade 3, cascade 2's error over the part's traced light reads +0.059
+and +0.054 at the parent commit at rotations 0 and 37 against -0.023 and -0.030 with the change at
+an engine's configuration, and +0.070 and +0.071 against -0.009 and -0.013 at the module's. Cascade
+3's reads -0.130 and -0.137 against -0.095 and -0.102 at an engine's and -0.114 and -0.123 against
+-0.076 and -0.084 at the module's, and the summed size of the errors falls from 0.198 and 0.202 to
+0.126 and 0.141 and from 0.193 and 0.204 to 0.094 and 0.107. The plane reads nearer at the cascade
+whose start it moves, and the parent commit's surplus there cancelled the shortfall of cascade 3,
+the cascade above it, so the wall's whole error reads -0.062 and -0.073 against -0.109 and -0.122 at
+an engine's configuration and -0.035 and -0.043 against -0.076 and -0.088 at the module's. The low
+wall, 0.80 of its light from cascade 2, reads +0.017 to +0.025 there against -0.010 to -0.014 at
+both configurations. By the long hall's opening the rise lies in the sky, +0.013 and +0.018 against
++0.021 and +0.025, and the vestibule's ceiling reads +0.075 and +0.074 at cascade 2 against +0.082
+and +0.083, a surplus both forms carry, its sky going from -0.016 to +0.006. Item 38 takes the
+court's shortfall at cascade 3, the ceiling's surplus at cascade 2, the sky's surplus by the hall's
+opening, and the lead of 0.015 to 0.037 that the mirrored wall moved a quarter reads over itself
+unmoved, paired by draw.
+
+The split store's rows in LADDER.md were read on the tree of d11a434 with the change by a test not
+committed that runs the ladder's split loop, which reads the parent's rows as the file gave them to
+the last digit. The mean distance from the trace goes from 0.057 to 0.062 at the module's
+configuration and from 0.068 to 0.075 at an engine's, the worst part from 0.310 to 0.318 and from
+0.441 to 0.442, the leak from 0.06614 to 0.06353 and from 0.06015 to 0.05993, and the pair held out
+from 0.005 and 0.009 to 0.004 and 0.009 and from 0.008 and 0.012 to 0.012 and 0.016. The walk's
+worst step at an engine's configuration goes from 0.011 to 0.009 and the module's reads the same, no
+row's probes standing move, and the court's asks read 181 and 243 with no entry at cascade 0 in both
+forms. The ladder asks for no seed, so its light reads the same on the tree of 1ff08e1.
+
+With the change 285 of the suite's 287 tests pass with 2 skipped (`dotnet test
+RadianceCascades.Tests`, 14 min 19 s on cores 16 to 31 at a peak of 14,698 MB), the build stopping
+at no warning, and the comment test, read once more after two comment lines were wrapped to 100
+columns, passes. The test added is the line's wall moved an eighth.
