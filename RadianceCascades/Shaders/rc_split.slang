@@ -2664,13 +2664,15 @@ void readSplitMoved<W : IStoreUints, S : IStoreSums>(W uints, S sums, SplitFrame
 // Marches one ray of a seen point from origin, off a surface facing normal, along way in its parts
 // and adds them to the probes cell of the finest cascade leads up to, as traceSeenRays lays them.
 // Each interval is marched from origin, the finest's reading the point's face as no hit
-// (IRayHits.offFace), and where the part's start moves (splitPartStart) the part
-// is marched again from its start and takes that march's light and share let through, but takes the
-// march from origin where that met a surface within the interval and the part passed, so the ray
-// goes on past no surface its point's own ray meets and the part holds that surface's light, as a
-// closed room's rays hold its walls' light whichever start a part takes. A cascade standing no
-// probe at its cell takes the march from origin, so the ray goes on past it as far as it would
-// without the probe.
+// (IRayHits.offFace). Where the part's start moves (splitPartStart), which is found before that
+// march, the march from origin takes no light (IRayHits.alongUnlit) and the part is marched again
+// from its start and takes that march's light and share let through. Where the march from origin
+// met a surface within the interval and the part passed, the interval is marched from origin once
+// more with its light and the part takes that, so the ray goes on past no surface its point's own
+// ray meets and the part holds that surface's light, as a closed room's rays hold its walls' light
+// whichever start a part takes. A march whose light no part takes is shaded nowhere, so it asks the
+// host for no light and no probe at its hit. A cascade standing no probe at its cell takes the
+// march from origin, so the ray goes on past it as far as it would without the probe.
 void addSeenRay<H : IRayHits, W : IStoreUints, S : IStoreSums>(H hits, W uints, S sums, SplitFrame frame, SplitStore shape,
     float3 origin, float3 normal, float3 way, int3 cell)
 {
@@ -2681,24 +2683,24 @@ void addSeenRay<H : IRayHits, W : IStoreUints, S : IStoreSums>(H hits, W uints, 
         uint entry = findSplitProbe(uints, shape, splitKey(cascade, cell));
         float from = cascade == 0u ? 0.0 : splitIntervalEnd(shape, cascade - 1u);
         float end = splitIntervalEnd(shape, cascade);
-        ProbeRay own = cascade == 0u ? hits.offFace(origin, way, end) : hits.along(origin, way, from, end);
+        float3 start = cascade > 0u && entry != SplitNone
+            ? splitPartStart(hits, shape, cascade, cell, origin, normal, way) : origin;
+        bool moved = any(start != origin);
+        ProbeRay own = cascade == 0u ? hits.offFace(origin, way, end)
+            : moved ? hits.alongUnlit(origin, way, from, end) : hits.along(origin, way, from, end);
         if (own.ended == RayCapped)
             return;
         ProbeRay part = own;
         float3 marched = origin;
-        if (cascade > 0u && entry != SplitNone)
+        if (moved)
         {
-            float3 start = splitPartStart(hits, shape, cascade, cell, origin, normal, way);
-            if (any(start != origin))
-            {
-                part = hits.along(start, way, from, end);
-                marched = start;
-            }
+            part = hits.along(start, way, from, end);
+            marched = start;
             if (part.ended == RayCapped)
                 return;
             if (part.ended == RayPast && own.ended == RayMet)
             {
-                part = own;
+                part = hits.along(origin, way, from, end);
                 marched = origin;
             }
         }

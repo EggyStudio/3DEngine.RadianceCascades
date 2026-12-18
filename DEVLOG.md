@@ -6,6 +6,14 @@ kept under `.github/assets/readings` as WebP files named by their day, each on t
 says, and the notes written beside them as Markdown files named the same way. A line under Done
 names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit that closed it.
 
+## 2026-12-17
+
+Commits that day
+
+- `c724d59` The kept corner of a seen point's probe names the cell by its low two bits on each axis
+  and reads back the cell nearest the reader's own floor, so a trace whose floor of a place lies one
+  cell from its ask's adds its rays to the probe the ask picked.
+
 ## 2026-12-16
 
 Commits that day

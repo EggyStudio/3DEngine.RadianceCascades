@@ -532,7 +532,13 @@ pointer. One commit an engine, after item 3's first part.
     an eighth and a quarter, which the reply names. The walls bar's worst gaps at the moved places,
     0.034 to 0.037, lie within the four-draw mean's error and are the up wall's lead, the plane's up
     wall at no move the same to the bit as the base's, so the plane start meets the bar as read on
-    2026-12-06; the lead paired by draw, 0.015 to 0.037, goes to item 38 with its figures.
+    2026-12-06; the lead paired by draw, 0.015 to 0.037, goes to item 38 with its figures. At the
+    rotations 0 and 37 against item 57's commit, the court in a strip reads 0.036 to 0.044 further,
+    past its spread, so it holds the commit under the rule above. It is read by cascade, and so are
+    the host's long hall and vestibule. Where the rise lies at the cascade whose start the plane
+    moves, the plane start is mended from that cause. Where the plane start reads nearer there and
+    the rise comes from a lower cascade's shortfall that the base's start hid, the commit goes with
+    that cause in its reply and the court's shortfall goes to item 38.
 
 57. **The line steps again with the room moved along z.** Written on 2026-12-06 from item 55's
     reading. With item 51's mend in place, the down-z wall's line steps by 0.121 at its steepest
@@ -790,8 +796,12 @@ pointer. One commit an engine, after item 3's first part.
     thrown away, and shading a hit asks the host for its lights and its probe. Decided, first: the
     start is found before the point's march, and where it moves the point's march is unlit
     (`alongUnlit`), the point's interval marched again lit only where the part passes and that march
-    met a surface. The kernels' results unchanged to the bit and the ladder the same to the digit,
-    one commit, timed by a host in pairs. Second, in a scratch tree after item 64: the published
+    met a surface. A thrown-away hit's ask for its seed (`askHitProbe`) goes with its light: the
+    ladder, which asks nothing, and the tests that ask nothing unchanged to the bit, the tests that
+    ask within their present bounds with none widened, and the seeds asked a frame and the frames a
+    fresh view takes to fill read before and after. Where a bound fails or the fill takes longer,
+    the unlit march asks for its hit's seed without the lights and every result is unchanged to the
+    bit. One commit, timed by a host in pairs. Second, in a scratch tree after item 64: the published
     form, every part taken from the point's one march with no start moved and none of the three
     further marches, read on the ladder under LADDER.md's rule, on item 56's walls with the level
     clause at 0.8 and on the thin wall's and the closed box's leaks. It is committed only where
@@ -1046,3 +1056,35 @@ RadianceCascades.Tests`, 16 min 19 s on cores 16 to 31 beside other readings), t
 readings ran out of memory in it. Where the ask and the trace floor a place alike, as the module's
 CPU kernel does in its one compiled code, the old and the new forms read back the same cell, so no
 kept figure moves and the ladder was not run again.
+
+Item 63's first form, in the commit carrying this line. Where a part's start moves
+(`splitPartStart`), which is found before the march from the probe's origin, that march takes no
+light and asks the host for no light and no probe at its hit (`IRayHits.alongUnlit`), and the part
+is marched from its start with its light. Where the march from origin met a surface within the
+interval and the part passed it, the interval is marched from origin once more with its light and
+the part takes that, so a hit asks for its seed only where a part takes its light. Over every
+frame's light, a hash read the same at the parent commit and with the change in
+`A_Hit_On_A_Closed_Room_Whose_Every_Face_Sends_The_Same_Light_Takes_That_Light_Of_The_Split_Probes`,
+`A_Closed_Room_Whose_Every_Face_Sends_The_Same_Light_Reads_That_Light_At_Every_Point_On_The_Split_Probes_Over_A_Coarse_Field`,
+`A_Closed_Room_Seen_At_Its_Floor_Alone_Holds_Split_Probes_Its_Hits_Seed_Over_Every_Face`,
+`The_Split_Store_Lit_By_Itself_Reads_The_Same_Light_Whatever_Order_Its_Passes_Threads_Run_In` and
+`The_Corridors_Wall_Point_At_The_Lamps_Edge_Reads_Within_An_Eighth_Of_Its_Trace_On_The_Split_Probes_Fed_By_Every_Face`,
+the last of which marches parts above the finest from moved starts, and the closed room at its
+floor and the order test seed the same probes at both, by readings not committed. The ladder asks
+for no seed and its light takes the same code, so it was not run again.
+
+The test that asks moves within its bounds, none widened.
+`A_Still_Lamp_Box_Gathered_At_Every_Frame_Asks_For_The_Probes_Its_Points_Read_And_Keeps_Their_Light`,
+in the build's form, reads a point's step at the 99th part 1.131 against 1.173 at the engine's
+configuration and 1.189 against 1.094 at the module's, held under 2, and its move at the 99th part
+4.746 against 3.880 and 3.663 against 3.050, held under 6, the parent commit's figure first in each
+pair. The seeds its two configurations asked over 51 frames sum to 5,003 and 5,091 at the parent
+and 4,949 and 4,769 with the change, a fresh view asking 590, 514, 454, 361, 270 and 188 at its
+first six frames against 580, 515, 438, 337, 260 and 195 and near 100 a frame by its tenth in both.
+The view fills to a quarter of the kept rays at frame 35 in both forms, the probes asked at
+cascades 0 to 2 go from 999, 1,233 and 439 to 928, 1,206 and 452 at the engine's configuration and
+from 1,023, 1,257 and 454 to 906, 1,210 and 447 at the module's, and no probe is lost, unasked,
+refused or let go in either, by readings not committed. No bound fails and the fill ends at the
+same frame, so the unlit march asks for no seed.
+With the change 284 of the suite's 286 tests pass with 2 skipped (`dotnet test
+RadianceCascades.Tests`, 13 min 24 s on cores 16 to 31), the build stopping at no warning.
