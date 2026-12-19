@@ -301,9 +301,10 @@ void test(uint3 id : SV_DispatchThreadID)
         // face within the interval that march's light and 4, then the entry and the way of the
         // cascade's probe the point's finest leads up to, the share the part carries and where it
         // starts, 1 toward the probe's place, 2 at the point's start for a face met on the way to
-        // it, 3 for a face met from it to the interval's start and 0 within a quarter spacing of
-        // the place, each start taken from the probe's place and held to the point's start's
-        // height off the point's surface by the rule splitPartStart states.
+        // it, 3 for a face met from it to the interval's start, 4 at the point's start for a start
+        // of the second cascade lying nearer the point's surface than the point's start and 0
+        // within a quarter spacing of the place, each start taken from the probe's place and raised
+        // off the point's surface by the rule splitPartStart states.
         float3 p = seen.placeAt(index), n = seen.normalAt(index);
         float3 way = splitRayWay(n, index, frame.frame);
         uint at = 2u * index * shape.cascades;
@@ -323,9 +324,12 @@ void test(uint3 id : SV_DispatchThreadID)
                 float distance = length(toward);
                 float reach = SplitPartReach * spacing;
                 float3 there = origin + toward * ((distance - reach) / distance);
-                there += n * dot(origin - there, n);
+                float sunk = dot(origin - there, n);
+                there += n * max(0.0, sunk);
                 float span = length(there - origin);
-                if (distance > reach && span > 0.0)
+                if (distance > reach && c == 1u && sunk > 0.0)
+                    moved = 4.0;
+                else if (distance > reach && span > 0.0)
                 {
                     ProbeRay test = hits.offFace(origin, (there - origin) / span, span);
                     ProbeRay stretch = hits.along(there, way, 0.0, from);

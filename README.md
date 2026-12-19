@@ -232,10 +232,10 @@ RadianceCascades.Tests --filter FullyQualifiedName~FieldReadTests`). The ray is 
 one over each cascade's interval, the finest 1.6 of the finest spacing long and each above reaching
 four times as far past the one below. The finest's part starts at the point's start. Each part above
 starts on the segment from the point's start toward its probe's place, a quarter of that probe's
-spacing short of it (`SplitPartReach`), or at the point's start where that lies nearer. The start
-is held along the normal to the point's start's height off the point's surface on either side, its
-move along the surface's plane kept, so no part reads its own surface in its probe's place or a
-wall by the side its probe's place falls on. A part keeps the point's start too where the
+spacing short of it (`SplitPartReach`), or at the point's start where that lies nearer. A start
+lying nearer the point's surface than the point's start is raised along the normal to the point's
+start's height above the second cascade, so no part reads its own surface in its probe's place, and
+the second cascade's part keeps the point's start. A part keeps the point's start too where the
 march to its start meets a face or where the march from there along the ray to its interval's start
 does (`splitPartStart`), so the rays a coarse probe holds start near where it stands, no start moves
 through a face, and no part reads past a face it was not marched to, and those two marches take no
@@ -582,13 +582,14 @@ line of points out to 16 from the eye, the finest probes each holding a light th
 place, eyes at its start, its middle and past its end read each point's gathered light the same
 within a millionth, and the light steps at most 0.0025 of itself between points a hundredth of a
 unit apart. In the corridor lit as the merge's tests light it, 18,985 rays of as many seen points
-add 38,092 parts to the probes, 15,073 reaching the second cascade and 344 the coarsest, of those
-above the finest 16,559 starting toward their probe's place, 1,401 held at the point's start by a
-face on the way there or on to their interval and 1,147 lying within a quarter spacing of the place,
-and 166 passing where the point's own march met a face and taking that march, each sum the same as
-the same parts marched apart give, and over 4,096 frames a point's rays take the share of each
-eighth of their half's height within 0.004 of it. Each of the lit corridor's 18,985 seen points adds
-4 rays a frame to the finest cascade at its probe's first frame and its 16th, and one at its 17th.
+add 38,102 parts to the probes, 15,073 reaching the second cascade and 349 the coarsest, of those
+above the finest 7,612 starting toward their probe's place, 1,090 held at the point's start by a
+face on the way there or on to their interval, 9,424 of the second cascade's kept there where their
+start would lie nearer the point's surface and 991 lying within a quarter spacing of the place, and
+47 passing where the point's own march met a face and taking that march, each sum the same as the
+same parts marched apart give, and over 4,096 frames a point's rays take the share of each eighth of
+their half's height within 0.004 of it. Each of the lit corridor's 18,985 seen points adds 4 rays a
+frame to the finest cascade at its probe's first frame and its 16th, and one at its 17th.
 Under a sky of 1 with nothing to meet the corridor's points gather pi, its irradiance, as the dense
 passes' gather keeps a surface's light, and in a closed room whose walls all send 0.3 its 3,328
 points gather pi times that light, each within a millionth, where letting the ways no ray reached

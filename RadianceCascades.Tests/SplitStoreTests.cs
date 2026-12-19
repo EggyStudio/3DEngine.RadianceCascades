@@ -632,14 +632,18 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
     {
         // Each seen point's ray in the lit corridor is marched in parts, one over each cascade's
         // interval, the finest's from the point's start and each above's toward its probe's place,
-        // held to the point's start's height off the point's surface on either side, where no face
-        // lies on the way there or on from there to the interval's start, and adds to the probe of
-        // each cascade its finest probe leads up to the light its part met there, the share it
-        // carries where it reached its interval's end and apart from it the share it carries where
-        // it left the world, or where it passed and the march from the point's start met a face
-        // within the interval that face's light and none let through, and nothing past the part
-        // that let none through, as the same parts marched by the store's kernel from the starts
-        // the rule gives, and every part finds its probe.
+        // raised off the point's surface to the point's start's height above the second cascade and
+        // kept at the point's start in the second where it would sink toward that surface, where no
+        // face lies on the way there or on from there to the interval's start, and adds to the
+        // probe of each cascade its finest probe leads up to the light its part met there, the
+        // share it carries where it reached its interval's end and apart from it the share it
+        // carries where it left the world, or where it passed and the march from the point's start
+        // met a face within the interval that face's light and none let through, and nothing past
+        // the part that let none through, as the same parts marched by the store's kernel from the
+        // starts the rule gives, and every part finds its probe. The count of starts is taken from
+        // the parts marched apart and the sums from the kernel, so a kernel that keeps every part
+        // above the finest at the point's start fails on the sums while the count reads as the
+        // rule gives.
         var points = CorridorFaces();
         var count = points.Length / 8;
         var eye = new Vector3(0, 1.5f, 0);
@@ -650,7 +654,7 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
         var expected = new uint[WayUints * own];
         var missing = 0;
         var reached = new int[Shape.Cascades];
-        var (starts, stopped) = (new int[4], 0);
+        var (starts, stopped) = (new int[5], 0);
         static uint Parts(float light) => (uint)(Math.Clamp(light, 0, 16384) * 1024 + 0.5f);
         for (int k = 0; k < count; k++)
             for (int c = 0; c < Shape.Cascades; c++)
@@ -682,8 +686,8 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
         var touched = Enumerable.Range(0, own).Count(i => expected[WayUints * i + 5] > 0);
         var said = $"{count} seen points' rays add {reached.Sum()} parts to {touched} ways, {string.Join(", ", reached)} reaching each "
             + $"cascade from the finest, those above starting {starts[1]} toward their probe's place, {starts[2]} at the point's start "
-            + $"for a face on the way there, {starts[3]} for a face on from there to the interval's start and {starts[0]} at it "
-            + $"within a quarter spacing of the place, "
+            + $"for a face on the way there, {starts[3]} for a face on from there to the interval's start, {starts[4]} of the second "
+            + $"cascade's for a start nearer the point's surface and {starts[0]} at it within a quarter spacing of the place, "
             + $"{stopped} passing where the point's own march met a face and taking that march, "
             + $"{missing} parts finding no probe and {off} of the sums' uints off the parts marched apart";
         output.WriteLine(said);

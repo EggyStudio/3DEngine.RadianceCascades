@@ -2588,18 +2588,17 @@ public void traceSeenRays<P : IVisiblePoints, H : IRayHits, W : IStoreUints, S :
 // Where the part over cascade's interval of a ray along way whose point's start is origin, off a
 // surface facing normal, starts, for the probe at cell of a cascade above the finest, on the line
 // from origin to the probe's place SplitPartReach of its spacing short of it, or at origin where
-// origin lies nearer the place than that. The start is held along the normal to origin's height off
-// the point's surface on either side, its move along the surface's plane kept, at every cascade
-// above the finest. A start sunk toward its point's own surface reads that surface in the probe's
-// place, which the move never meant, and a start risen off it reads a wall's light by the side of
-// the wall the probe's place falls on, so a room's mirrored walls read apart. The part starts at
-// origin too where the march from origin to its start, which reads the point's face as no hit
-// (IRayHits.offFaceUnlit), meets or crosses a surface, reaches the field's edge or takes its cap,
-// or where the march from its start along way to the interval's start does. A part's march begins
-// at its interval's start, so nothing would march the stretch from a moved start to it, and a pane,
-// a frame or a wall standing there would let the part read what lies past it. The two marches read
-// where they end and what they carry alone, as the sight tests do, so they take no light
-// (IRayHits.alongUnlit).
+// origin lies nearer the place than that. A start lying nearer the point's surface than origin, as
+// one does where the probe's place lies along or behind that surface, is raised along the normal to
+// origin's height off it above the second cascade, and the second cascade's part keeps origin. A
+// start sunk toward its point's own surface reads that surface in the probe's place, which the move
+// never meant. The part starts at origin too where the march from origin to its start, which
+// reads the point's face as no hit (IRayHits.offFaceUnlit), meets or crosses a surface, reaches
+// the field's edge or takes its cap, or where the march from its start along way to the interval's
+// start does. A part's march begins at its interval's start, so nothing would march the stretch
+// from a moved start to it, and a pane, a frame or a wall standing there would let the part read
+// what lies past it. The two marches read where they end and what they carry alone, as the sight
+// tests do, so they take no light (IRayHits.alongUnlit).
 float3 splitPartStart<H : IRayHits>(H hits, SplitStore shape, uint cascade, int3 cell, float3 origin, float3 normal, float3 way)
 {
     float spacing = splitSpacing(shape, cascade);
@@ -2609,7 +2608,10 @@ float3 splitPartStart<H : IRayHits>(H hits, SplitStore shape, uint cascade, int3
     if (distance <= reach)
         return origin;
     float3 start = origin + toward * ((distance - reach) / distance);
-    start += normal * dot(origin - start, normal);
+    float sunk = dot(origin - start, normal);
+    if (sunk > 0.0 && cascade == 1u)
+        return origin;
+    start += normal * max(sunk, 0.0);
     float3 move = start - origin;
     float moved = length(move);
     if (moved <= 0.0)

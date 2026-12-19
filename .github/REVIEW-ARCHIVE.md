@@ -985,6 +985,21 @@ Items closed with their notes as they stood on the review's page when they moved
     that cause in its reply and the court's shortfall goes to item 38.
 Done in `3f99457` on 2026-12-18, green in run 50369907097.
 
+64. **Rays from one pixel in four a frame.** Written on 2026-12-17 under the same direction. Each
+    seen pixel sends one ray a frame, four where its finest probe is fresh, and neighboring pixels
+    mostly ask the same finest probe, so most rays add to a mean already full. Decided: the trace's
+    threads are laid over one pixel of each two by two block, the pixel taken in turn over four
+    frames, so no lane idles; a pixel whose probe is fresh sends four times its fresh rays, so a
+    fresh probe takes as many a frame as now. The share is a field of the frame, 1 meaning every
+    pixel with the kernels' results then unchanged to the bit, and a host binds it with its
+    dispatch, an interface change named in the commit and the README (N 7.1). The bar at 1 in 4: the
+    ladder's rows no further from the trace under LADDER.md's rule, the walk's step under 2%, and
+    the restart on disagreement firing on the frame after the lamp switch and the sun step on the
+    ladder's scenes, as at the pin. Where the restart fires later, 1 in 2 is read on the same bar;
+    where that fails too, the item closes as read with its figures, and `SplitAgreeRays` is not
+    lowered to pass it. A host binds and times it in pairs at the three views, the lamp switch's
+    frames beside. One commit, after item 63's first.
+
 ## Replies archived
 
 Decision 6's first Reply, this file read against the tree at `6b7bcd8`, the last commit here and on
@@ -8088,6 +8103,44 @@ RadianceCascades.Tests`, 16 min 19 s on cores 16 to 31 beside other readings), t
 readings ran out of memory in it. Where the ask and the trace floor a place alike, as the module's
 CPU kernel does in its one compiled code, the old and the new forms read back the same cell, so no
 kept figure moves and the ladder was not run again.
+
+Item 64's share, closed as read by its own words in the commit carrying this line, which holds no
+code. The trace's threads were laid over one pixel of each two by two block, the pixel taken in turn
+over as many frames as the share, a pixel whose probe is fresh sending its fresh rays as many times
+over, and the share a field of the frame. At a share of 1 the suite passed 291 of its 293 tests with
+2 skipped (`dotnet test RadianceCascades.Tests`, 14 min 45 s on cores 16 to 31 at a peak of 12,896
+MB), and a test not committed that runs the ladder's split loop read the rows of a room with a door
+and an open box under a sky at both configurations as LADDER.md gives them to the last digit. The
+diff and its scratch tests are kept outside the repository. The figures below are given at shares of
+1, 2 and 4 in that order, the rows and the walk at a share of 1 as LADDER.md gives them and the rest
+by readings not committed, the switch tests in their whole form (`RC_LADDER=.github/LADDER.md`).
+
+Over the ladder's 10 scenes at the module's configuration the mean distance from the trace reads
+0.062 at each share, the worst part 0.318, 0.315 and 0.345, the leak 0.06353, 0.06061 and 0.10667,
+and the pair held out 0.004 and 0.009, 0.003 and 0.008, and 0.005 and 0.015. At an engine's
+configuration the mean reads 0.075, 0.069 and 0.066, the worst part 0.442, 0.320 and 0.353, the leak
+0.05993, 0.06233 and 0.06444, and the pair held out 0.012 and 0.016, 0.008 and 0.010, and 0.014 and
+0.024. Under LADDER.md's rule a share of 2 stands above a share of 1 at the module's configuration
+and misses it by its leak at an engine's, and a share of 4 misses at both, by its leak and at the
+module's by the closed box with one lamp's worst part as well. The floor behind a thin wall, the
+worst scene at an engine's configuration, reads its mean 0.442, 0.219 and 0.125 there, and the room
+under a lintel reads its mean 0.021, 0.044 and 0.036 at the module's, an engine's reading close to
+it. A probe takes 1.1 rays a frame at a share of 1, 0.5 to 0.6 at 2 and 0.3 at 4. On the walk the
+worst step reads 0.005, 0.008 and 0.008 at the module's configuration and 0.009, 0.010 and 0.011 at
+an engine's, the step at the 99th part 0.003, 0.004 and 0.004 and 0.004, 0.005 and 0.005, every
+share under 2%, and the worst swing 0.011, 0.015 and 0.022 and 0.022, 0.023 and 0.034.
+
+The restart on disagreement fires later at both shares. Given the spreads alone, as the item's bar
+reads it, the light lies within 0.05 from frame 5, 15 and 34 after the lamp goes on, 9, 13 and 39
+after it goes out, and 12, 22 and at no frame of the run after the sun steps, the court's points'
+90th part at frame 16 reading 0.617, 0.794 and 0.917 of its start against the test's bound of 0.7.
+Given the box, the lamp lies within 0.05 from frame 1 either way at every share and the sun step
+from frame 7, 5 and 8, its 90th part at frame 16 reading 0.119, 0.221 and 0.362 of its start against
+0.2. Keeping each way's history, the lamp switched on lies within 0.05 from frame 41 at a share of
+1, and no other case at any share settles within the run. Both switch tests pass at a share of 1 and
+fail at 2 and 4. A probe that steady points see takes as many fewer rays a frame as the share, so
+the disagreeing rays the restart counts take more frames to gather, and `SplitAgreeRays` was not
+lowered to pass it. The frame takes no share field, so no host binds one.
 
 ## Decisions
 
