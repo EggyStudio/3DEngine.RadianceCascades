@@ -17,6 +17,8 @@ with the change less the parent in red and blue at a fifth of its mean, the nort
 
 Commits that day
 
+- `c0d1ea3` Each part's marches with light lie in one loop over its start and origin, so a host's
+  shading lies in the kernel at two places.
 - `3f99457` Each part's start above the finest cascade is held at its point's height off the surface
   on either side, so a room's mirrored walls read alike.
 - `1ff08e1` The march a part throws away for its moved start takes no light and asks the host for no

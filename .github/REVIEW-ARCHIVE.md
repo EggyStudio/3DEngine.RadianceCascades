@@ -917,6 +917,74 @@ Items closed with their notes as they stood on the review's page when they moved
     mend alone costs pass 4 5.5%, so neither is taken; the Origins bound stays as written.
 
 
+56. **A part's start held to its point's height off the surface.** Written on 2026-12-06 from item
+    55's reading. `splitPartStart` raises a start that sinks toward its point's surface back to the
+    point's height, but lets a start whose probe's place stands in front of the surface rise off
+    it, so a wall's light hangs on which side of it the probe's place falls. On item 51's scene the
+    down-z wall's cascade 2 parts start 0.14 to 0.22 off the wall and read 0.799, 0.611 and 0.650 of
+    the trace by thirds, against the up-z wall's 1.073, 0.825 and 0.768. The move along the wall
+    alone reads within 0.003 of the kept start, and the rise alone carries the gap. The start is held
+    to its point's height on either side for every cascade above the finest, its move along the
+    surface's plane kept, in one commit. The bar: the mirrored walls within 0.03 of each other at
+    every third with the room moved by 0, an eighth, a quarter and a half along z; the ladder's mean
+    and worst at both configurations no further from the trace than at `fe9b68d`; the thin wall's
+    and the closed box's leak readings held; the corridor walk's step beside. Where the plane form
+    reads further from the trace than the kept start by more than a draw's 0.02 on any of those, the
+    kept start is taken instead, with both forms' figures in the reply. The shortfall both walls
+    keep over the far two thirds, 0.77 to 0.82 of the trace with the starts kept, is read after the
+    mend by cascade, figures before any shape. After item 57.
+
+    Decided on 2026-12-06 from the first figures. One draw's walls stand up to 0.057 apart under the
+    plane start and 0.071 under the kept start at 256 frames, wider than the bar, so the walls bar is
+    read as the mean of four draws at 256 frames, within 0.03 at every third and every move, each
+    form's spread from draw to draw beside it. The 64-frame figures stand beside; an up wall still
+    brighter at 64 frames over the four draws goes to item 38 with its figures. The form is not
+    chosen by one draw. The plane start is taken, its walls agreeing at every move; the kept start is
+    taken instead only where the plane start's ladder rows, the open floor (0.685 against the base's
+    0.712) or the thin wall's leak (0.07002 against 0.06370 at `fe9b68d`) read further from the trace
+    than at `fe9b68d` by more than a second draw's spread, which stands for the draw's 0.02 above.
+    The far thirds' shortfall, 0.75 to 0.84 of the trace under both forms, is the reading after the
+    mend and does not choose the form. Item 57 is committed first, and this item's chosen form is
+    read on top of it, its ladder at its own tree. This item adds the line test's case at an eighth,
+    left out at item 57, with the test's rule read again against the walls bar.
+
+    Read on 2026-12-06 over four draws (the seen points' indices rotated by 0, 37, 101 and 211) at
+    256 frames, with item 57's rule. The plane start's walls stand within 0.03 at every third and
+    move but the first third at a quarter (0.031) and a half (0.034); those misses lie inside the
+    four-draw mean's own error, about 0.009 at the smallest spread from draw to draw (0.026), so the
+    plane start meets the walls bar. The kept start misses it by 0.016 (0.046 at an eighth's second
+    third), and reads further from the trace than the plane start at the lintel (0.088 worst), so it
+    is no longer the fallback. The up wall's lead at the moved places, 0.02 to 0.034 over the first
+    two thirds at 256 frames and 0.027 to 0.075 at 64, goes to item 38 with its figures. The
+    ladder's bar stands as written. Its rays take no draw, so its second draw is the seen points'
+    indices rotated by 37: the plane start and the base, each with item 57's rule, at 0 and 37, read
+    after item 57's commit. Each plane row is read against item 57's commit at the same rotation,
+    the two rotations' difference as its spread. On one draw without item 57's rule the plane start
+    reads further from the trace than at `fe9b68d` at the closed box (0.284 and 0.329 against 0.260
+    and 0.305 in the module), the held-out points (0.025 and 0.032 against 0.006 and 0.012), the room
+    with a door, the lintel and the thin wall's leak, and nearer on the floor past the thin wall
+    (0.089 against 0.212). A row still further by more than its spread holds the commit, and that
+    row is read by cascade, the closed box and the held-out points first, with its cause named
+    before any shape.
+
+    Decided on 2026-12-17 from the plane tree's figures. The line test gains a level clause beside
+    its step rule: each wall's points 0 to 16 sum to at least 0.8 of the trace's, at the test's own
+    draw and frame count, at all four moves. The step rule compares the walls with each other, so it
+    passes base cases whose walls stand 0.17 to 0.31 apart in level, and the far third, whose
+    shortfall both starts keep, is left out of the sum. The plane start's least is 0.887 at 32
+    frames and 0.896 at 64; the base's dim walls read 0.588 to 0.718 and fail the clause at no move,
+    an eighth and a quarter, which the reply names. The walls bar's worst gaps at the moved places,
+    0.034 to 0.037, lie within the four-draw mean's error and are the up wall's lead, the plane's up
+    wall at no move the same to the bit as the base's, so the plane start meets the bar as read on
+    2026-12-06; the lead paired by draw, 0.015 to 0.037, goes to item 38 with its figures. At the
+    rotations 0 and 37 against item 57's commit, the court in a strip reads 0.036 to 0.044 further,
+    past its spread, so it holds the commit under the rule above. It is read by cascade, and so are
+    the host's long hall and vestibule. Where the rise lies at the cascade whose start the plane
+    moves, the plane start is mended from that cause. Where the plane start reads nearer there and
+    the rise comes from a lower cascade's shortfall that the base's start hid, the commit goes with
+    that cause in its reply and the court's shortfall goes to item 38.
+Done in `3f99457` on 2026-12-18, green in run 50369907097.
+
 ## Replies archived
 
 Decision 6's first Reply, this file read against the tree at `6b7bcd8`, the last commit here and on
@@ -7838,6 +7906,188 @@ the 2 marked to skip, in 17 minutes on 16 threads.
 
 
 
+
+Item 63's first form timed against its parent by one engine at 1080p on its Sponza scene, at
+engine ca261661 with twelve paired profiles at each of three views (first view, door, gallery), by
+readings not committed. With its lamps lit the trace goes from 43.84 to 54.80 ms, from 30.26 to
+35.42 ms and from 36.77 to 46.19 ms, slower by 11.0, 5.2 and 9.4 ms beyond the spread at every view,
+and the frame from 121.2 to 131.5 ms, from 70.0 to 74.9 ms and from 114.4 to 122.8 ms. With its
+lamps off the trace goes from 15.32 to 14.23 ms, from 13.88 to 10.57 ms and from 13.24 to 11.92 ms,
+faster beyond the spread at every view. Its captures read within the noise, and its split tests on
+the first form pass 21 with 5 skipped and none failing. The engine read the cost in `addSeenRay`,
+whose parts above the finest marched with light (`IRayHits.along`) at three places in the first
+form against two in the parent, the march from origin where the start holds, the part from its
+start and the march from origin once more, and a host's binding inlines its lamp shading at each.
+
+The mend, in the commit carrying this line, lays a part's marches with light in one loop of at most
+two passes, the part from its start first, and from origin second only where the part passed and
+the unlit march from origin met a surface within the interval. Where the start holds, the loop's
+one pass is the part's march from origin. A seen point's ray and a seed's march with light at two
+places in the kernel, the finest's off its face and the loop, counted by `slangc` as the atomics of
+a binding that takes one in each march with light
+(`A_Seen_Points_Ray_Marches_With_Light_At_Two_Places_In_The_Kernel`), which read 3 on the parent's
+shaders and 4 on the first form's by readings not committed. The loop marches the same intervals
+from the same points in the same order as the first form, and its second pass takes the steps of
+the unlit march from origin before it, which was not capped, so the cap it reads there ends no ray
+and the light is the first form's. The march from origin that finds whether the part's hit lies
+past the probe's own takes no light where the start moves, so the gain with the lamps off holds.
+Shading once after the loop from the chosen hit asks the binding for a new method, an interface
+change, and waits on the engine's timing of this form.
+
+With the change 287 of the suite's 289 tests pass with 2 skipped (`dotnet test
+RadianceCascades.Tests`, 26 min 28 s on cores 16 to 31 at a peak of 13,371 MB), the build stopping
+at no warning.
+Pushed in `c0d1ea3` on 2026-12-19, green in run 50445796127.
+
+Item 58's corner sights, in the commit carrying this line. `splitCornerSights(hits, uints, frame,
+shape, p, n)` gives the entries of the eight finest probes about a seen point and how much of each
+the point sees from where its rays start, a `SplitCornerSights` of two uint4 and two float4 that
+`entryAt` and `sightAt` read by selects, since a kernel holds no array in a thread's memory.
+`gatherSurface` takes them in a second form, `gatherSurface(hits, uints, light, frame, shape,
+surfaces, index, sights)`, and the README names the function, the gather's second form and the two
+reads (N 7.1). An engine's `splitSkyAlong` takes each corner's entry and sight with `entryAt` and
+`sightAt` where it finds each probe in the table and marches toward it, a change of the engine's
+once this commit is pushed. The gather's first form is the second handed no sights, and
+`splitSeenLight` keeps its form. `splitCornerSights` marches toward every standing probe the point
+gives a trilinear weight, where the gather alone marches only those keeping light facing the point,
+so a pass that reads the probes once keeps the first form.
+
+A test, `CornerSights`, gathers the 400 points of the lamp's room and two grids of its floor warmed
+16 frames, and 400 points a fifth of a unit behind each face facing away from it, whose probes keep
+no light facing them, from two copies of one store, once by the gather that finds and marches each
+probe itself and once by the gather handed the sights. The two keep the same light and the same
+uints to the bit, and each corner's entry and sight are those found and marched apart in the test's
+kernel, 2,848 corners seen.
+
+The pass that gathers each point and reads its sky share along the eye's mirror was counted over the
+lamp's room and four grids at 8,432 points, warmed 16 frames and then read 8 times, with a copy of
+an engine's `splitSkyAlong` in the scratch kernel, by readings not committed. The hash is of the
+light each gather keeps, the sky share in w where it is read, and of the store's uints after each of
+the 8 reads, so the light and the probes asked for are equal bit for bit in every form that reads
+the sky, and in both that gather alone.
+
+| Form | The pass | Hash |
+|---|---|---|
+| The gather alone, at `4a196c7` | 2.719 G | 795600def48874a0 |
+| Each read finds and marches its own, at `4a196c7` | 5.383 G | 5b022f776c8874a0 |
+| Each read finds and marches its own | 5.402 G | 5b022f776c8874a0 |
+| One function finds and marches each once, taken | 2.916 G | 5b022f776c8874a0 |
+| The gather alone | 2.738 G | 795600def48874a0 |
+
+Three other forms were counted at `4a196c7` against the taken form there, 2.901 G, its vectors
+indexed where the committed one selects. A function marching the sights alone, both reads finding
+the entries again, 24 a point, counted 3.021 G. The gather giving out the entries and sights,
+marching every standing probe, counted 2.868 G, 1.1% under, and is not taken, since `gatherSurface`
+would give its probes out through its own form and march every standing probe for a pass that reads
+them once. The gather giving out the entries and the sights it marched, the sky's read marching the
+rest, counted 2.878 G, 0.8% under, and is not taken, since the sky's read would keep its march for
+the few it saves. The gather alone rises 0.7% and the seen light's read, which takes the same code
+handed no sights, 0.1%, 13.218 G to 13.234 G.
+
+The hand kernel's hits entry was counted by its SPIR-V instructions, by readings not committed.
+
+| The hand kernel's pass | At `4a196c7` | In this commit |
+|---|---|---|
+| The gather alone | 8,273 | 8,274 |
+| The gather and a copy of `splitSkyAlong`, each finding and marching | 8,631 | 8,632 |
+| The gather and the copy handed the sights | 8,618 | 8,644 |
+| Both forms of the gather, as committed | | 8,884 |
+
+The third row's form at `4a196c7` indexed the vectors, and the selects take the 26 it rises by. A
+count of the code cannot see how many marches a point takes, so the cut reads in the CPU's count,
+and the host's times at its pin weigh it. The layout, `4a196c7`, raised the hand's gather alone from
+6,535 at `927b213` to 8,273, which its reply did not give and which is not split apart here.
+
+No pass that writes the store changed, so the stores' hash at the layout, e604e77b8e702ceb, was not
+read again, and the light being equal bit for bit, the ladder is not run again.
+
+The test runs each pass on a copy of the store that none holds past it, and it shares an xunit
+collection with the Origins test, so the two never run at once. The Origins test sets how many of
+its runs go side by side by the bytes free at its start, and on 16 threads it runs all 7 at once.
+Alone in a 24 GB scope, of which the runtime may take 18 GB, the Origins test peaks at 14,693 MB,
+the corner test at 1,757 MB and the two together at 15,796 MB, by readings not committed. The whole
+run at `4a196c7` passed, and the two whole runs with the corner test and no collection ran the
+Origins test out of memory, the first of them with the corner test holding three copies at once. The
+whole run with the collection peaked at 12,788 MB. On the build's four threads the Origins test runs
+2 at once, and at `4a196c7` it ran 236 seconds on Linux.
+
+Rule: a test that sizes its work by the bytes free counts them once, at its start, and the tests
+xunit runs beside it are not in that count, so a new test beside the Origins test can take the bytes
+it counted. The collection keeps the corner test apart, and the other tests beside it are left as
+they are.
+
+The library builds with warnings failing it, and the suite passes 283 of its 285 tests and skips the
+2 marked to skip, in 17 minutes on 16 threads.
+
+Item 58's merge and ask, read at a host's two pins and closed as read, in the commit carrying this
+line. A host timed the merge 0.19, 0.12 and 0.21 ms higher at its three views and the ask's pass
+0.20, 0.02 and 0.15 ms higher with the module at `0450bd8` than at `45d4b38`, in the same rounds.
+The module's code at the five commits from the one to the other, `45d4b38`, `6a56406`, `ba03ddc`,
+`4ae82a5` and `0450bd8`, raises neither pass, by readings not committed.
+
+Each pass was counted by its user-space instructions over the lamp's room and four grids warmed 16
+frames, the merge summed over its six cascades.
+
+| Commit | The ask | The merge |
+|---|---|---|
+| `45d4b38` | 0.804 G | 79.779 G |
+| `6a56406` | 0.804 G | 79.779 G |
+| `ba03ddc` | 0.804 G | 79.790 G |
+| `4ae82a5` | 0.804 G | 79.663 G |
+| `0450bd8` | 0.804 G | 74.282 G |
+
+The merge falls at `0450bd8` at every cascade, from 24.487 to 22.947 G at the finest and from
+17.612 to 16.245 G at the coarsest, since there it reads each probe's light at the cascade it
+knows, which spares the search for the cascade. Each commit keeps the same probes, 620, 189, 61,
+22, 12 and 7 standing from the finest, as many asked, and each cascade's cells with what each asked
+and took hashing alike, so the merge at the later pin has no more probes to merge.
+
+Each pass was compiled alone to SPIR-V by the module's slangc, the CPU kernel's entry holding that
+pass's one call, at slangc's default level and at -O2, and its instructions were counted with names
+and decorations left out.
+
+| Commit | The ask | The ask at -O2 | The merge | The merge at -O2 |
+|---|---|---|---|---|
+| `45d4b38`, `6a56406`, `ba03ddc`, `4ae82a5` | 6,208 | 3,710 | 23,283 | 12,380 |
+| `0450bd8` | 6,208 | 3,710 | 22,527 | 11,668 |
+| `927b213` | 6,224 | 3,724 | 22,535 | 11,648 |
+| `3d3793d` | 6,208 | 3,710 | 22,535 | 11,648 |
+| `4a196c7`, `6bd0147` | 6,262 | 3,770 | 22,481 | 11,694 |
+
+At -O2 the ask's code is the same byte for byte at the five commits of the two pins, so a host runs
+one ask at both. The merge's code at `6a56406` is that of `45d4b38`, and at `ba03ddc` it differs
+in two constants alone, both of the finest's merged slots, since from that commit each finest
+probe's merged light holds the gather's 130 facing normals past the hits' 72
+(`splitMergedSlots(0)`, 232 to 362). So the merge writes the finest probes' merged light 362 float4
+apart where it wrote it 232 apart, and the store a host gave grows by those normals at 16,384
+slots, 32.5 MB, from 769.47 to 801.97 MB. That stride is the one change of the module's that a
+host's device meets and a count of instructions does not see. Past the pins, the ask's code is 14
+instructions longer at `927b213` for the corner it keeps, counts as at `0450bd8` at `3d3793d`, and
+is 60 longer at the layout, `4a196c7`, which a host's next timing reads with the rest.
+
+The ask a host runs is the same code at both pins and the merge is shorter with the same probes, so
+each rise comes from the host's own changes between its pins or from the finest's wider block,
+which no reading here parts. The part taken is the shape laid once at `4a196c7`, whose form filled
+from the host at `3d3793d` a host timed 0.12, 0.07 and 0.11 ms off the merge. A host's next timing
+at its pin gives cascade 0's merge apart, and the facing tables move to a block of their own apart
+from the finest's merged light only if that cascade carries the rise.
+
+Item 62's kept corner, in the commit carrying this line. `splitCornerOf` keeps the cell's low two
+bits on each axis in six bits of the byte, and `splitCornerCell` reads back the cell with those bits
+nearest its own floor, as decided, with the remarks at `keepProbeCorner` and at the two functions
+and the README's row of `IVisiblePoints` saying what is kept.
+`A_Split_Points_Kept_Corner_Reads_Back_Its_Cell_Where_The_Readers_Floor_Is_One_Away` keeps each of
+the eight corners about the middles of the finest cells (-3, -2, -1), (-1, 0, 2) and (5, -7, 3) and
+reads each back at that middle and at its six neighbors' middles, and at each cell's low face along
+x from the face to a float step below it and the other way, 216 reads, 192 of them where the reader
+floors the place one cell away. At the parent commit it fails at its first such read, corner 0 of
+(-3, -2, -1) read from the next cell along x giving (-2, -2, -1). With the change every read gives
+its cell, and 284 of the suite's 286 tests pass with 2 skipped (`dotnet test
+RadianceCascades.Tests`, 16 min 19 s on cores 16 to 31 beside other readings), the test of
+`ProbeMergeTests+Origins` passing alone under its own memory scope where the whole run beside those
+readings ran out of memory in it. Where the ask and the trace floor a place alike, as the module's
+CPU kernel does in its one compiled code, the old and the new forms read back the same cell, so no
+kept figure moves and the ladder was not run again.
 
 ## Decisions
 
