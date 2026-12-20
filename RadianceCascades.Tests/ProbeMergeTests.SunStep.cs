@@ -128,7 +128,7 @@ public sealed partial class ProbeMergeTests
         // and the drop with its frames weighed alike, are read beside it to show what the store's
         // rule gains. A store lit by itself asks for every probe its hits read, and fewer frames
         // before the step and after leave the stores unsettled, so the whole test takes over an
-        // hour on 16 cores and runs where RC_LADDER is set (RC_LADDER=.github/LADDER.md dotnet test
+        // hour and runs where RC_LADDER is set (RC_LADDER=.github/LADDER.md dotnet test
         // RadianceCascades.Tests --filter FullyQualifiedName~The_Courts_Sun_Stepped). Where
         // RC_PICTURES names a folder it writes there the court unfolded at frame 8 as PFMs and the
         // layouts of its two sheets, drawn by the Tools module's chart.py and sheet.py.

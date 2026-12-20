@@ -239,8 +239,8 @@ public sealed partial class ProbeMergeTests
             var (cells, light) = LintelScene();
             // The finest level's 64 probes at 1.5 m, x from -5.5 at the opening to 1.5 at the
             // room's depth fastest, then z, their faces toward the opening at -x. Each is traced
-            // finely, 64 by 64 ways and 16 by 16 at each hit, about a quarter of a second a probe
-            // on 32 cores, half of the test's half minute.
+            // finely, 64 by 64 ways and 16 by 16 at each hit, about a quarter of a second a probe,
+            // half of the test's half minute.
             var points = (from z in Enumerable.Range(0, 8)
                           from x in Enumerable.Range(0, 8)
                           select (new Vector3(-5.5f + x, 1.5f, -3.5f + z), -Vector3.UnitX)).ToArray();

@@ -512,7 +512,7 @@ pointer. One commit an engine, after item 3's first part.
     with no skip, and item 56 adds it with its mend, the test's rule read again against the walls bar
     once the chosen start's figures stand.
 
-    Held on 2026-12-06 at 23:30 by its ladder (6 h 59 m on sixteen cores), the suite at 266 of 268
+    Held on 2026-12-06 at 23:30 by its ladder (6 h 59 m), the suite at 266 of 268
     with the two held skips and the store and line tests at 19 of 19. Against `fe9b68d` the standing
     reads 0.057 and 0.305 in the module and 0.068 and 0.444 in the engine against 0.056, 0.305, 0.067
     and 0.444, the thin wall's leak 0.06371 and 0.05834 against 0.06370 and 0.05809, the closed box
@@ -829,6 +829,18 @@ pointer. One commit an engine, after item 3's first part.
     and the walk's step under 2%. One commit, after item 66 and before 63's second form; the host
     reads its far room and its three cases at it.
 
+70. **The origins test's loops sized by what a loop holds.** Written on 2026-12-20 from the reply
+    on item 66: the origins test whose name begins `The_Lamp_Room_Handed_Against_The_Frames_Origin`
+    throws OutOfMemoryException in its Parallel.For over store copies when the whole suite runs
+    under the 16 GB scope, and alone under it at `da31df7` as at `88bf2cd`, while it passes alone
+    under 24 GB. SplitLoopsAtOnce sizes its loops by SplitLoopBytes, two stores a loop, up to half
+    the threads, which counts none of the copies the test holds beside them, so a runner with
+    threads enough takes all 7 loops at once. Decided: the count of loops at once is taken from what
+    a loop holds, its stores and its copies, against the bytes the runtime may take, so that the
+    test reads alike at any count of threads. The bar: the whole suite green under the 16 GB scope,
+    the test's readings unchanged to the bit, and its time beside. One commit, after item 69 and
+    before 63's second form.
+
 ## Verdicts
 
 Verdicts 1 to 6 are settled and stand in REVIEW-ARCHIVE.md under Verdicts settled.
@@ -944,55 +956,9 @@ from 1,023, 1,257 and 454 to 906, 1,210 and 447 at the module's, and no probe is
 refused or let go in either, by readings not committed. No bound fails and the fill ends at the
 same frame, so the unlit march asks for no seed.
 With the change 284 of the suite's 286 tests pass with 2 skipped (`dotnet test
-RadianceCascades.Tests`, 13 min 24 s on cores 16 to 31), the build stopping at no warning.
+RadianceCascades.Tests`, 13 min 24 s), the build stopping at no warning.
 
-Item 56's plane start, in the commit carrying this line. Each part's start above the finest cascade
-is held along the normal at origin's height off the point's surface on either side, its move along
-the surface's plane kept (`splitPartStart`), where the parent commit raised a start sunk toward the
-surface and kept origin at the second cascade. At 32 frames the line's first two thirds read 0.677
-and 0.588 of the light traced at the parent commit on the wall facing down z unmoved and moved an
-eighth, and 0.647 and 0.718 on the mirrored wall moved an eighth and a quarter, against a least of
-0.887 with the change and 0.896 at 64 frames, by readings not committed, and the test of the line
-holds each wall at 0.8 of the light traced (`dotnet test RadianceCascades.Tests --filter
-FullyQualifiedName~A_Line_Of_Light`). Over 256 frames the walls' worst gaps at the moved places read
-0.034 to 0.037 against the four draws' error of 0.015 to 0.028, which meets the walls' bar as read
-on 2026-12-06, and the leaks hold, by readings not committed.
-
-The court lit in a strip reads 0.036 to 0.044 further at rotations 0 and 37, so it was read by
-cascade, as were the long hall and the vestibule at an engine's configuration, each point's light
-from the store and from the trace split by the cascade whose interval reaches it and the sky past
-the last, by readings not committed. On the court's high wall, whose trace takes 0.54 of its light
-from cascade 2 and 0.45 from cascade 3, cascade 2's error over the part's traced light reads +0.059
-and +0.054 at the parent commit at rotations 0 and 37 against -0.023 and -0.030 with the change at
-an engine's configuration, and +0.070 and +0.071 against -0.009 and -0.013 at the module's. Cascade
-3's reads -0.130 and -0.137 against -0.095 and -0.102 at an engine's and -0.114 and -0.123 against
--0.076 and -0.084 at the module's, and the summed size of the errors falls from 0.198 and 0.202 to
-0.126 and 0.141 and from 0.193 and 0.204 to 0.094 and 0.107. The plane reads nearer at the cascade
-whose start it moves, and the parent commit's surplus there cancelled the shortfall of cascade 3,
-the cascade above it, so the wall's whole error reads -0.062 and -0.073 against -0.109 and -0.122 at
-an engine's configuration and -0.035 and -0.043 against -0.076 and -0.088 at the module's. The low
-wall, 0.80 of its light from cascade 2, reads +0.017 to +0.025 there against -0.010 to -0.014 at
-both configurations. By the long hall's opening the rise lies in the sky, +0.013 and +0.018 against
-+0.021 and +0.025, and the vestibule's ceiling reads +0.075 and +0.074 at cascade 2 against +0.082
-and +0.083, a surplus both forms carry, its sky going from -0.016 to +0.006. Item 38 takes the
-court's shortfall at cascade 3, the ceiling's surplus at cascade 2, the sky's surplus by the hall's
-opening, and the lead of 0.015 to 0.037 that the mirrored wall moved a quarter reads over itself
-unmoved, paired by draw.
-
-The split store's rows in LADDER.md were read on the tree of d11a434 with the change by a test not
-committed that runs the ladder's split loop, which reads the parent's rows as the file gave them to
-the last digit. The mean distance from the trace goes from 0.057 to 0.062 at the module's
-configuration and from 0.068 to 0.075 at an engine's, the worst part from 0.310 to 0.318 and from
-0.441 to 0.442, the leak from 0.06614 to 0.06353 and from 0.06015 to 0.05993, and the pair held out
-from 0.005 and 0.009 to 0.004 and 0.009 and from 0.008 and 0.012 to 0.012 and 0.016. The walk's
-worst step at an engine's configuration goes from 0.011 to 0.009 and the module's reads the same, no
-row's probes standing move, and the court's asks read 181 and 243 with no entry at cascade 0 in both
-forms. The ladder asks for no seed, so its light reads the same on the tree of 1ff08e1.
-
-With the change 285 of the suite's 287 tests pass with 2 skipped (`dotnet test
-RadianceCascades.Tests`, 14 min 19 s on cores 16 to 31 at a peak of 14,698 MB), the build stopping
-at no warning, and the comment test, read once more after two comment lines were wrapped to 100
-columns, passes. The test added is the line's wall moved an eighth.
+Item 56's plane start, closed, stands in REVIEW-ARCHIVE.md under Replies archived.
 
 Item 65's start, closed, stands in REVIEW-ARCHIVE.md under Replies archived.
 
@@ -1074,7 +1040,7 @@ at a gain of 1 with both, where `SplitSettleSpreads` at 1 reads 0.002 and -0.004
 0.006 at 3, the room falling below the twin left alone from frame 30. By readings not committed.
 
 The lamp switched and the sun stepped in the build's form passes, run alone under a scope of 24 GB
-in 78 seconds on cores 16 to 31, its scope's memory.peak 1,406,697,472 bytes (`dotnet test
+in 78 seconds, its scope's memory.peak 1,406,697,472 bytes (`dotnet test
 RadianceCascades.Tests --filter FullyQualifiedName~A_Lamp_Switched_Or_The_Sun_Stepped`). The lamp
 lies within 0.05 from the 1st frame switched on and switched off, 0.008 and 0.005 at the 8th, where
 the pin read from the 7th, and the strip's 90th part steps from 0.753 to 0.102 by the 16th against
@@ -1082,7 +1048,7 @@ the pin read from the 7th, and the strip's 90th part steps from 0.753 to 0.102 b
 taken holds under (ii), so a reading that the ways taking frames alone at the switch carry the lamp
 from its 1st frame would explain it, a reading not taken. The README holds the figures.
 
-The court test passes alone under 24 GB in 63 minutes on cores 16 to 31, its scope's memory.peak
+The court test passes alone under 24 GB in 63 minutes, its scope's memory.peak
 5,922,979,840 bytes (`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
 FullyQualifiedName~The_Courts_Sun_Stepped`). The store's rule lies within a 20th from the 2nd frame
 at hour 13 and the 5th at hour 15, 0.011 and 0.003 at the 8th, at a grain of 0.043 and 0.038 there
@@ -1103,7 +1069,7 @@ moving 4.276 and 4.631 at the 99th part over 16 frames, under 6, and 4.581 and 5
 no probe lost, let go or refused. The run figures left its comment, which keeps what it asserts and
 its bounds (N 4.11).
 
-The ladder passes under 16 GB in 2 h 22 m on cores 16 to 31, its scope's memory.peak 11,209,297,920
+The ladder passes under 16 GB in 2 h 22 m, its scope's memory.peak 11,209,297,920
 bytes, and LADDER.md holds its rows at 64 frames as read (`RC_LADDER=.github/LADDER.md dotnet test
 RadianceCascades.Tests --filter FullyQualifiedName~The_Ladder`). Behind the thin wall at the
 module's configuration B reads the shadow's middle 0.02074 of the lit light against the pin's
@@ -1136,7 +1102,7 @@ swinging 0.011 and 0.006 of its mean and stepping 0.005 and 0.003 at the module'
 swinging 0.022 and 0.015 and stepping 0.011 and 0.004 at an engine's, under 2%, the full form
 swinging 0.023 at an engine's first and alike elsewhere.
 
-(b) The lit-by-itself test passes alone under 24 GB in 4,540 seconds on cores 16 to 31, its scope's
+(b) The lit-by-itself test passes alone under 24 GB in 4,540 seconds, its scope's
 memory.peak 3,026,636,800 bytes, and LADDER.md holds its rows (`RC_LADDER=.github/LADDER.md dotnet
 test RadianceCascades.Tests --filter
 FullyQualifiedName~The_Split_Store_Lit_By_Itself_Reads_The_Ladders_Scenes`), da31df7 having passed
@@ -1144,13 +1110,13 @@ it alone in 4,592 seconds. Alone it peaks at about 3 GB, so the 16 GB failures c
 that ran beside it, a reading not taken further.
 
 With the change 285 of the suite's 291 tests pass with 5 skipped (`dotnet test
-RadianceCascades.Tests`, 13 min 19 s on cores 16 to 31 under 16 GB at a scope's memory.peak of
+RadianceCascades.Tests`, 13 min 19 s under 16 GB at a scope's memory.peak of
 7,744,176,128 bytes), the build stopping at no warning, and SourceTests and SlangTests, run first,
 pass all 75. The one that fails, the lamp room handed against the frame's origin in Origins, throws
 OutOfMemoryException in its Parallel.For on the store's copies, and does so alone under 16 GB on the
 tree of da31df7 too, at a memory.peak of 11,494,551,552 bytes. It sizes its runs at once by
-SplitLoopBytes, two stores a run, up to half the threads, which on 16 threads takes all 7 of its
-runs, while those 7 reach 17,345,085,440 bytes against the 12 GiB the runtime may take of 16, so it
+SplitLoopBytes, two stores a run, up to half the threads, which takes all 7 of its
+runs at once, while those 7 reach 17,345,085,440 bytes against the 12 GiB the runtime may take of 16, so it
 fails wherever nothing else holds the runtime's bytes when it reads them and fewer threads take
 fewer runs. On the change it passes alone under 24 GB in 26 seconds at that memory.peak. A count of
 the bytes a run holds in its sizing would mend it, an item of its own if you name one.

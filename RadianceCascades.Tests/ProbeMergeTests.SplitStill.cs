@@ -177,7 +177,7 @@ public sealed partial class ProbeMergeTests
             // no pool refuses an ask from the fill, and a point's light steps between frames by
             // under two levels at the 99th part. No pool presses here, so without the gather's asks
             // the light reads the same and the test fails by the asks alone. The whole form runs
-            // where RC_LADDER is set, since it takes over half an hour on sixteen cores
+            // where RC_LADDER is set, since it takes over half an hour
             // (RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
             // FullyQualifiedName~A_Still_Lamp_Box), filling to half the kept rays at nine points a
             // lit point and an eighth at one and reading 60 frames, its steps and moves held under

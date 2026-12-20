@@ -6,6 +6,15 @@ kept under `.github/assets/readings` as WebP files named by their day, each on t
 says, and the notes written beside them as Markdown files named the same way. A line under Done
 names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit that closed it.
 
+## 2026-12-20
+
+Commits that day
+
+- `88bf2cd` A split way lets go while its cascade moves and takes frames alone until it holds 256
+  rays, a probe taken weighs alike the rays of its frames that read still, and the store keeps 192
+  settle uints a cascade, an interface change the README names, with the closed reply on the start
+  rounding archived.
+
 ## 2026-12-19
 
 Commits that day
