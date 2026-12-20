@@ -14,6 +14,8 @@ Done that day
 
 Commits that day
 
+- `6178efe` The lit-by-itself ladder test runs no more of its cases at once than the free bytes
+  hold, so its stores fit under a 16 GB scope.
 - `7d58057` The origins test counts its store and the copies each run holds when it sizes the runs
   it takes at once, so the whole suite passes under a 16 GB scope with its readings unchanged.
 - `9e355d0` The split passes take every place but the eye against the store's origin moved by the

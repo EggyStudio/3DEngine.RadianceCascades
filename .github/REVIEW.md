@@ -800,6 +800,24 @@ pointer. One commit an engine, after item 3's first part.
     and its rows unchanged to the bit, read at the ladder run of 63's second form; a failure there
     brings the item back. One commit, before 63's second form.
 
+72. **A carried lamp's light leaves the store's ways within its frames.** Written on 2026-12-20 from
+    a host's reading at the pin `7d58057` on both its paths, one edit at a time in a scratch tree:
+    the lamp carried across a room at High keeps 0.595 and 0.585 of frame 0's light at frame 4
+    against a bound of under half, and 0.242 and 0.211 at frame 90. Two causes read. A way taking
+    frames alone that brings no rays at a frame keeps its last light and the old bounce with it;
+    dropped to none at such a frame, frame 4 reads 0.412 and 0.385, and the steady twin reads 0.4
+    darker. The settle test reads a cascade's net move, so the fall at the old place cancels the
+    rise at the new; with no settle reading frame 90 reads 0.022 on both paths, but fresh probes
+    then shimmer by up to 0.6 a frame, so a settle test stays. Decided: (1) a way taking frames
+    alone lends no light at a frame that brings it no rays, the steady twin's level held and the 0.4
+    read to its cause before the change stands; (2) a settle test in which a fall in one place
+    cannot cancel a rise in another, its form the module's, read against a frame's grain so that one
+    frame's grain does not read as movement. The bar: the carried lamp under half at frame 4 and
+    under its bound at frame 90 on both paths, the twin steady at its level, fresh probes no more
+    restless than at the pin, the ladder's rows unchanged or each move read, and the corridor's walk
+    under 2%. One commit, after 63's second form and before 67; a host pins it and reads the carried
+    lamp.
+
 ## Verdicts
 
 Verdicts 1 to 6 are settled and stand in REVIEW-ARCHIVE.md under Verdicts settled.
@@ -921,242 +939,8 @@ Item 56's plane start, closed, stands in REVIEW-ARCHIVE.md under Replies archive
 
 Item 65's start, closed, stands in REVIEW-ARCHIVE.md under Replies archived.
 
-Item 66's rule, (i) and (ii) at a bound of 5 thousandths and z 3 with `SplitAloneFrames` at 6 as the
-floor, under form B of a probe taken's window, is in the commit with this reply, its constants named
-in `rc_split.slang` and taken by no flag. A way let go takes frames alone up to `SplitLetGoFrames`
-(64) while the frame before moved its cascade's light by more than the larger of `SplitSettleShare`
-(0.005) of that light and `SplitSettleSpreads` (3) times the grain of the moves, from the 6th frame,
-and a probe taken takes its ways' frames alone from `SplitTakenLeast` (3) up to `SplitTakenFrames`
-(256) past those of a change. The sums take 192 uints past the marks of a change
-(`SplitSettleUints`, `splitSettleAt`), eight a cascade in each of three frames, each sum in two
-uints, the second counting the times the first passed 2^32 (`splitAddCarried`), read whole by
-`splitCarried`. `SplitStoreShape.Uints` counts them, so the uints at the module's shape take
-16,149,812 bytes against 16,149,044 at the pin. The commit and the README name that under N 7.1, and
-an engine that sizes its buffer of uints by `SplitStoreShape.Uints` holds them with no change of its
-own. The test of the let-go reads a way let go taking its frames alone while its cascade moves, then
-weighing its frames alike until it holds 256 rays.
-
-The count of the window read the candidate, a running mean over a taken way's frames that bring rays
-from its taking, as the pin's own form, since the pin's taking starts the way's mean there, so it
-reads the pin's lamp, 0.078 off at a gain of 1.2. Form B reads in its place. In a probe taken's
-window each way weighs alike the rays of its frames that read still, counting them up to 255 in the
-low 8 bits of its squares, which a way taking no frames alone holds as the sum its light agrees by,
-and a frame that reads moving gives the way its own light and counts none of its rays, so the mean
-starts again at the next and the light from before the taking takes no share. A way let go takes
-each frame alone as in the full form. The test of B
-(`A_Split_Probe_Taken_Weighs_Alike_The_Rays_Of_Its_Frames_Alone_That_Read_Still_And_Starts_Again_After_One_That_Reads_Moving`)
-hands the ways of the corridor's first frame's probes four frames, all read still at the finest,
-where a way ends at the fourth holding the mean of all 64 rays, and the second read moving at
-cascade 1, where a way ends holding the fourth frame's 32 rays alone. The harness's reset of the
-frames weighed alike clears those 8 bits, and the still box reads a taken way's held rays from them.
-
-The test of the carry
-(`A_Split_Cascades_Sums_Of_How_Far_Its_Ways_Taking_Frames_Alone_Moved_Read_Whole_Past_A_Uint`) lets
-go the finest's 20,952 known ways in the lit corridor and 16,384 of cascade 1's and hands them a
-move of a 32nd a frame, then sets the finest's sum of the light brought and cascade 1's sum of the
-squares short of 2^32 by half what the 6th frame adds, so each carries once. Read whole they read
-each cascade as still and the 7th frame ends the ways' frames taken alone, where the first uint
-alone reads both as moving, so a carry left unread would hold the ways alone.
-
-The carry changes nothing short of a wrap. The store's tests ran on the 96 form and on the carry
-with a SHA-256 of the store after every pass, its light, both halves of the sums, the uints before
-the settle sums, the settle sums' first uints laid out as the 96 form lays them, the corners and
-each pass's output but the layout's, and read alike to the bit at all 3,961 passes of the 27 tests
-the forms share, with no carry uint set outside the carry test. Four of those tests light their
-probes from `HashCode.Combine`, whose seed .NET draws anew in each process, so those four were read
-with a fixed mix in its place, in scratch. B leaves the settle sums as they were. By readings not
-committed.
-
-On the lamp room of the scratch test, the second lamp switched off at count 6 after a warm of 210
-frames, the room's light at frame 90 lies 0.0137 of the change off the twin left alone (E) and
-0.0063 off the twin let go at the switch (E3), against 0.013 and 0.006 in the full form and 0.033
-and 0.009 at the pin, and at a gain of 1.2 on the light a taken way spreads 0.0208 and 0.0083
-against 0.021 and 0.008 and 0.078 and 0.027, under a 20th on both paths at both gains. E and E3 read
-0.683 and 0.645 at frame 1, 0.196 and 0.166 at frame 4, 0.059 and 0.037 at frame 10 and 0.017 and
-0.009 at frame 60. The twin left alone through the switch, the room steadily lit, reads at frame 90
-0.9939 of the light of the twin let go at count 511 at a gain of 1 and 0.9919 at 1.2, against 0.9945
-in the full form and 0.979 at the pin at 1. Over frames 61 to 90 the twin at count 511 spreads
-0.0091 and 0.0094 about its means of 0.90552 and 1.04516, and the twin left alone at frame 90,
-0.90831 and 1.04571, lies 0.31 and 0.06 of that spread from them, within its spread of the 511
-reading. That twin ran at count 256 with the scratch's cap raised, which reads as 511 does through
-frame 90. By readings not committed.
-
-The lamp moved across the room at count 6 and a gain of 1 lights one part of each cascade and
-darkens another. Cascades 0, 1 and 2 let go at the 6th frame, the floor, as at the pin and in the
-full form, with 621, 22,685 and 21,673 ways taking frames alone there, from 23,399, 57,308 and
-44,830 at the 5th, since the moves up and down cancel in the sums' difference, and cascade 3 holds
-2,456 at the 6th frame as in the full form and 37 at the 90th. At frame 90 the room lies -0.0088 of
-the change off the twin left alone (E) and 0.0000 off the twin let go (E3), against -0.0081 and
-0.0000 in the full form and -0.0277 and 0.0000 at the pin, E reading -0.025 at frames 4 and 10
-against -0.024 in the full form. At count 511 E and E3 read -0.0197 and 0.0000 against -0.0046 and
-0.0027 in the full form and -0.0227 and 0.0028 at the pin, E reaching -0.041 at frame 30 and -0.048
-at frame 60, a deeper overshoot than the full form's, which no reading here explains. By readings
-not committed.
-
-The bound and z were read on the full form, at a gain of 1.2 with (i) alone, where
-`SplitSettleShare` at 0.002, 0.005 and 0.010 reads E and E3 alike at frame 90, 0.061 and 0.009, and
-at a gain of 1 with both, where `SplitSettleSpreads` at 1 reads 0.002 and -0.004 against 0.013 and
-0.006 at 3, the room falling below the twin left alone from frame 30. By readings not committed.
-
-The lamp switched and the sun stepped in the build's form passes, run alone under a scope of 24 GB
-in 78 seconds, its scope's memory.peak 1,406,697,472 bytes (`dotnet test
-RadianceCascades.Tests --filter FullyQualifiedName~A_Lamp_Switched_Or_The_Sun_Stepped`). The lamp
-lies within 0.05 from the 1st frame switched on and switched off, 0.008 and 0.005 at the 8th, where
-the pin read from the 7th, and the strip's 90th part steps from 0.753 to 0.102 by the 16th against
-0.753 to 0.104 at the pin. The form warms 16 frames before the switch, fewer than the window a probe
-taken holds under (ii), so a reading that the ways taking frames alone at the switch carry the lamp
-from its 1st frame would explain it, a reading not taken. The README holds the figures.
-
-The court test passes alone under 24 GB in 63 minutes, its scope's memory.peak
-5,922,979,840 bytes (`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
-FullyQualifiedName~The_Courts_Sun_Stepped`). The store's rule lies within a 20th from the 2nd frame
-at hour 13 and the 5th at hour 15, 0.011 and 0.003 at the 8th, at a grain of 0.043 and 0.038 there
-and 0.018 and 0.020 at the 16th, and the drop with its frames weighed alike from the 3rd and the
-7th, 0.022 and 0.046 at the 8th, at a grain of 0.025 and 0.053 there and 0.015 and 0.032 at the
-16th, where the full form read the grains at the 8th 0.044 for the store's and 0.052 for the drop's
-and the rest alike. The settled stores' last frames lie within 0.0003 and 0.0002 of their mean, at a
-grain of 0.0008. The README holds them, and the test's comment keeps what it asserts and its bounds
-(N 4.11).
-
-Two tests read the count's upper bits as the rays a way holds and took the frames a window has left
-for them. The harness's reset of the frames weighed alike reads a way taking frames alone as holding
-none and clears the low 8 bits of its squares. The still box reads a way let go as holding none and
-a way of a probe taken as holding the rays those 8 bits count. In the suite's run below the still
-box passes the fill at frame 38 at the module's configuration and 40 at an engine's, a point's light
-stepping 1.275 and 1.038 8-bit levels at the 99th part, under 2, and 3.778 and 4.739 at worst, and
-moving 4.276 and 4.631 at the 99th part over 16 frames, under 6, and 4.581 and 5.632 at worst, with
-no probe lost, let go or refused. The run figures left its comment, which keeps what it asserts and
-its bounds (N 4.11).
-
-The ladder passes under 16 GB in 2 h 22 m, its scope's memory.peak 11,209,297,920
-bytes, and LADDER.md holds its rows at 64 frames as read (`RC_LADDER=.github/LADDER.md dotnet test
-RadianceCascades.Tests --filter FullyQualifiedName~The_Ladder`). Behind the thin wall at the
-module's configuration B reads the shadow's middle 0.02074 of the lit light against the pin's
-0.02067, its edge 0.05015 against 0.05012, the floor past it 0.812 against 0.811 and the wall's back
-0.06672 against 0.06614, traced 0.00473, 0.00359 and 0.06387, and at an engine's 0.00902 against
-0.00918, 0.02852 and 0.643 alike and 0.05976 against 0.06015. The lamp wall reads as the pin to the
-digit, 0.069 and 0.096 at the module's configuration and 0.070 and 0.102 at an engine's. The full
-form read 0.01866, 0.05030, 0.793 and 0.06667 and 0.00853, 0.02810, 0.620 and 0.06066 there, so B
-lies nearer the pin's on each row but the module's wall's back, 0.06672 against the full form's
-0.06667. The thin wall's gain a round reads 0.312 and 0.133 against 0.199 and 0.145 at the pin and
-0.285 and 0.106 in the full form.
-
-The delays against the pin at 64 frames are the module's middle, edge and wall's back and an
-engine's wall's back, 0.00007, 0.00003, 0.00058 and 0.00039 farther from the trace, which at 256
-frames read 0.02327 against 0.02316, 0.05624 against 0.05595, 0.07245 against 0.07231 and 0.06985
-against 0.06982. Each row at 256 lies within 0.003 of the pin's, the floor 0.950 against 0.946 and
-0.809 alike, an engine's middle and edge 0.01068 and 0.03539 against 0.01067 and 0.03535, and the
-lamp wall 0.049 and 0.081 and 0.050 and 0.084 alike. Elsewhere at 64 the closed box's floor reads
-0.802 and 0.747 against 0.804 and 0.748, the court's high wall 0.966 against 0.965 and the lintel's
-first gather by the opening 0.976 and 0.970 against 0.972 and 0.966. The README's change paragraph
-holds the delays with their 256 figures. The 256 figures are by readings not committed.
-
-The pin's own rows move between 64 and 256 frames a round, the floor behind the thin wall 0.811 to
-0.946 and 0.643 to 0.809 and the wall's back 0.06614 to 0.07231 and 0.06015 to 0.06982 against the
-trace's 0.06387, so the ladder's 64 frames read those rows before they settle. By readings not
-committed.
-
-The corridor's walk passes under 8 GB in 40 minutes, its scope's memory.peak 2,646,839,296 bytes,
-swinging 0.011 and 0.006 of its mean and stepping 0.005 and 0.003 at the module's configuration and
-swinging 0.022 and 0.015 and stepping 0.011 and 0.004 at an engine's, under 2%, the full form
-swinging 0.023 at an engine's first and alike elsewhere.
-
-(b) The lit-by-itself test passes alone under 24 GB in 4,540 seconds, its scope's
-memory.peak 3,026,636,800 bytes, and LADDER.md holds its rows (`RC_LADDER=.github/LADDER.md dotnet
-test RadianceCascades.Tests --filter
-FullyQualifiedName~The_Split_Store_Lit_By_Itself_Reads_The_Ladders_Scenes`), da31df7 having passed
-it alone in 4,592 seconds. Alone it peaks at about 3 GB, so the 16 GB failures came with the tests
-that ran beside it, a reading not taken further.
-
-With the change 285 of the suite's 291 tests pass with 5 skipped (`dotnet test
-RadianceCascades.Tests`, 13 min 19 s under 16 GB at a scope's memory.peak of
-7,744,176,128 bytes), the build stopping at no warning, and SourceTests and SlangTests, run first,
-pass all 75. The one that fails, the lamp room handed against the frame's origin in Origins, throws
-OutOfMemoryException in its Parallel.For on the store's copies, and does so alone under 16 GB on the
-tree of da31df7 too, at a memory.peak of 11,494,551,552 bytes. It sizes its runs at once by
-SplitLoopBytes, two stores a run, up to half the threads, which takes all 7 of its
-runs at once, while those 7 reach 17,345,085,440 bytes against the 12 GiB the runtime may take of 16, so it
-fails wherever nothing else holds the runtime's bytes when it reads them and fewer threads take
-fewer runs. On the change it passes alone under 24 GB in 26 seconds at that memory.peak. A count of
-the bytes a run holds in its sizing would mend it, an item of its own if you name one.
-
-The atomics of the sums go to four addresses a cascade from every way taking frames alone, and a
-fifth where an add passes 2^32, which a wave's sum before the add would cut if their contention
-shows on a device. A sum's first uint holds 1024ths, so it passes 2^32 where more ways than 2^32
-over the most a way adds in 1024ths add that most in a frame, 65,536 for the light and 16,384 for
-the squares. Below that the light's sum of a cascade passes 2^32 where its ways taking frames alone
-bring a mean light past 4,194,304 over their count, which at the default shape's ways, 524,288 in
-cascade 0 and 1,486,464 to 2,883,584 in cascades 1 to 5, is 8 and 2.8 to 1.5, and the squares' sum
-where the mean square of a move passes the same, so a bright scene let go wrapped the 96 form's sums
-and reads whole in this one. By the shape, not a run.
-
-A way of a probe taken loses against the pin the rays of a frame that reads moving and those of the
-frames before it. Neither (i) nor (ii) reaches the ways in cascade 3 that take no ray over 60
-frames, the tail the host's lamp case may read. The host reads its lamp case at this commit.
-
-Item 69's frame is in the commit with this reply. The eye is handed against the frame's origin and
-held in `SplitFrame.eye`, and every other place the passes take or give, the seen points, the
-field's corners, the rays' hits and the places `hitLight` shades, the change boxes and the world's
-middle, against `FrameOrigin.AtEye(eye)`. The probes' cells, their keys, the kept cells and
-`moveSplitOrigin` stay in the store's frame. A probe's place against the eye is its cell times 2^c
-less the eye's cell, a difference of integers, times the spacing less the eye's rest within its
-cell (`splitPlaceOf`), and a place's cell is taken back the same way (`splitFinestCell`,
-`splitNearestCell`), so a place's float holds the room's step about the eye wherever the eye
-stands. `splitHolds` takes its point against the eye, and `splitNearestCell`, `splitSeenCell` and
-`splitCornerCell` take the frame. With `AtEye` that is an interface change, which the commit and
-the README name under N 7.1.
-
-The bar's store test runs the lit corridor at the store's origin and 2048 along x and z, where a
-float's step is 1/4096, its points off that step, through 8 frames of rays, keeps and merges. The
-two keep the same light to the bit, 0 of 22,322,176 light floats and 0 of the sums' uints
-differing, gather the same light at all 18,985 points, and each of the 1,622 probes stands 2048
-along with the same entry (`dotnet test RadianceCascades.Tests --filter
-FullyQualifiedName~A_Split_Room_2048_From`). On the code before the change it fails, 22,900 light
-floats and 11,153 gathered points differing, at worst 3.8e-4 of the light.
-
-An engine hands the passes its places against `origin.AtEye(eye)` and reads the places they hand it
-against the eye, adding the eye where it reads its own scene. In 3DEngine `placeAt` at line 246 of
-`gi_split.slang` and the place `litBy` hands `splitHitLight` at 378 go against the eye, which
-`splitHolds` at 614 reads, the eye at 559 staying against the store's origin, and the rays
-`WindowHits` marches start against the eye. The change boxes of `GlobalIllumination.Changes.cs` at
-87 and `GlobalIlluminationRenderer.cs` at 111 go against `origin.AtEye(eye)`, and in
-`fog_scatter.slang` `splitHolds` reads `q - at.eye` at 154 while `splitAirAt` reads `q` in the
-store's frame. In BevyCSharp `placeAt` at line 157 of `gi_split.slang` hands the world's place less
-`frame.eye`, which `splitHolds` reads at 422, and `FieldRays` takes the starts and hits against the
-eye, so `fieldCascade` at 247 and the own light add the eye, and `askHitProbe` and `splitHitLight`
-take them as handed.
-
-With the change the suite's 292 tests read 286 passed with 5 skipped under 24 GB in 13 min 34 s
-(`dotnet test RadianceCascades.Tests`), the build stopping at no warning. The one that failed was
-the cheatsheet, written before an edit to OriginStep's summary, and written again it and the
-module's tests pass. The Origins test takes 24 GB until item 70.
-
-The ladder's rows read under 16 GB in 13,618 seconds at a scope's memory.peak of 10,977,894,400
-bytes (`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
-FullyQualifiedName~The_Ladder`). Each reads as at the pin but the module's thin wall, whose
-rounding near the origin, taken against the eye where it was taken against the frame's origin,
-moves the shadow's middle from 0.02074 to 0.02077, its edge from 0.05015 to 0.05019, the wall's
-back from 0.06672 to 0.06679 against the trace's 0.06387 and the most gain a round from 0.312 to
-0.310, the mean and the worst part unchanged and an engine's configuration alike to the digit.
-LADDER.md holds the new figures. The lit-by-itself test threw OutOfMemoryException beside the
-others under 16 GB, item 70's, and passes alone under 24 GB in 4,657 seconds at a memory.peak of
-6,208,696,320 bytes, its rows unchanged (the same command with
-`FullyQualifiedName~The_Split_Store_Lit_By_Itself_Reads_The_Ladders_Scenes`).
-
-The corridor's walk passes under 8 GB in 3,452 seconds at a memory.peak of 5,307,670,528 bytes,
-swinging 0.011 and 0.006 of its mean and stepping 0.005 and 0.003 at the module's configuration
-and swinging 0.022 and 0.015 and stepping 0.011 and 0.004 at an engine's, as at item 66, under
-2%. By readings not committed. The host reads its far room and its three cases at this commit.
-
-Item 70's loops are in the commit with this reply. An origins run holds at its peak its store and
-the copy each of its four reads gathers from, since code built without optimization keeps a copy's
-slot until the run returns, and `RunBytes` counts five stores and a tenth. By readings not committed
-a run holds 2,241,717,960 bytes live at its end where SplitLoopBytes counts 1,222,648,204, and the
-seven runs' reads hash alike to the bit four at once under 16 GB and seven at once under 24 GB.
-Under 16 GB the test passes alone in 43 seconds at a memory.peak of 10,881,265,664 bytes, four runs
-at once, and the suite passes in 817 seconds at 10,080,305,152 bytes, the test taking 194 seconds
-with one run at once (`dotnet test RadianceCascades.Tests`). The ladder's split loop holds its two
-stores and no copy.
+Item 66's rule, item 69's frame and item 70's loops stand in REVIEW-ARCHIVE.md under Replies
+archived.
 
 Item 71's sizing is in the commit with this reply. The lit-by-itself test read no free bytes, and
 nothing runs beside it in the ladder, whose five tests share one collection and run one after
@@ -1169,3 +953,32 @@ GB. Sized at `SelfLitCaseBytes`, a store and three tenths over it, 17 go at once
 the same way, and pass in 568 seconds, their reads hashing alike to the bit with all 22 at once
 under 24 GB in 563. A new test holds the sizing, and the bar is read at the ladder run of 63's
 second form.
+
+Item 63's second form, closed by its figures, in the commit carrying this line. In a scratch tree at
+`6178efe` every part takes the point's one march from the probe's origin, with no start moved and
+none of the three further marches. The whole ladder ran under the 16 GB scope
+(`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~The_Ladder`), its five tests passing in 3.60 hours. Most rows go further from the
+trace than the first form's, the split store's mean distance 0.057 to 0.066 and its worst part 0.310
+to 0.318 at the module's configuration, 0.068 to 0.078 and 0.441 to 0.442 at an engine's. The room
+under a lintel moves most, its mean 0.016 to 0.054 and 0.014 to 0.053, its deepest part 1.039 to
+1.098 of its trace and 1.037 to 1.097. The court lit in a strip comes next, 0.022 to 0.058 and 0.039
+to 0.080, its high wall 0.966 to 0.924 and 0.939 to 0.891. The long hall, the vestibule, the wall
+under a lamp, the closed box and the thin wall move by 0.001 to 0.016 in mean, the box's worst part
+0.310 to 0.318 and 0.322 to 0.329. The thin wall's back reads 0.06697 of the lit light against
+0.06679 at the module's and 0.06242 against 0.05976 at an engine's, traced 0.06387, its shadow's
+middle and edge a little darker at both. The room with a door and the open box come nearer at both
+configurations, the held-out room nearer at the module's and further at an engine's, 0.008 to 0.010,
+the lit room beside a dark one reads the same, and the corridor's walk moves one figure, 0.011 to
+0.009. On item 56's walls with the level clause at 0.8 the published form passes the pillar room at
+all four moves at 32 and 64 frames, the walls' first two thirds from 0.887 to 0.933 of their level,
+where the first form fails at moves 0, 1/8 and 1/4, down to 0.588, by readings not committed. The
+first form stands and LADDER.md keeps its rows, and the start's stretch march, the longest of the
+three, is the next lever read.
+
+Item 71's bar, read at that ladder run. The lit-by-itself test passed with the whole ladder under
+the 16 GB scope, the scope's memory.peak 11,084,840,960 bytes over the five tests, in the published
+form's tree, which differs from `6178efe` in the part's start and the pillar room's three skips
+alone. Its rows unchanged to the bit are the scratch reading's, every case's reads hashing to
+1801450594312384895 with 22, 17 and 8 cases at once at 16, 32 and 64 frames, by readings not
+committed.
