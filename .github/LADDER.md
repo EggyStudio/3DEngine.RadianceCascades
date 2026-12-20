@@ -1,6 +1,6 @@
 # The ladder of merges
 
-Measured on 2026-12-20 on the tree of da31df7 with the changes committed beside it, every merge the
+Measured on 2026-12-20 on the tree of 3b15ac9 with the changes committed beside it, every merge the
 passes take by name (`IMerge`) run over 11 scenes on the CPU at 2 configurations, as `dotnet test
 RadianceCascades.Tests` writes it with `RC_LADDER` naming this file. The module's configuration is
 its tests' chain of four levels in one cascade of the field of 64 cells of 0.25. An engine's is one
@@ -189,7 +189,7 @@ and the rays a frame each of those takes, a ray a seen point, at the mean.
 
 | Configuration | Merge | Mean distance | Worst part | Leak | Most gain a round | Held out, mean and worst |
 |---|---|---|---|---|---|---|
-| the module's | the split store's, `mergeSplitCascade` | 0.057 | 0.310 | 0.06672 | 0.508 | 0.005 and 0.010 |
+| the module's | the split store's, `mergeSplitCascade` | 0.057 | 0.310 | 0.06679 | 0.508 | 0.005 and 0.010 |
 | the module's | at the ray's end, `MergeAtRayEnd` | 0.110 | 0.440 | 5.46177 | 0.501 | 0.062 and 0.075 |
 | an engine's | the split store's, `mergeSplitCascade` | 0.068 | 0.441 | 0.05976 | 0.496 | 0.008 and 0.012 |
 | an engine's | at the ray's end, `MergeAtRayEnd` | 0.125 | 0.719 | 3.29763 | 0.501 | 0.055 and 0.069 |
@@ -205,7 +205,7 @@ and the rays a frame each of those takes, a ray a seen point, at the mean.
 | the module's | a vestibule off a sunlit court | wall at -z 1.033, wall at +z 0.977, beside the door 1.015, floor 1.073, ceiling 1.047 | wall at -z 1.036, wall at +z 1.011, beside the door 1.026, floor 1.049, ceiling 1.073 | 7 | 0.443 | 0.038 | 0.071 |  | 0.088 and 0.126 | 5922, 1602, 379, 108, 36, 8 | 0, 0, 0, 0, 0, 0 | 5922 | 1.1 |
 | the module's | a court lit in a strip between arcades | low wall 1.002, high wall 1.041 | low wall 0.991, high wall 0.966 | 6 | 0.426 | 0.022 | 0.035 |  | 0.014 and 0.027 | 8192, 2253, 565, 126, 30, 8 | 181, 0, 0, 0, 0, 0 | 8192 | 1.1 |
 | the module's | a wall under a lamp | top left 1.092, top middle 0.889, top right 0.862, bottom left 1.138, bottom middle 0.958, bottom right 0.973 | top left 1.085, top middle 0.916, top right 0.908, bottom left 1.094, bottom middle 0.965, bottom right 0.976 | 6 | 0.486 | 0.069 | 0.096 |  | 0.079 and 0.323 | 3561, 985, 237, 55, 12, 8 | 0, 0, 0, 0, 0, 0 | 3561 | 1.1 |
-| the module's | a floor behind a thin wall beside a lamp | the shadow's middle 0.00683 of the lit light, traced 0.00000, the shadow's edge 0.03887 of the lit light, traced 0.00000, the floor past it 0.787, the wall's back 0.00000 of the lit light, traced 0.00000 | the shadow's middle 0.02074 of the lit light, traced 0.00473, the shadow's edge 0.05015 of the lit light, traced 0.00359, the floor past it 0.812, the wall's back 0.06672 of the lit light, traced 0.06387 | 4 | 0.312 | 0.209 | 0.209 | 0.06672 | 0.129 and 0.129 | 2739, 898, 264, 68, 20, 8 | 0, 0, 0, 0, 0, 0 | 2739 | 1.0 |
+| the module's | a floor behind a thin wall beside a lamp | the shadow's middle 0.00683 of the lit light, traced 0.00000, the shadow's edge 0.03887 of the lit light, traced 0.00000, the floor past it 0.787, the wall's back 0.00000 of the lit light, traced 0.00000 | the shadow's middle 0.02077 of the lit light, traced 0.00473, the shadow's edge 0.05019 of the lit light, traced 0.00359, the floor past it 0.812, the wall's back 0.06679 of the lit light, traced 0.06387 | 4 | 0.310 | 0.209 | 0.209 | 0.06679 | 0.129 and 0.129 | 2739, 898, 264, 68, 20, 8 | 0, 0, 0, 0, 0, 0 | 2739 | 1.0 |
 | the module's | held out, a room with a roof window and a pillar | floor 1.007, walls 1.003, ceiling 1.015, pillar 0.996 | floor 1.002, walls 1.003, ceiling 1.010, pillar 0.997 | 7 | 0.490 | 0.005 | 0.010 |  | 0.062 and 0.075 | 3742, 1043, 256, 60, 16, 8 | 0, 0, 0, 0, 0, 0 | 3742 | 1.1 |
 | an engine's | a room with a door | floor 1.005, walls 1.002, ceiling 0.987 | floor 0.996, walls 0.998, ceiling 0.987 | 7 | 0.489 | 0.006 | 0.013 |  | 0.013 and 0.022 | 4598, 1262, 327, 85, 24, 8 | 0, 0, 0, 0, 0, 0 | 4598 | 1.1 |
 | an engine's | a closed box with one lamp | floor 0.797, walls 0.746 | floor 0.747, walls 0.725 | 7 | 0.496 | 0.307 | 0.322 |  | 0.366 and 0.385 | 5525, 1489, 361, 85, 19, 8 | 0, 0, 0, 0, 0, 0 | 5525 | 1.1 |
@@ -250,7 +250,7 @@ world, the points it sees the corridor's faces within 16 of the eye along it.
 
 ## The cones by roughness
 
-Measured on 2026-12-20 on the tree of da31df7 with the changes committed beside it, the cone a rough
+Measured on 2026-12-20 on the tree of 3b15ac9 with the changes committed beside it, the cone a rough
 surface reflects read from the cascades by `ConeAtProbes` (`IConeRead`) over 13 scenes, the ladder's
 and two of their own, on the CPU at 2 configurations after one gather, as `dotnet test
 RadianceCascades.Tests` writes it with `RC_LADDER` naming this file. Each point of a scene reflects

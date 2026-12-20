@@ -58,6 +58,19 @@ public readonly record struct FrameOrigin(double X, double Y, double Z)
         ((int)Math.Round((X - before.X) / step), (int)Math.Round((Y - before.Y) / step), (int)Math.Round((Z - before.Z) / step));
 
     /// <summary>
+    /// This origin moved by the eye a frame holds, the origin of every place but the eye's that an
+    /// engine hands the split cascades' passes.
+    /// </summary>
+    /// <remarks>
+    /// Taken against the eye, no place a pass reads lies farther from its origin than the store's
+    /// reach about the eye, so a float keeps it as finely wherever the eye stands. The eye given
+    /// is the float the frame holds, the Slang <c>SplitFrame</c>'s eye taken against this origin,
+    /// so the passes, which work each probe's place out from that eye, and the places handed
+    /// stand the distances apart they stand in the world, to a float's step at that distance.
+    /// </remarks>
+    public FrameOrigin AtEye(Vector3 eye) => new(X + eye.X, Y + eye.Y, Z + eye.Z);
+
+    /// <summary>
     /// A world matrix with its translation taken against the origin, worked in doubles.
     /// </summary>
     public Matrix4x4 Against(Matrix4x4 world) => world with

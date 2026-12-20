@@ -21,14 +21,18 @@
 // compare and exchange, which every target the module compiles to has, and a probe's light is
 // added to the sums as a whole number, since an atomic add of a float is not on every target.
 //
-// Every place an engine hands the passes, the eye's, the seen points', the corners of the field
-// its rays are traced through and the places of their hits, and the boxes a frame changed, is
-// taken against the frame's origin, a place it keeps in doubles at a whole multiple of 512 of the
-// coarsest cascade's spacings along each axis, which follows the eye a step at a time. The floats
-// the passes work in are then as small as the eye's distance from it and the store's reach, so a
-// march's steps far from the world's origin round as they round near it. The first frame handed
-// against a new origin runs moveSplitOrigin before its other passes, which moves the cells the
-// store keeps by the step and leaves its keys, which keep the low nine bits of a cell, as they are.
+// The eye's place an engine hands the passes is taken against the frame's origin, a place it keeps
+// in doubles at a whole multiple of 512 of the coarsest cascade's spacings along each axis, which
+// follows the eye a step at a time. Every other place it hands, the seen points', the corners of
+// the field its rays are traced through and the places of their hits, and the boxes a frame
+// changed, is taken against the eye as the frame holds it (FrameOrigin.AtEye). The passes keep a
+// probe's cell against the frame's origin, for its key and its slot, and work its place against
+// the eye from the whole cells between it and the eye's cell and the eye's place within that cell
+// (splitPlaceOf). The floats a pass works in are then as small as the store's reach about the eye
+// wherever the eye stands from the origin, so a march's steps far from the world's origin round as
+// they round near it. The first frame handed against a new origin runs moveSplitOrigin before its
+// other passes, which moves the cells the store keeps by the step and leaves its keys, which keep
+// the low nine bits of a cell, as they are.
 module rc_split;
 
 __exported import rc_probe_passes;
@@ -36,8 +40,8 @@ __exported import rc_probe_passes;
 // What the split cascades' passes read of a frame, which the engine fills each frame.
 public struct SplitFrame
 {
-    // The eye's place against the frame's origin, as every place the passes are handed is, about
-    // which a probe's key is read back as its cell.
+    // The eye's place against the frame's origin, about which a probe's key is read back as its
+    // cell and against which every other place the passes are handed is taken (splitPlaceOf).
     public float3 eye;
 
     // The frame's count from the engine's start, which the ways of a seen point's rays turn by and
@@ -769,11 +773,57 @@ public float splitSpacing(SplitStore shape, uint cascade)
     return shape.spacing * exp2(float(cascade));
 }
 
-// The cell of the probe of cascade nearest p, the probes standing at whole multiples of their
-// spacing.
-public int3 splitNearestCell(SplitStore shape, uint cascade, float3 p)
+// The cell of the finest cascade the eye lies in, against the frame's origin.
+int3 splitEyeCell(SplitFrame frame, SplitStore shape)
 {
-    return int3(floor(p / splitSpacing(shape, cascade) + 0.5));
+    return int3(floor(frame.eye / shape.spacing));
+}
+
+// The eye's place within the finest cell it lies in, from the cell's least corner. A place against
+// the eye moved by it stands against that corner, a whole count of finest spacings from every
+// probe, so the passes work places and cells together from small floats and whole cells alone.
+float3 splitEyeRest(SplitFrame frame, SplitStore shape)
+{
+    return frame.eye - float3(splitEyeCell(frame, shape)) * shape.spacing;
+}
+
+// The place of the probe at cell of cascade against the eye, from the whole finest cells between
+// the probe's and the eye's cell and the eye's place within its cell, so it rounds as a place near
+// the frame's origin rounds wherever the eye stands from that origin.
+public float3 splitPlaceOf(SplitFrame frame, SplitStore shape, uint cascade, int3 cell)
+{
+    int3 cells = cell * int(1u << cascade) - splitEyeCell(frame, shape);
+    return float3(cells) * shape.spacing - splitEyeRest(frame, shape);
+}
+
+// The cell of the finest cascade whose least corner lies nearest p at or below it along each axis,
+// p taken against the eye, with p's place from that corner as a share of the finest spacing in f.
+public int3 splitFinestCell(SplitFrame frame, SplitStore shape, float3 p, out float3 f)
+{
+    float3 g = (p + splitEyeRest(frame, shape)) / shape.spacing;
+    float3 whole = floor(g);
+    f = g - whole;
+    return splitEyeCell(frame, shape) + int3(whole);
+}
+
+// The cell of the probe of cascade nearest p, p taken against the eye, the probes standing at
+// whole multiples of their spacing from the frame's origin. The eye's finest cell is parted into
+// the cascade's whole cells and the finest cells left over, so the rounding works from p's small
+// place and whole cells alone.
+public int3 splitNearestCell(SplitFrame frame, SplitStore shape, uint cascade, float3 p)
+{
+    int3 eye = splitEyeCell(frame, shape);
+    int3 high = eye >> int(cascade);
+    int3 low = eye - (high << int(cascade));
+    float3 g = (p + splitEyeRest(frame, shape)) / shape.spacing;
+    return high + int3(floor((float3(low) + g) / exp2(float(cascade)) + 0.5));
+}
+
+// The cell of the probe of cascade nearest the eye, against the frame's origin, about which a key
+// is read back as its cell (splitCellOf).
+int3 splitEyeNearest(SplitFrame frame, SplitStore shape, uint cascade)
+{
+    return int3(floor(frame.eye / splitSpacing(shape, cascade) + 0.5));
 }
 
 // The key of the probe at cell of cascade, the cascade one up in the top five bits so no key is
@@ -795,20 +845,20 @@ public uint splitCascadeOfKey(uint key)
 // 256 cells of the eye's, which every probe the store keeps is (splitReadsBack).
 public int3 splitCellOf(SplitFrame frame, SplitStore shape, uint key)
 {
-    int3 eye = splitNearestCell(shape, splitCascadeOfKey(key), frame.eye);
+    int3 eye = splitEyeNearest(frame, shape, splitCascadeOfKey(key));
     int3 low = int3((key >> 18) & 511u, (key >> 9) & 511u, key & 511u);
     int3 off = (low - eye) & 511;
     return eye + off - select(off >= 256, int3(512), int3(0));
 }
 
-// Whether the store holds a probe for the point at p, every point within 254 of the finest
-// spacings of the eye along each axis, past which a probe's key would read back as another cell.
-// A point it does not hold asks for no probe, sends no ray and gathers no light, and the engine
-// gives its pixel the far light it gives the sky, or raises the store's spacing so it holds its
-// scene.
+// Whether the store holds a probe for the point at p, taken against the eye, every point within
+// 254 of the finest spacings of the eye along each axis, past which a probe's key would read back
+// as another cell. A point it does not hold asks for no probe, sends no ray and gathers no light,
+// and the engine gives its pixel the far light it gives the sky, or raises the store's spacing so
+// it holds its scene.
 public bool splitHolds(SplitFrame frame, SplitStore shape, float3 p)
 {
-    float3 d3 = abs(p - frame.eye);
+    float3 d3 = abs(p);
     return max(d3.x, max(d3.y, d3.z)) <= 254.0 * shape.spacing;
 }
 
@@ -1093,11 +1143,12 @@ public void keepSplitProbes<W : IStoreUints>(W uints, SplitFrame frame, SplitSto
 // Moves each probe the store keeps to the frame's origin stepped along each axis by the whole
 // steps of 512 of the coarsest cascade's spacings in by, a thread an entry of every pool, which an
 // engine dispatches once before the passes of the first frame it hands against the new origin.
-// Every place it hands lies the steps nearer, so each probe's cell moves by 512 of the coarsest's
-// cells a step, each 2^(cascades - 1 - c) of its own cascade c's cells, and its key, the low nine
-// bits of its cell along each axis, stays as it is, as do the table and the light. A seed's place
-// is kept against its probe's cell, and no other uint of the store keeps a place, so after the
-// pass the store reads against the new origin as it read against the old one.
+// The eye's place it hands lies the steps nearer and the places taken against the eye are the
+// same, so each probe's cell moves by 512 of the coarsest's cells a step, each 2^(cascades - 1 - c)
+// of its own cascade c's cells, and its key, the low nine bits of its cell along each axis, stays
+// as it is, as do the table and the light. A seed's place is kept against its probe's cell, and no
+// other uint of the store keeps a place, so after the pass the store reads against the new origin
+// as it read against the old one.
 public void moveSplitOrigin<W : IStoreUints>(W uints, SplitStore shape, int3 by, uint entry)
 {
     shape = splitLaidOut(shape);
@@ -1127,7 +1178,7 @@ public void askSeenProbes<P : IVisiblePoints, H : IRayHits, W : IStoreUints>(P p
     shape = splitLaidOut(shape);
     float3 p = points.placeAt(index);
     float3 origin = splitRayOrigin(frame, shape, p, points.normalAt(index));
-    int3 cell = splitSeenCell(hits, shape, p, origin);
+    int3 cell = splitSeenCell(hits, frame, shape, p, origin);
     points.keepProbeCorner(index, splitCornerOf(shape, p, cell));
     uint entry = askSplitProbe(uints, frame, shape, splitKey(0u, cell));
     if (entry != SplitNone && uints.load(splitPoolAt(shape) + SplitEntryUints * entry + 3u) != 0u)
@@ -1255,21 +1306,22 @@ public float splitProbeSight<H : IRayHits>(H hits, float3 p, float3 origin, floa
 // the face a point lies on for half the points of a face, and past a wall thinner than its spacing,
 // where its own rays toward the point are blocked within its interval and the gather would not read
 // the point's own rays.
-public int3 splitSeenCell<H : IRayHits>(H hits, SplitStore shape, float3 p, float3 origin)
+public int3 splitSeenCell<H : IRayHits>(H hits, SplitFrame frame, SplitStore shape, float3 p, float3 origin)
 {
-    float spacing = shape.spacing;
-    float slack = SeeingSlack * spacing;
-    int3 nearest = splitNearestCell(shape, 0u, p);
-    if (splitProbeSight(hits, p, origin, float3(nearest) * spacing, slack) >= 0.5)
+    float slack = SeeingSlack * shape.spacing;
+    int3 nearest = splitNearestCell(frame, shape, 0u, p);
+    if (splitProbeSight(hits, p, origin, splitPlaceOf(frame, shape, 0u, nearest), slack) >= 0.5)
         return nearest;
-    int3 base = int3(floor(p / spacing));
+    float3 f;
+    int3 base = splitFinestCell(frame, shape, p, f);
     int3 best = nearest;
     float least = 1e30;
     for (int corner = 0; corner < 8; corner++)
     {
         int3 cell = base + int3(corner & 1, (corner >> 1) & 1, corner >> 2);
-        float distance = length(float3(cell) * spacing - p);
-        if (all(cell == nearest) || distance >= least || splitProbeSight(hits, p, origin, float3(cell) * spacing, slack) < 0.5)
+        float3 place = splitPlaceOf(frame, shape, 0u, cell);
+        float distance = length(place - p);
+        if (all(cell == nearest) || distance >= least || splitProbeSight(hits, p, origin, place, slack) < 0.5)
             continue;
         best = cell;
         least = distance;
@@ -1293,9 +1345,10 @@ public uint splitCornerOf(SplitStore shape, float3 p, int3 cell)
 // own floor. The keeper's cell lies at the keeper's floor or one past it, and the reader's floor
 // lies within one cell of the keeper's, so the cell lies from one below the reader's floor to two
 // above it, four cells the two bits tell apart.
-public int3 splitCornerCell(SplitStore shape, float3 p, uint corner)
+public int3 splitCornerCell(SplitFrame frame, SplitStore shape, float3 p, uint corner)
 {
-    int3 base = int3(floor(p / shape.spacing));
+    float3 f;
+    int3 base = splitFinestCell(frame, shape, p, f);
     int3 low = int3(int(corner & 3u), int((corner >> 2u) & 3u), int((corner >> 4u) & 3u));
     return base - 1 + ((low - base + 1) & 3);
 }
@@ -1556,9 +1609,8 @@ public float3 splitFinestLight<W : IStoreUints, L : IStoreLight>(W uints, L ligh
     float3 n, bool byShare, bool byMeans, bool asks, out float weights)
 {
     float spacing = shape.spacing;
-    float3 q = p / spacing;
-    int3 base = int3(floor(q));
-    float3 f = q - float3(base);
+    float3 f;
+    int3 base = splitFinestCell(frame, shape, p, f);
     float3 sum = float3(0.0);
     weights = 0.0;
     for (int corner = 0; corner < 8; corner++)
@@ -1570,7 +1622,7 @@ public float3 splitFinestLight<W : IStoreUints, L : IStoreLight>(W uints, L ligh
         if (weight <= 0.0 || entry == SplitNone)
             continue;
         if (byShare)
-            weight *= splitShareToward(light, shape, entry, 0u, float3(base + offset) * spacing, p, SeeingSlack * spacing, 1.0, false);
+            weight *= splitShareToward(light, shape, entry, 0u, splitPlaceOf(frame, shape, 0u, base + offset), p, SeeingSlack * spacing, 1.0, false);
         float facing;
         float3 taken = byMeans ? splitProbeMeanLight(light, shape, entry, n, facing) : splitProbeLight(light, shape, entry, n, facing);
         if (weight <= 0.0 || facing <= 0.0)
@@ -1676,16 +1728,15 @@ public SplitCornerSights splitCornerSights<H : IRayHits, W : IStoreUints>(H hits
         return sights;
     shape = splitLaidOut(shape);
     float3 origin = splitRayOrigin(frame, shape, p, n);
-    float3 q = p / shape.spacing;
-    int3 base = int3(floor(q));
-    float3 f = q - float3(base);
+    float3 f;
+    int3 base = splitFinestCell(frame, shape, p, f);
     for (int corner = 0; corner < 8; corner++)
     {
         uint entry = splitCornerEntry(uints, shape, base, f, corner);
         float sight = 0.0;
         if (entry != SplitNone)
         {
-            float3 place = float3(base + int3(corner & 1, (corner >> 1) & 1, corner >> 2)) * shape.spacing;
+            float3 place = splitPlaceOf(frame, shape, 0u, base + int3(corner & 1, (corner >> 1) & 1, corner >> 2));
             sight = splitProbeSight(hits, p, origin, place, SeeingSlack * shape.spacing);
         }
         splitKeepCornerSight(sights, corner, entry, sight);
@@ -1716,7 +1767,7 @@ void splitSeenCorner<H : IRayHits, W : IStoreUints, L : IStoreLight>(H hits, W u
     plain += light * weight;
     plainWeights += weight;
     alone |= 1u << uint(corner);
-    float3 place = float3(base + offset) * shape.spacing;
+    float3 place = splitPlaceOf(frame, shape, 0u, base + offset);
     if (sight < 0.0)
         sight = splitProbeSight(hits, p, origin, place, SeeingSlack * shape.spacing);
     weight *= sight;
@@ -1761,9 +1812,8 @@ float3 splitSightedLight<H : IRayHits, W : IStoreUints, L : IStoreLight>(H hits,
     out float3 plain, out float plainWeights)
 {
     float3 origin = splitRayOrigin(frame, shape, p, n);
-    float3 q = p / shape.spacing;
-    int3 base = int3(floor(q));
-    float3 f = q - float3(base);
+    float3 f;
+    int3 base = splitFinestCell(frame, shape, p, f);
     SplitFacingRead read = splitGatherRead(n);
     float3 sum = float3(0.0);
     weights = 0.0;
@@ -1875,9 +1925,8 @@ public float3 splitHitLight<W : IStoreUints, L : IStoreLight>(W uints, L light, 
         return float3(0.0);
     shape = splitLaidOut(shape);
     SplitFacingRead read = splitFacingRead(n);
-    float3 g = q / spacing;
-    int3 base = int3(floor(g));
-    float3 f = g - float3(base);
+    float3 f;
+    int3 base = splitFinestCell(frame, shape, q, f);
     float3 sum = float3(0.0);
     float weights = 0.0;
     uint refused = 0u;
@@ -1891,7 +1940,7 @@ public float3 splitHitLight<W : IStoreUints, L : IStoreLight>(W uints, L light, 
         int3 cell = base + offset;
         uint entry = findSplitProbe(uints, shape, splitKey(0u, cell));
         standing = standing || entry != SplitNone;
-        float3 place = float3(cell) * spacing;
+        float3 place = splitPlaceOf(frame, shape, 0u, cell);
         float distance = length(place - q);
         if (dot(place - p, n) >= 0.0 && distance < least)
         {
@@ -1942,16 +1991,18 @@ public float3 splitHitLight<W : IStoreUints, L : IStoreLight>(W uints, L light, 
 // share of the finest spacing off the probe's place, within two of those spacings along each axis,
 // in ten bits an axis below a mark, so a seed is never 0, and its face's normal on the octahedron
 // in sixteen bits an axis.
-uint splitSeedPlace(SplitStore shape, int3 cell, float3 p)
+uint splitSeedPlace(SplitFrame frame, SplitStore shape, int3 cell, float3 p)
 {
-    uint3 q = uint3(clamp((p / shape.spacing - float3(cell) + 2.0) * 256.0, 0.0, 1023.0));
+    float3 off = (p + splitEyeRest(frame, shape)) / shape.spacing - float3(cell - splitEyeCell(frame, shape));
+    uint3 q = uint3(clamp((off + 2.0) * 256.0, 0.0, 1023.0));
     return 0x40000000u | (q.x << 20) | (q.y << 10) | q.z;
 }
 
-float3 splitSeedPlaceOf(SplitStore shape, int3 cell, uint seed)
+float3 splitSeedPlaceOf(SplitFrame frame, SplitStore shape, int3 cell, uint seed)
 {
     float3 q = float3(uint3(seed >> 20, seed >> 10, seed) & 1023u) + 0.5;
-    return (float3(cell) + q / 256.0 - 2.0) * shape.spacing;
+    float3 off = float3(cell - splitEyeCell(frame, shape)) + q / 256.0 - 2.0;
+    return off * shape.spacing - splitEyeRest(frame, shape);
 }
 
 uint splitSeedNormal(float3 n)
@@ -2007,7 +2058,7 @@ void askHitProbe<W : IStoreUints>(W uints, SplitFrame frame, SplitStore shape, f
         uint held = uints.compareExchange(splitTableAt(shape) + 2u * slot, 0u, key);
         if (held == 0u || held == key)
         {
-            uint place = splitSeedPlace(shape, nearest, p);
+            uint place = splitSeedPlace(frame, shape, nearest, p);
             uint normal = splitSeedNormal(n);
             uint mark = splitSeedMark(place, normal) << 16;
             uint at = splitAsksAt(shape) + SplitAskUints * slot;
@@ -2034,7 +2085,7 @@ uint splitSeedMark(uint place, uint normal)
 // point's index, and not by its entry, which the order the threads freed and took entries gives.
 uint splitSeedOrder(SplitFrame frame, SplitStore shape, int3 cell)
 {
-    return splitMix(splitKey(0u, cell - splitNearestCell(shape, 0u, frame.eye)));
+    return splitMix(splitKey(0u, cell - splitEyeNearest(frame, shape, 0u)));
 }
 
 // The level of a seed that askers hits ask for at a frame, 7 for one and one less for each
@@ -2186,8 +2237,8 @@ public float4 splitGatherCause<H : IRayHits, W : IStoreUints, L : IStoreLight>(H
     float weights, behind, plainWeights;
     float3 plain;
     splitSeenLight(hits, uints, light, frame, shape, p, n, false, weights, behind, plain, plainWeights);
-    float spacing = shape.spacing;
-    int3 base = int3(floor(p / spacing));
+    float3 f;
+    int3 base = splitFinestCell(frame, shape, p, f);
     float youngest = -1.0;
     for (int corner = 0; corner < 8; corner++)
     {
@@ -2666,7 +2717,7 @@ public void traceSeenRays<P : IVisiblePoints, H : IRayHits, W : IStoreUints, S :
     float3 p = points.placeAt(index);
     float3 n = points.normalAt(index);
     float3 origin = splitRayOrigin(frame, shape, p, n);
-    int3 cell = splitCornerCell(shape, p, points.probeCornerAt(index));
+    int3 cell = splitCornerCell(frame, shape, p, points.probeCornerAt(index));
     uint finest = findSplitProbe(uints, shape, splitKey(0u, cell));
     uint rays = finest != SplitNone && frame.frame - uints.load(splitPoolAt(shape) + SplitEntryUints * finest + 2u) < fresh
         ? SplitFreshRays : 1u;
@@ -2688,10 +2739,11 @@ public void traceSeenRays<P : IVisiblePoints, H : IRayHits, W : IStoreUints, S :
 // from a moved start to it, and a pane, a frame or a wall standing there would let the part read
 // what lies past it. The two marches read where they end and what they carry alone, as the sight
 // tests do, so they take no light (IRayHits.alongUnlit).
-float3 splitPartStart<H : IRayHits>(H hits, SplitStore shape, uint cascade, int3 cell, float3 origin, float3 normal, float3 way)
+float3 splitPartStart<H : IRayHits>(H hits, SplitFrame frame, SplitStore shape, uint cascade, int3 cell, float3 origin,
+    float3 normal, float3 way)
 {
     float spacing = splitSpacing(shape, cascade);
-    float3 toward = float3(cell) * spacing - 0.5 * (spacing - shape.spacing) - origin;
+    float3 toward = splitPlaceOf(frame, shape, cascade, cell) - 0.5 * (spacing - shape.spacing) - origin;
     float distance = length(toward);
     float reach = SplitPartReach * spacing;
     if (distance <= reach)
@@ -2731,9 +2783,8 @@ void readSplitMoved<W : IStoreUints, S : IStoreSums>(W uints, S sums, SplitFrame
     uint counts = sums.loadRays(SplitSumUints * index + 1u);
     if ((uints.load(read) & bit) != 0u || (counts & SplitChangedBit) != 0u || !splitHolds(frame, shape, p))
         return;
-    float3 q = p / shape.spacing;
-    int3 base = int3(floor(q));
-    float3 f = q - float3(base);
+    float3 f;
+    int3 base = splitFinestCell(frame, shape, p, f);
     for (int corner = 0; corner < 8; corner++)
     {
         int3 offset = int3(corner & 1, (corner >> 1) & 1, corner >> 2);
@@ -2775,7 +2826,7 @@ void addSeenRay<H : IRayHits, W : IStoreUints, S : IStoreSums>(H hits, W uints, 
         float from = cascade == 0u ? 0.0 : splitIntervalEnd(shape, cascade - 1u);
         float end = splitIntervalEnd(shape, cascade);
         float3 start = cascade > 0u && entry != SplitNone
-            ? splitPartStart(hits, shape, cascade, cell, origin, normal, way) : origin;
+            ? splitPartStart(hits, frame, shape, cascade, cell, origin, normal, way) : origin;
         bool moved = any(start != origin);
         bool met = false;
         if (moved)
@@ -2842,7 +2893,7 @@ public void traceSeedRays<H : IRayHits, W : IStoreUints, S : IStoreSums>(H hits,
     if (uints.load(at) == 0u || seed == 0u)
         return;
     int3 cell = int3(asint(uints.load(at + 4u)), asint(uints.load(at + 5u)), asint(uints.load(at + 6u)));
-    float3 p = splitSeedPlaceOf(shape, cell, seed);
+    float3 p = splitSeedPlaceOf(frame, shape, cell, seed);
     float3 n = splitSeedNormalOf(uints.load(at + 7u));
     if (!splitHolds(frame, shape, p))
         return;
@@ -2864,7 +2915,7 @@ public void traceSeedRays<H : IRayHits, W : IStoreUints, S : IStoreSums>(H hits,
 public bool splitWayCrosses<C : ISplitChanges>(C changes, SplitFrame frame, SplitStore shape, uint cascade, int3 cell, uint way)
 {
     float spacing = splitSpacing(shape, cascade);
-    float3 place = float3(cell) * spacing - 0.5 * (spacing - shape.spacing);
+    float3 place = splitPlaceOf(frame, shape, cascade, cell) - 0.5 * (spacing - shape.spacing);
     float3 dir = splitWay(cascade, way);
     float start = cascade == 0u ? 0.0 : splitIntervalEnd(shape, cascade - 1u);
     float end = splitIntervalEnd(shape, cascade);
@@ -3223,7 +3274,7 @@ float4 splitAboveLight<H : IRayHits, W : IStoreUints, L : IStoreLight>(H hits, W
     float4 sum0 = float4(0.0), sum1 = float4(0.0), sum2 = float4(0.0), sum3 = float4(0.0);
     float4 weights = float4(0.0);
     // The probe's place, the middle of the finest cells whose rays its chain holds.
-    float3 here = float3(cell) * spacing - 0.5 * (spacing - shape.spacing);
+    float3 here = splitPlaceOf(frame, shape, cascade, cell) - 0.5 * (spacing - shape.spacing);
     // How much of its own interval along each of the four ways the march from the probe's place
     // passes, kept over the way's frames for a probe of the finest and all of it above, read once
     // at the first probe above that needs it, -1 before.
@@ -3240,8 +3291,8 @@ float4 splitAboveLight<H : IRayHits, W : IStoreUints, L : IStoreLight>(H hits, W
         int3 place = high + offset * (beyond - high);
         float3 lean = 0.75 - 0.5 * float3(offset);
         uint upper = findSplitProbe(uints, shape, splitKey(cascade + 1u, place));
-        float3 from = float3(cell) * spacing;
-        float3 to = float3(place) * 2.0 * spacing;
+        float3 from = splitPlaceOf(frame, shape, cascade, cell);
+        float3 to = splitPlaceOf(frame, shape, cascade + 1u, place);
         float share = corner == 0u || upper == SplitNone ? 1.0
             : splitShareToward(light, shape, entry, cascade, from, to, SeeingSlack * spacing, -1.0, true);
         // One in another layer of cells along a way that holds no ray of the probe's own, where the
@@ -3273,7 +3324,7 @@ float4 splitAboveLight<H : IRayHits, W : IStoreUints, L : IStoreLight>(H hits, W
                     splitKeptSight(hits, uints, shape, entry, way, 3u, here)) : float4(1.0);
             // The probe above's place, or its cell's where the march from its cell to its place
             // meets a face.
-            float3 cellAbove = float3(place) * 2.0 * spacing;
+            float3 cellAbove = splitPlaceOf(frame, shape, cascade + 1u, place);
             float3 above = cellAbove - 0.5 * (2.0 * spacing - shape.spacing);
             float apart = length(above - cellAbove);
             ProbeRay inward = hits.alongUnlit(cellAbove, (above - cellAbove) / apart, 0.0, apart);

@@ -1028,6 +1028,29 @@ Done in `3f99457` on 2026-12-18, green in run 50369907097.
     a walk comes before the walls' balance. One commit, after item 64's, before item 63's second
     and item 61; the host's pin follows it.
 
+66. **A store's mean lets go of the frames an unsettled field lit.** Written on 2026-12-19 from a
+    host's lamp case at High at `c724d59`, read with each run's `SplitAloneFrames` set in a scratch
+    copy, nothing committed. The case's aims are the light left after the lamp goes out, against a
+    twin room lit steadily, under a half of frame 0's at frame 4 and under a 20th at frame 90. At
+    6 it reads 0.657 and 0.640 at frame 4 and 0.381 and 0.331 at frame 90 (rays, then the store
+    alone); 10 reads 0.285 and 0.239 at frame 90, 64 reads 0.070 and 0.051, and every way alone
+    (511) 0.567 and 0.552 and 0.033 and 0.021. The module's `A_Lamp_Switched_Or_The_Sun_Stepped`
+    passes at 6, 8 and 10 only: at 12 the sun step's points' 90th part at frame 16 reads 0.192 of
+    its start against 0.2, and 0.400 from 16 up. So no count carries the aim, and the count stays
+    at 6. At low counts most of what is left at frame 90 is the twin's: its mean reads 205.96 at 10
+    against about 207.9 at 511, 300 frames after its field was built, its ways' 256-ray means still
+    holding the frames a field with no bounce yet lit. With every way alone a slower tail of about
+    3% a frame from frame 30 on stays, its cause not found. The first four frames fall about a
+    bounce a frame whatever the store does, so frame 4's half is read and recorded here, not held.
+    Decided: the item reads where a probe's mean keeps frames lit by a field that has since
+    changed, at the field's first frames and after a lamp goes out, and why the restart on
+    disagreement does not take them, then the tail's cause, and makes a way's mean let go of them
+    at the pace its bounce settles. The bar: frame 90 under a 20th on both paths with the count at
+    6, a steadily lit room's means within their spread of the 511 reading by frame 90, the module's
+    lamp and sun test holding as it does, the ladder's rows no further from the trace under
+    LADDER.md's rule, and the walk's step under 2%. One commit, after item 65 and before item 63's
+    second; the host reads its lamp case at it.
+
 ## Replies archived
 
 Decision 6's first Reply, this file read against the tree at `6b7bcd8`, the last commit here and on

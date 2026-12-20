@@ -263,9 +263,8 @@ uint cornerMisses(FieldHits<FieldCells> hits, PlainUints store, SplitFrame frame
     bool holds = splitHolds(frame, shape, p);
     SplitStore laid = splitLaidOut(shape);
     float3 origin = splitRayOrigin(frame, laid, p, n);
-    float3 q = p / laid.spacing;
-    int3 base = int3(floor(q));
-    float3 f = q - float3(base);
+    float3 f;
+    int3 base = splitFinestCell(frame, laid, p, f);
     uint misses = 0u;
     for (int corner = 0; corner < 8; corner++)
     {
@@ -276,7 +275,7 @@ uint cornerMisses(FieldHits<FieldCells> hits, PlainUints store, SplitFrame frame
             entry = findSplitProbe(store, laid, splitKey(0u, base + offset));
         float sight = 0.0;
         if (entry != SplitNone)
-            sight = splitProbeSight(hits, p, origin, float3(base + offset) * laid.spacing, SeeingSlack * laid.spacing);
+            sight = splitProbeSight(hits, p, origin, splitPlaceOf(frame, laid, 0u, base + offset), SeeingSlack * laid.spacing);
         if (sights.entryAt(corner) != entry || sights.sightAt(corner) != sight)
             misses++;
     }

@@ -12,7 +12,8 @@
 // history always, and the boxes the frame changed at 18, 0 or 1, the box's low corner from 19 and
 // its high corner from 22, the steps the frame's origin moved by along each axis from 25, and the
 // pools laid out on the CPU from 28, the side of the square the finest pool's slots cover and the
-// first entries of the pools of cascades 1 to 8, as an engine hands them. A point is two float4,
+// first entries of the pools of cascades 1 to 8, as an engine hands them, and the world's middle
+// from 37, taken against the eye as the points and the boxes are. A point is two float4,
 // its place with 1 in w where the eye sees it, then its normal, and a box two, its low corner with
 // the light it sends in w, then its high corner. The corner each point's ask keeps for its trace
 // takes a uint a point, where an engine's takes a byte.
@@ -89,7 +90,8 @@ struct BoxHits : IRayHits
                 lit = low.w;
             }
         }
-        float3 wall = (select(way >= 0.0, float3(setup[14]), float3(-setup[14])) - origin) * inv;
+        float3 middle = float3(setup[37], setup[38], setup[39]);
+        float3 wall = (select(way >= 0.0, float3(setup[14]), float3(-setup[14])) + middle - origin) * inv;
         float leaves = min(wall.x, min(wall.y, wall.z));
         ProbeRay ray;
         ray.carried = 1.0;
@@ -194,7 +196,7 @@ void test(uint3 id : SV_DispatchThreadID)
         // store holds none.
         float3 p = seen.placeAt(index);
         float3 origin = splitRayOrigin(frame, shape, p, seen.normalAt(index));
-        int3 cell = splitSeenCell(hits, shape, p, origin);
+        int3 cell = splitSeenCell(hits, frame, shape, p, origin);
         uint entry = findSplitProbe(store, shape, splitKey(0u, cell));
         taken[index] = float4(float3(cell) * shape.spacing, entry == SplitNone ? -1.0 : float(entry));
     }
@@ -240,7 +242,9 @@ void test(uint3 id : SV_DispatchThreadID)
         // start, a thread a point and a corner, which the tests read the gather's weights by.
         float3 p = seen.placeAt(index / 8u), n = seen.normalAt(index / 8u);
         uint corner = index % 8u;
-        float3 place = float3(int3(floor(p / shape.spacing)) + int3(corner & 1u, (corner >> 1u) & 1u, corner >> 2u)) * shape.spacing;
+        float3 f;
+        int3 cell = splitFinestCell(frame, shape, p, f) + int3(corner & 1u, (corner >> 1u) & 1u, corner >> 2u);
+        float3 place = splitPlaceOf(frame, shape, 0u, cell);
         taken[index] = float4(splitProbeSight(hits, p, splitRayOrigin(frame, shape, p, n), place, SeeingSlack * shape.spacing), 0.0, 0.0, 0.0);
     }
     else if (pass == 18u && index < splitWays(uint(setup[11])))
@@ -265,8 +269,8 @@ void test(uint3 id : SV_DispatchThreadID)
         // The place of the finest probe the trace adds each point's rays to, read from the corner
         // the frame's ask kept for it, and 1 where that probe is the nearest of all to the point.
         float3 p = seen.placeAt(index);
-        int3 cell = splitCornerCell(shape, p, seen.probeCornerAt(index));
-        taken[index] = float4(float3(cell) * shape.spacing, all(cell == splitNearestCell(shape, 0u, p)) ? 1.0 : 0.0);
+        int3 cell = splitCornerCell(frame, shape, p, seen.probeCornerAt(index));
+        taken[index] = float4(float3(cell) * shape.spacing, all(cell == splitNearestCell(frame, shape, 0u, p)) ? 1.0 : 0.0);
     }
     else if (pass == 27u && index < 4u * uint(setup[12]))
     {
@@ -276,10 +280,11 @@ void test(uint3 id : SV_DispatchThreadID)
         // and the corner fits the byte an engine keeps it in.
         uint pair = index / 8u, corner = index % 8u;
         float3 p = seen.placeAt(2u * pair), reader = seen.placeAt(2u * pair + 1u);
-        int3 cell = int3(floor(p / shape.spacing))
+        float3 f;
+        int3 cell = splitFinestCell(frame, shape, p, f)
             + int3(int(corner & 1u), int((corner >> 1u) & 1u), int(corner >> 2u));
         uint code = splitCornerOf(shape, p, cell);
-        int3 back = splitCornerCell(shape, reader, code);
+        int3 back = splitCornerCell(frame, shape, reader, code);
         taken[index] = float4(float3(back), all(back == cell) && code < 256u ? 1.0 : 0.0);
     }
     else if (pass == 23u && index < SplitGatherFacings)
@@ -309,7 +314,7 @@ void test(uint3 id : SV_DispatchThreadID)
         float3 way = splitRayWay(n, index, frame.frame);
         uint at = 2u * index * shape.cascades;
         float3 origin = splitRayOrigin(frame, shape, p, n);
-        int3 cell = splitSeenCell(hits, shape, p, origin);
+        int3 cell = splitSeenCell(hits, frame, shape, p, origin);
         for (uint c = 0u; c < shape.cascades; c++)
         {
             uint entry = findSplitProbe(store, shape, splitKey(c, cell));
@@ -320,7 +325,7 @@ void test(uint3 id : SV_DispatchThreadID)
             if (c > 0u && entry != SplitNone)
             {
                 float spacing = splitSpacing(shape, c);
-                float3 toward = float3(cell) * spacing - 0.5 * (spacing - shape.spacing) - origin;
+                float3 toward = splitPlaceOf(frame, shape, c, cell) - 0.5 * (spacing - shape.spacing) - origin;
                 float distance = length(toward);
                 float reach = SplitPartReach * spacing;
                 float3 there = origin + toward * ((distance - reach) / distance);

@@ -205,15 +205,30 @@ public sealed partial class ProbeMergeTests
             Bounce(share);
         }
 
-        // Runs a pass over threads, for a cascade where it takes one.
+        // Runs a pass over threads, for a cascade where it takes one. The run holds its places
+        // against the frame's origin and hands every one but the eye's against the eye as the frame
+        // holds it, the field's corners, the corners of the grids the hits are lit from, the boxes
+        // changed and the points seen and gathered, as an engine hands them (FrameOrigin.AtEye).
         public void Run(int pass, int threads, int cascade = 0)
         {
             (setup[0], setup[1], setup[2], setup[3], setup[4], setup[11]) = (pass, eye.X, eye.Y, eye.Z, frame, cascade);
             setup[9] = (threads + 63) / 64 * 64;
             if (corners.Length < seen.Length / 8)
                 Array.Resize(ref corners, seen.Length / 8);
-            CpuKernel.Run("split_field_cpu.slang", ((uint)(threads + 63) / 64, 1, 1), cells, setup, cellLight, seen, gathered, Uints, LightSums,
-                RaySums, Light, Taken, beforeUints, beforeLight, corners);
+            var against = FrameOrigin.Zero.AtEye(eye);
+            var handed = (float[])setup.Clone();
+            for (int c = 0; c < (int)setup[15]; c++)
+                AgainstEye.Take(handed, 16 + 4 * c, against);
+            AgainstEye.Take(handed, 49, against);
+            if (setup[58] > 0)
+                AgainstEye.Take(handed, 59, against);
+            for (int k = 0; k < (int)setup[64]; k++)
+            {
+                AgainstEye.Take(handed, 65 + 6 * k, against);
+                AgainstEye.Take(handed, 68 + 6 * k, against);
+            }
+            CpuKernel.Run("split_field_cpu.slang", ((uint)(threads + 63) / 64, 1, 1), cells, handed, cellLight, AgainstEye.Places(seen, against, false),
+                AgainstEye.Places(gathered, against, false), Uints, LightSums, RaySums, Light, Taken, beforeUints, beforeLight, corners);
         }
 
         // Runs count frames of the store's passes at the eye.

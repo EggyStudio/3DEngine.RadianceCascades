@@ -198,8 +198,8 @@ public sealed record SplitStoreShape
     /// <summary>
     /// The step a frame's origin moves by along an axis, 512 of the coarsest cascade's spacings,
     /// 4,096 of the engine's units at the default shape, whose whole multiples the origin an
-    /// engine hands the passes' places against takes, as <see cref="FrameOrigin.Following"/> gives
-    /// it.
+    /// engine hands the passes' eye against takes, as <see cref="FrameOrigin.Following"/> gives
+    /// it, every other place being handed against the eye (<see cref="FrameOrigin.AtEye"/>).
     /// </summary>
     /// <remarks>
     /// A probe's key keeps the low nine bits of its cell, so a step of 512 of the coarsest's cells,

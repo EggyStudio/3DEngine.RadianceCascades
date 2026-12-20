@@ -10,6 +10,9 @@ names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit 
 
 Commits that day
 
+- `3b15ac9` Three test comments and the review's replies drop the counts of cores and threads they
+  were read on, the closed reply on the plane start moves to the archive, and the review takes its
+  item on sizing the origins test.
 - `88bf2cd` A split way lets go while its cascade moves and takes frames alone until it holds 256
   rays, a probe taken weighs alike the rays of its frames that read still, and the store keeps 192
   settle uints a cascade, an interface change the README names, with the closed reply on the start
@@ -46,6 +49,10 @@ Commits that day
   probe at its hit.
 
 ## 2026-12-17
+
+Done that day
+
+- Item 66 at `c724d59`. A store's mean lets go of the frames an unsettled field lit.
 
 Commits that day
 

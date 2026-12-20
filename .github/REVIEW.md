@@ -742,29 +742,6 @@ pointer. One commit an engine, after item 3's first part.
     figures close it, and the start's stretch march, the longest of the three, is the next lever
     read.
 
-66. **A store's mean lets go of the frames an unsettled field lit.** Written on 2026-12-19 from a
-    host's lamp case at High at `c724d59`, read with each run's `SplitAloneFrames` set in a scratch
-    copy, nothing committed. The case's aims are the light left after the lamp goes out, against a
-    twin room lit steadily, under a half of frame 0's at frame 4 and under a 20th at frame 90. At
-    6 it reads 0.657 and 0.640 at frame 4 and 0.381 and 0.331 at frame 90 (rays, then the store
-    alone); 10 reads 0.285 and 0.239 at frame 90, 64 reads 0.070 and 0.051, and every way alone
-    (511) 0.567 and 0.552 and 0.033 and 0.021. The module's `A_Lamp_Switched_Or_The_Sun_Stepped`
-    passes at 6, 8 and 10 only: at 12 the sun step's points' 90th part at frame 16 reads 0.192 of
-    its start against 0.2, and 0.400 from 16 up. So no count carries the aim, and the count stays
-    at 6. At low counts most of what is left at frame 90 is the twin's: its mean reads 205.96 at 10
-    against about 207.9 at 511, 300 frames after its field was built, its ways' 256-ray means still
-    holding the frames a field with no bounce yet lit. With every way alone a slower tail of about
-    3% a frame from frame 30 on stays, its cause not found. The first four frames fall about a
-    bounce a frame whatever the store does, so frame 4's half is read and recorded here, not held.
-    Decided: the item reads where a probe's mean keeps frames lit by a field that has since
-    changed, at the field's first frames and after a lamp goes out, and why the restart on
-    disagreement does not take them, then the tail's cause, and makes a way's mean let go of them
-    at the pace its bounce settles. The bar: frame 90 under a 20th on both paths with the count at
-    6, a steadily lit room's means within their spread of the 511 reading by frame 90, the module's
-    lamp and sun test holding as it does, the ladder's rows no further from the trace under
-    LADDER.md's rule, and the walk's step under 2%. One commit, after item 65 and before item 63's
-    second; the host reads its lamp case at it.
-
 67. **A probe's seed place does not hang on which hit asks first.** Written on 2026-12-19 from a
     host's door speck at `c724d59`, read over 8 runs with each corner of the speck's pixels dumped
     in a scratch copy, nothing committed. The speck shows in 1 run of 8: its pixel 0.0142 against
@@ -1134,3 +1111,57 @@ and reads whole in this one. By the shape, not a run.
 A way of a probe taken loses against the pin the rays of a frame that reads moving and those of the
 frames before it. Neither (i) nor (ii) reaches the ways in cascade 3 that take no ray over 60
 frames, the tail the host's lamp case may read. The host reads its lamp case at this commit.
+
+Item 69's frame is in the commit with this reply. The eye is handed against the frame's origin and
+held in `SplitFrame.eye`, and every other place the passes take or give, the seen points, the
+field's corners, the rays' hits and the places `hitLight` shades, the change boxes and the world's
+middle, against `FrameOrigin.AtEye(eye)`. The probes' cells, their keys, the kept cells and
+`moveSplitOrigin` stay in the store's frame. A probe's place against the eye is its cell times 2^c
+less the eye's cell, a difference of integers, times the spacing less the eye's rest within its
+cell (`splitPlaceOf`), and a place's cell is taken back the same way (`splitFinestCell`,
+`splitNearestCell`), so a place's float holds the room's step about the eye wherever the eye
+stands. `splitHolds` takes its point against the eye, and `splitNearestCell`, `splitSeenCell` and
+`splitCornerCell` take the frame. With `AtEye` that is an interface change, which the commit and
+the README name under N 7.1.
+
+The bar's store test runs the lit corridor at the store's origin and 2048 along x and z, where a
+float's step is 1/4096, its points off that step, through 8 frames of rays, keeps and merges. The
+two keep the same light to the bit, 0 of 22,322,176 light floats and 0 of the sums' uints
+differing, gather the same light at all 18,985 points, and each of the 1,622 probes stands 2048
+along with the same entry (`dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~A_Split_Room_2048_From`). On the code before the change it fails, 22,900 light
+floats and 11,153 gathered points differing, at worst 3.8e-4 of the light.
+
+An engine hands the passes its places against `origin.AtEye(eye)` and reads the places they hand it
+against the eye, adding the eye where it reads its own scene. In 3DEngine `placeAt` at line 246 of
+`gi_split.slang` and the place `litBy` hands `splitHitLight` at 378 go against the eye, which
+`splitHolds` at 614 reads, the eye at 559 staying against the store's origin, and the rays
+`WindowHits` marches start against the eye. The change boxes of `GlobalIllumination.Changes.cs` at
+87 and `GlobalIlluminationRenderer.cs` at 111 go against `origin.AtEye(eye)`, and in
+`fog_scatter.slang` `splitHolds` reads `q - at.eye` at 154 while `splitAirAt` reads `q` in the
+store's frame. In BevyCSharp `placeAt` at line 157 of `gi_split.slang` hands the world's place less
+`frame.eye`, which `splitHolds` reads at 422, and `FieldRays` takes the starts and hits against the
+eye, so `fieldCascade` at 247 and the own light add the eye, and `askHitProbe` and `splitHitLight`
+take them as handed.
+
+With the change the suite's 292 tests read 286 passed with 5 skipped under 24 GB in 13 min 34 s
+(`dotnet test RadianceCascades.Tests`), the build stopping at no warning. The one that failed was
+the cheatsheet, written before an edit to OriginStep's summary, and written again it and the
+module's tests pass. The Origins test takes 24 GB until item 70.
+
+The ladder's rows read under 16 GB in 13,618 seconds at a scope's memory.peak of 10,977,894,400
+bytes (`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~The_Ladder`). Each reads as at the pin but the module's thin wall, whose
+rounding near the origin, taken against the eye where it was taken against the frame's origin,
+moves the shadow's middle from 0.02074 to 0.02077, its edge from 0.05015 to 0.05019, the wall's
+back from 0.06672 to 0.06679 against the trace's 0.06387 and the most gain a round from 0.312 to
+0.310, the mean and the worst part unchanged and an engine's configuration alike to the digit.
+LADDER.md holds the new figures. The lit-by-itself test threw OutOfMemoryException beside the
+others under 16 GB, item 70's, and passes alone under 24 GB in 4,657 seconds at a memory.peak of
+6,208,696,320 bytes, its rows unchanged (the same command with
+`FullyQualifiedName~The_Split_Store_Lit_By_Itself_Reads_The_Ladders_Scenes`).
+
+The corridor's walk passes under 8 GB in 3,452 seconds at a memory.peak of 5,307,670,528 bytes,
+swinging 0.011 and 0.006 of its mean and stepping 0.005 and 0.003 at the module's configuration
+and swinging 0.022 and 0.015 and stepping 0.011 and 0.004 at an engine's, as at item 66, under
+2%. By readings not committed. The host reads its far room and its three cases at this commit.

@@ -24,7 +24,7 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
         public readonly uint[] LightSums = new uint[shape.Sums];
         public readonly uint[] RaySums = new uint[shape.Sums];
         public readonly float[] Light = new float[4 * shape.Lights];
-        private readonly float[] setup = new float[37];
+        private readonly float[] setup = new float[40];
         public readonly float[] Boxes = boxes is { Length: > 0 } ? boxes : [1000, 1000, 1000, 0, 1001, 1001, 1001, 0];
 
         // The corner each seen point's ask keeps for the frame's trace (IVisiblePoints'
@@ -32,19 +32,32 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
         // passes, so the trace reads what the ask of its frame kept.
         private uint[] corners = new uint[1];
 
+        // Where the test's room stands in the store's frame, the store's origin where none is
+        // given. The eye, the points, the boxes and the box changed are given about the room, and
+        // the world's cube stands about the room's middle.
+        public (double X, double Y, double Z) Room { get; init; }
+
         public float[] Run(int pass, Vector3 eye, uint frame, float[] points, int threads, int cascade = 0)
         {
             var count = points.Length / 8;
-            (setup[0], setup[1], setup[2], setup[3], setup[4]) = (pass, eye.X, eye.Y, eye.Z, frame);
+            // The eye taken against the store's origin, and every other place against the eye as
+            // the frame holds it, worked in doubles as an engine hands them (FrameOrigin.AtEye).
+            var origin = new FrameOrigin(-Room.X, -Room.Y, -Room.Z);
+            var seen = origin.Against(eye.X, eye.Y, eye.Z);
+            var against = origin.AtEye(seen);
+            (setup[0], setup[1], setup[2], setup[3], setup[4]) = (pass, seen.X, seen.Y, seen.Z, frame);
             Shaped(setup, shape);
             (setup[11], setup[12], setup[13], setup[14], setup[15], setup[16], setup[17]) = (cascade, count, Boxes.Length / 8, 64, 1, FreshFrames, AgreeSpread);
-            (setup[18], setup[19], setup[20], setup[21], setup[22], setup[23], setup[24]) = Change is { } box
-                ? (1, box.Low.X, box.Low.Y, box.Low.Z, box.High.X, box.High.Y, box.High.Z) : (0, 0, 0, 0, 0, 0, 0);
+            var middle = against.Against(0, 0, 0);
+            (setup[37], setup[38], setup[39]) = (middle.X, middle.Y, middle.Z);
+            var (low, high) = Change is { } box ? (against.Against(box.Low.X, box.Low.Y, box.Low.Z), against.Against(box.High.X, box.High.Y, box.High.Z))
+                : (Vector3.Zero, Vector3.Zero);
+            (setup[18], setup[19], setup[20], setup[21], setup[22], setup[23], setup[24]) = (Change is null ? 0 : 1, low.X, low.Y, low.Z, high.X, high.Y, high.Z);
             var taken = new float[4 * Math.Max(Math.Max(2 * shape.Cascades * count, shape.Entries), Math.Max(160, threads))];
             if (corners.Length < count)
                 Array.Resize(ref corners, count);
-            CpuKernel.Run("split_store_cpu.slang", ((uint)(threads + 63) / 64, 1, 1), setup, points.Length == 0 ? new float[8] : points, Uints, LightSums, RaySums,
-                Light, taken, Boxes, corners);
+            CpuKernel.Run("split_store_cpu.slang", ((uint)(threads + 63) / 64, 1, 1), setup, points.Length == 0 ? new float[8] : AgainstEye.Places(points, against, false),
+                Uints, LightSums, RaySums, Light, taken, AgainstEye.Places(Boxes, against, true), corners);
             return taken;
         }
 
@@ -243,7 +256,7 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
             new SplitStoreShape { Slots = 2048 }, new SplitStoreShape { Cascades = 8 }, new SplitStoreShape { Slots = 1 << 15, Cascades = 7 },
         })
         {
-            var setup = new float[37];
+            var setup = new float[40];
             setup[0] = 26;
             Shaped(setup, shape);
             var taken = new float[72];
@@ -484,6 +497,47 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
             + $"{apart:0.000000} apart and it steps {steepest:0.0000} of itself between points a hundredth of a unit apart at most";
         output.WriteLine(said);
         Assert.True(worst < 1e-4f && apart < 1e-6f && steepest < 0.01f, said);
+    }
+
+    [CpuKernelFact]
+    public void A_Split_Room_2048_From_The_Stores_Origin_Keeps_The_Light_It_Keeps_At_The_Origin_To_The_Bit()
+    {
+        // The corridor at the store's origin and the same corridor standing 2048 along x and z in
+        // the store's frame, where a float's step is 1/4096, its points a hundredth of a unit off
+        // that step along x. Every place the passes are handed is taken against the eye, worked in
+        // doubles as an engine hands it, so the far corridor's places are the near one's to the
+        // bit, and the far probes' cells, 4096 of the finest along, keep the low nine bits of the
+        // near ones', so each probe keeps the same key and entry. Over frames of rays, keeps and
+        // merges the two stores keep the same light and sums and gather the same light to the
+        // bit, and each probe stands 2048 along.
+        var points = CorridorFaces();
+        for (int i = 0; i < points.Length; i += 8)
+            points[i] += 0.01f;
+        var eye = new Vector3(0.375f, 1.5f, 0.625f);
+        var home = new Store(Shape, CorridorLitBoxes);
+        var far = new Store(Shape, CorridorLitBoxes) { Room = (2048, 0, 2048) };
+        const uint frames = 8;
+        for (uint f = 1; f <= frames; f++)
+        {
+            home.Frame(eye, f, points, rays: true);
+            far.Frame(eye, f, points, rays: true);
+        }
+        var count = points.Length / 8;
+        var near = home.Run(4, eye, frames, points, count)[..(4 * count)];
+        var away = far.Run(4, eye, frames, points, count)[..(4 * count)];
+        static int Apart(float[] a, float[] b) => a.Zip(b).Count(p => BitConverter.SingleToInt32Bits(p.First) != BitConverter.SingleToInt32Bits(p.Second));
+        var light = Apart(home.Light, far.Light);
+        var sums = home.LightSums.Zip(far.LightSums).Count(p => p.First != p.Second) + home.RaySums.Zip(far.RaySums).Count(p => p.First != p.Second);
+        var gathered = Apart(near, away) / 4;
+        var worst = near.Zip(away).Max(p => MathF.Abs(p.First - p.Second) / MathF.Max(MathF.Abs(p.First), 1e-6f));
+        var by = new Vector3(2048, 0, 2048);
+        var (standing, moved) = (home.Probes(eye, frames), far.Probes(eye, frames));
+        var astray = standing.Count != moved.Count ? -1 : standing.Zip(moved)
+            .Count(p => p.First.Entry != p.Second.Entry || p.First.Cascade != p.Second.Cascade || p.First.Place + by != p.Second.Place);
+        var said = $"of {home.Light.Length} light floats {light} differ, of the sums' uints {sums}, of {count} gathered points {gathered}, "
+            + $"at worst {worst:0.0e0} of the light, and of {standing.Count} probes {astray} stand anywhere but 2048 along";
+        output.WriteLine(said);
+        Assert.True(light == 0 && sums == 0 && gathered == 0 && astray == 0 && standing.Count > 0, said);
     }
 
     [CpuKernelFact]
