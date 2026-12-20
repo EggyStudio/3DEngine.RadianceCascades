@@ -1051,6 +1051,36 @@ Done in `3f99457` on 2026-12-18, green in run 50369907097.
     LADDER.md's rule, and the walk's step under 2%. One commit, after item 65 and before item 63's
     second; the host reads its lamp case at it.
 
+69. **The split's places taken against the eye.** Written on 2026-12-19 from a host's run of its
+    pointer commit at `da31df7`, red on its macOS job twice: the far room at x 1140736 and z 285696
+    at Low reads 2 levels from the room at home against the case's 1.5, where `c724d59` passed
+    there. The host read it on its own device at 0.9999924, 319 texels moved and one at a full
+    level: the store's origin follows the eye in steps of 4096 (`SplitStoreShape.cs`, OriginStep),
+    the far eye stands midway between two steps, so every split place in the pass lies about 2048
+    from the store's origin where a float's step is 1/4096, and a device that traces no rays rounds
+    those places further. The raise of item 65 is taken against the store's origin already and moves
+    no texel when taken against the probe instead; the far room set on a whole step moves no texel
+    at all. Decided: the pass takes every split place, the probe's, the point's and the ray's,
+    against the eye, the cell's index kept for the layout alone, so that no place a pass reads lies
+    further from its origin than the cascades' reach. The bar: the host's far room moving no texel
+    by half a level on its device at the far place and at a whole step, the host's run green on
+    every job at its pointer commit, a store test reading one probe set 2048 from the origin against
+    the same probe at it to the bit or the rounding named, the ladder's rows under LADDER.md's rule
+    and the walk's step under 2%. One commit, after item 66 and before 63's second form; the host
+    reads its far room and its three cases at it.
+
+70. **The origins test's loops sized by what a loop holds.** Written on 2026-12-20 from the reply
+    on item 66: the origins test whose name begins `The_Lamp_Room_Handed_Against_The_Frames_Origin`
+    throws OutOfMemoryException in its Parallel.For over store copies when the whole suite runs
+    under the 16 GB scope, and alone under it at `da31df7` as at `88bf2cd`, while it passes alone
+    under 24 GB. SplitLoopsAtOnce sizes its loops by SplitLoopBytes, two stores a loop, up to half
+    the threads, which counts none of the copies the test holds beside them, so a runner with
+    threads enough takes all 7 loops at once. Decided: the count of loops at once is taken from what
+    a loop holds, its stores and its copies, against the bytes the runtime may take, so that the
+    test reads alike at any count of threads. The bar: the whole suite green under the 16 GB scope,
+    the test's readings unchanged to the bit, and its time beside. One commit, after item 69 and
+    before 63's second form.
+
 ## Replies archived
 
 Decision 6's first Reply, this file read against the tree at `6b7bcd8`, the last commit here and on

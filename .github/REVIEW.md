@@ -788,35 +788,17 @@ pointer. One commit an engine, after item 3's first part.
     in the reply, and the walk's step under 2%. One commit, after item 67 and before item 61; the
     host reads its three cases at it.
 
-69. **The split's places taken against the eye.** Written on 2026-12-19 from a host's run of its
-    pointer commit at `da31df7`, red on its macOS job twice: the far room at x 1140736 and z 285696
-    at Low reads 2 levels from the room at home against the case's 1.5, where `c724d59` passed
-    there. The host read it on its own device at 0.9999924, 319 texels moved and one at a full
-    level: the store's origin follows the eye in steps of 4096 (`SplitStoreShape.cs`, OriginStep),
-    the far eye stands midway between two steps, so every split place in the pass lies about 2048
-    from the store's origin where a float's step is 1/4096, and a device that traces no rays rounds
-    those places further. The raise of item 65 is taken against the store's origin already and moves
-    no texel when taken against the probe instead; the far room set on a whole step moves no texel
-    at all. Decided: the pass takes every split place, the probe's, the point's and the ray's,
-    against the eye, the cell's index kept for the layout alone, so that no place a pass reads lies
-    further from its origin than the cascades' reach. The bar: the host's far room moving no texel
-    by half a level on its device at the far place and at a whole step, the host's run green on
-    every job at its pointer commit, a store test reading one probe set 2048 from the origin against
-    the same probe at it to the bit or the rounding named, the ladder's rows under LADDER.md's rule
-    and the walk's step under 2%. One commit, after item 66 and before 63's second form; the host
-    reads its far room and its three cases at it.
-
-70. **The origins test's loops sized by what a loop holds.** Written on 2026-12-20 from the reply
-    on item 66: the origins test whose name begins `The_Lamp_Room_Handed_Against_The_Frames_Origin`
-    throws OutOfMemoryException in its Parallel.For over store copies when the whole suite runs
-    under the 16 GB scope, and alone under it at `da31df7` as at `88bf2cd`, while it passes alone
-    under 24 GB. SplitLoopsAtOnce sizes its loops by SplitLoopBytes, two stores a loop, up to half
-    the threads, which counts none of the copies the test holds beside them, so a runner with
-    threads enough takes all 7 loops at once. Decided: the count of loops at once is taken from what
-    a loop holds, its stores and its copies, against the bytes the runtime may take, so that the
-    test reads alike at any count of threads. The bar: the whole suite green under the 16 GB scope,
-    the test's readings unchanged to the bit, and its time beside. One commit, after item 69 and
-    before 63's second form.
+71. **The lit-by-itself ladder test sized against what the tests beside it take.** Written on
+    2026-12-20 from the reply on item 70: the ladder test whose name begins
+    `The_Split_Store_Lit_By_Itself_Reads_The_Ladders_Scenes` throws OutOfMemoryException in its
+    Parallel.For under the 16 GB scope with the rest of the ladder beside it, at item 66 as at item
+    69, and passes alone under 24 GB in about 4,600 seconds. Its loops hold two stores and no copy,
+    so item 70's slot is not its cause, and the cause is not read. Decided: the cause read first,
+    the free bytes the test reads against what the tests beside it take after that read, and the
+    test's loops sized so that it passes beside them, with a scratch reading that shows the fault
+    and its mend under 16 GB. The bar: the test green with the whole ladder under the 16 GB scope
+    and its rows unchanged to the bit, read at the ladder run of 63's second form; a failure there
+    brings the item back. One commit, before 63's second form.
 
 ## Verdicts
 
@@ -1175,3 +1157,15 @@ Under 16 GB the test passes alone in 43 seconds at a memory.peak of 10,881,265,6
 at once, and the suite passes in 817 seconds at 10,080,305,152 bytes, the test taking 194 seconds
 with one run at once (`dotnet test RadianceCascades.Tests`). The ladder's split loop holds its two
 stores and no copy.
+
+Item 71's sizing is in the commit with this reply. The lit-by-itself test read no free bytes, and
+nothing runs beside it in the ladder, whose five tests share one collection and run one after
+another. Its own loop is the cause, all 22 cases at once, each holding its store and its trace's and
+seen points' arrays, more together than the 12,884,901,888 bytes the runtime takes under 16 GB, so
+whether the stores fit turned on when each case came to make its store. By readings not committed at
+16, 32 and 64 frames, a case holds from 577 to 612 MB live. Held until all have traced, the 22 make
+their stores together and throw OutOfMemoryException in SplitRun's constructor four times under 16
+GB. Sized at `SelfLitCaseBytes`, a store and three tenths over it, 17 go at once under 16 GB, held
+the same way, and pass in 568 seconds, their reads hashing alike to the bit with all 22 at once
+under 24 GB in 563. A new test holds the sizing, and the bar is read at the ladder run of 63's
+second form.

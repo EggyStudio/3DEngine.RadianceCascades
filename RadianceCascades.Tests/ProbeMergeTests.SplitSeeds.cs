@@ -116,6 +116,31 @@ public sealed partial class ProbeMergeTests
     // The frames the store lit by itself runs over a ladder's scene, and those it gathers after.
     private static readonly int[] SelfLitFrames = [128, 256, 512];
 
+    // The bytes a case of the store lit by itself holds at its peak in the runtime's count, its
+    // store and the arrays its scene's trace and seen points hold beside it, with three tenths of
+    // the store over the store for those arrays and the ones its frames build.
+    private static long SelfLitCaseBytes => CorridorSplitShape.Bytes * 13 / 10;
+
+    // The cases of the store lit by itself that run side by side, as many as the bytes free hold
+    // at SelfLitCaseBytes each and one at least.
+    private static int SelfLitCasesAtOnce(int cases, long free) => (int)Math.Clamp(free / SelfLitCaseBytes, 1, cases);
+
+    // The cases of the store lit by itself side by side hold within the bytes free, as many as
+    // they hold and one where they hold none. Under a bound of 16 GiB, three quarters of which the
+    // runtime may take, the ladder's eleven scenes at two configurations hold more than it, so
+    // fewer than all go at once, and under a bound of 24 GiB all do.
+    [Fact]
+    public void The_Split_Store_Lit_By_Itself_Runs_No_More_Cases_At_Once_Than_The_Bytes_Free_Hold()
+    {
+        static long Runtime(long bound) => bound * 3 / 4;
+        const int cases = 22;
+        Assert.True(cases * SelfLitCaseBytes > Runtime(16L << 30));
+        var fewer = SelfLitCasesAtOnce(cases, Runtime(16L << 30));
+        Assert.True(fewer < cases && fewer * SelfLitCaseBytes <= Runtime(16L << 30) && (fewer + 1) * SelfLitCaseBytes > Runtime(16L << 30));
+        Assert.Equal(cases, SelfLitCasesAtOnce(cases, Runtime(24L << 30)));
+        Assert.Equal(1, SelfLitCasesAtOnce(cases, 0));
+    }
+
     // Where RC_LADDER is set, one store over each of the ladder's scenes at each configuration,
     // seen at its lit points alone, each by 4 by 4 points over its quarter of a cell as an engine's
     // pixels see it, lit by itself, each hit taking its surface's own light and what the surface
@@ -123,7 +148,8 @@ public sealed partial class ProbeMergeTests
     // asking for the probe it reads (askHitProbe), so the faces a step out of the eye's view hold
     // the probes those hits seed. Each part's light over the light traced at the steady state of
     // the bounce is read after 128, 256 and 512 frames, with the leak into the dark room, which
-    // stays under 0.002 of the lit room's light (RC_LADDER=.github/LADDER.md dotnet test
+    // stays under 0.002 of the lit room's light. The cases go side by side as far as the bytes free
+    // hold them at SelfLitCaseBytes each (RC_LADDER=.github/LADDER.md dotnet test
     // RadianceCascades.Tests --filter FullyQualifiedName~The_Split_Store_Lit_By_Itself).
     [CpuKernelFact]
     public void The_Split_Store_Lit_By_Itself_Reads_The_Ladders_Scenes_Seen_At_Their_Points_Alone_Where_RC_LADDER_Is_Set()
@@ -134,7 +160,7 @@ public sealed partial class ProbeMergeTests
         var cases = (from each in LadderScenes() from configuration in new[] { Configuration.Module, Configuration.Engine }
                      select (each, configuration)).ToArray();
         var read = new (string Said, float Leak)[cases.Length];
-        Parallel.For(0, cases.Length, j =>
+        Parallel.For(0, cases.Length, new ParallelOptions { MaxDegreeOfParallelism = SelfLitCasesAtOnce(cases.Length, RuntimeBytesFree()) }, j =>
         {
             var (each, configuration) = cases[j];
             var scene = configuration == Configuration.Module ? each : each.AtEngine!();

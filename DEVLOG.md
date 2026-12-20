@@ -8,8 +8,14 @@ names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit 
 
 ## 2026-12-20
 
+Done that day
+
+- Item 70 at `88bf2cd`. The origins test's loops sized by what a loop holds.
+
 Commits that day
 
+- `7d58057` The origins test counts its store and the copies each run holds when it sizes the runs
+  it takes at once, so the whole suite passes under a 16 GB scope with its readings unchanged.
 - `9e355d0` The split passes take every place but the eye against the store's origin moved by the
   eye, an interface change the README names, and the ladder's thin wall rows take the rounding that
   follows.
@@ -56,6 +62,7 @@ Commits that day
 Done that day
 
 - Item 66 at `c724d59`. A store's mean lets go of the frames an unsettled field lit.
+- Item 69 at `c724d59`. The split's places taken against the eye.
 
 Commits that day
 
