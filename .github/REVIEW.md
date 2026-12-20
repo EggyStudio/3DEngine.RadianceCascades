@@ -1165,3 +1165,13 @@ The corridor's walk passes under 8 GB in 3,452 seconds at a memory.peak of 5,307
 swinging 0.011 and 0.006 of its mean and stepping 0.005 and 0.003 at the module's configuration
 and swinging 0.022 and 0.015 and stepping 0.011 and 0.004 at an engine's, as at item 66, under
 2%. By readings not committed. The host reads its far room and its three cases at this commit.
+
+Item 70's loops are in the commit with this reply. An origins run holds at its peak its store and
+the copy each of its four reads gathers from, since code built without optimization keeps a copy's
+slot until the run returns, and `RunBytes` counts five stores and a tenth. By readings not committed
+a run holds 2,241,717,960 bytes live at its end where SplitLoopBytes counts 1,222,648,204, and the
+seven runs' reads hash alike to the bit four at once under 16 GB and seven at once under 24 GB.
+Under 16 GB the test passes alone in 43 seconds at a memory.peak of 10,881,265,664 bytes, four runs
+at once, and the suite passes in 817 seconds at 10,080,305,152 bytes, the test taking 194 seconds
+with one run at once (`dotnet test RadianceCascades.Tests`). The ladder's split loop holds its two
+stores and no copy.

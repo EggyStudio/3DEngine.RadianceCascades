@@ -468,7 +468,11 @@ public sealed partial class ProbeMergeTests
 
     // The split loops the ladder runs side by side, half the threads as the merges run and no
     // more than the bytes free hold at SplitLoopBytes each, one at least.
-    internal static int SplitLoopsAtOnce(int threads, long free) => (int)Math.Clamp(free / SplitLoopBytes, 1, Math.Max(1, threads / 2));
+    internal static int SplitLoopsAtOnce(int threads, long free) => SplitLoopsAtOnce(threads, free, SplitLoopBytes);
+
+    // The loops of a split store run side by side, half the threads and no more than the bytes
+    // free hold at the bytes a loop holds, one at least.
+    internal static int SplitLoopsAtOnce(int threads, long free, long loop) => (int)Math.Clamp(free / loop, 1, Math.Max(1, threads / 2));
 
     // The split loops side by side hold within the bytes free, half the threads where those hold
     // them, as many as they hold where they hold fewer and one where they hold none. Under the

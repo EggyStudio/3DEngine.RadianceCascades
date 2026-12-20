@@ -19,6 +19,13 @@ public sealed partial class ProbeMergeTests
     [Collection(nameof(Origins))]
     public sealed class Origins(ITestOutputHelper output)
     {
+        // The bytes a run holds at its peak in the runtime's count, its store and the copy each of
+        // its four reads gathers from, each CorridorSplitShape.Bytes, and a tenth over them for the
+        // arrays the run builds beside them. A read lets its copy go once it has gathered, but code
+        // built without optimization keeps the slot that holds a copy until the run returns, so a
+        // run is counted with all four.
+        private static long RunBytes => 5 * CorridorSplitShape.Bytes * 11 / 10;
+
         // The lamp wall's room with the floor before the wall, the floor's middle, the floor
         // toward -z and the low wall at -z taken as parts of their own, each lit point seen by a
         // square of points over its quarter of a cell, its places handed as an engine that keeps
@@ -35,11 +42,10 @@ public sealed partial class ProbeMergeTests
         // standing a step the other way with its origin held at the world's, rounded as a float
         // rounds them there, and at each read takes no more points further than one of 256 levels
         // of the read's 99th part from the room at the world's origin than that room does. The
-        // runs go side by side as far as the bytes free hold them, two stores each, as the
-        // ladder's split loops do. The whole form, each lit point seen by 16 by 16 points over 64
-        // frames' warm, runs where RC_LADDER is set (RC_LADDER=.github/LADDER.md dotnet test
-        // RadianceCascades.Tests --filter FullyQualifiedName~Origins), and elsewhere by 4 by 4
-        // points over 16 frames.
+        // runs go side by side as far as the bytes free hold them at RunBytes each. The whole form,
+        // each lit point seen by 16 by 16 points over 64 frames' warm, runs where RC_LADDER is set
+        // (RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
+        // FullyQualifiedName~Origins), and elsewhere by 4 by 4 points over 16 frames.
         [CpuKernelFact]
         public void The_Lamp_Room_Handed_Against_The_Frames_Origin_Reads_Far_From_The_Worlds_Origin_And_Across_A_Step_As_At_It()
         {
@@ -122,7 +128,7 @@ public sealed partial class ProbeMergeTests
                 ("a step along -z held", (0, 0, -step), null, true, 0),
             };
             var read = new float[runs.Length][];
-            var atOnce = SplitLoopsAtOnce(Environment.ProcessorCount, RuntimeBytesFree());
+            var atOnce = SplitLoopsAtOnce(Environment.ProcessorCount, RuntimeBytesFree(), RunBytes);
             Parallel.For(0, runs.Length, new ParallelOptions { MaxDegreeOfParallelism = atOnce }, j => read[j] = Reads(runs[j].At, runs[j].Steps, runs[j].Hold));
             var n = seen.Length;
             string[] reads = ["the warm's middle", "held", "the first frame after", "the second"];
