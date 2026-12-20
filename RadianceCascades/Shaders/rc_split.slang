@@ -611,10 +611,19 @@ uint splitMarkWords(SplitStore shape)
     return (shape.ownHigh.w + 31u) / 32u;
 }
 
+// The first of the uints past the marks that sum, for each of the last three frames and each
+// cascade, how far the light of the cascade's ways taking frames alone moved over the frame, eight
+// uints a cascade (SplitSettleUints), which keepSplitLight reads at the frame after to tell when a
+// way's frames taken alone end.
+uint splitSettleAt(SplitStore shape)
+{
+    return splitMarkAt(shape) + 3u + 2u * splitMarkWords(shape);
+}
+
 // The uints the store lays out.
 public uint splitUints(SplitStore shape)
 {
-    return splitMarkAt(shape) + 3u + 2u * splitMarkWords(shape);
+    return splitSettleAt(shape) + SplitSettleUints;
 }
 
 // The uints of each half of the sums the seen points' rays add to each probe's ways (IStoreSums),
@@ -938,6 +947,22 @@ void setSplitBit<W : IStoreUints>(W uints, uint index, uint bit)
             return;
         held = was;
     }
+}
+
+// Adds value to a sum held in two uints, the one at index and the one four past it, which counts
+// the times the first passed 2^32, so a sum of many adds holds past a uint. Value lies within a
+// uint, so an add passes the first at most once, where what it held before lies past 2^32 less
+// value.
+void splitAddCarried<W : IStoreUints>(W uints, uint index, uint value)
+{
+    if (uints.add(index, value) > 0xFFFFFFFFu - value)
+        uints.add(index + 4u, 1u);
+}
+
+// The sum splitAddCarried adds to at index, read whole as a float.
+float splitCarried<W : IStoreUints>(W uints, uint index)
+{
+    return float(uints.load(index + 4u)) * 4294967296.0 + float(uints.load(index));
 }
 
 // Lowers the uint at index to value where it holds more, by compare and exchange, so the least of
@@ -2422,24 +2447,26 @@ public static const uint SplitCountBits = 20u;
 // (readSplitMoved).
 public static const uint SplitChangedBit = 1u << 31u;
 
-// The bit of a way's count of rays that marks a way a change let go while it takes the light of
-// each frame alone, its 9 bits above SplitCountBits counting the frames it has left to take so in
-// place of its rays.
+// The bit of a way's count of rays that marks a way a change let go or a probe taken while it takes
+// the light of each frame alone, its 9 bits above SplitCountBits counting the frames it has left to
+// take so in place of its rays, those of a probe taken counted past SplitTakenFrames.
 public static const uint SplitAloneBit = 1u << 30u;
 
 // The bit of a way's count of rays that marks a way let go at the frame, which the merge reads to
 // mark the ways whose merged light holds its light (markSplitMoved).
 public static const uint SplitLetGoBit = 1u << 29u;
 
-// How many frames from the one a change lets a way go at replace its light with their own, each
-// that brings rays, after which its light is the plain mean of its frames from the last of them
-// up to SplitKeptRays rays, a frame with no rays keeping what the way holds and counting among
+// The fewest frames from the one a change lets a way go at that replace its light with their own,
+// each that brings rays, after which its light is the plain mean of its frames from the last of
+// them up to SplitKeptRays rays, a frame with no rays keeping what the way holds and counting among
 // them. After a change the light a way's rays meet goes on moving over the frames that follow, a
 // bounce a frame as the probes its hits read take the change in turn, so a frame soon after the
 // change holds light the change has yet to reach, and a way that keeps that frame in its mean
 // gives it back to the ways whose hits read it, a loop that lets it go no sooner than the way's
 // mean lets the frame go. Frames taken alone let it fall a bounce a frame, and each holds the
-// grain of its own few rays until the mean of the frames after it holds enough of them. Six leave
+// grain of its own few rays until the mean of the frames after it holds enough of them, so past
+// these a way takes frames alone only while its cascade's field moves (SplitLetGoFrames). Taken
+// alone and no more, six leave
 // of a lamp switched off in a room lit by itself 0.037, 0.024 and 0.019 a point over a store the
 // lamp never lit at the 8th, 16th and 30th frame, where two taken alone and the frames after
 // weighed by their order leave 0.046, 0.029 and 0.021, and a court every way of which was let go
@@ -2448,6 +2475,67 @@ public static const uint SplitLetGoBit = 1u << 29u;
 // switched on in a store not lit by itself then lies further than a 20th from its steady light at
 // the 8th frame (by readings not committed).
 public static const uint SplitAloneFrames = 6u;
+
+// The most frames from the one a change lets a way go at that take their light alone. Past its
+// SplitAloneFrames a way ends them at the first frame that brings rays after one over which the
+// light of the ways of its cascade taking frames alone held still (SplitSettleShare), and that
+// frame starts its mean. A change's light falls a bounce a frame through the probes whose hits read
+// it, over more frames in a room lit by itself, and a way whose mean starts while that goes on
+// keeps the light of a field the change had yet to settle in its mean for as many rays as it
+// takes, which a lamp switched off shows as light the lamp left long after. A lamp switched off in
+// a room whose faces give back 1.2 times the light they meet, where every way let go took six
+// frames alone and no more, left 0.078 of the light it gave a point over a store it never lit at
+// the 90th frame, and 0.021 under this bound and the frames a probe taken takes alone
+// (SplitTakenFrames), 0.033 and 0.013 in a room whose faces give back all they meet, and a sun
+// stepped across a court holds its 90th part at the 16th frame within 0.002 of the six alone (by
+// readings not committed).
+public static const uint SplitLetGoFrames = 64u;
+
+// The count a probe taken counts its frames taken alone past, so its count holds them apart from a
+// change's. A probe taken in a field that moves takes the light the field holds at its first
+// frames, the store's own first frames among them, so it takes frames alone from its taking as a
+// way let go does, up to SplitLetGoFrames, ending them past SplitTakenLeast. A store that keeps
+// its probes' first frames holds light of its own first frames the field had yet to reach, and
+// copied and let go everywhere with no change it reads 1.021 of its light at the 90th frame, where
+// a store warmed under this reads 1.006 of its own (by readings not committed).
+public static const uint SplitTakenFrames = 256u;
+
+// The fewest frames from a probe's taking that take their light alone. A store's ways add how far
+// their light moved to the sums its frame after reads (splitSettleAt) from the second frame they
+// hold light, so the third is the first a probe taken at a store's first frame can read them, and
+// a probe taken in a field that holds still takes the third's rays to start its mean.
+public static const uint SplitTakenLeast = 3u;
+
+// The share of the light the ways of a cascade taking frames alone brought over a frame that the
+// sum of how far each moved from the frame before, those moved down taken from those moved up,
+// stays within for the frame to read as still (keepSplitLight). A field a change goes on lighting
+// moves most of its ways one way, and a field that holds still moves them by the grain of their few
+// rays either way. Where only a change's let-go is so bounded, the light the lamp switched off that
+// SplitLetGoFrames names leaves a point at the 90th frame reads alike at a share of 0.002, 0.005
+// and 0.010.
+public static const float SplitSettleShare = 0.005;
+
+// How many times the root of the sum of the squares of those moves the sum must also pass for the
+// frame to read as moving, so a cascade of few ways taking frames alone, whose sum of their grain
+// lies past the share of their light, holds still. Taken once, the root lets the lamp switched off
+// in a room whose faces give back all they meet fall below a store copied from the steady store and
+// let go with no change.
+public static const float SplitSettleSpreads = 3.0;
+
+// The most light, and the most of its square, a way adds to its cascade's sums of how far it moved,
+// in SplitSumScale, which keeps an add within a uint so it passes the uint it adds to at most once.
+// A sum's first uint passes 2^32 where more ways than 2^32 over the most in SplitSumScale add the
+// most a frame, so an add that passes it counts one in the uint four past it (splitAddCarried) and
+// the frame after reads the sum whole.
+public static const float SplitSettleMost = 64.0;
+public static const float SplitSettleSquareMost = 256.0;
+
+// The uints past the marks that sum how far the ways taking frames alone moved (splitSettleAt),
+// eight for each of at most eight cascades in each of three frames, the one the frame adds to, the
+// one before it reads and the one the frame after adds to, which the first thread of the frame
+// empties. The first four hold the moves up, the moves down, the light brought and the squares of
+// the moves, and the four past them the times each passed 2^32 (splitAddCarried).
+public static const uint SplitSettleUints = 192u;
 
 // How many frames after a change last let a way go by crossing it the mark follows the light it
 // moved, so the ways whose rays meet faces lit through a way let go are let go in turn
@@ -2467,10 +2555,11 @@ public static const uint SplitSumUints = 4u;
 // How far a way's frames must lie from the light it keeps, summed over the frames running, before
 // the way lets its history go and starts again from the frame (keepSplitLight), in the spread of
 // its frames' light about what it keeps, so a lamp switched or the sun moved shows within the
-// frames that sum takes rather than over SplitKeptRays rays. Each frame of a way whose light is the
-// mean of SplitAgreeRays rays or more adds to the sum of its side, brighter or darker, the spreads
-// it lies past the light kept, at most SplitAgreeMost, less SplitAgreeSlack, so a frame within the
-// slack takes from the sum, which stops at none, and the way keeps the greater of the two sides.
+// frames that sum takes rather than over SplitKeptRays rays. Each frame of a way taking no frames
+// alone whose light is the mean of SplitAgreeRays rays or more adds to the sum of its side,
+// brighter or darker, the spreads it lies past the light kept, at most SplitAgreeMost, less
+// SplitAgreeSlack, so a frame within the slack takes from the sum, which stops at none, and the
+// way keeps the greater of the two sides.
 // The spread is taken as at least SplitAgreeShare of the greater of the frame's light and the light
 // kept, so a way whose frames hardly vary is not let go for a small change. A way that starts again
 // counts the frame's rays as at least SplitAgainRays, so a frame of a ray or two moves it by their
@@ -2842,16 +2931,27 @@ public void keepSplitLight<W : IStoreUints, S : IStoreSums, L : IStoreLight>(W u
 // of the light before, a way a change cuts off from its rays keeps that light whole, and a change
 // of the share let through moves no light of its frames, so a rule read from a way's own frames
 // cannot tell it in time, and the scene that changed names where. A way it lets go takes the light
-// of each of the SplitAloneFrames frames from that one that bring rays alone (SplitAloneBit), its
-// history from before the change let go with it, weighs the frames from the last of them alike,
-// and holds the mark of the change (SplitChangedBit) until it holds SplitKeptRays rays. A way
-// whose ray met a face lit through a way let go at the frame before (readSplitMoved) is let go as
-// a crossed way is, where it holds no mark of a change, so the bounces of the
-// light a change moved reach the ways that read them, and while no change lets a way go every
-// way keeps its light as a store given none does.
+// of each frame from that one that brings rays alone (SplitAloneBit), its history from before the
+// change let go with it, SplitAloneFrames of them and more while the frame before moved the light
+// of its cascade's ways taking frames alone (splitSettleAt) up to SplitLetGoFrames, weighs the
+// frames from the last of them alike, and holds the mark of the change (SplitChangedBit) until it
+// holds SplitKeptRays rays. The ways of a probe taken take frames alone so from its taking, from
+// SplitTakenLeast of them, so no way's mean starts in a field that moves, and weigh alike the rays
+// of those that read still from the last that read moving. A way whose ray met a face lit through
+// a way let go at the frame before (readSplitMoved) is let go as a crossed way is, where it holds
+// no mark of a change, so the bounces of the light a change moved reach the ways that read them,
+// and while no change lets a way go every way keeps its light as a store given none does.
 public void keepSplitLight<W : IStoreUints, S : IStoreSums, L : IStoreLight, C : ISplitChanges>(W uints, S sums, L light,
     SplitFrame frame, SplitStore shape, uint index, float spread, C changes)
 {
+    // The first thread empties the sums of how far the ways taking frames alone moved that the
+    // frame after adds to, which no thread of this frame adds to or reads.
+    if (index == 0u)
+    {
+        uint emptied = splitSettleAt(splitLaidOut(shape)) + SplitSettleUints / 3u * ((frame.frame + 1u) % 3u);
+        for (uint k = 0u; k < SplitSettleUints / 3u; k++)
+            uints.store(emptied + k, 0u);
+    }
     uint side = splitSquareSide(shape.slots);
     uint cascade = 0u;
     uint first = 0u;
@@ -2912,22 +3012,59 @@ public void keepSplitLight<W : IStoreUints, S : IStoreSums, L : IStoreLight, C :
     float left = fresh ? 0.0 : asfloat(sums.loadRays(summed + 3u));
     uint packed = fresh ? 0u : sums.loadRays(summed + 2u);
     float squares = asfloat(packed & 0xFFFFFF00u);
-    float past = spread > 0.0 ? float(int(packed << 24u) >> 24) / 127.0 * spread : 0.0;
     uint count = counts & ((1u << SplitCountBits) - 1u);
     // A way that takes frames alone counts in place of its rays the frames it has left to take so,
     // which a frame that lets it go sets anew.
     uint stored = (counts & ~(SplitChangedBit | SplitAloneBit | SplitLetGoBit)) >> SplitCountBits;
     bool alone = !fresh && (counts & SplitAloneBit) != 0u;
     bool changed = letGo || !fresh && (counts & SplitChangedBit) != 0u;
-    uint frames = letGo ? SplitAloneFrames : alone ? stored : 0u;
+    uint frames = letGo ? SplitLetGoFrames : taken ? SplitTakenFrames + SplitLetGoFrames : alone ? stored : 0u;
     uint held = fresh || alone ? 0u : stored;
+    // The frames taken alone count down, a probe taken's past SplitTakenFrames, and end at the last
+    // that brings rays, or past the fewest of their kind at the first that brings rays where the
+    // frame before moved the light of the cascade's ways taking frames alone by no more than
+    // SplitSettleShare of it or SplitSettleSpreads times the root of the squares of their moves,
+    // sums this pass adds nothing to.
+    bool taking = frames > SplitTakenFrames;
+    bool least = taking ? frames + SplitTakenLeast <= SplitTakenFrames + SplitLetGoFrames + 1u
+        : frames + SplitAloneFrames <= SplitLetGoFrames + 1u;
+    bool still = false;
+    if (count > 0u && frames > 0u)
+    {
+        uint read = splitSettleAt(laid) + SplitSettleUints / 3u * ((frame.frame + 2u) % 3u) + 8u * cascade;
+        float moved = splitCarried(uints, read) - splitCarried(uints, read + 1u);
+        float grain = SplitSettleSpreads * sqrt(splitCarried(uints, read + 3u) * SplitSumScale);
+        still = abs(moved) <= max(SplitSettleShare * splitCarried(uints, read + 2u), grain);
+    }
+    bool settled = still && least;
+    // A way let go takes each of its frames alone's light alone, and the frame they end at holds
+    // its rays as the start of its mean. A probe taken's frames alone weigh alike the rays of those
+    // that read still, which the low 8 bits of its squares count up to 255 in place of the sum of
+    // the spreads its frames lie past its light (past), which a way taking frames alone keeps none
+    // of, so the frames a still field brings lose none of their rays. One that reads moving keeps
+    // its own light and counts none of its rays, so the mean starts again at the next, and the
+    // light from before its taking takes no share.
+    if (taking)
+        held = count == 0u || still ? packed & 0xFFu : 0u;
+    float past = spread > 0.0 && frames == 0u ? float(int(packed << 24u) >> 24) / 127.0 * spread : 0.0;
     if (count > 0u)
     {
         float4 mean = float4(float(sums.loadLight(summed)), float(sums.loadLight(summed + 1u)), float(sums.loadLight(summed + 2u)),
             float(sums.loadRays(summed))) / (SplitSumScale * float(count));
         float brought = (mean.x + mean.y + mean.z) / 3.0;
         float had = (kept.x + kept.y + kept.z) / 3.0;
-        if (spread > 0.0 && held >= SplitAgreeRays)
+        // A way taking frames alone that held light adds how far the frame's light moved from what
+        // it held to its cascade's sums of the frame, its moves up and down apart, which the frame
+        // after reads.
+        if (alone && kept.w >= 0.0)
+        {
+            uint adds = splitSettleAt(laid) + SplitSettleUints / 3u * (frame.frame % 3u) + 8u * cascade;
+            float moved = brought - had;
+            splitAddCarried(uints, adds + (moved >= 0.0 ? 0u : 1u), uint(round(min(abs(moved), SplitSettleMost) * SplitSumScale)));
+            splitAddCarried(uints, adds + 2u, uint(round(min(brought, SplitSettleMost) * SplitSumScale)));
+            splitAddCarried(uints, adds + 3u, uint(round(min(moved * moved, SplitSettleSquareMost) * SplitSumScale)));
+        }
+        if (spread > 0.0 && frames == 0u && held >= SplitAgreeRays)
         {
             float noise = max(sqrt(max(squares - had * had, 0.0)), SplitAgreeShare * max(brought, had));
             float lies = noise > 0.0 ? clamp((brought - had) / noise, -SplitAgreeMost, SplitAgreeMost) : 0.0;
@@ -2955,15 +3092,15 @@ public void keepSplitLight<W : IStoreUints, S : IStoreSums, L : IStoreLight, C :
         uints.store(marks, frame.frame + 1u);
     if (crosses)
         uints.store(marks + 2u, frame.frame + 1u);
-    // The last frame taken alone that brings rays holds them as the start of the way's mean, and
-    // the frames before it count down to it.
-    bool window = frames > 0u && (frames > 1u || count == 0u);
-    uint word = window ? (max(frames, 2u) - 1u) << SplitCountBits | SplitAloneBit : held << SplitCountBits;
+    bool window = frames > 0u && !(count > 0u && (frames == 1u || frames == SplitTakenFrames + 1u || settled));
+    uint counted = window ? (max(frames, taking ? SplitTakenFrames + 2u : 2u) - 1u) << SplitCountBits | SplitAloneBit
+        : held << SplitCountBits;
     if (changed && (window || held < SplitKeptRays))
-        word |= SplitChangedBit;
-    sums.storeRays(summed + 1u, word | (letGo ? SplitLetGoBit : 0u));
+        counted |= SplitChangedBit;
+    sums.storeRays(summed + 1u, counted | (letGo ? SplitLetGoBit : 0u));
     int sum = spread > 0.0 ? int(round(clamp(past / spread, -1.0, 1.0) * 127.0)) : 0;
-    sums.storeRays(summed + 2u, (asuint(squares) & 0xFFFFFF00u) | (uint(sum) & 0xFFu));
+    uint low = window && taking && (count == 0u || still) ? min(held, 0xFFu) : uint(sum) & 0xFFu;
+    sums.storeRays(summed + 2u, (asuint(squares) & 0xFFFFFF00u) | low);
     sums.storeRays(summed + 3u, asuint(left));
     light.keepLight(index, kept);
 }

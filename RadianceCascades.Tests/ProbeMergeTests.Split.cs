@@ -238,8 +238,12 @@ public sealed partial class ProbeMergeTests
                 Run(5, Shape.OwnLights);
                 for (int i = 0; FramesAlike && i < Shape.OwnLights; i++)
                 {
-                    ref var word = ref RaySums[SplitStoreShape.SumUints * i + 1];
-                    word = (word & SplitAloneBit) != 0 ? Math.Min(counts[i], (uint)SplitKeptRays) << 20 : word & ~(SplitChangedBit | SplitLetGoBit);
+                    // A probe taken counts the rays of its frames alone in the low 8 bits of its
+                    // squares, which a way taking none reads as the sum its light agrees by.
+                    ref var counted = ref RaySums[SplitStoreShape.SumUints * i + 1];
+                    if ((counted & SplitAloneBit) != 0)
+                        RaySums[SplitStoreShape.SumUints * i + 2] &= 0xFFFFFF00u;
+                    counted = (counted & SplitAloneBit) != 0 ? Math.Min(counts[i], (uint)SplitKeptRays) << 20 : counted & ~(SplitChangedBit | SplitLetGoBit);
                 }
                 setup[64] = 0;
                 for (int c = Shape.Cascades - 1; c >= 0; c--)

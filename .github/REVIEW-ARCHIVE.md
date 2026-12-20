@@ -1000,6 +1000,34 @@ Done in `3f99457` on 2026-12-18, green in run 50369907097.
     lowered to pass it. A host binds and times it in pairs at the three views, the lamp switch's
     frames beside. One commit, after item 63's first.
 
+65. **Item 56's start held without a host's three failures.** Written on 2026-12-19 from a host's
+    pin check. Three of its tests pass at `c724d59` and `1ff08e1` and fail to the same digits on
+    every run from `3f99457` on, `c0d1ea3` included: a room drawn into a texture far from the
+    origin (x 1140736, z 285696) reads 1.928 against 1.5; with a light at a fixed point while the
+    eye walks, the right wall moves 0.0397 a step against 0.02; a glow's penumbra with its wall
+    taken away reads 0.010958 against 0.0105. The start taken in a local frame about the probe
+    cell's corner reads the same to the bit on the first and within 0.0001 on the others, so the
+    projection's sums are not the fault. Two causes read from the code. Far out a point's place
+    reaches the kernel rounded to a step of 0.125, and `SplitSeat` (0.001) lies under that
+    rounding, so a start held at its point's height can sit on or under its own surface, and its
+    march (`alongUnlit` from the start, minimum 0) is kept or dropped by the rounding point by
+    point, where the origin's test leaves the face. And `start += normal * dot(origin - start,
+    normal)` sets each part's start on its seeing point's plane with both clear-way tests passed
+    per point, so a probe's light hangs on which points see it, a set that moves with the eye; the
+    walk reads near the origin, so precision is not its cause. The rule costs no time: lamps on,
+    the host's first view traces 52.78 ms at `3f99457`, 54.42 at `1ff08e1` and 18.07 at
+    `c0d1ea3`, the gain all the two lit sites'. Decided: the height a start is held at and the
+    start's march off its face both scale with the rounding at the point's place, never under it;
+    and a start does not hang on which point sees its probe, so two points on one surface give a
+    probe's part the same start. The bar: the host's three cases under their bounds at its pin
+    with none widened, item 56's walls as `3f99457` reads them, the ladder's rows no further from
+    the trace under LADDER.md's rule, the walk's step under 2%, a ladder scene moved to the far
+    room's place reading within its near reading's spread, and the trace no slower than
+    `c0d1ea3`'s beyond spread. Where no form meets the bar, the start of `c724d59` goes into
+    `c0d1ea3`'s two-site loop and item 56 reopens with its walls' figures, since a still light on
+    a walk comes before the walls' balance. One commit, after item 64's, before item 63's second
+    and item 61; the host's pin follows it.
+
 ## Replies archived
 
 Decision 6's first Reply, this file read against the tree at `6b7bcd8`, the last commit here and on
@@ -8141,6 +8169,87 @@ from frame 7, 5 and 8, its 90th part at frame 16 reading 0.119, 0.221 and 0.362 
 fail at 2 and 4. A probe that steady points see takes as many fewer rays a frame as the share, so
 the disagreeing rays the restart counts take more frames to gather, and `SplitAgreeRays` was not
 lowered to pass it. The frame takes no share field, so no host binds one.
+
+Item 65's start, in the commit carrying this line. No form met the bar, so the start of `c724d59`
+goes into `c0d1ea3`'s two-site loop (`splitPartStart`). A part's start above the finest lying nearer
+the point's surface than the point's start is raised along the normal to the point's start's height
+above the second cascade, and the second cascade's part keeps the point's start there. The host read
+its three cases under this start the same to every digit across two runs, the far room 0.999992
+against 1.5, the eye walk 0.0033195 against 0.02 and the glow 0.00991684 against 0.0105, by readings
+not committed.
+
+The forms were read on `c0d1ea3` by the host's three cases and by the box binding's corridor moved
+to the far room's place (x 1140736, z 285696) over 16 frames and 18,985 faces, given as the points
+past 2% and past 10% of their light near the origin and the mean ratio to it, by readings not
+committed. With no part's start moved the far corridor reads 0, 0 and 0.9999, so the box binding's
+far fault is the start alone. The start of `c0d1ea3` reads 4,728, 153 and 1.0061, against about
+8,500 to 10,200 points past 2% and a mean of 0.994 to 1.0003 between near draws. The start held in a
+frame about the probe cell's corner reads 1,985, 0 and 0.9991, and the host read it as `c0d1ea3` to
+every digit, 1.928, 0.0397 and 0.01096, so it was not taken. The start whose height and march scale
+with the rounding at the point's place reads 1,068, 0 and 1.0012, and the host read 1.0 and 0.0053
+with a glow of 0.0127 against 0.0105, so it was not taken. That form also moved the near mean from
+0.4696 to 0.4635, 1.3% under, and doubled the box walk's worst step of a group's mean on the
+ceiling's 42 points from 0.0092 to 0.0202. With the quarter spacing test of `c0d1ea3` added it read
+1.0, 0.0034 and 0.0126955 at the host, the glow failing, and was not taken. The start taken reads
+1,120, 0 and 0.9995, within the near spread, and its box walk's ceiling step reads 0.0193, under 2%
+and near the doubled figure, its other groups 0.0042, 0.0090 and 0.0125 against 0.0041, 0.0105 and
+0.0176. The field binding's error at the far place is its own rounding of a point's place, not the
+start's, recorded as read and not mended here.
+
+Where each part above the finest starts was counted by cascade in the field binding over the pillar
+room's eight cases at 32 frames, by readings not committed. Under `c0d1ea3`'s start and the three
+forms no part's start leaves the point's start, 94 to 100% of them stopped by the march along the
+ray toward the interval's start, so the line test, the walk and the rows read none of those forms.
+Under the start taken the second cascade's starts leave the point's start in five of the eight
+cases, 99,059 to 105,551 of 105,761, and are kept there in the other three, and that march passes.
+The likely cause of the stop is that `IRayHits.alongUnlit` from a start level with the face does not
+skip the face's own cells, which is unchecked and not mended here. In the box binding's corridor the
+start taken keeps 150,739 of the second cascade's 240,560 parts at the point's start, moves 74,236,
+holds 10,063 within a quarter spacing of the place and 5,522 for a face on the way.
+
+With the start taken the pillar room's line at 32 frames reads its first two thirds 0.677 of the
+light traced on the wall facing down z unmoved against 0.887 mirrored, with steps of 0.135 and
+0.119, 0.588 and 0.647 moved an eighth with the wall facing down z stepping 0.140, over 1.5 times
+the mirrored wall's 0.092, and 0.912 and 0.718 moved a quarter with steps of 0.118 and 0.096, each
+case holding a wall under the test's 0.8 (`dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~A_Line_Of_Light` with the skips taken out). Moved a half it steps 0.118 and
+0.112, reads 0.911 and 0.846 and passes. The three moves are skipped with one reason, the half keeps
+asserting, and item 68 takes the walls.
+
+Item 56's walls were read in the box binding at 64 frames over draws 0, 37, 101 and 211 against the
+box trace, as the mean line's steps and level over its first 17 points on the wall facing down z and
+the mirrored wall and the most the walls' levels lie apart in a third of the line, by readings not
+committed. Under `c0d1ea3`'s start the walls read 0.277 and 0.795 against 0.313 and 0.718 unmoved,
+0.076 apart, 0.130 and 0.776 against 0.134 and 0.658 moved an eighth, 0.127 apart, 0.129 and 0.767
+against 0.143 and 0.677 moved a quarter, 0.120 apart, and 0.250 and 0.776 against 0.319 and 0.685
+moved a half, 0.170 apart. Under the start taken they read 0.288 and 0.709 against 0.343 and 0.808,
+0.138 apart, 0.147 and 0.598 against 0.158 and 0.617, 0.208 apart, 0.141 and 0.509 against 0.158 and
+0.680, 0.278 apart, and 0.271 and 0.906 against 0.316 and 0.719, 0.219 apart. Both starts read under
+0.8 in places in the box binding, and the start taken reads the walls further apart at every move.
+
+With every start above the finest held at the point's start in the kernel alone, the test of the
+parts fails with 1,924 of the sums' uints off the parts marched apart, by a reading not committed,
+so that test catches a start that never leaves the point's start, and a sentence in its comment says
+so in place of a second test. The mirror follows the start taken, and the test reads 38,102 parts,
+7,612 of them starting toward their probe's place and 9,424 of the second cascade's kept at the
+point's start (`dotnet test RadianceCascades.Tests --filter FullyQualifiedName~SplitStoreTests`).
+
+LADDER.md takes the start taken's rows, read with `RC_LADDER` over the whole ladder, and their
+summary rows and walk read as item 56's reply gives the parent of `3f99457` to the last digit. They
+read nearer the trace on both summary means, 0.062 to 0.057 at the module's configuration and 0.075
+to 0.068 at an engine's, and on most scenes. Five rows read further, each by at most 0.007, the room
+with a door, from 0.005 and 0.007 to 0.006 and 0.011 at the module's and from 0.004 and 0.006 to
+0.006 and 0.013 at an engine's, the open box under a sky, from 0.005 and 0.006 to 0.006 and 0.009
+and from 0.005 and 0.007 to 0.006 and 0.012, the thin wall's shadow, its middle from 0.02010 to
+0.02067 and its edge from 0.04956 to 0.05012 at the module's and from 0.00840 to 0.00918 and from
+0.02795 to 0.02852 at an engine's against traced 0.00473 and 0.00359, the light on its back at the
+module's, from 0.06353 to 0.06614 against traced 0.06387, and the corridor walk's worst step at an
+engine's, from 0.009 to 0.011. The test of the ladder's scenes lit by itself ran out of memory
+beside the ladder in a 16 GB scope and passes alone in a 24 GB one (`RC_LADDER=.github/LADDER.md
+dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~The_Split_Store_Lit_By_Itself_Reads_The_Ladders_Scenes`, 1 h 16 min).
+
+The suite passes with the three moves skipped (`dotnet test RadianceCascades.Tests`).
 
 ## Decisions
 

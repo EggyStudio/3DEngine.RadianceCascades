@@ -6,6 +6,14 @@ kept under `.github/assets/readings` as WebP files named by their day, each on t
 says, and the notes written beside them as Markdown files named the same way. A line under Done
 names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit that closed it.
 
+## 2026-12-19
+
+Commits that day
+
+- `da31df7` A part's start lying nearer the point's surface is raised to the point's start's height
+  above the second cascade, the store's mirror and rows follow it, and three of the pillar room's
+  moves are skipped.
+
 ## 2026-12-18
 
 ![](.github/assets/readings/2026-12-18-item-56-court-plane-start.webp)
@@ -14,6 +22,10 @@ foot up, at the ladder's steady state at the module's configuration with the see
 rotated by 0 and by 37, before and after each part's start is held at its height off the surface,
 with the change less the parent in red and blue at a fifth of its mean, the north wall's high band
 4.4% and 4.9% darker by readings not committed.
+
+Done that day
+
+- Item 65 at `c0d1ea3`. Item 56's start held without a host's three failures.
 
 Commits that day
 

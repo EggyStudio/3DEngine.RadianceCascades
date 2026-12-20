@@ -109,8 +109,13 @@ public sealed partial class ProbeMergeTests
                 for (int w = 0; w < SplitStoreShape.BaseWays; w++)
                 {
                     var way = SplitStoreShape.BaseWays * finest[corner].Entry + w;
+                    // A way taking frames alone after a change holds no rays, its count's upper
+                    // bits the frames it has left so (SplitAloneBit), and a probe's way taking
+                    // them from its taking holds those the low 8 bits of its squares count.
+                    var count = store.RaySums[SplitStoreShape.SumUints * way + 1];
+                    var upper = count >> 20 & 0x1FF;
                     if (store.Light[4 * way + 3] >= 0)
-                        held.Add(store.RaySums[SplitStoreShape.SumUints * way + 1] >> 20);
+                        held.Add((count & 1u << 30) == 0 ? upper : upper > 256 ? store.RaySums[SplitStoreShape.SumUints * way + 2] & 0xFF : 0);
                 }
             held.Sort();
             if (at < 0 && held.Count > 0 && held[held.Count / 2] >= fill)
@@ -171,20 +176,14 @@ public sealed partial class ProbeMergeTests
             // every corner asked at two frames running stands with its probe above past the fill,
             // no pool refuses an ask from the fill, and a point's light steps between frames by
             // under two levels at the 99th part. No pool presses here, so without the gather's asks
-            // the light reads the same and the test fails by the asks alone, up to 246 and 238 of
-            // the corners a lit point reads and 209 and 210 of the probes above at half their cell
-            // standing unasked at a frame in the build's form, by readings not committed. The whole
-            // form runs where RC_LADDER is set, in 33 minutes on sixteen of a desktop's cores
+            // the light reads the same and the test fails by the asks alone. The whole form runs
+            // where RC_LADDER is set, since it takes over half an hour on sixteen cores
             // (RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
             // FullyQualifiedName~A_Still_Lamp_Box), filling to half the kept rays at nine points a
-            // lit point and an eighth at one and reading 60 frames, in 2048 slots its steps 0.565
-            // and 0.533 at nine points and 0.108 and 0.110 at one and its moves 3.507, 4.411, 1.520
-            // and 2.352, held under 1 and 6 levels at nine points and 0.3 and 4 at one, and in 1024
-            // slots its steps 0.690 and 0.658 and its moves 4.403 and 3.461, held under 1 and 6.
-            // Elsewhere, as in the build's run, the form fills to a quarter of the kept rays at
-            // frame 35 and reads 16 frames, its steps 1.084 and 1.192 and moves 4.455 and 3.681
-            // held under 2 and 6, in 171 seconds on four of a desktop's cores (taskset -c 0,2,4,6
-            // dotnet test RadianceCascades.Tests --filter FullyQualifiedName~A_Still_Lamp_Box).
+            // lit point and an eighth at one and reading 60 frames, its steps and moves held under
+            // 1 and 6 levels at nine points and 0.3 and 4 at one in 2048 slots and under 1 and 6
+            // in 1024. Elsewhere, as in the build's run, the form fills to a quarter of the kept
+            // rays and reads 16 frames, its steps and moves held under 2 and 6.
             var whole = !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("RC_LADDER"));
             // Each case's configuration, points a side of a lit point's square, slots and fill,
             // with the bounds on the 99th parts of a point's steps and of its move.

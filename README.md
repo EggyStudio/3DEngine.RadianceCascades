@@ -297,25 +297,48 @@ part from 0.706 to 0.494 by the 16th frame, under the 0.7 of its start its test 
 a way still behind the step where the mean over the four blended it with three others
 (`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
 FullyQualifiedName~The_Sun_Stepped`). Given the boxes a change lights (`ISplitChanges`), each way
-whose rays may cross one lets its history go, takes the light of each of the `SplitAloneFrames`
-frames from the change that bring rays alone, while `SplitAloneBit` marks it and the bits above
-`SplitCountBits` count the frames it has left to take so, and weighs the frames from the last of
-them alike until it holds `SplitKeptRays` rays, `SplitChangedBit` marking it from the change until
-then. The light a way's rays meet goes on moving over the frames after a change, a bounce a frame as
-the probes its hits read take the change in turn, so its first frames hold light the change has yet
-to reach. Weighed alike from the change they hold the way back until its cap, where each frame taken
-alone holds the bounces the change has reached by then at the grain of its own few rays, and the
-mean of the frames from the last of them leaves the frames before it out. A way whose rays no box
-crosses reads the change through the probes its hits read, so the merge marks each way whose merged
-light holds the light of a way let go at the frame (`SplitLetGoBit`, `splitMarkAt`), and a way whose
-ray met a face lit through a finest way so marked is let go at the frame after as a crossed way is,
-unless it holds the mark of a change, for `SplitMarkFrames` frames after a change last let a way go
-by crossing it. The court's sun stepped an hour from 14 to 13 and to 15, its store lit by itself,
-lies within a 20th of the light the store settles to by its parts from the 2nd and the 5th frame,
-0.008 and 0.012 at the 8th, at a grain about each part of 0.043 and 0.039 there and 0.019 and 0.022
-at the 16th, where weighing the frames alike from the change it lies within a 20th from the 2nd and
-the 9th, 0.009 and 0.050 at the 8th, at a grain of 0.022 and 0.051 there and 0.017 and 0.032 at the
-16th (`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
+whose rays may cross one lets its history go, takes the light of each frame from the change that
+brings rays alone, `SplitAloneFrames` of them at the least and more up to `SplitLetGoFrames` while
+the frame before moved the light of its cascade's ways taking frames alone, while `SplitAloneBit`
+marks it and the bits above `SplitCountBits` count the frames it has left to take so, and weighs
+the frames from the last of them alike until it holds `SplitKeptRays` rays, `SplitChangedBit`
+marking it from the change until then. The light a way's rays meet goes on moving over the frames
+after a change, a bounce a frame as the probes its hits read take the change in turn, so its first
+frames hold light the change has yet to reach. Weighed alike from the change they hold the way back
+until its cap, where each frame taken alone holds the bounces the change has reached by then at the
+grain of its own few rays, and the mean of the frames from the last of them leaves the frames before
+it out. A room whose faces give back much of the light they meet takes more bounces to settle than a
+fixed count of frames covers, so each way taking frames alone adds how far its light moved over the
+frame to its cascade's sums of the frame, its moves up and down apart, its light and the squares of
+its moves (`splitSettleAt`), each held in two uints that read it whole past 2^32
+(`splitAddCarried`), and a way ends its frames taken alone at the frame whose frame before moved
+the cascade's light by no more than the larger of `SplitSettleShare` of that light and
+`SplitSettleSpreads` times the grain of its moves. A probe taken takes its ways' frames alone so
+from its taking, from `SplitTakenLeast` of them up to `SplitTakenFrames` past those of a change, and
+each of its ways weighs alike the rays of those frames that read still, whose frame before moved its
+cascade's light within that bound, counting them up to 255 in the low 8 bits of its squares, which
+in a way taking no frames alone hold the sum of the spreads its frames lie past its light. A frame
+that reads moving gives the way its own light and counts none of its rays, so the mean starts again
+at the frame after, leaving out the light from before the taking and keeping every ray a field
+holding still brings. The sums add the moves up and down apart and read their difference, so a
+change that lights one part of a cascade and darkens another reads as settled sooner than one that
+moves its light all one way. Against weighing alike every frame of a probe taken from its taking,
+the floor behind the thin wall reads at the ladder's 64 frames a round the shadow's middle 0.02074
+of the lit light against 0.02067, its edge 0.05015 against 0.05012 and the wall's back 0.06672
+against 0.06614 at the module's configuration, traced 0.00473, 0.00359 and 0.06387, and the wall's
+back 0.05976 against 0.06015 at an engine's, and at 256 frames 0.02327 against 0.02316, 0.05624
+against 0.05595, 0.07245 against 0.07231 and 0.06985 against 0.06982, the floor past it as near its
+trace or nearer and the lamp wall the same at both (by readings not committed). A way whose rays no
+box crosses reads the change through the probes its hits read, so the merge marks each way whose
+merged light holds the light of a way let go at the frame (`SplitLetGoBit`, `splitMarkAt`), and a
+way whose ray met a face lit through a finest way so marked is let go at the frame after as a
+crossed way is, unless it holds the mark of a change, for `SplitMarkFrames` frames after a change
+last let a way go by crossing it. The court's sun stepped an hour from 14 to 13 and to 15, its store
+lit by itself, lies within a 20th of the light the store settles to by its parts from the 2nd and
+the 5th frame, 0.011 and 0.003 at the 8th, at a grain about each part of 0.043 and 0.038 there and
+0.018 and 0.020 at the 16th, where weighing the frames alike from the change it lies within a 20th
+from the 3rd and the 7th, 0.022 and 0.046 at the 8th, at a grain of 0.025 and 0.053 there and 0.015
+and 0.032 at the 16th (`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
 FullyQualifiedName~The_Courts_Sun_Stepped`). Read the same way and lit by itself, the lamp wall's
 second lamp switched on lies 0.371 off at the 8th frame keeping each way's history, 0.283 given the
 spreads and 0.093 given the box with its frames weighed alike, the third within a 20th from the 22nd
@@ -335,7 +358,7 @@ before them 0.049 and 0.012, and the store's rule 0.031 and 0.011 at the module'
 at an engine's, the ways let go in turn falling to none by the 32nd frame at the first and the 26th
 at the second (by readings not committed). The build's run reads given the box alone over fewer
 frames, 16 before the change and 40 after, against whose last 8 the lamp lies within 0.05 from the
-7th frame switched on and switched off and the strip's 90th part steps from 0.753 to 0.104 by the
+1st frame switched on and switched off and the strip's 90th part steps from 0.753 to 0.102 by the
 16th (`dotnet test RadianceCascades.Tests --filter FullyQualifiedName~A_Lamp_Switched`), where
 taking two frames alone and weighing the frames after by their order brings the lamp within 0.05
 from the 3rd frame both ways and taking eight leaves it switched on 0.057 off at the 8th and within
@@ -530,19 +553,23 @@ dark 8-bit pixel at the 99th part at an engine's configuration and the module's 
 dotnet test RadianceCascades.Tests --filter FullyQualifiedName~A_Still_Lamp_Box`). No pool presses
 there, so without the gather's asks its light reads the same while up to 246 and 238 of the corners
 its points read and 209 and 210 of the probes above stand unasked at a frame, by readings not
-committed. `SplitStoreShape.Bytes` gives the store's memory, 4 bytes a uint and 16 a float4 of
-light, 802.0 MB at the default shape of 16,384 slots to the finest pool and 6 cascades, the coarse
-pools taking most of it since a probe of the sixth cascade holds 32,768 ways. An engine binds the
-uints and the finest's merged light (`SplitStoreShape.FinestMergedLights`) whole and cuts the
-probes' own light (`SplitStoreShape.OwnLights`), each half of the sums and the coarse cascades'
-merged light (`SplitStoreShape.CoarseMergedLights`) into two bindings each at the cascade
+committed. The store's uints end in 192 (`SplitSettleUints`) past the marks of a change, the
+sums, for each of the last three frames and each of at most eight cascades, of how far the light of
+the ways taking frames alone moved, each in two uints, which `SplitStoreShape.Uints` counts, so an
+engine that sizes its buffer of uints by it holds them. `SplitStoreShape.Bytes` gives the store's
+memory, 4 bytes a uint and 16 a float4 of light, 802.0 MB at the default shape of 16,384 slots to
+the finest pool and 6 cascades, the coarse pools taking most of it since a probe of the sixth
+cascade holds 32,768 ways.
+An engine binds the uints and the finest's merged light (`SplitStoreShape.FinestMergedLights`) whole
+and cuts the probes' own light (`SplitStoreShape.OwnLights`), each half of the sums and the coarse
+cascades' merged light (`SplitStoreShape.CoarseMergedLights`) into two bindings each at the cascade
 `SplitStoreShape.LightCut` gives, as `splitLightCut` does on the GPU, ten bindings in all, the own
 light and each half of the sums below `SplitStoreShape.LightFirst` at the cut and from there, and
 the coarse merged light below `SplitStoreShape.MergedFirst` at the cut past the own light and from
 there. At the default shape the cut falls at the fourth cascade and each part holds within the 2^27
 bytes a storage binding holds on the least device, the own light taking 65,062,912 of them below the
 cut and 119,504,896 from it, a half of the sums as much, the coarse merged light 56,674,304 and
-119,504,896, the finest's merged light 60,817,408 and the uints 16,149,044. The store's test holds
+119,504,896, the finest's merged light 60,817,408 and the uints 16,149,812. The store's test holds
 each part within the bound at 1,024, 2,048, 8,192 and 16,384 slots, the counts an engine ships, and
 names the part and the count that passes it (`dotnet test RadianceCascades.Tests --filter
 FullyQualifiedName~SplitStoreTests`).
@@ -651,9 +678,9 @@ asked for at the module's configuration, while under the lintel the second and t
 room with a door, 0.006 from its trace on the mean against 0.030, under the lintel, 0.016 against
 0.299, in the open box under a sky, 0.006 against 0.175, in the long hall, 0.030 against 0.063, each
 of whose parts reads above its trace, and in the vestibule off the sunlit court, 0.038 against
-0.088, and farther in the court, whose high wall takes 0.965 of its trace, 0.022 against 0.014, in
-the closed box with one lamp, whose floor and walls take 0.804 and 0.733 of their trace, 0.264
-against 0.249, and behind the thin wall, whose floor past it takes 0.811 of its trace, 0.209 against
+0.088, and farther in the court, whose high wall takes 0.966 of its trace, 0.022 against 0.014, in
+the closed box with one lamp, whose floor and walls take 0.802 and 0.733 of their trace, 0.265
+against 0.249, and behind the thin wall, whose floor past it takes 0.812 of its trace, 0.209 against
 0.129 (`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
 FullyQualifiedName~The_Ladder`).
 

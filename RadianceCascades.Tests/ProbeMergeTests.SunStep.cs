@@ -117,26 +117,18 @@ public sealed partial class ProbeMergeTests
     {
         // The court's sun stepped from 14 to 13 and to 15, the store warmed 512 frames under the
         // sun at 14 and each step read over 48 frames under each rule against the mean of the last
-        // 16 of 640 frames a store gives under the sun after. Given the court as changed, the
-        // store's own rule, which lets each way the step crosses go, takes each of the
-        // SplitAloneFrames frames from the step alone and weighs the frames from the last of them
-        // alike, brings the worst part to 0.008 and 0.012 by frame 8, within a 20th from frames 2
-        // and 5, and the drop with its frames weighed alike to 0.009 and 0.050, from frames 2 and
-        // 9. Each frame taken alone holds the grain of its own few rays, so the store's rule reads
-        // a grain of 0.043 and 0.039 at frame 8, and the mean of the frames from the last of them
-        // brings it to 0.019 and 0.022 by frame 16, held under 0.030 and 0.053, where the drop
-        // alone reads 0.022 and 0.051 at frame 8 and 0.017 and 0.032 at frame 16. The restart on
-        // spreads reads 0.101 and 0.373 at frame 8 and the kept history 0.124 and 0.445, the first
-        // within a 20th from frame 45 under the sun at 13 and the second at neither hour by frame
-        // 48. A settled store's last frames lie within 0.0003 of their mean by part with a grain of
-        // 0.0008 at most, though they share their rays with that mean, and a store of 256 rays a
-        // way read against one settled apart reads a grain of 0.003. The court standing still with
-        // every way let go under the store's rule reads a grain of 0.042 at frame 8 and 0.022 at
-        // frame 16, so the few rays a fresh way holds give about all of the grain at both hours (by
-        // readings not committed). The whole test takes 4,690 seconds on 16 of a desktop's cores,
-        // since a store lit by itself asks for every probe its hits read, and 16 frames before the
-        // step and 40 after took 307 seconds on four cores and left the stores unsettled, so it
-        // runs where RC_LADDER is set (RC_LADDER=.github/LADDER.md dotnet test
+        // 16 of 640 frames a store gives under the sun after, by the worst of its parts and the
+        // grain about it. Given the court as changed, the store's own rule lets each way the step
+        // crosses go, takes the frames from the step alone, SplitAloneFrames of them at the least
+        // and more while its cascade's light moves, and weighs the frames from the last of them
+        // alike. The test holds that under that rule the worst part lies within a 20th of the
+        // settled light by frame 8 at both hours, and that the grain about it at frame 16 lies
+        // under 0.030 and 0.053, which bounds what the few rays of the frames taken alone leave in
+        // the light by then. The other rules, each way's history kept, the restart on spreads
+        // and the drop with its frames weighed alike, are read beside it to show what the store's
+        // rule gains. A store lit by itself asks for every probe its hits read, and fewer frames
+        // before the step and after leave the stores unsettled, so the whole test takes over an
+        // hour on 16 cores and runs where RC_LADDER is set (RC_LADDER=.github/LADDER.md dotnet test
         // RadianceCascades.Tests --filter FullyQualifiedName~The_Courts_Sun_Stepped). Where
         // RC_PICTURES names a folder it writes there the court unfolded at frame 8 as PFMs and the
         // layouts of its two sheets, drawn by the Tools module's chart.py and sheet.py.
@@ -226,9 +218,9 @@ public sealed partial class ProbeMergeTests
             // Each step read from the store at 14 under each rule side by side, keeping each way's
             // history, letting a way go once its frames' sum past its light reaches
             // SplitAgreeSpread, and, given the court as changed, letting each way the change
-            // crosses go and weighing its frames after alike, the drop alone, or taking each of the
-            // SplitAloneFrames frames from the change alone and weighing the frames from the last
-            // of them alike, the store's own rule.
+            // crosses go and weighing its frames after alike, the drop alone, or taking the frames
+            // from the change alone while its cascade's light moves, SplitAloneFrames of them at
+            // the least, and weighing the frames from the last of them alike, the store's own rule.
             var cases = hours.SelectMany((hour, h) => rules.Select(rule => (Hour: hour, H: h, Rule: rule))).ToArray();
             var read = new (float Part, float Grain)[cases.Length][];
             var views = new float[cases.Length][];
