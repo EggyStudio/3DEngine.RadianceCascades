@@ -13,8 +13,8 @@ public sealed partial class ProbeMergeTests
     /// </summary>
     /// <remarks>
     /// Its runs go side by side as far as the bytes free at its start hold them, so it shares a
-    /// collection with CornerSights, whose two stores of the corridor's shape would take from
-    /// those bytes while the runs hold them.
+    /// collection with CornerSights and CarriedLamps, whose stores of the corridor's shape would
+    /// take from those bytes while the runs hold them.
     /// </remarks>
     [Collection(nameof(Origins))]
     public sealed class Origins(ITestOutputHelper output)

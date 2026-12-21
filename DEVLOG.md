@@ -6,6 +6,16 @@ kept under `.github/assets/readings` as WebP files named by their day, each on t
 says, and the notes written beside them as Markdown files named the same way. A line under Done
 names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit that closed it.
 
+## 2026-12-21
+
+![](.github/assets/readings/2026-12-21-item-72-carried-lamp.webp)
+The floor of a room lit by itself seen from above at frames 1 and 4 after its lamp is carried from
+over the partition's left half to over its right, gathered from the split store before and after a
+let-go way lends its kept light at half the frames that bring it no rays and its points take fresh
+rays, beside the store that held the lamp there all along, with each less that store in red and blue
+at its mean and the change less the parent at a tenth of it, the left half's light left behind at
+frame 4 0.647 of frame 1's before and 0.548 after by readings not committed.
+
 ## 2026-12-20
 
 Done that day
@@ -73,6 +83,10 @@ Commits that day
   cell from its ask's adds its rays to the probe the ask picked.
 
 ## 2026-12-16
+
+Done that day
+
+- Item 63 at `d11a434`. A part's hit shaded once, then the published single march read.
 
 Commits that day
 
