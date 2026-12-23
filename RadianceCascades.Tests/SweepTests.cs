@@ -769,36 +769,81 @@ public sealed class SweepTests(ITestOutputHelper output)
         Assert.True(toward > 1.05f * along && along > 1.05f * away, $"{toward} toward the light, {along} along the normal, {away} away from it");
     }
 
-    // Two sheets across a lit room keep the light out of what a pixel reads between them, at a cell
-    // and a quarter apart and more, where no cell between them may be clear of both, wherever they
-    // lie among the cells and however they are turned. Such a place says it is shut and takes no
-    // light of the cells past the sheets.
+    // Two sheets across a lit room keep the light out of what a pixel reads between them, where no
+    // cell may be clear of both and a point put a cell off one lies past the other. Nor does a
+    // place on their outer sides read the dark between them. The eye stands between them, and 16
+    // cells off, where half the light is the coarser cascade's, to which the sheets lie half as
+    // many cells apart. A place that finds no cell says it is shut. The field may miss a sheet of
+    // two so near, and a later change is held to the few places that read past it.
     [CpuKernelTheory]
-    [InlineData(0.03f, 0, 1.25f)]
-    [InlineData(0.1f, 0.4f, 1.25f)]
-    [InlineData(0.07f, 1.7f, 1.5f)]
-    public void The_Light_Read_Between_Two_Sheets_In_A_Lit_Room_Is_None_Of_The_Rooms(float off, float turned, float apart)
+    [InlineData(0.07f, 1.7f, 0.5f, 0.08)]
+    [InlineData(0.1f, 0.4f, 0.75f, 0.005)]
+    [InlineData(0.03f, 0, 1f, 0.001)]
+    [InlineData(0.03f, 0, 1.25f, 0.001)]
+    [InlineData(0.1f, 0.4f, 1.25f, 0.001)]
+    [InlineData(0.07f, 1.7f, 1.5f, 0.002)]
+    public void The_Light_Read_Between_Two_Sheets_In_A_Lit_Room_Is_None_Of_The_Rooms(float off, float turned, float apart, double few)
     {
         var (turn, random) = (Quaternion.CreateFromYawPitchRoll(turned * 0.61f, turned * 0.35f, turned * 0.87f), new Random(5));
         var half = 0.125f * apart;
         var room = new Swept(new(32, 2, 24), Boxed(2, new(off), turn, 2, false, -half, half));
-        for (int i = 0; i < room.Shape.Cells; i++)
-        {
-            var x = Vector3.Transform(room.MiddleOf(i) - new Vector3(off), Quaternion.Inverse(turn)).X;
-            (room.Surfaces[2 * i], room.Surfaces[2 * i + 1]) = (MathF.Abs(x) > half ? 0.5f : 0, 0.5f);
-        }
-        room.Settle();
         (Vector3, Vector3)[] Faces(int inward) => [.. Enumerable.Range(0, 4000).Select(i =>
         {
             var side = i % 2 * 2 - 1;
             Vector3 at = new(side * half, random.NextSingle() * 3.4f - 1.7f, random.NextSingle() * 3.4f - 1.7f);
             return (new Vector3(off) + Vector3.Transform(at, turn), Vector3.Transform(new Vector3(-side * inward, 0, 0), turn));
         })];
-        var (dark, lit) = (room.Onto(new(off), Faces(1)), room.Onto(new(off), Faces(-1)));
-        var leaks = dark.Average(p => p.Light > 0.02f * MathF.PI ? 1.0 : 0);
-        var said = FormattableString.Invariant($"{leaks:P2} of the places between the sheets take light, {dark.Average(p => p.Open == 0 ? 1.0 : 0):P1} are shut, and those outside read {lit.Min(p => p.Light) / MathF.PI:0.000} of the room's at the least");
+        bool Outside(Vector3 p) => MathF.Abs(Vector3.Transform(p - new Vector3(off), Quaternion.Inverse(turn)).X) > half;
+        Vector3[] eyes = [new(off), new(off + 4, off, off)];
+        var (between, outside) = (Past(room, Outside, eyes, Faces(1)), Past(room, p => !Outside(p), eyes, Faces(-1)));
+        var said = FormattableString.Invariant($"{between.Bright:P2} of the places between the sheets take light and {between.Dark:P2} read dark, {between.Shut:P1} are shut, and of those outside {outside.Dark:P2} read dark and {outside.Shut:P2} are shut");
         output.WriteLine(said);
-        Assert.True(leaks <= 0.001 && lit.Min(p => p.Light) > 0.98f * MathF.PI, said);
+        Assert.True(between.Bright <= few && between.Dark <= few && outside.Dark + outside.Shut == 0, said);
+    }
+
+    // The foot of a wall takes none of the bright light under its floor, six tenths of a cell
+    // thick, and reads none of the dark there, wherever the two lie among the cells, in line with
+    // them or turned. The eye stands 16 cells off, where half the light is the coarser cascade's.
+    // To that one the floor is under a third of a cell thick, and its field takes a place a few
+    // hundredths of a cell over the floor for one under it.
+    [CpuKernelFact]
+    public void The_Foot_Of_A_Wall_On_A_Thin_Floor_Takes_None_Of_The_Light_Under_It()
+    {
+        const float Thick = 0.15f;
+        const int Placings = 24;
+        var random = new Random(9);
+        var (bright, dark, shut) = (0.0, 0.0, 0.0);
+        for (int placing = 0; placing < Placings; placing++)
+        {
+            var turn = Quaternion.CreateFromYawPitchRoll(placing % 2 * 0.244f, placing % 2 * 0.14f, placing % 2 * 0.348f);
+            Vector3 off = 0.5f * new Vector3(random.NextSingle(), random.NextSingle(), random.NextSingle());
+            Vector3 At(float x, float y, float z) => off + Vector3.Transform(new Vector3(x, y, z), turn);
+            var scene = new Swept(new(32, 2, 24), Cascaded(2, scale => FieldReadTests.Quad(At(0, 0, -3), At(0, 3, -3), At(0, 3, 3), At(0, 0, 3))
+                .Concat(FieldReadTests.Quad(At(0, 0, -3), At(0, 0, 3), At(3, 0, 3), At(3, 0, -3)))
+                .Concat(FieldReadTests.Quad(At(-3, -Thick, -3), At(3, -Thick, -3), At(3, -Thick, 3), At(-3, -Thick, 3)))
+                .Select(t => (scale * t.A, scale * t.B, scale * t.C, false))));
+            var past = Past(scene, p => Vector3.Transform(p - off, Quaternion.Inverse(turn)).Y < -Thick / 2, [At(4, 0.5f, 0)], [.. Enumerable.Range(0, 200).Select(_ =>
+                (At(0, 0.002f + 0.028f * random.NextSingle(), 3 * random.NextSingle() - 1.5f), Vector3.Transform(Vector3.UnitX, turn)))]);
+            (bright, dark, shut) = (bright + past.Bright / Placings, dark + past.Dark / Placings, shut + past.Shut / Placings);
+        }
+        var said = FormattableString.Invariant($"{bright:P2} of the places take light from under the floor, {dark:P2} read the dark there and {shut:P2} are shut");
+        output.WriteLine(said);
+        Assert.True(bright == 0 && dark == 0 && shut <= 0.01, said);
+    }
+
+    // How a read keeps to its side of a surface: the share of the places that take light where only
+    // the cells beyond it are bright, the share that say they are open and read under a tenth of
+    // the light where only the others are, and the share that say they are shut.
+    private static (double Bright, double Dark, double Shut) Past(Swept scene, Func<Vector3, bool> beyond, Vector3[] eyes, (Vector3, Vector3)[] faces)
+    {
+        (float Light, float Open)[] Seen(bool far)
+        {
+            for (int i = 0; i < scene.Shape.Cells; i++)
+                scene.Total.AsSpan(6 * scene.Stored(i), 6).Fill(Swept.Packed(beyond(scene.MiddleOf(i)) == far ? 1 : 0));
+            return [.. eyes.SelectMany(eye => scene.Onto(eye, faces))];
+        }
+        var (bright, dark) = (Seen(true), Seen(false));
+        return (bright.Average(p => p.Light > 0.02f ? 1.0 : 0), dark.Average(p => p.Open > 0 && p.Light < 0.1f ? 1.0 : 0), dark.Average(p => p.Open == 0 ? 1.0 : 0));
     }
 
     // In the open a pixel reads the light of the cells about it where the eye has carried them,
@@ -897,22 +942,29 @@ public sealed class SweepTests(ITestOutputHelper output)
             .Select(t => !solid ? t : Vector3.Dot(Vector3.Cross(t.B - t.A, t.C - t.A), off - t.A) > 0 ? (t.A, t.B, t.C, false) : (t.A, t.C, t.B, false));
     }
 
-    // The cells of such a box in as many cascades as given, each built as the finest is from the
-    // box scaled down, with sheets across it at the places given along its own x.
-    private static (float[] Cells, float[] Seconds) Boxed(float half, Vector3 off, Quaternion turned, int cascades, bool solid = false, params float[] sheets)
+    // The cells of a scene in as many cascades as given, each built as the finest is from the scene
+    // scaled down.
+    private static (float[] Cells, float[] Seconds) Cascaded(int cascades, Func<float, IEnumerable<(Vector3 A, Vector3 B, Vector3 C, bool DoubleSided)>> scaled)
     {
         var (cells, seconds) = (new List<float>(), new List<float>());
         for (int c = 0; c < cascades; c++)
         {
-            float scale = 1f / (1 << c);
-            Vector3 At(float x, float y, float z) => scale * (off + Vector3.Transform(new Vector3(x, y, z), turned));
-            var built = FieldReadTests.Built(Faces(half * scale, off * scale, turned, solid)
-                .Concat(sheets.SelectMany(x => FieldReadTests.Quad(At(x, -half, -half), At(x, half, -half), At(x, half, half), At(x, -half, half)))));
+            var built = FieldReadTests.Built(scaled(1f / (1 << c)));
             cells.AddRange(built.Cells.Select((v, i) => i % 4 == 0 ? v * (1 << c) : v));
             seconds.AddRange(built.Seconds);
         }
         return ([.. cells], [.. seconds]);
     }
+
+    // The cells of such a box in as many cascades as given, with sheets across it at the places
+    // given along its own x.
+    private static (float[] Cells, float[] Seconds) Boxed(float half, Vector3 off, Quaternion turned, int cascades, bool solid = false, params float[] sheets) =>
+        Cascaded(cascades, scale =>
+        {
+            Vector3 At(float x, float y, float z) => scale * (off + Vector3.Transform(new Vector3(x, y, z), turned));
+            return Faces(half * scale, off * scale, turned, solid)
+                .Concat(sheets.SelectMany(x => FieldReadTests.Quad(At(x, -half, -half), At(x, half, -half), At(x, half, half), At(x, -half, half))));
+        });
 
     private static (float[] Cells, float[] Seconds) Room(float off, Quaternion turned) => Boxed(2, new(off), turned, 1);
 

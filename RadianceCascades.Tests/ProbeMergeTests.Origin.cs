@@ -35,7 +35,7 @@ public sealed partial class ProbeMergeTests
         // standing a step the other way with its origin held at the world's, rounded as a float
         // rounds them there, and at each read takes no more points further than one of 256 levels
         // of the read's 99th part from the room at the world's origin than that room does. The
-        // runs go one after another, since a store and the copies its reads gather from take
+        // runs go one after another, since a store and the copy of it a read gathers from take
         // gigabytes. The whole form, each lit point seen by 16 by 16 points over 64 frames' warm,
         // runs where RC_LADDER is set (RC_LADDER=.github/LADDER.md dotnet test
         // RadianceCascades.Tests --filter FullyQualifiedName~Origins), and elsewhere by 4 by 4
@@ -96,15 +96,18 @@ public sealed partial class ProbeMergeTests
                     store.StepOrigin(by.X, by.Y, by.Z);
                     store.Seen(SplitRun.Floats(Handed(seen)));
                 }
-                var reads = new List<float>(new SplitRun(store, Handed(seen)).Gather());
+                // A copy of the store lives until the call that made it returns in a debug build,
+                // so each read makes its own in a call of its own and the run holds one at a time.
+                float[] Read() => new SplitRun(store, Handed(seen)).Gather();
+                var reads = new List<float>(Read());
                 store.Frames(warm - warm / 2);
-                reads.AddRange(new SplitRun(store, Handed(seen)).Gather());
+                reads.AddRange(Read());
                 store.Lit(CellLightBy(Both));
                 store.Changed((Hand(room.Low), Hand(room.High)));
                 for (int f = 0; f < 2; f++)
                 {
                     store.Frames(1);
-                    reads.AddRange(new SplitRun(store, Handed(seen)).Gather());
+                    reads.AddRange(Read());
                 }
                 return [.. reads];
             }

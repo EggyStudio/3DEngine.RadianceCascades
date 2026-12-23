@@ -89,12 +89,8 @@ public sealed partial class ProbeMergeTests
                 var most = 0f;
                 if (scene.Dark is not null)
                 {
-                    // A point of the dark room facing the wall lies nearer it than the read can
-                    // part from the light behind, so the leak is that of the room's other faces.
-                    float[] Dark((Vector3, Vector3)[] at) => [.. onto(at).Select(l => l.Light / litLight)];
-                    most = Dark([.. scene.Dark.Where(p => p.Item2.X == 0), .. DarkFacePoints(OnFace)]).Max();
-                    var facing = Dark([.. scene.Dark.Where(p => p.Item2.X != 0)]);
-                    said += $", the dark room {Invariant(most, "0.00000")} of the lit light at the most and {Invariant(facing.Average(), "0.000")} a thousandth before the wall facing it";
+                    most = onto([.. scene.Dark, .. DarkFacePoints(OnFace)]).Max(l => l.Light) / litLight;
+                    said += $", the dark room {Invariant(most, "0.00000")} of the lit light at the most";
                 }
                 read[j] = (said, each.HeldOut || (most < 0.001f && far.All(r => r.Far <= Worst)),
                     each.HeldOut ? [] : [.. far.Where(r => !r.Dim).Select(r => r.Far)]);

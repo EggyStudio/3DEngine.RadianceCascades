@@ -164,18 +164,23 @@ buffers.
 An engine lights a pixel by one call, `lightOnto`, in whichever pass it shades in, with the eye the
 cascades lie about, the place seen, the normal of its face, which places the read, and the way the
 light is taken about, the normal the pixel is shaded with, so a normal map shapes this light too. It
-gives the light and the share of it that was read, 0 where walls shut every cell about the place,
-and an engine takes a neighboring pixel's light there. A thin leaf's far side is asked with both
+gives the light and a 1 beside it, or a 0 where walls shut every cell about the place, and an engine
+takes a neighboring pixel's light there and nowhere else. A thin leaf's far side is asked with both
 normals turned about, and fog takes the light onto the six axes, added up over 6 pi. The call reads
-the field's distance once at most pixels and 15 times at the most, by an edge, in each of the one or
-two cascades it reads.
+the field's distance once at most pixels, in each of the one or two cascades it reads. By an edge it
+reads it 15 times there and up to 20 more on the way back to the face, by readings not committed.
 `sweep_read_hand_kernel.slang` among the tests' kernels binds it.
 
-The read has four limits, in cells of the cascade a place is read from.
+The read has five limits, in cells of the cascade a place is read from.
 
-- A face closer than a cell and a quarter to a wall may take the light behind that wall, so two
-  walls that near each other may let the light from past either of them into what is read between
-  them.
+- A face closer than three quarters of a cell to a wall may take the light behind that wall, 1 place
+  in 150 at six tenths of a cell, 1 in 60 at half a cell, 1 in 6 at four tenths and most of them at
+  three tenths, by readings not committed.
+- A floor thinner than half a cell lets some of the light under it through to the wall on it, since
+  the cells' stops miss it. On a floor a quarter of a cell thick 1 place in 200 of the wall's lowest
+  three cells takes some, by readings not committed. A wall whose face runs on down through its floor
+  leaves the floor's inside open beside it, and there light comes to the wall's foot through a floor
+  of nearly a cell too.
 - A wall with no thickness gives the field no side, so within a few hundredths of a cell of the edge
   two such walls meet along, and in a corner of three, a place may read the light of the wall's
   other side. Among walls with an inside none does.

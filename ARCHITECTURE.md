@@ -115,9 +115,15 @@ By an edge the cell out along the normal lies in or behind the second wall howev
 taken, and a pixel that asked it would read nothing, a dark band along every edge of a room. So the
 cell asked holds a point pushed off the second wall too, along the field's slope, twice at the most.
 The push picks that cell alone. Were the light read at the pushed point, it would step along a line
-where the push sets in. Between walls so close that no cell is clear, the pixel is told that nothing
-was read and takes its neighbor's light. The coarser cascade's cells would not serve, since they see
-past more walls than the finer one's.
+where the push sets in.
+
+A point a cell off the face may lie past a sheet that hangs before it, and a push goes on through a
+floor that the field, in cells wider than the floor is thick, takes for one above the point. The
+cells there hold the far side's light. So the pushes read the field of the place's own cascade, also
+where they find a cell of the coarser one. From a pushed point the way back to the face is walked in
+steps too short to pass over a surface, and where one lies on it no cell is asked. Between walls so
+close that no cell is clear, the pixel is told that nothing was read and takes its neighbor's light.
+The coarser cascade's cells would not serve, since they see past more walls than the finer one's.
 
 A cascade's light goes over into the next coarser one's between 11 and 21 of its cells from the eye
 (`SweepFade`, `SweepReach`). While the field follows the eye that is the eye's distance alone, so

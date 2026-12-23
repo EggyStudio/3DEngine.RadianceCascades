@@ -927,3 +927,67 @@ Item 72's carried lamp, its forms and readings, stands in REVIEW-ARCHIVE.md unde
 
 Item 73's reading, closed, item 74's mend and item 75's first six commits stand in REVIEW-ARCHIVE.md
 under Replies archived.
+
+Item 75's mend of the read's pushed point is the commit with this reply, for that alone, and
+`rc_sweep.slang` is 817 lines and `SweepShape` 88 with it. The figures below are by readings not
+committed but where a row is named.
+
+- **The causes are two.** In a gap of a cell or less the lift alone lands past the far sheet. At a
+  wall's foot the coarser cascade's field takes a place a little over a thin floor for one under it,
+  and the push goes on down. So `lightIn` reads the field in the place's own cascade also where it
+  finds a cell of the coarser one, at the same number of reads, and from a pushed point it walks the
+  way back to the face in steps of twice `MarchHit` and reads nothing where a surface lies on it. A
+  point that was not pushed walks nothing back.
+- **A point behind the surface it was pushed off, refused without a read, did not stand.** It closes
+  the gaps as well, but by the edges of a room it shuts places that read rightly, up to 33 in 100 of
+  those within 0.4 of a cell of an edge at half a cell of slack and 15 at 0.6, since the slope
+  strays there. `The_Light_On_A_Closed_Rooms_Faces_Reads_Whole_To_Their_Edges` fails with it and
+  passes with the walk, 0 in 100 shut in the solid rooms and 0.45 to 0.63 among sheets, where 0.10
+  to 0.60 were. The ladder has no place so near an edge, so it is blind to this.
+- **The gap's row.** `The_Light_Read_Between_Two_Sheets_In_A_Lit_Room_Is_None_Of_The_Rooms` holds
+  six gaps from two eyes, the second 16 cells off, and counts the places that read under a tenth of
+  the light on their own side beside those that take the far side's.
+
+  | Gap in cells | Take the far side's light before and after | Read dark before and after |
+  |---|---|---|
+  | 0.5, turned | 100% and 6.8% | 100% and 6.8% |
+  | 0.75, turned | 100% and 0.40% | 100% and 0.40% |
+  | 1 | 50% and 0% | 50% and 0% |
+  | 1.25 | 50% and 0% | 50% and 0% |
+  | 1.25, turned | 50% and 0% | 45% and 0% |
+  | 1.5, turned | 46% and 0.11% | 36% and 0.11% |
+
+  Over 48 placings from 16 cells off 1.7% remain at 0.5, 0.64 at 0.6, 0.13 at 0.75 and 0.01 at 1,
+  where the field keeps no plane of one of the two sheets. At 0.4 it is 16% and at 0.3 86%, and the
+  README says so. No place on the sheets' outer sides reads dark or is shut. The specks fit the
+  second column, and the engine's two places say whether they are it.
+- **The foot's row.** `The_Foot_Of_A_Wall_On_A_Thin_Floor_Takes_None_Of_The_Light_Under_It` reads
+  the wall's lowest eighth of a cell on a floor 0.6 of a cell thick at 24 placings. Before, 3.1% of
+  the places take light from under the floor, all of them at the worst placing. After, none does,
+  none reads dark and none is shut.
+- **What stays comes through the stops.** On a floor a quarter of a cell thick 0.55% of the places
+  in the wall's lowest three cells take some light from under it with the cell they ask on the right
+  side, 0.05% at half a cell and none from three quarters. Where a wall's face runs on down through
+  its floor the floor's inside lies before that face, and a turned floor 0.9 of a cell thick lets
+  light to up to 30% of the places in the lowest eighth of a cell. The README names both.
+- **A shut cascade.** Where the place's own cascade is shut the light is 0 in all four, and where
+  the coarser one alone is, the own cascade's light stands in whole. So w is 1 or 0, and the comment
+  on `lightOnto` says that a caller takes a neighbor's light where it is 0.
+- **The ladder.** Every light in it is the same before and after, 0.0217 from the trace on the mean
+  and 0.0836 at the most at the engine configuration, 0.0149 and 0.0649 at the module's. The share
+  that reads 0 goes from 4 of 1,640 places to 32 at the first and from none to 32 at the second.
+  They are the dark room's 32 places a thousandth before the wall it shares with the lit one, which
+  read 0.88 and 1.01 of the lit room's light before. The ladder's check of the dark room holds them
+  too from this commit on.
+- **The cost.** 2.94 reads of the field a place on the mean at the engine configuration, where it
+  was 2.95, and 1.43 at the module's, where it was 1.31. In the open it is one read a cascade as
+  before. By an edge it is 15 in a cascade and up to 20 more for the walk, 50 at the most over both
+  cascades in the rows.
+- **The build.** The run of `71b769b` took 50 minutes on Ubuntu, so the court's row stays as it is.
+  The new cases take about 14 seconds together.
+- **A test's memory.** Beside the new rows the suite ran out of memory twice in
+  `The_Lamp_Room_Handed_Against_The_Frames_Origin_Reads_Far_From_The_Worlds_Origin_And_Across_A_Step_As_At_It`,
+  where it did not at `71b769b` in as many minutes. A debug build kept each copy of the split's
+  store until the run that made them ended. Each read makes its copy in a call of its own, the
+  room alone holds 4.9 GB at the most where it held 7.9, and the suite passes with item 78's commit
+  under it.
