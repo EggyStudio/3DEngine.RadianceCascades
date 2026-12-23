@@ -1301,6 +1301,345 @@ other.
   origins test, which ran out of memory under 16 GB. It passed alone under the same 16 GB. It reads
   the split, whose kernels this commit does not touch.
 
+### Item 34, its text until 2026-12-23
+
+34. **The store's bounce read against the grid's full bounce at four places.** Found on 2026-11-29
+    in the same host at the pin to d99169e, where with the store lighting its own hits four tests
+    fail that pass with the grid's full bounce at the same pin, the floor behind the penumbra's wall
+    at 0.00028, over a fiftieth of its peak, where the grid leaves it dark, the wick's reference at
+    2.4 percent of its pixels off against a bound of 2, the grazing floor at 0.129 against 0.06, and
+    the corridor walk at High swinging 1.159 against 1.07 where the grid's bounce swings 1.014; the
+    door's settled wall reads 1.17 of the reference with its bottom right part at 2.66. The floor
+    behind the wall is a leak and goes first. The hit's light read half a spacing off the hit
+    (`splitHitLift`) or a seed standing past the wall lights a point the wall hides, and the ladder
+    gets a scene of a lit floor behind a thin wall under a lamp. The other three are read for their
+    cause after it, the swing on the walk against the store's history. No bound moves. After item
+    33, before item 28. The host read the leak at the pin on 2026-11-29. The floor behind the wall
+    takes 0.00023 against a path-traced 0.00002, 0.00007 with the hits' bounce at zero, and it comes
+    through the hits on the wall's back face reading the finest probes on the lattice plane at x
+    1.25, which lies on that face; leaving those probes out of a hit's read gives 0.00008, probes
+    under a quarter spacing off the hit's face left out 0.00007, except with the lattice plane
+    inside the wall, where 0.00035 to 0.00013 stays; neither the seeds nor the trilinear fallback
+    moves it. A second leak stands under either bounce, the floor from 1.8 to 2.0 lit at 0.0072 to
+    0.0116 where the reference holds it in the lamp's umbra at 0 to 0.0004, so the gather itself
+    reads light past the wall there, read with the first. The door's part at 2.66 is the hits
+    reading seeded probes, 0.90 and the wall 0.80 with none read, 1.56 and 1.04 with the seeds
+    behind the reading hit's face left out, the part noisy to about 0.5. Counted on the CPU kernel
+    in the host's penumbra scene on 2026-11-29, by readings not committed, the leak stands with no
+    bounce at all, the umbra from 1.3 to 1.9 reading 0.0104 and 0.0098 against a traced 0.00095, so
+    it comes through the cascade-1 merge. The cascade-1 probes at x 1.5 hold the rays of the wall
+    top's points, which pass over the wall to the lamp, and the probe at 1.75 takes them at
+    agreement 1.0 since both stop their rays within the interval, one at the lamp and one at the
+    wall; a box-exact test of the segment from the probe's interval end to each corner's interval
+    start drops those corners, 88 percent of the probe at 1.5's light. The rest, from 1.75 to 2.0,
+    is the cascade-1 spacing pulling the umbra's edge about a finest spacing in through the open
+    corners at x 2.0 and 2.5. The fix goes in the merge's corner weight and not the gather's sight
+    rule, a field march of each corner's gap along the way, from the probe's interval end to the
+    corner's interval start, which brings the field into the merge pass and the host's binding; its
+    cost read on the CPU kernel and in the host's frame. The spacing's pull at the edge stays as the
+    spacing's own and is read again after item 28. The hits' read of the finest probes on a face's
+    plane stays under this item only where it reads over the trace once the merge's march is in.
+    First commit at 29384cb on 2026-11-29, pushed at 22:52, 251 tests green on the desk in 21
+    minutes. The merge marches the gap to each probe above but the one at half the cell
+    (`splitGapSight`), a surface met within half the slack of either end passing, the slack an
+    eighth of the spacing; the merge pass takes the field's hits, which a host rebinds. The walk
+    steps 0.006 and 0.003 at an engine's configuration against 0.012, the dark room 0, the wall
+    point 1.049 and 0.962, the swing at the worst points 0.0001 and 0.0003 against 0.046 and 0.038.
+    The umbra reads 0.0083 and 0.0050 against 0.00095, so the item stays open for the world-fixed
+    read of the field, tried if the host's floor test still fails at the pin. The ladder keeps the
+    thin wall's scene, its shaded parts read in the leak form in both columns under the fiftieth's
+    guard, and the split reads 0.070 and 0.346 at the module's configuration against 0.072 and
+    0.349, its leak 2.199 and 1.275 at the shadow's edge against the grid's 5.629 and 3.329. The
+    merge pass costs 167.2 s against 129.1 under the lintel. Its run is green on the three systems
+    at 23:30, Linux in 38 minutes; the item stays open.
+
+    On 2026-11-30 the world-fixed read of the field is refused by its figures. It takes the first
+    cascade of the field holding the gap whose cell is at least the probe's spacing, but a gap past
+    that cascade's reach falls into the next as the field's cascades snap about the eye, so the
+    whole walk steps 0.042 against 0.012 at an engine's configuration, as with the gap's start read
+    as met alone, and static it moves the umbra under 1 percent. The gap's start read as met brings
+    the umbra at 1.3 to 1.5 to the trace, 0.00113 against 0.00111, and costs the walk the same
+    0.042, so neither change is committed and the bound stands. The umbra at 1.6 to 1.9, 0.0059 to
+    0.0183 against the trace's 0.0011 to 0.0006, lies on the line from the umbra's 0.0011 at 1.5 to
+    the lit floor's 0.0217 at 2.0, cascade 1's probe seeing the lamp over the wall at its spacing of
+    0.5, the lit floor at 2.2 to 2.5 reading under its trace as the other side of that spread; no
+    variant moves it, so it is the spacing's own and is read after item 28, as ruled. The item stays
+    open with nothing to commit; the host's floor test holds at 0.0190 of its peak at both pins. The
+    world-fixed variant later passed its ladder 3 of 3 at both configurations and failed the whole
+    walk at an engine's configuration as before, so it stays refused.
+
+    The host's door wall swings between runs, read on 2026-12-02 at the pin with no code changed.
+    The wall's bottom right sixth reads 1.16, 1.04, 1.36, 1.05 and 1.32 of its trace over five runs
+    and its top right 1.82 once and 1.23 to 1.33 in the rest, each run's three frames within 0.03 of
+    each other, the probes taken once a run about 375 frames before the first capture and held to
+    the last, none younger than 16 frames, the gather's weights the same across runs to 0.002 and
+    the pixels with identical weights carrying 0.96 to 1.00 of the change, so the swing lies in the
+    store's light and not in the gather; a store with no history should read the same between runs
+    to within the rays' noise. Read here with the remainders, by which probes of the sixth differ
+    between two runs and whether their rays' ways or their hits differ.
+
+    Read on 2026-12-02 by probe and way at the seated trace, every pair's light times its carried
+    weight summed to the gather. No light merges along a finest way the point's ray ends at. The
+    largest single term at both places is the point's ray start lifted a fixed 0.161 off the surface
+    (+0.219 of the trace at the floor past the wall, +0.113 at the lamp wall's top left, linear in
+    the height toward 1.00 at the seat); the stored light over the probes' places (+0.087 and
+    +0.072) is the same start again through the deposits, and the merge's reach against the points'
+    own rays (-0.375 and +0.023) is measured on a baseline the start sets. The shape ruled from the
+    table is one change, the points' rays starting at the seat under the reference's own convention,
+    a thousandth off along the normal with the own face not read as a hit and a ray that never
+    leaves the surface band within a cell counted as blocked, no fixed or cell-scaled lift, the
+    deposits following; the floor past the wall, the top left, the lamp's edge and the walk's step
+    read seated against their bounds and the table read again on the new baseline before any commit.
+
+    Read on 2026-12-02 at 17:20 with the seated start, by readings not committed. The start's term
+    goes at both places and the lamp wall's top left comes to its trace (1.017 at the module, 1.031
+    at the engine), while the floor past the wall reads under (0.681 and 0.706), the lamp's edge on
+    every face reads 0.794 and 0.715 against a bound of 0.125, and the engine's walk steps 0.195 at
+    worst where its still readings hold. At the floor past, the probes' places see 0.013 of the
+    light at cascade 1 where the points' own seated rays deposit 0.354 and the stored light holds
+    0.293, so the lift was masking the places' parallax at the shadow's edge. The seated start stays
+    the candidate convention and nothing is committed. Two readings come before the next shape. The
+    first is the trace's and the gather's profiles along the floor away from the shadow's edge and
+    across the lamp's edge, a quarter cell a step over two cells each side, which tells a blur the
+    spacing cannot resolve (the test point moves a cell from the edge and the item closes on the
+    seated start) from an under everywhere past the edge (the gather's weights by agreement are the
+    next shape). The second is the engine's step by cause, whether its rays end in the seat band in
+    one frame and leave it in the next, the band read against the engine's field cell.
+
+    Read on 2026-12-02 at 18:30, both readings by readings not committed. The profiles show the
+    gather as the trace blurred over one spacing at the shadow's edge and agreeing beside it, then
+    under by a near-constant share from a cell past the edge (the floor's rows 0.948, 0.461 and
+    0.674 of the trace at a quarter, three quarters and five quarters of a cell past) and 0.75 to
+    0.82 along the whole of the lamp's edge, with one probe carrying the whole weight at every knot,
+    so the shortfall is in the probes' stored light from their feeders and not in the weights or the
+    edges. The engine's walk steps from the band's block itself, whichever cell the band is read in,
+    and a short walk with the band never blocking reads 0.009 at worst and 0.006 at the 99th part,
+    inside its bounds. The band's block is ruled the first suspect for the rows and the edge too,
+    since the grazing ways carry the faces' own bounce; the next reading is the rows, the edge, the
+    top left, the walk and the ladder's thin wall and dark room with the band never blocking, which
+    is the shape if the four are inside their bounds with no leak, and otherwise one probe's feeders
+    by place and face against its place's trace.
+
+    Read on 2026-12-02 at 19:40 with the band never blocking, by readings not committed. The walk
+    holds at both (the engine 0.010 at worst and 0.004 at the 99th part), the dark room reads zero,
+    the thin wall's shaded parts fall to 0.205, 0.118 and 0.075 of the lit light at the module
+    against the committed 0.292, 1.165 and 0.167, while the lamp's edge on every face reads 0.835
+    and 0.745, the floor past the wall 0.735 and 0.555 and the top left 1.087 and 1.082. The one
+    probe at the lamp's edge is fed by four wall points whose light along the facing ways matches
+    its place's within a percent, its light all through the merge, and it reads 0.948 of its place's
+    trace. An analytic gather with every way holding its exact mean reads the lamp's edge 0.869 and
+    0.815 through the finest's 16 ways a half and 0.994 and 0.981 through cascade 1's 64, the
+    floor's rows 1.109, 0.937 and 1.112 through the 64, so the shortfall left is the finest
+    cascade's angular resolution at the gather. Ruled at 19:45 in two steps. The seated start with
+    the band never blocking is committed as the convention with every reading and the item open. The
+    next shape is read before it is built, the gather merging the last step itself at cascade 1's
+    angular resolution, each of the 64 ways a half taking the finest probe's own interval light and
+    through along its finest parent and cascade 1's light along the way, weighed by the cosine at
+    the way's middle, no new storage, its reads a point sized against the present gather's.
+
+    Read on 2026-12-02 at 21:00, the gather merging the last step itself at cascade 1's 64 ways a
+    half holds the whole walk at both configurations (the engine 0.011 at worst and 0.004 at the
+    99th part) and costs about 43 times the present gather a point on matched cores (85 against 1.9
+    microseconds at the module, 79 against 1.8 at the engine), since it reads the cascade above
+    again for every way. Chosen at 21:15 from three ways put as a selection, the finest probes keep
+    their merged light at cascade 1's 64 ways instead of 16, so the gather reads eight probes by 64
+    ways with no read above and no new march, about twice the present reads, the finest probes'
+    storage four times; read in a scratch tree at the module and the engine before it is built, with
+    the lamp's edge, the rows, the top left, the thin wall, the dark room, the walk, the gather's
+    time a point and the memory a finest probe and at the engine's slots.
+
+    Read on 2026-12-02 at 23:50 in a scratch tree of 600c3cf with the chosen shape, by readings not
+    committed. The ladder's eleven scenes read 0.058 and 0.065 from their trace on the mean at the
+    module's configuration and an engine's, against 0.078 and 0.088 at 600c3cf and the dense grid's
+    0.093 and 0.116; the worst parts 0.361 and 0.452 (0.432 and 0.588), the leak 0.182 and 0.164,
+    the dark room 0, the lamp's edge fed by every face 0.959 and 0.900, the floor past 0.802 and
+    0.636, the court's high wall 0.946 and 0.942 (0.796 and 0.791), every part moving toward its
+    trace by more than three thousandths but the lamp wall's left column (1.100 and 1.112 at the
+    module), the lintel's deepest part (1.023) and the vestibule's ceiling (1.047); the gather 2 to
+    3 times the present a point (5.3 against 2.7 microseconds at the module), the frames unmoved,
+    the finest probe 3,328 bytes against 1,792 and the engine's store at 32,768 slots 48 MiB more.
+    Ruled as the item's change at 23:55 and built, with the merge into the finest keeping the four
+    child ways, the finest probes storing 128 ways, the gather weighing each child by its middle
+    cosine, the lamp's edge test's skip lifted, the store tests, sizes and README following, and
+    every declaration a host must follow named in the reply.
+
+    Read on 2026-12-03 at 02:30 on the built shape, by readings not committed. Under the ladder's
+    warm the court's spreads sun step reads 0.743 of its start at frame 16 against the bound of 0.7
+    (0.663 at `600c3cf`), the other eight cases passing; the court's lit points take all of their
+    light from above, and a variant whose finest children keep the mean over the four ways reads as
+    `600c3cf` to the third place, so the lag is the light above along one child way behind the step
+    where the mean blended it with three others, not a stale way. Held with that cause in a test of
+    its own, the bound unchanged, as the item's remainder beside the own rays' over; the shape's
+    commit follows the ladder's run.
+
+### Item 58, its text until 2026-12-23
+
+58. **The passes' cost brought as low as it goes, the readings held.** Written on 2026-12-06 from
+    the direction of that evening. The kernels this module owns take 27.2 to 30.0 ms of the
+    engine's frame at its three Sponza views at 800 by 450, 9.1 to 10.2 ms of it the trace, with
+    785 MB for the store. The engine's item 339 reads each pass's time at the pin after item 31; this item takes
+    the largest first, each cut one commit with the CPU kernel's results unchanged to the bit or the
+    ladder no further from the trace, the walk's step under 2%, the engine's times before and after
+    beside it and the store's memory with them. The published method's 8.6 ms for its Sponza stands
+    as a known point, not a bound.
+
+    Its notes from the engine's tables of 2026-12-06 to 2026-12-10, the order of the cuts and the
+    facing table's plan, are in the archive under this item's continued name, with the facing
+    table's reply. The facing table is at `45d4b38`. At a host's three views at 1920 by 1080 at
+    `High`, two rounds under the exclusive lock at its pin `116892e1` with the table built in, by
+    readings not committed, the trace reads 21.53, 19.25 and 18.98 ms against 42.58, 39.48 and
+    35.28 under the loop, the split's passes 56.2, 50.6 and 54.1 ms against 78.4, 71.5 and 72.6,
+    and the table's own pass 0.85 ms. The next cuts are the gather's reads of the merged ways, about
+    16 to 21 ms at `85b0e8c1`'s reading, and the sight's marches, 4.31 to 6.64 ms over the four
+    passes that march it at `93d391e`'s, each read again at the host's pin of `45d4b38` before one
+    is chosen. Cut 4 stays parked unbuilt. After item 59.
+
+    A host's reading of 2026-12-12 at its pin `7645bd59` with the module at `45d4b38`, 1920 by 1080
+    at `High` with the device rays on, four rounds under the exclusive lock, splits the trace of
+    21.59, 18.99 and 18.81 ms at its three views by leaving one part at a time out of the hits. The
+    rays alone take 5.86, 5.81 and 4.42 ms, the hits' light 15.73, 13.18 and 14.39. Of the hits'
+    light, `splitHitLight`'s probes' light takes 13.62, 12.13 and 13.19: each probe's share toward
+    the hit 6.61, 5.69 and 6.02, its facing light's four loads 5.60, 4.87 and 4.91, and the ask for
+    the next frame 4.44, 3.00 and 3.94, that last confounded since fewer probes stand without it.
+    The host's own light at the hit takes 5.06, 4.15 and 4.67. The parts overlap, and the base
+    varies between runs by 0.06, 0.47 and 0.59 ms. Each of a hit's eight probes costs a table find,
+    one load from its ways' block and four from its facing block, two places apart in the 788 MB
+    store. The probes' reads at the hit stand beside the gather's reads and the sight's marches as
+    a candidate for the next cut, read again at the host's pin before one is chosen.
+
+    The gather's reads first, in form (b): the facing table built from the 128 child ways and the
+    gather reading it in place of the loop over the merged ways. On the module's processor pass 7
+    falls from 29.4 to 9.4 G and pass 13 rises from 69.7 to 229.5 G; at a host, where the gather
+    runs a pixel and the table a probe, the net cut is estimated at 153 G a frame at the least. The
+    edge reads 0.964 and 0.893, the order test 0 of 1536, and the switched lamp passes. The ladder
+    of 2026-12-13, 309 minutes, moves both ways: nearer on the mean at both configurations (0.057
+    to 0.054, 0.068 to 0.066), the court by far, but the leak higher at both (0.06614 to 0.06836,
+    0.06015 to 0.06463), the worst part higher at the second (0.441 to 0.473), and the wall under
+    a lamp further at both. By LADDER.md's rule it stands above the committed store at neither.
+    Decided: not committed as it stands. The cause is split first in a scratch ladder of the four
+    moved scenes (the wall under a lamp, the thin wall, the open box, the court) with the hits
+    reading the new table and the gather the loop, and a mend proposed from its figures; a finer
+    facing grid only if the split puts the moves on the gather's reads off the axes, and the
+    gather left on the loop if no form stands above the committed store. A form is committed on a
+    whole ladder that stands above the committed store at both configurations by LADDER.md's rule.
+
+    Way (2), read on 2026-12-14 on a scratch tree with the hits on the new table and the gather on
+    the loop, 76 minutes on the four moved scenes: the hits alone bring the court nearer (.022/.035
+    to .003/.005 at the first configuration, .039/.064 to .018/.032 at the second), lower the thin
+    wall's leak (.06614 to .06376, .06015 to .05834) and bring the wall under a lamp nearer on the
+    mean; the gather's table read makes every bad move, the wall-facing parts about 2% of the trace
+    lower and the leak higher. Cause: the table's normals sit at the 6 by 6 cells' middles, so a
+    point facing ±x or ±y reads on the rim between the halves, 2.95% of its weight on ways behind
+    it and 5.5% off the cosine. Decided: way (3) with the normals at the cells' corners, 8 a side
+    (130 normals), so every axis reads its exact cosine sum and the off-axis stray falls from 3.62%
+    to 1.97% on the mean and from 8.34% to 6.51% at the worst (a model's figures); the table pass
+    costs 1.81 times as much and grows from 18.87 to 34.08 MB, the net cut at a host still
+    estimated at 10 to 14 ms. Built on form (b)'s tree, the store tests run with one read added:
+    the table's value against the loop's at random normals on the four scenes' stored light, mean
+    and worst, for the corners and for (b)'s middles. Then the four scenes' ladder, and the whole
+    ladder only if they stand above the committed rows; the commit rule above stands.
+
+    Read at a host on 2026-12-14 with its lamps on at 1080p: the module's gi_split_trace takes 63.0,
+    46.0 and 53.3 ms at its three views, beside the host's own largest pass at 73.6, 13.7 and 62.7
+    after its cuts; the trace with the lamps on is the next of this item's reads once the gather's
+    form is settled.
+
+    Way (3) read on 2026-12-14: the corners table equals the loop at every normal it holds and reads
+    each axis by one normal; on the four scenes' stored light its stray off the axes is about 0.55
+    of the middles' (by light, the wall .021 against .035, the thin wall .053 against .088, the
+    open box .006 against .011, the court .024 against .041), and none at the axes. The four
+    scenes' ladder, 97 minutes: the leak and the means nearer at both configurations (the thin
+    wall's leak .06614 to .06119 and .06015 to .05515), but the thin wall's worst .441 to .446 at
+    the second configuration and the wall under a lamp's .096 to .110 at the first; at every
+    ladder face the gather reads as the loop does, so the rises are the hits' cosine read of the
+    merged ways. Not committed. Decided: the thin wall and the wall under a lamp read first in
+    scratch, the hits that move on them named; then, unless a mend stands the whole form above,
+    the change split in two: the gather alone on the corners table, the hits on the committed
+    table, committed on a whole ladder equal to the committed rows at both configurations with its
+    stray recorded and a host's three views read with a sheet before the pin moves; the hits'
+    cosine read a light change of its own under LADDER.md's rule.
+    The rises read by class on 2026-12-14: both are the hits' read at an axis turning exact, the
+    thin wall's back and the lamp cube's +x faces darker on the first (76% of the move), the floor
+    and the near walls brighter on the second, and no class or read keeps the whole form above the
+    committed rows. The split built in scratch: the hits on the committed table, the gather on a
+    second table of 130 corner normals, one pass keeping both (34 MB more at 16,384 slots); store
+    tests 25/25; its whole ladder equal to the committed rows at both configurations, the store 513.8
+    to 530.0 MB at 8,192 slots.
+
+    Committed at `ba03ddc` and pushed on 2026-12-14: the gather on the corners table, the hits on
+    the committed table, the whole ladder equal to the committed rows at both configurations, the
+    gather table's stray off the loop by light .054 and .051 on the thin wall, .022 and .021 on the
+    wall under a lamp, .006 on the open box and .024 on the court, none at the axes. Decided: the
+    hits' cosine read of the merged ways is closed as read, since way (3)'s whole ladder raised the
+    thin wall's worst and the wall under a lamp's at one configuration each where the gather read as
+    the loop, so it stands above at neither and no ladder is spent on it again. Next, the table
+    pass's count (keepSplitFacings, 69.7 to 488.2 G in the Origins test's short form) brought as low
+    as it goes with the kept light equal on the store tests, each gather normal's facing ways and
+    their cosines taken once for every probe rather than at each; the ladder is run again only if a
+    kept value moves. A host's three views with a sheet and the passes' times at a host come before
+    the pin moves, read by the host's session.
+
+    `ba03ddc`'s run is red on macOS alone, read from its test results on 2026-12-16: the gather
+    normals' store test reads 0.000016 against its bound of 1e-5, where Ubuntu and Windows pass and
+    278 of 279 pass on macOS. Verdict: the bound, not the kernel; the sum over every merged way
+    carries a weight of tens and that runner's compiled kernel orders and fuses its multiply-adds
+    apart from the test's sum by a few units in the last place. Decided: the test bounds each
+    normal's difference by the size of its own sum, under 1e-6, in a commit of its own with the
+    three comment mends, and a host's pin moves to that commit once its run is green.
+
+    The sight's marches counted at `0450bd8` on 2026-12-16, nothing committed: S, the sight's march
+    ended 0.45 of the slack short, reads 0.70% under with the light equal, and B, the ask's cell kept
+    for the trace, 1.66% under with the light equal and a buffer a pixel in each host. Decided: both
+    wait for a host's times of the ask, the trace and the causes' read at its pin. B goes in if the
+    trace's pick of the seen cell reads 0.3 ms or more at a host's view, in the form of a byte a
+    pixel naming one of the eight corners, with the interface change named in the commit and the
+    README (N 7.1). S rides with it only once a field march with its step cap reads equal where the
+    cap falls between the shortened end and the full one. Next, D4: a `splitWayOf` that takes no
+    angle, counted on the hits' pass, a light change under LADDER.md's rule, committed only with
+    every ladder row no further from the trace and the pass at least a tenth under.
+
+    2026-12-16, after D4 at `3d3793d`: the shape's layout (`splitLaidOut`), counted at about 662
+    instructions a thread and the hits' pass 1.122 to 0.961 G with the shape laid once, waits on a
+    host's time like B. Its fields are uniform, so a device may lay them once a wave, and a CPU
+    count cannot rank it. The host times the hits' and the probes' keeping passes with the laid
+    fields filled from its side in a scratch tree; the layout is taken if the two read at least
+    0.3 ms together at a view, in the form the figure favors, the host passing the fields
+    (an interface change named under N 7.1) or the store keeping them, and never where a pass
+    exits before its layout, which the count shows dearer.
+
+    2026-12-16, a host's read at `0450bd8`: the trace's pick of the seen cell takes 6.68 to 8.77 ms
+    at the three views and the ask's sight 1.11 to 2.11, so B goes in, a byte a pixel naming one of
+    the eight corners, the interface change named in the commit and the README (N 7.1); S rides with
+    it on the condition above. The layout read 2.20 to 2.81 ms off the hits' and the probes' keeping
+    passes together, so it is taken; filled from the host, its fields took the push constants from
+    80 to 176 bytes, past the 128 every device guarantees. Decided: the fields packed so the
+    constants stay within 128 bytes, 48 for the laid fields, if the hits' pass keeps its count, and
+    otherwise a buffer the host fills once a frame, an interface change under N 7.1. The sky share's
+    corner marches read 1.55 to 1.84 ms of the gather, past 0.3, so one function gives the eight
+    corners' sights to `gatherSurface` and `splitSkyAlong`, the kernel's results unchanged to the
+    bit. The merge's 0.12 to 0.21 ms and the ask's 0.02 to 0.20 ms over the pin before read higher
+    beyond their spread and are read last. Order: B with S, the layout, the corner sights, then the
+    merge's rise, one cut a commit, the host timing each at its pin.
+    B done at `927b213`, pushed on 2026-12-16: the trace reads the corner the ask kept, every trace's
+    cell the ask's pick over two corridor frames, and the hand kernel 58 instructions shorter. S is
+    refused, since a capped march reads unequal at caps 2 to 4, each sight that differs turning from
+    hidden to seen; it stays out until a form leaves a capped march's reading unchanged. Decided:
+    the layout in the 36-byte form, the side and the pool firsts of cascades 1 to 8, the own and
+    merged firsts worked from them past each pass's exits; the 12 bytes left stay unspent unless
+    the count shows one worked field costing more than a tenth of what the laid form saves.
+
+    Decided on 2026-12-17 from the draft over a host's figures at `d11a434`. The next cut is the
+    hit's facing reads. The 45d4b38 to 0450bd8 rise is separated first by a scratch form with the
+    gather facings in a region of their own, its first in the layout's spare bytes, the light the
+    same to the bit. A host times that form's cascade 0 merge in pairs against `d11a434` and, in the
+    same sitting, the trace with the facing reads left out, so one host run sizes both. The half
+    form is built only if the leave-out saves at least a tenth of the trace at two of the three
+    views. Before it is laid, the largest facing at the sunlit scenes is read against a half's range
+    with room to spare, and a shared-exponent form in four bytes is counted beside it if it falls
+    short. Its light is read against the ladder before any host time. The ask's rise of 0.008 to
+    0.029 ms is the layout's running sum and is closed as read. The order: item 56's commit, the
+    split of the rise, then the half form on those figures.
+
 ### Item 75, the pixel's read with two lifts to choose from, until 2026-12-23
 
     Next commit, the pixel's read, one function: the light onto a face turned any way at a place in

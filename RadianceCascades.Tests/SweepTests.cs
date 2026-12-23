@@ -808,30 +808,80 @@ public sealed class SweepTests(ITestOutputHelper output)
     [CpuKernelFact]
     public void The_Light_Read_In_The_Open_Goes_Over_Into_The_Coarser_Cascades_With_The_Eyes_Distance()
     {
+        Vector3 middle = new(20, -12, 8), eye = middle + new Vector3(1.1f, -0.7f, 0.4f);
+        GoesOver(OpenAir(middle, middle), eye, cells => (cells - 11) / 10);
+    }
+
+    // A cascade that trails the eye by 20 of its cells, as after a jump or under a small budget for
+    // the field, is left 30 cells from its middle, 10 from the eye on the side it trails on, so a
+    // place past its side reads the coarser cascade's light and not that of the cell at its edge.
+    [CpuKernelFact]
+    public void A_Place_Past_The_Side_Of_A_Cascade_That_Trails_The_Eye_Reads_The_Coarser_Ones_Light()
+    {
+        Vector3 eye = new(20, -12, 8);
+        GoesOver(OpenAir(eye - new Vector3(5, 0, 0), eye), eye, cells => cells / 10);
+    }
+
+    // The field's cascades are built finest first, so after a jump the coarser one may lie where
+    // the eye was. A place it does not hold takes the light of the finer one alone.
+    [CpuKernelFact]
+    public void A_Coarser_Cascade_Left_Behind_By_A_Jump_Gives_A_Pixel_None_Of_Its_Light()
+    {
+        Vector3 eye = new(20, -12, 8);
+        GoesOver(OpenAir(eye, eye + new Vector3(0, 20, 0)), eye, cells => cells < 21 ? 0 : 1);
+    }
+
+    // Where the field follows the eye the eye lies at most 9 cells off a cascade's middle, and
+    // there a pixel reads the same light wherever the middle lies, so none shifts on a wall when a
+    // cascade moves. The bound is what a place counted from another corner rounds to.
+    [CpuKernelFact]
+    public void A_Pixel_Reads_The_Same_Light_With_The_Eye_Up_To_9_Cells_Off_A_Cascades_Middle()
+    {
+        var random = new Random(3);
+        Vector3 eye = new(20, -12, 8), way = Vector3.Normalize(new(0.3f, -0.8f, 0.52f));
+        float Out() => random.NextSingle() * 20 - 10;
+        (Vector3, Vector3)[] faces = [.. Enumerable.Range(0, 20000).Select(_ => (eye + new Vector3(Out(), Out(), Out()), way))];
+        var about = OpenAir(eye, eye).Onto(eye, faces);
+        foreach (var (fine, coarse) in new[] { (new Vector3(9, -9, 9), new Vector3(-9, 9, -9)), (new(-9, 0, 4), new(9, -9, 0)) })
+        {
+            var most = OpenAir(eye + 0.25f * fine, eye + 0.5f * coarse).Onto(eye, faces).Zip(about, (l, r) => MathF.Abs(l.Light / r.Light - 1)).Max();
+            Assert.True(most < 1e-5f, $"{most} off with the finer cascade {fine} and the coarser one {coarse} of its cells away");
+        }
+    }
+
+    // Two cascades of open air about a middle each, the light in it as OpenLight has it and twice
+    // that in the coarser one.
+    private static Swept OpenAir(Vector3 fine, Vector3 coarse)
+    {
         var far = new float[2 * 4 * 64 * 64 * 64];
         for (int i = 0; i < far.Length; i += 4)
             far[i] = 100;
-        Vector3 middle = new(20, -12, 8), eye = middle + new Vector3(1.1f, -0.7f, 0.4f);
-        var open = new Swept(new(64, 2, 24), (far, new float[2 * 3 * 64 * 64 * 64]), [middle, middle]);
-        float Of(Vector3 at) => 1 + 0.05f * (at.X - 8);
+        var open = new Swept(new(64, 2, 24), (far, new float[2 * 3 * 64 * 64 * 64]), [fine, coarse]);
         for (int cell = 0; cell < open.Shape.Cells; cell++)
-        {
-            var light = (cell < open.Shape.Cells / 2 ? 1 : 2) * Of(open.MiddleOf(cell));
-            var exponent = (int)MathF.Floor(MathF.Log2(light)) + 1;
             for (int face = 0; face < 6; face++)
-                open.Total[6 * open.Stored(cell) + face] = (uint)MathF.Round(light * MathF.Pow(2, 9 - exponent)) | (uint)(exponent + 15) << 27;
-        }
+                open.Total[6 * open.Stored(cell) + face] = Swept.Packed((cell < open.Shape.Cells / 2 ? 1 : 2) * OpenLight(open.MiddleOf(cell)));
+        return open;
+    }
+
+    private static float OpenLight(Vector3 at) => 1 + 0.05f * (at.X - 8);
+
+    // Holds the light read from the eye on along x to that of the two cascades by the share of the
+    // coarser one, given by the finer one's cells from the eye.
+    private static void GoesOver(Swept open, Vector3 eye, Func<float, float> share)
+    {
         var way = Vector3.Normalize(new(0.3f, -0.8f, 0.52f));
         var faces = Enumerable.Range(0, 200).Select(i => (eye + new Vector3(i * 0.03f, 0, 0), way)).ToArray();
         var seen = open.Onto(eye, faces);
-        var worst = 0f;
+        var (worst, where) = (0f, 0f);
         for (int i = 0; i < faces.Length; i++)
         {
-            var over = Math.Clamp((i * 0.03f / 0.25f - 11) / 10, 0, 1);
-            var (fine, coarse) = (Of(faces[i].Item1 + 0.25f * Out(way) * way), 2 * Of(faces[i].Item1 + 0.5f * Out(way) * way));
-            worst = MathF.Max(worst, MathF.Abs(seen[i].Light / (fine + over * (coarse - fine)) - 1));
+            var cells = i * 0.03f / 0.25f;
+            var over = Math.Clamp(share(cells), 0, 1);
+            var (fine, coarse) = (OpenLight(faces[i].Item1 + 0.25f * Out(way) * way), 2 * OpenLight(faces[i].Item1 + 0.5f * Out(way) * way));
+            var off = MathF.Abs(seen[i].Light / (fine + over * (coarse - fine)) - 1);
+            (worst, where) = off > worst ? (off, cells) : (worst, where);
         }
-        Assert.True(worst < 0.01f && seen.All(p => p.Open == 1), $"{worst} off, {seen.Min(p => p.Open)} open");
+        Assert.True(worst < 0.01f && seen.All(p => p.Open == 1), $"{worst} off {where} cells from the eye, {seen.Min(p => p.Open)} open");
 
         // How far off a face the light is read, in cells.
         static float Out(Vector3 v) => 0.5f * (MathF.Abs(v.X) + MathF.Abs(v.Y) + MathF.Abs(v.Z)) + 0.02f;

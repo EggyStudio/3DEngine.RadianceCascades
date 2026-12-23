@@ -751,10 +751,26 @@ float4 lightIn<F : IFieldVolume, L : ISweepLight>(F field, L volume, SweepPass p
 }
 
 // Between how many cells from the eye, on the axis it lies farthest along, a cascade's light goes
-// over into the next coarser one's. A cascade's side lies 23 cells from the eye or farther
-// (SceneFieldPlan.SnapCells), and no read reaches past it.
+// over into the next coarser one's. A cascade's side lies 23 cells from the eye or farther where
+// the field follows it (SceneFieldPlan.SnapCells), and no read reaches past it.
 public static const float SweepFade = 11.0;
 public static const float SweepReach = 21.0;
+
+// How many cells off a cascade's middle the eye lies at the most where the field follows it, half
+// a step of SceneFieldPlan.SnapCells and one cell of slack.
+public static const float SweepTrail = 9.0;
+
+// How many of a cascade's cells a place lies out, on the axis it lies farthest along, from the eye
+// or from SweepTrail short of the cascade's middle, whichever is more. While the field follows the
+// eye that is the eye's distance at every place, so no light shifts on a wall when the cascade
+// moves. Where it trails the eye, after a jump or under a small budget, a place is given up 30
+// cells from the middle, before the cascade's side.
+float outOf<F : IFieldVolume>(F field, SweepPass pass, int cascade, float3 eye, float3 place)
+{
+    float4 oc = field.cornerAndCell(cascade);
+    float3 far = max(abs(place - eye) / oc.w, abs((place - oc.xyz) / oc.w - 0.5 * float(pass.size)) - SweepTrail);
+    return max(far.x, max(far.y, far.z));
+}
 
 // The light a face at place takes about way, in xyz, and in w the share of it that was read, 1 but
 // where a surface shuts every cell about, where it is 0, or between where one of two cascades does.
@@ -766,12 +782,16 @@ public static const float SweepReach = 21.0;
 public float4 lightOnto<F : IFieldVolume, L : ISweepLight>(F field, L volume, SweepPass pass, float3 eye, float3 place, float3 normal,
     float3 way)
 {
-    float3 far = abs(place - eye);
-    float most = max(far.x, max(far.y, far.z));
     int cascade = 0;
-    while (cascade + 1 < pass.cascades && most >= SweepReach * field.cornerAndCell(cascade).w)
+    float most = outOf(field, pass, cascade, eye, place);
+    while (cascade + 1 < pass.cascades && most >= SweepReach)
+    {
         cascade++;
-    float over = cascade + 1 < pass.cascades ? saturate((most / field.cornerAndCell(cascade).w - SweepFade) / (SweepReach - SweepFade)) : 0.0;
+        most = outOf(field, pass, cascade, eye, place);
+    }
+    // After a jump the coarser cascade may lie where the eye was and not hold the place.
+    bool goes = cascade + 1 < pass.cascades && outOf(field, pass, cascade + 1, eye, place) < SweepReach;
+    float over = goes ? saturate((most - SweepFade) / (SweepReach - SweepFade)) : 0.0;
     float4 light = lightIn(field, volume, pass, cascade, place, normal, way);
     if (over > 0.0)
     {

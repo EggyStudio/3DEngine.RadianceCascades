@@ -193,9 +193,18 @@ carries on moves in a turn of its own. The engine says its new corner from the t
 coarser cascade's, on (`ISweepVolume.cornerOf`) and the corner it had in its last turn beside it
 (`cornerBefore`). Between those two turns it moves the field and runs `sweepWalls` and then
 `sweepStops` over the cascade's cells, and it says the scene changed. Each cascade lies around the
-eye. A step of 16 cells and one of slack leave the eye at most 9 cells off its middle, so its sides
-stand 23 cells from the eye or farther, and `lightOnto` leaves a cascade before that. A plan that
-leads the eye (`FieldPlanOptions.Lead`) brings a side nearer and does not fit the volume.
+eye. A step of 16 cells and one of slack leave the eye at most 9 cells off its middle
+(`SweepTrail`), so its sides stand 23 cells from the eye or farther, and `lightOnto` leaves a
+cascade 21 cells from the eye (`SweepReach`). Where the field trails the eye, by a small budget, a
+fast eye or a jump, `lightOnto` leaves the cascade 30 cells from its middle, 2 before its side, and
+takes nothing of a coarser cascade that does not hold the place yet. The light on a wall may shift
+then as the cascade comes after. A place outside every cascade reads the cell at the coarsest one's
+edge.
+
+`lightOnto` knows no corner but the field's (`IFieldVolume.cornerAndCell`) and reads the stops and
+the light by it, so in every frame that draws a cascade's field, its stops and its light have to lie
+at one corner. A plan that leads the eye (`FieldPlanOptions.Lead`) brings a side nearer than the 23
+cells, so the light on a wall would shift at its moves, and it does not fit the volume.
 
 The split cascades keep probes only near the surfaces the eye sees, and `rc_split.slang` holds what
 an engine hands their passes, the passes that keep their store and the gather from it. Each

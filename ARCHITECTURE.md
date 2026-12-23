@@ -120,8 +120,10 @@ was read and takes its neighbor's light. The coarser cascade's cells would not s
 past more walls than the finer one's.
 
 A cascade's light goes over into the next coarser one's between 11 and 21 of its cells from the eye
-(`SweepFade`, `SweepReach`), by the eye's distance alone, so nothing shifts on a wall when a cascade
-moves.
+(`SweepFade`, `SweepReach`). While the field follows the eye that is the eye's distance alone, so
+nothing shifts on a wall when a cascade moves. A cascade the eye has run ahead of, by a jump or
+under a small budget for the field, is left 30 cells from its middle, before its side
+(`SweepTrail`), and one that does not hold the place gives nothing to it.
 
 ## When a cascade is worked
 
