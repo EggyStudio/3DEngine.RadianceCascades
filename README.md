@@ -171,24 +171,28 @@ the field's distance once at most pixels, in each of the one or two cascades it 
 reads it 15 times there and up to 20 more on the way back to the face, by readings not committed.
 `sweep_read_hand_kernel.slang` among the tests' kernels binds it.
 
-The read has five limits, in cells of the cascade a place is read from.
+The read has six limits, in cells of the cascade a place is read from.
 
 - A face closer than three quarters of a cell to a wall may take the light behind that wall, 1 place
   in 150 at six tenths of a cell, 1 in 60 at half a cell, 1 in 6 at four tenths and most of them at
   three tenths, by readings not committed.
 - A floor thinner than half a cell lets some of the light under it through to the wall on it, since
   the cells' stops miss it. On a floor a quarter of a cell thick 1 place in 200 of the wall's lowest
-  three cells takes some, by readings not committed. A wall whose face runs on down through its floor
-  leaves the floor's inside open beside it, and there light comes to the wall's foot through a floor
-  of nearly a cell too.
+  three cells takes some, by readings not committed. A wall whose face runs on down through its
+  floor leaves the floor's inside open beside it, and there light comes to the wall's foot through a
+  floor of nearly a cell too.
 - A wall with no thickness gives the field no side, so within a few hundredths of a cell of the edge
   two such walls meet along, and in a corner of three, a place may read the light of the wall's
   other side. Among walls with an inside none does.
-- A small bright patch lights a wall unevenly, since the ways lie far apart for it. By a square of
-  light 4 cells wide, a wall 24 cells across from it takes 1.5 times the light it should on the mean
-  and from 0.13 to 2.7 times it by place, and by a cube of light 2 cells wide a wall 3 to 6 cells
-  from it takes 0.6 to 1.3 times it on the mean and from none to 2.8 times it by place, by readings
-  not committed.
+- A small bright patch lights a wall unevenly, since the ways lie far apart for it. A square of
+  light 4 cells wide sends 0.99 of its light over a whole room, while a wall 24 cells across from it
+  takes 1.5 times the light it should on the mean and from 0.13 to 2.7 times it by place, by
+  readings not committed.
+- A bright body a cell or two wide sends more or less light than it has by how it lies among the
+  cells, since their stops give it an outline of whole cells. A cube of light 2 cells of the finest
+  cascade wide, moved through a room by a quarter of such a cell along each axis at a time, sends
+  0.66 to 1.88 times its light, by readings not committed, so its light goes up and down as it
+  moves. An engine lights by such a body itself, as by the lamp below.
 - A lamp no wider than a cell may send nothing at all, since a cell asks the surface nearest its
   middle and the lamp may lie between two. An engine lights by such a lamp itself and gives the
   volume, as the light a surface sends of its own, what that light leaves there.

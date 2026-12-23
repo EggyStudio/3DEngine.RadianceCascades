@@ -1017,3 +1017,38 @@ Item 77's shift is the commit with this reply.
 - **As before.** A shift under way is not put off for a finer cascade's build, as a region's is. Its
   reason was the empty slab, and without that it is that a slab is a small part of a cascade. No
   reading asks for the other order.
+
+Item 75's bodies are read, and no mend is proposed. The commit with this reply names the limit in
+the README and changes no code. All figures are light over the traced light, by readings not
+committed.
+
+- **The square** sends 0.993 of its light over the room by the sweep and 1.026 by the split. The
+  README says that it is right over the room and uneven by place.
+- **The cube on the cells** sends 1.654 of its light by the sweep and 0.802 by the split. The two
+  placings off the cells send 0.924 and 1.054 against 0.824 and 0.771.
+- **The white body** has no excess. By the same cube, white and in the sun, the wall takes 0.983 by
+  the sweep and 0.969 by the split, and the shaded floor 0.899 and 0.755.
+- **The court's high wall** takes 1.072 on the mean by the sweep as it is drawn, 0.69 to 1.61 by
+  place, and 0.939 by the split, 0.76 to 1.19 by place. By one cascade alone the sweep reads 0.937,
+  1.208 and 0.840 from the second to the fourth, and the third's 2.10 is the most of any place.
+- **The body moving** pulses. The cube at eight placings an eighth of the second cascade's cell
+  apart along each axis, over the whole room.
+
+  | Placing | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+  |---|---|---|---|---|---|---|---|---|
+  | The split | 0.83 | 0.81 | 1.13 | 0.79 | 0.83 | 0.79 | 1.17 | 0.82 |
+  | The sweep | 1.88 | 0.68 | 1.22 | 0.66 | 0.70 | 0.70 | 1.22 | 0.68 |
+  | The sweep, weighed | 1.74 | 0.43 | 1.01 | 0.34 | 0.26 | 0.34 | 0.94 | 0.36 |
+
+- **The cause is the stops alone.** In every cascade and at every placing the light over the room
+  lies within 7% of the outline the 26 steps give the cube, which goes from 0.56 to 3.03 of its own.
+- **The mend tried and left out.** A cell's light weighed by the share of its side the surface
+  covers, by four reads of the field at quarters of a cell on the surface's plane and one for its
+  distance, 11 lines in `sendFrom` and no store or pass more. The third row takes 7% off the
+  brightest placing and leaves the dark ones 0.37 to 0.64 of what they had, so the light pulses
+  more. Of two other forms one leaves 0.06 to 0.85 of the light, and one 0.21 to 0.93 over the four
+  placings it was read at, two of them along x. The field's blended distance rounds a body a cell
+  wide away, so it does not hold the share. The splat knows it, and keeping it asks for a store
+  more, which is out.
+- **What stands for such a body** is the part of item 75 on small lamps, an emitter an engine
+  carries lit in closed form, which sends nothing into the ways.
