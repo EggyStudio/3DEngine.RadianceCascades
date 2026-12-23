@@ -53,6 +53,12 @@ public struct NoSteps : IMarchSteps
 // than held a quarter.
 public static const float SheetHalf = 0.25;
 
+// How far past half a cell from a cell's middle a plane may pass and be lent to the cell
+// (seamSheet), in cells, the step a cell's code keeps its distance in. The plane of a sheet on the
+// cells' faces passes at a half, and its offset, worked out from a rounded length and a rounded
+// way, comes out a rounding step to either side of that.
+static const float SeamSpare = 1.0 / 1024.0;
+
 // How near a surface a march comes before it has met it, and the least step it takes, in cells.
 public static const float MarchHit = 0.1;
 public static const float MarchStep = 0.25;
@@ -102,9 +108,9 @@ public float3 fieldNormalIn<F : IFieldVolume>(F field, int i, float3 p)
 // the wall's face, which keep the wall's code where the sheet and the face lie as near their
 // middles, and a march between those cells' middles passes the sheet. A cell beside it along an
 // axis that keeps a double-sided face's plane (sheetOf) lends it that plane where the plane passes
-// within half a cell of its middle, the plane's offset carried from the one cell's middle to the
-// other's; otherwise none. A field's build runs it over the resolved cells, as it runs the pinch,
-// and keeps the plane in the cell, whose distance stays its own.
+// within half a cell of its middle (SeamSpare), the plane's offset carried from the one cell's
+// middle to the other's; otherwise none. A field's build runs it over the resolved cells, as it
+// runs the pinch, and keeps the plane in the cell, whose distance stays its own.
 public float3 seamSheet<F : IFieldVolume>(F field, int i, int3 cell, uint code)
 {
     if (code == EmptyCode || (code & (DoubleSided | Front)) != Front)
@@ -125,7 +131,7 @@ public float3 seamSheet<F : IFieldVolume>(F field, int i, int3 cell, uint code)
             continue;
         float3 way = sheet / kept;
         float offset = kept - SheetLength + dot(way, float3(step));
-        if (abs(offset) <= 0.5)
+        if (abs(offset) <= 0.5 + SeamSpare)
             return way * (offset + SheetLength);
     }
     return float3(0.0);

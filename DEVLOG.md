@@ -16,8 +16,20 @@ each, and below them a wall with a small source of light 4 cells before it, its 
 light half a cell off the face, on a straight line held at 0 and on the line with a curve where the
 light falls, with the last three over the true light beside them.
 
+Done that day
+
+- Item 76 at `b6ab844`. The origins test measures the memory it needs, not once at its start.
+
 Commits that day
 
+- `71b769b` A pixel leaves a cascade that trails the eye before its side and takes no light from a
+  coarser one that does not hold its place.
+- `30befbe` The README gives the light a small cube throws on a wall by the sweep as 0.6 to 1.3
+  times the light it should.
+- `c5b13a2` A cascade whose shift begins as the budget ends has its new slab built and not the whole
+  of it.
+- `b6ab844` A pixel reads the light sweep by one call, lightOnto, half a cell off its face and a
+  cell farther out, and carries the light on to the face.
 - `976b796` The cascades of the light sweep follow the eye by 16 cells at a time, and each keeps the
   light of the cells that stay in it.
 - `cac1fc4` A surface under the light sweep hands on the light of the set of ways its cascade was
