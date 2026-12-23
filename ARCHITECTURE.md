@@ -72,6 +72,57 @@ At its edge a cascade takes the light the next coarser one carried there in the 
 step over that edge is read in both cascades and stopped where either finds a surface, since a wall
 along the edge may be whole in one of them alone.
 
+## What a pixel reads
+
+`lightOnto` gives a pixel its light, toward the normal the pixel is shaded with, out of two reads,
+half a cell off the pixel's face and a cell farther out. Each read lies between the middles of eight
+cells and mixes their light by how near each middle is, and the light goes on in a straight line
+from the two to the face itself.
+
+```
+     face      near read      far read
+      |            a              b
+      |
+   a + (a - b) / 2                on a face in line with the cells
+```
+
+The near read alone would be the light half a cell before the wall, and a coarse cell is wide, so by
+a ledge or a strip of sun it is another light than the wall's. Each read changes evenly along a
+wall, and so does the line through them. One group of eight cells carried on past itself would step
+on a slanted wall, wherever the next group takes over.
+
+Beside a small bright thing the light falls so fast toward the wall that the line would end at no
+light or under it. Where the light falls it ends on a curve in the line's place, `a * a / (a - d)`
+with `d` the line's change from `a` to the face. The curve leaves `a` by the line's slope and never
+comes to 0.
+
+The cells a surface stands before are passed over, so no light comes through a wall. The open ones
+stand in for them, and the read then lies elsewhere than the line has it, so the line counts for
+less by the share of each read that is open.
+
+One cell says which are open, by its stops. It has to be clear of every wall, since a cell whose
+middle lies in one sees nothing.
+
+```
+     | second wall
+     |  x         the cell out along the normal, its middle in the second wall
+     |     o      the cell the pushed point lies in, clear of both
+     +------------
+       pixel's wall
+```
+
+By an edge the cell out along the normal lies in or behind the second wall however far out it is
+taken, and a pixel that asked it would read nothing, a dark band along every edge of a room. So the
+cell asked holds a point pushed off the second wall too, along the field's slope, twice at the most.
+The push picks that cell alone. Were the light read at the pushed point, it would step along a line
+where the push sets in. Between walls so close that no cell is clear, the pixel is told that nothing
+was read and takes its neighbor's light. The coarser cascade's cells would not serve, since they see
+past more walls than the finer one's.
+
+A cascade's light goes over into the next coarser one's between 11 and 21 of its cells from the eye
+(`SweepFade`, `SweepReach`), by the eye's distance alone, so nothing shifts on a wall when a cascade
+moves.
+
 ## When a cascade is worked
 
 A cascade is swept whole or not at all. Each keeps one number, the last turn in which the light its
@@ -97,7 +148,8 @@ cell is kept at its place in the world, wrapped at the cascade's side (`storedIn
 stays in the cascade keeps its light where it is, and one that comes in takes the place of one that
 left. The light kept there is not its own, so in the cascade's first turn it takes that of the
 coarser cascade's cell about it (`takeCoarser`), which stands until the sweep has gone along each
-set.
+set. The coarsest cascade has no coarser one, so there it takes the light of the nearest cell that
+stayed, or none after a jump that left no cell in the cascade.
 
 A cascade moves in its own turn alone. The next coarser one has the turn before, in which it keeps
 the light at the edge of the place the finer one is about to take, so the engine says a turn ahead

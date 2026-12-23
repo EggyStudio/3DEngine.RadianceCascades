@@ -1,0 +1,142 @@
+using System.Numerics;
+using Xunit;
+using Xunit.Abstractions;
+
+namespace RadianceCascades.Tests;
+
+public sealed partial class ProbeMergeTests
+{
+    // The faces a scene's lamp sends light from where it is small enough for an engine to carry as
+    // a light of its own, each its corner, its two sides and the way it faces, and the boxes about
+    // it. The volume takes what such a lamp's light leaves on a surface and never the lamp, since a
+    // cell asks its surface at one place and would miss a lamp that lies between two.
+    private static ((Vector3 Corner, Vector3 U, Vector3 V, Vector3 Way)[] Faces, (Vector3 Low, Vector3 High)[] Boxes)? CarriedLamp(string scene) => scene switch
+    {
+        "a closed box with one lamp" => ([(new(-1, 8, -1), new(2, 0, 0), new(0, 0, 2), -Vector3.UnitY)], LampBoxes),
+        "a wall under a lamp" => ([(new(-3, 4, -1), new(2, 0, 0), new(0, 0, 2), -Vector3.UnitY)], LampWallBoxes),
+        "a floor behind a thin wall beside a lamp" => ([
+            (new(-0.5f, 1, -0.5f), new(1, 0, 0), new(0, 0, 1), Vector3.UnitY),
+            (new(0.5f, 0, -0.5f), new(0, 1, 0), new(0, 0, 1), Vector3.UnitX), (new(-0.5f, 0, -0.5f), new(0, 1, 0), new(0, 0, 1), -Vector3.UnitX),
+            (new(-0.5f, 0, 0.5f), new(1, 0, 0), new(0, 1, 0), Vector3.UnitZ), (new(-0.5f, 0, -0.5f), new(1, 0, 0), new(0, 1, 0), -Vector3.UnitZ)], ShadowBoxes),
+        _ => null,
+    };
+
+    // The light a face at a place takes straight from a carried lamp of light 5.
+    private static float LampOnto(((Vector3 Corner, Vector3 U, Vector3 V, Vector3 Way)[] Faces, (Vector3 Low, Vector3 High)[] Boxes) lamp, Vector3 place, Vector3 normal)
+    {
+        const int Across = 12;
+        var sum = 0f;
+        foreach (var (corner, u, v, way) in lamp.Faces)
+            for (int i = 0; i < Across * Across; i++)
+            {
+                var to = corner + u * ((i % Across + 0.5f) / Across) + v * ((i / Across + 0.5f) / Across) + way * 0.002f - place;
+                var far = to.Length();
+                to /= far;
+                var (onto, from) = (Vector3.Dot(to, normal), -Vector3.Dot(to, way));
+                if (onto > 0 && from > 0 && FirstBox(lamp.Boxes, place, to) > far)
+                    sum += 5 * onto * from * Vector3.Cross(u, v).Length() / (Across * Across) / (far * far);
+            }
+        return sum;
+    }
+
+    // The wall's own face in the dark room beside a lit one, turned as the wall is.
+    private static (Vector3, Vector3)[] DarkFacePoints(float off) =>
+        (from a in Enumerable.Range(0, 4) from b in Enumerable.Range(0, 8) select (new Vector3(0.25f + off, 0.5f + a, -3.5f + b), Vector3.UnitX)).ToArray();
+
+    /// <summary>
+    /// The light sweep over the scenes the merges are read over, a class of its own so xunit runs
+    /// it beside the other tests of ProbeMergeTests.
+    /// </summary>
+    public sealed class SweptScenes(ITestOutputHelper output)
+    {
+        // The distance from its trace a part may read, and all of them on the mean. The engine's
+        // configuration has a mean of its own. Where light falls toward a wall the read ends on a
+        // curve, which leaves no place beside a small source black and lies a little over a
+        // straight line, and that tells most in a part read from a coarser cascade's wide cells.
+        private const float Worst = 0.093f, Mean = 0.021f, MeanAtEngine = 0.022f;
+
+        // The sweep of 96 ways reads each part of the scenes near the light traced there, a pixel's
+        // light as an engine draws it, from an eye at the field's middle. Every scene runs where
+        // RC_LADDER is set (RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
+        // FullyQualifiedName~SweptScenes), and elsewhere, as in the build's run, the court alone,
+        // whose light changes most over the first cells before a wall.
+        [CpuKernelFact]
+        public void The_Sweeps_Light_Stands_Near_The_Trace_In_The_Scenes_The_Merges_Are_Read_Over()
+        {
+            var whole = !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("RC_LADDER"));
+            var scenes = LadderScenes().Where(s => whole || s.Name.Contains("court lit in a strip")).ToArray();
+            Assert.True(scenes.Length > (whole ? 8 : 0));
+            var traced = scenes.ToDictionary(s => s.Name, s =>
+            {
+                var (points, lit) = LadderPoints(s);
+                var transport = TransportOf(s.Bounce!, points);
+                var own = points.Select(p => s.Traced(p.Item1, p.Item2)).ToArray();
+                return (Own: own, TracedLoop(transport, own, lit).Light);
+            });
+            var jobs = scenes.SelectMany(s => Enum.GetValues<Configuration>().Select(c => (Configuration: c, Each: s))).ToArray();
+            var read = new (string Said, bool Holds, float[] Distances)[jobs.Length];
+            Parallel.For(0, jobs.Length, new ParallelOptions { MaxDegreeOfParallelism = 4 }, j =>
+            {
+                var (configuration, each) = jobs[j];
+                var scene = configuration == Configuration.Engine ? each.AtEngine!() : each;
+                var (points, lit) = LadderPoints(scene);
+                var (swept, onto) = SweptScene(scene, each.Name);
+                var light = onto(points).Zip(traced[each.Name].Own, (l, own) => CarriedLamp(each.Name) is null ? l.Light : l.Light + own).ToArray();
+                var (ratios, litLight) = ReadParts(scene, light, traced[each.Name].Light);
+                var far = ratios.Select(r => (r.Dim, Far: r.Dim ? 0 : MathF.Abs(MathF.Log(r.Value)))).ToArray();
+                var said = $"{configuration}, {each.Name}, {string.Join(", ", scene.Parts.Select((part, p) => $"{part.Name} {ratios[p].Said}"))}, "
+                    + $"at rest after {swept} rounds";
+                var most = 0f;
+                if (scene.Dark is not null)
+                {
+                    // A point of the dark room facing the wall lies nearer it than the read can
+                    // part from the light behind, so the leak is that of the room's other faces.
+                    float[] Dark((Vector3, Vector3)[] at) => [.. onto(at).Select(l => l.Light / litLight)];
+                    most = Dark([.. scene.Dark.Where(p => p.Item2.X == 0), .. DarkFacePoints(OnFace)]).Max();
+                    var facing = Dark([.. scene.Dark.Where(p => p.Item2.X != 0)]);
+                    said += $", the dark room {Invariant(most, "0.00000")} of the lit light at the most and {Invariant(facing.Average(), "0.000")} a thousandth before the wall facing it";
+                }
+                read[j] = (said, each.HeldOut || (most < 0.001f && far.All(r => r.Far <= Worst)),
+                    each.HeldOut ? [] : [.. far.Where(r => !r.Dim).Select(r => r.Far)]);
+            });
+            foreach (var (said, _, _) in read)
+                output.WriteLine(said);
+            foreach (var configuration in Enum.GetValues<Configuration>())
+            {
+                float[] all = [.. read.Where((_, j) => jobs[j].Configuration == configuration).SelectMany(r => r.Distances)];
+                output.WriteLine($"{configuration}, {all.Length} parts, {Invariant(all.Average(), "0.0000")} from the trace on the mean and {Invariant(all.Max(), "0.0000")} at the most");
+                Assert.True(!whole || all.Average() <= (configuration == Configuration.Engine ? MeanAtEngine : Mean), $"{configuration}'s mean is {all.Average()}");
+            }
+            Assert.True(read.All(r => r.Holds), string.Join("; ", read.Where(r => !r.Holds).Select(r => r.Said)));
+        }
+
+        // A scene swept until it rests, with the rounds that took and the light onto places as
+        // lightOnto gives it. The volume is laid about the field's middle as the world's origin,
+        // so each cascade's corner lies whole cells from it whatever the scene's own middle is.
+        private static (int Rounds, Func<(Vector3 Place, Vector3 Normal)[], (float Light, float Open)[]> Onto) SweptScene(LadderScene scene, string name)
+        {
+            var bounce = scene.Bounce!;
+            Vector4[] field = scene.Setting.FieldCascades ?? [new(Corner, Cell)];
+            var (count, finest) = (Size * Size * Size, field[0].W);
+            var middle = new Vector3(field[0].X, field[0].Y, field[0].Z) + new Vector3(Size / 2 * finest);
+            Assert.All(field, (f, c) => Assert.Equal(new Vector4(middle - new Vector3(Size / 2 * f.W), finest * (1 << c)), f));
+            var (cells, seconds) = (new float[4 * count * field.Length], new float[3 * count * field.Length]);
+            for (int i = 0; i < count * field.Length; i++)
+                Array.Copy(scene.Cells, 5 * i, cells, 4 * i, 4);
+            var swept = new SweepTests.Swept(new(Size, field.Length, 96), (cells, seconds), finest: finest);
+            var lamp = CarriedLamp(name);
+            for (int i = 0; i < count * field.Length; i++)
+            {
+                // The surface nearest the cell, which none but a cell that a surface stops has.
+                if (swept.Stops[swept.Stored(i)] == 0)
+                    continue;
+                var (surface, normal) = bounce.Nearest(swept.MiddleOf(i) + middle);
+                var albedo = bounce.AlbedoAt(surface);
+                swept.Surfaces[2 * i] = lamp is null ? bounce.OwnAt(surface + normal * 0.01f) : albedo * LampOnto(lamp.Value, surface + normal * 0.002f, normal) / MathF.PI;
+                swept.Surfaces[2 * i + 1] = albedo;
+            }
+            swept.Change();
+            return (swept.Settle(bounce.Sky), at => swept.Onto(default, [.. at.Select(p => (bounce.From(p.Place) - middle, p.Normal))]));
+        }
+    }
+}

@@ -1,13 +1,15 @@
 // The sweep over cascades of cells given, on the CPU, each block worked by one thread, which runs
 // the lanes a device gives a thread each. Passes 0 and 1 read the steps a surface stops from the
 // field, a thread a cell, pass 2 works out the light the surfaces of a turn send, pass 3 sweeps a
-// wave of it and pass 4 adds up what a pixel reads, a thread a block.
+// wave of it and pass 4 adds up what a pixel reads, a thread a block. Pass 5 reads the light onto a
+// face, a thread a place.
 import rc_sweep;
 
 // The pass, the cells along a side, the cascades, the ways, the cascade, the wave, the turn, the
 // turns of a round, the turn the scene changed before, the light that enters toward +x, the light
-// that enters along any other way, and for each cascade the light its cells kept and its surfaces
-// asked for theirs, counted since the test last set them to 0.
+// that enters along any other way, the width of the finest cascade's cell, and for each cascade the
+// light its cells kept and its surfaces asked for theirs, counted since the test last set them to
+// 0.
 RWStructuredBuffer<float> setup;
 
 // Each cell's distance and the plane it keeps, four floats a cell, one cascade after another.
@@ -29,6 +31,12 @@ RWStructuredBuffer<float> surfaces;
 // For each cascade its corner in its next turn or the one worked, the one in its last and the one
 // its field lies at, in its cells from the world's origin.
 RWStructuredBuffer<float> corners;
+
+// The eye, and for each place read where it lies, the normal of its face, the way it takes light
+// about, and the light read there with the share that was open.
+RWStructuredBuffer<float> points;
+float3 pointAt(int i) { return float3(points[i], points[i + 1], points[i + 2]); }
+
 int3 cornerAt(int cascade, int which)
 {
     int i = 9 * cascade + 3 * which;
@@ -40,7 +48,7 @@ struct BuiltField : IFieldVolume
     int cascadeOf(float3 p, float margin) { return 0; }
     float4 cornerAndCell(int cascade)
     {
-        float cell = 0.25 * float(1 << cascade);
+        float cell = setup[11] * float(1 << cascade);
         return float4(float3(cornerAt(cascade, 2)) * cell, cell);
     }
     int size() { return int(setup[1]); }
@@ -84,8 +92,9 @@ struct BufferVolume : ISweepVolume
         int size = int(setup[1]);
         taken[2 * at] = light.x;
         taken[2 * at + 1] = light.y;
-        setup[11 + 2 * (at / (6 * size * size * size) % int(setup[2]))] += 1.0;
+        setup[12 + 2 * (at / (6 * size * size * size) % int(setup[2]))] += 1.0;
     }
+    uint totalAt(int at) { return total[at]; }
     void keepTotal(int at, uint light) { total[at] = light; }
     float3 entering(float3 way, int3 cell) { return float3(way.x > 0.0 && cell.x < 0 ? setup[9] : setup[10]); }
     uint movedAt(int cascade) { return moved[cascade]; }
@@ -100,7 +109,7 @@ struct GivenSurfaces : ISweepSurfaces
     {
         int size = int(setup[1]);
         int i = 2 * (((cascade * size + cell.z) * size + cell.y) * size + cell.x);
-        setup[12 + 2 * cascade] += 1.0;
+        setup[13 + 2 * cascade] += 1.0;
         color = float3(surfaces[i + 1]);
         return float3(surfaces[i]);
     }
@@ -143,6 +152,13 @@ void test(uint3 id : SV_DispatchThreadID)
         sendLight(field, given, volume, group, pass, at);
     else if (setup[0] == 3.0)
         sweepBlock(volume, group, pass, at);
-    else
+    else if (setup[0] == 4.0)
         sumSets(volume, group, pass, at);
+    else
+    {
+        int i = 3 + 11 * at.x;
+        float4 light = lightOnto(field, volume, pass, pointAt(0), pointAt(i), pointAt(i + 3), pointAt(i + 6));
+        points[i + 9] = light.x;
+        points[i + 10] = light.w;
+    }
 }

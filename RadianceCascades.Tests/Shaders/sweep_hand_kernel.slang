@@ -3,7 +3,7 @@
 // y and SweepShape.Deep along z for the light the surfaces send, here as a wave of -1, with a
 // barrier on sent and moved after them, then for each of SweepShape.Waves waves, with a barrier on
 // passed and taken after each, and once more for what a pixel reads, here as the wave past the
-// last.
+// last. sweep_read_hand_kernel reads the light onto an engine's pixels.
 import rc_sweep;
 
 // Each cell's distance and plane, and each cascade's corner and cell with its corner before.
@@ -33,6 +33,7 @@ struct BufferVolume : ISweepVolume
     void keepSent(int cell, uint light) { sent[cell] = light; }
     uint passedAt(int at) { return passed[at]; }
     void keepPassed(int at, uint light) { passed[at] = light; }
+    uint totalAt(int at) { return total[at]; }
     uint2 takenAt(int at) { return taken[at]; }
     void keepTaken(int at, uint2 light) { taken[at] = light; }
     void keepTotal(int at, uint light) { total[at] = light; }

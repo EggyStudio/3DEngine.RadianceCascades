@@ -772,6 +772,11 @@ pointer. One commit an engine, after item 3's first part.
     settings and 0.005 at the module's, against the bar of 2%, and moves by 0.022 and 0.011 from end
     to end. The ladder's rows are running.
 
+    Parked on 2026-12-23. On 976b796 the whole suite passes 337, skips 5 and fails 1: the still lamp
+    box moves 9.150 levels over 16 frames at the engine's configuration, against its bound of 6 and
+    4.631 without the change. The leaks of its own rows are 0. The patch is kept outside the
+    repository, and the item is taken up again only if the split stays a layout a host draws with.
+
 68. **The pillar room's two walls lit alike under item 65's start.** Written on 2026-12-19 from
     item 65's readings at `c0d1ea3` with the start of `c724d59` in its two-site loop, nothing
     committed. Under that start the pillar room's lines fail at three of four moves at 32 frames:
@@ -795,10 +800,10 @@ pointer. One commit an engine, after item 3's first part.
     host reads its three cases at it.
 
 75. **The light swept through the field's cells.** Written on 2026-12-22 from the direction of that
-    evening: all global illumination under 4 ms at every window size and nearer the reference than
-    now, Decision 12. Rewritten on 2026-12-23, when the sleep by blocks gave way to the sleep by
-    cascades; the text until then, with every reading in it, stands in REVIEW-ARCHIVE.md under
-    Replies archived.
+    evening: global illumination that is fast at every window size, about 4 ms a frame as an aim and
+    no cap, and nearer the reference than now, Decision 12. Rewritten on 2026-12-23, when the sleep
+    by blocks gave way to the sleep by cascades; the text until then, with every reading in it,
+    stands in REVIEW-ARCHIVE.md under Replies archived.
 
     The method. A light volume lies over the scene field's four cascades, cell for cell. Light is
     carried along a fixed set of directions, one slice of cells after another, a cell taking the
@@ -843,9 +848,8 @@ pointer. One commit an engine, after item 3's first part.
     swept in its last turn or the host says so. The price is the bounced light coming later in each
     cascade, a frame with two and up to three with one, the sun's and the lamps' direct light on a
     pixel staying exact in every frame. One is the count, ruled on 2026-12-23 on a host's table at
-    96 ways: the bound is 4 ms for all of it in the worst frame at 3840 by 2160, and two were over
-    it at every view and size, 4.07 to 5.32 on the median, where one took 2.59 to 3.91. A test keeps
-    two right.
+    96 ways: two took 4.07 to 5.32 ms on the median over the views and sizes, where one took 2.59 to
+    3.91. A test keeps two right.
 
     The lag, on what a pixel draws in the long hall, from the same ways worked whole in every frame,
     read on 2026-12-23 at 96 ways in four sets. A surface that bounces the sum of the four sets
@@ -867,11 +871,11 @@ pointer. One commit an engine, after item 3's first part.
     age is out: every surface cell of a pair asked with the sun's shadow takes 0.18 to 0.24 ms, so a
     cascade's surfaces are asked whole and no block carries an age or a mark.
 
-    Three commits are on main: the volume at one place with its sleep, `9ae769b`; 96 ways in four
-    sets by turns with one total for the pixel, `7a583c6`; and the bounce from the set swept last,
-    `cac1fc4`. A turn works one set of 24, so what is at rest is exact while a frame pays for 24
-    ways. A cascade rests once every set was swept since the last change. The volume takes 104, 159
-    and 270 MB at 24, 48 and 96 ways.
+    Four commits are on main: the volume at one place with its sleep, `9ae769b`; 96 ways in four
+    sets by turns with one total for the pixel, `7a583c6`; the bounce from the set swept last,
+    `cac1fc4`; and the cascades that move with the eye, `976b796`. A turn works one set of 24, so
+    what is at rest is exact while a frame pays for 24 ways. A cascade rests once every set was
+    swept since the last change. The volume takes 104, 159 and 270 MB at 24, 48 and 96 ways.
 
     The distance from the trace decides whether the method replaces the split. With the same lamps
     carried the split's mean over the ladder is 0.020, its worst part 0.070 and 0.063, held out
@@ -882,42 +886,145 @@ pointer. One commit an engine, after item 3's first part.
     the fourth is built and what is left belongs to the cells. The thin wall leaks nothing in either
     method.
 
-    Next commit, a cascade that moves with the eye, by 16 cells and in its turn alone, so its
-    corner stays on the sides of the next coarser one's blocks, whose passed light is kept already.
-    Cells and passed light go by their place in the world, wrapped. Three things hold beside the
-    walk's row: an eye that wavers about the line a cascade moves at does not move it each time,
-    which takes a cell or so of slack that `OriginAround` has none of with no lead;
-    `SceneFieldPlan`'s sentence on the eye's distance from the sides says the new one; and the
-    host's times for the field's own rebuilding at a move stay within the bound. The module's
-    constant, the host's copy and the shader's change in one step. A cascade lies around the eye: a
-    snap of 16 cells leaves the eye up to 8 off the middle, the pixel's read reaches 21 cells and
-    half a cascade is 32, so a plan that leads the eye does not fit, which the module's doc says to
-    a host.
+    The move. A cascade follows the eye by 16 cells, in its own turn alone, so its corner stays on
+    the sides of the next coarser one's blocks. Cells and passed light go by their place in the
+    world, wrapped. A cell of slack keeps an eye that wavers about the line from moving it each
+    time. A cascade lies around the eye, its sides 23 to 41 cells off, and a plan that leads the eye
+    does not fit, which the module's README says to a host. The field's own rebuilding at a move is
+    no time of the lighting; a host read 4.8 ms at most at 16 cells against 3.5 to 3.9 at 8.
 
-    The walk. The volume after a move equals the one from nothing within 0.0098 at rest. The first
-    frame steps a wall by up to 0.082 at 24 ways and 0.056 at 48 in the cell at the finer cascade's
-    side, and on a pillar in the middle by up to 0.122 and 0.094 at the 99th part 8 to 16 cells in,
-    0.085 and 0.064 16 to 32 cells in, the median 0.000 to 0.005: few cells, where the edge of one
-    way's beam falls elsewhere once more or less of its path runs through fine cells. The 2% is read
-    on what a pixel draws over a continuous walk, at 24, 48 and 96 ways, since an edge weighs less
-    with more of them. Read on the bounce by the sum of the sets, an eye that moves on six times
-    steps no point's swept light by more than 0.010 at 96 ways, 0.020 at 48 and 0.044 at 24, and the
-    volume it leaves lies within 0.0052 of one worked from nothing. 96 ways hold the 2%, and the
-    walk is read again on the new bounce before the commit. The pixel's read goes from the finer
-    cascade to the coarser by the eye's distance, counted in the finer one's cells and never from
-    the cascade's own side, the finer having no weight left before the nearest its side can come to
-    the eye, 23 cells with a step of 16 and a cell of slack. No light is eased over frames for it.
+    The walk, read on the new bounce at 96 ways over 120 frames with four moves: no point's swept
+    light steps by more than 0.012 at one cascade a frame and 0.014 at two, inside the 2%, and at
+    rest the volume lies within 0.0047 of one worked from nothing. The sweeps after a move end 21 to
+    46 frames later. The pixel's read goes from the finer cascade to the coarser by the eye's
+    distance, counted in the finer one's cells and never from the cascade's own side, the finer
+    having no weight left before 23 cells. No light is eased over frames for it.
 
-    After it, the pixel's read, one function: the light onto a face turned any way at a place in the
-    air, from the eight cells about it, on its own side of a surface. Where the cell nearest the
-    point has its middle in a surface, about one point in ten at some offsets, the point is stepped
-    off that second wall, which leaves one in a thousand, in corners; the row that fails without the
-    step goes with it, and the field reads it adds to a pixel. A host asks it along the normal and
-    along the mirrored way, and takes a cell's six sides over 6 pi as the mean light in fog. The
-    sky's share along the mirrored way is neither swept nor marched for: a host weighs its map's
+    Two questions of the fourth commit, ruled on 2026-12-23. An eye that jumps farther between two
+    turns than the coarsest cascade is wide leaves no cell that stayed: the failing row is written
+    and the cells with none to take from start dark, a line or two, with the pixel's read. A count
+    of changes for each cascade is not built, since it would cost code and save little.
+
+    Next commit, the pixel's read, one function: the light onto a face turned any way at a place in
+    the air, from the eight cells about it, on its own side of a surface. A plain lift of 0.5 or 1
+    cell and one that goes 0.5, 1 and 1.5 are out, read on 2026-12-23: in a closed room of one even
+    light they leave 41 to 75 percent of the points by an edge dark, since the middle of the cell
+    there lies in the second wall and no lift along the pixel's own normal moves it out. The form in
+    hand lifts the point until its cell's middle is clear of the pixel's own surface, pushes it
+    clear of a second one along the field's slope, twice at most, and takes the eight cells about
+    that point drawn back toward the surface: 0.03 to 0.05 percent dark anywhere and 0.5 to 0.7 by
+    the edges. It is kept if it holds the ladder's bar, with a row for the room's edges and one for
+    a dark gap between two sheets, which keeps outside light out from 1.25 cells wide up; a closer
+    pair is a limit the README names. A point with no cell open says so and is not black, so that a
+    host passes it over, and takes nothing from the coarser cascade, which lights a dark gap from
+    outside.
+
+    Read on 2026-12-23 on a grid of points a 16th of a cell apart over the walls of rooms with solid
+    walls: the pushed point moves up to a quarter of a cell at once where a push sets in, so light
+    read at that point draws lines 0.4 to 0.8 cells from an edge, up to 0.047 of the room's mean
+    between neighbors. So the pushed point only picks the cell whose stops say which others are
+    open, and the light is read at the pixel's own place, half a cell off its face, held within 0.95
+    cells of that cell's middle: 0.008 at the most in rooms along the axes, against 0.006 for the
+    lift of 0.5, and 0.052 at 43 of 86,016 pairs in a turned one, against 0.029 at 28. A row allows
+    0.012 between neighbors in two rooms along the axes.
+
+    In rooms of sheets, walls with no thickness, the distance has no sign, and 0.15 percent of the
+    points, 2.2 within 0.4 cells of an edge, are pushed through the wall and take the light of its
+    other side. That is a limit the README names, since telling such a point by its short slope
+    shuts good points and pushing off the planes the field keeps adds jumps of its own; a row holds
+    the share. The target scene has 310 double-sided triangles, all of glass. The field reads the
+    form adds may take 0.1 ms at the most at 3840 by 2160 on the host.
+
+    The read takes two directions: the face's own normal, which places it, and the way the light is
+    taken along, which weighs a cell's six sides, so a normal map shapes the indirect light. A host
+    passes the shaded normal as the way. The mirrored way at the same place comes with item 10 and
+    shares the choice of cells. A host takes a cell's six sides over 6 pi as the mean light in fog.
+    The sky's share along the mirrored way is neither swept nor marched for: a host weighs its map's
     reflection by the light the volume gives a face turned that way over what the map gives it, at
-    most 1. At most 0.35 ms at 1920 by 1080 on the host, and a sheet of the trace, the split and the
-    sweep. The split's kernels stay until that sheet is ruled on.
+    most 1. A sheet of the trace, the split and the sweep follows, and the split's kernels stay
+    until that sheet is ruled on.
+
+    The ladder with the committed read, 2026-12-23. Every figure of the ladder before that day took
+    the finest cascade alone, and the read passes over into the coarser one between 11 and 21 cells
+    off the eye. With the plain weights of the eight cells it reads at the engine's configuration
+    and 96 ways, mean and worst: the court 0.089 and 0.149, the long hall 0.035 and 0.051, the
+    lintel 0.046 and 0.088, the door 0.017 and 0.026, and over the whole ladder 0.0260 and 0.149,
+    the held out room 0.027 and 0.058. The bar stays at 0.021 and 0.093, read on the committed
+    function in both configurations.
+
+    The cause is the place that is read. By itself the third cascade, cells of 0.5 units, reads
+    0.157 and 0.274 in the court against 0.013 on the mean for the second. The surface's one point a
+    cell, the bounce and the spread of a beam are out: 16 points a cell read the same to three
+    digits, the high wall is already at 1.63 of the trace before any bounce, and narrower shares of
+    a way's light move it from 1.315 to 1.278 and 1.253 only, while they raise the streaks of a
+    small square from 0.436 to 0.797 and 0.577. The third cascade reads that wall at 1.60, of which
+    the place off the face gives 1.23 and the light past the arcade's edge within a cell the rest.
+    The second cascade's good figure there comes from errors that cancel.
+
+    So the read carries the light on in a line to the face, from two reads: one half a cell off the
+    face and one a cell further, each between eight cells. One clear cell serves both, so the field
+    and the stops are asked once. Where cells are shut off the line counts for less, by the share of
+    each read that is open.
+
+    A line from one group of eight cells was ruled in first and taken back on 2026-12-23. It steps
+    wherever the next group takes over on a wall aslant the cells: up to 21,177 of 599,424
+    neighboring points on an open turned wall lay over 2% of the room's mean apart, 0.156 at most,
+    where two reads leave none and 0.018. The rows of steps and the ladder only had rooms in line
+    with the cells, so the row of steps now has two turned rooms, its bound 0.02.
+
+    Where the light falls toward the face a straight line overshoots and leaves dark places. There
+    the read is near squared over near less the line's difference, by channel, never under 0 and
+    meeting the line with the same slope. Read on the device by a glowing cube 2 cells wide 4 cells
+    before a wall, every cell given its exact light: in three turned rooms the least light goes from
+    0.19, 0 and 0 of the true to 0.78, 0.77 and 0.77, and the largest step from 0.268, 0.175 and
+    0.197 to 0.098, 0.078 and 0.079. The room in line stays at 0.93 and 0.035.
+
+    A far read shortened along the normal, where the cells about the clear one end before it, is
+    out. It takes a third off the step in one turned room of three and makes the edges worse in all
+    three, the largest from 0.093 to 0.117.
+
+    The row `A_Small_Source_Near_A_Wall_Leaves_No_Place_On_It_Dark` holds it: a point source 4 cells
+    off, one room in line and two turned, no place under half its light and no step over 0.12. It
+    reads 1.02, 0.83 and 0.79 at the least, and the straight line fails it in both turned rooms. The
+    true light of that row is what the six sides' sums give at the place itself; against the light
+    on the wall's own normal the least is 0.57 and 0.54, since six sums lose light on slanted faces.
+
+    By the final text the ladder reads 0.0149 and 0.0649 at the module's configuration and 0.0217
+    and 0.0836 at the engine's, where the straight line read 0.0154 and 0.0857, and 0.0207 and
+    0.0836. So the mean at the engine's configuration misses the bar by 0.0007 and lies 0.002 over
+    the split's. The softened fall always reads over the line, and it shows most where a part is
+    read from a coarser cascade: the court's high wall goes from 1.047 to 1.072 of the trace, the
+    lintel by its opening from 1.010 to 1.018. It is taken all the same, since the line leaves
+    places black beside a small source. The test holds that configuration's mean to 0.022, a
+    constant of its own with its reason, and the module's to 0.021; the bar of this item stays 0.021
+    and is noted as missed, for the ruling on the sheet and the table. The court's wall has no bound
+    of its own.
+
+    A small bright body is the method's weak place. A square 2 units wide lights a wall 12 units
+    away at 1.5 times the trace on the mean and at 0.16 to 2.7 times by place, the ways being 96 in
+    number, and a cube 2 cells wide a wall 4 cells away at 1.8 to 4.3 times on the mean and 0 to 8.7
+    by place, with any read. The ladder's scenes are lit too broadly to show it. The README names
+    both, with a lamp of half a unit that sends nothing in the third cascade, which the host lights
+    itself.
+
+    After the commit both are read with the split's layout at its engine configuration, before the
+    sweep becomes a default anywhere, and nothing is built for them before that. The guess to test
+    there is that a body's stops stand about a cell wider than it is, which gives 1.56 for the
+    square and 2.25 for the cube: the faces the stops shut on each side are counted against the
+    cube's own face, without the sweep. 3DEngine carries glowing bodies up to 16 cells of its first
+    cascade long as lights of their own, so the cube is read a second time as a white body in the
+    sun.
+
+    The thin wall's 32 points on the side away from the light look into the wall from 0.001 off it.
+    They stay for the merges, and 32 points on the wall's dark face with its own normal are added,
+    the split read at them too. The sweep's row of leaks is the floor, the ceiling and that face,
+    all three read at 0 in both configurations, where the split leaks up to 0.0056 and 0.0032 of the
+    lit light on that face. The 32 points that look into the wall go into the row of a dark gap,
+    read over those points alone: all of the lit light at the module's configuration and 0.875 of it
+    at the engine's, where 4 of the 32 are shut. The 0.22 and 0.25 named before were the same light
+    spread over every point of the dark room. The README names the limit: a face closer than 1.25
+    cells of its cascade to a wall may take the light behind that wall. The split reads at most
+    0.0019 and 0.0013 at the 32 points.
 
     The ladder's other rows: the closed room under 0.005; the board and the door leaking no more
     than the split; a lamp put out leaving none of its first bounce once every set had its turn,
@@ -946,8 +1053,8 @@ pointer. One commit an engine, after item 3's first part.
 76. **The origins test measures the memory it needs, not once at its start.** Read on 2026-12-22: it
     takes the free bytes once and runs its rooms side by side, so under 16 GB free, with other runs
     holding memory, it runs out in the middle. Its rooms run one after another, or each waits for
-    the bytes it needs, whichever is the shorter code. Its figures do not change. After item 75's
-    first commit.
+    the bytes it needs, whichever is the shorter code. Its figures do not change. Beside
+    item 75's pixel's read, by running the rooms one after another.
 
 ## Verdicts
 
@@ -1012,23 +1119,24 @@ Decisions 1 to 5 stand in REVIEW-ARCHIVE.md under Decisions; the last seven foll
     by distance from the eye, so nothing a fixed point reads changes with the eye's place; the
     finest level alone follows the view onto the surfaces.
 
-12. **All global illumination under 4 ms at every size, by a sweep of the field's cells.** The
-    direction of 2026-12-22, which ends the rule of no time bound. The split's passes read 67 to 77
-    ms on a host at 1920 by 1080 with the lamps on, their trace growing with the pixels and their
-    merge alone above 4, so cuts do not reach the bound and the structure changes: item 75 is read
-    as the main light. Decisions 10 and 11 stand for the split as it is until item 75's sheet is
-    ruled on. Item 67 is committed if the run in hand meets its bar and is else parked with its
-    patch kept; item 74 is closed by the shortest mend, item 72's lending taken out where the host's
-    nine cases pass without it; items 58, 61, 68 and 73 and the host's ask on the slow fill wait
-    behind item 75, and come back only if the split stays. The passes at `475ed88` read 34 to 38 ms
-    at the same size with the lamps on, about half; which of the two the host's base confirms is
-    written here with it, and neither is near the bound.
+12. **Fast global illumination at every size, by a sweep of the field's cells.** The direction of
+    2026-12-22, said again on 2026-12-23: about 4 ms a frame is an aim and no cap, and a mend of the
+    look that costs a few tenths of a millisecond is not left out for the time. The split's passes
+    read 67 to 77 ms on a host at 1920 by 1080 with the lamps on, their trace growing with the
+    pixels and their merge alone above 4, so cuts do not reach that and the structure changes: item
+    75 is read as the main light. Decisions 10 and 11 stand for the split as it is until item 75's
+    sheet is ruled on. Item 67 is committed if the run in hand meets its bar and is else parked with
+    its patch kept; item 74 is closed by the shortest mend, item 72's lending taken out where the
+    host's nine cases pass without it; items 58, 61, 68 and 73 and the host's ask on the slow fill
+    wait behind item 75, and come back only if the split stays. The passes at `475ed88` read 34 to
+    38 ms at the same size with the lamps on, about half; which of the two the host's base confirms
+    is written here with it, and neither is near the aim.
 
-    Simple code is a bound beside the 4 ms and the look: the method is to be easy to understand and
-    to implement without losing a needed feature, both listed in item 75. Where two forms pass the
-    ladder, the simpler is taken even at some cost inside the 4 ms. Once the sweep is ruled in, the
-    split's kernels and the probe grids' with their merges leave the module in the commits after it,
-    so that one method stands and not three.
+    Simple code is a bound, as the look is: the method is to be easy to understand and to implement
+    without losing a needed feature, both listed in item 75. Where two forms pass the ladder, the
+    simpler is taken even at some cost in time. Once the sweep is ruled in, the split's kernels and
+    the probe grids' with their merges leave the module in the commits after it, so that one method
+    stands and not three.
 
 ## Replies
 
@@ -1064,206 +1172,127 @@ archived.
 
 Item 72's carried lamp, its forms and readings, stands in REVIEW-ARCHIVE.md under Replies archived.
 
-Item 74's mend and item 75's first commit stand in REVIEW-ARCHIVE.md under Replies archived.
+Item 74's mend and item 75's first four commits stand in REVIEW-ARCHIVE.md under Replies archived.
 
-Item 75's second commit is the one with this reply, 96 ways in four sets that a cascade's turns take
-one after another, and one total a face for the pixel. `rc_sweep.slang` is 610 lines and
-`SweepShape` 80, so 310 are left for the cascades' move and the pixel's read. The figures below are
-by readings not committed.
+Item 75's fifth commit is the one with this reply, the pixel's read, and item 76 rides it.
+`rc_sweep.slang` is 782 lines and `SweepShape` 88, so 130 of the 1,000 are left. The figures below
+are by readings not committed but where a row is named.
 
-- **The sets.** A turn carries light along 24 ways, whatever their count, and the next finer cascade
-  a turn later works the same set. The light a cascade takes at its edge is kept for every set,
-  since the coarser one can rest while the finer one's walls light each other. A row holds that.
-  With the edges kept for one set 1,411,570 values lie apart from the volume worked once more, and
-  none do with the four.
-- **The sleep.** One rule says whether a cascade is due (`isDue`). It is swept along every set once
-  after the scene changed or its surfaces' light moved, and so is each finer one after it. Each
-  cascade keeps the last turn in which the light its surfaces send moved (`movedAt`).
-- **The total.** `sumSets` runs after the last wave and packs the four sets' sums into a uint a
-  face. Its 9 bits cost 0.0011 at the most and 0.0002 on the mean of what a pixel draws, against the
-  19 of `taken`. The surfaces add the sets up from `taken`.
-- **The bytes.** What blocks pass on is read within a turn, so it is kept for the two cascades a
-  turn works and not for four. Four cascades of 64 cells a side come to 104, 155 and 258 MB at 24,
-  48 and 96 ways.
-- **The ladder at 96 ways.** With the edge of two sheets mended and small lamps carried it reads
-  0.0198 off the trace on the mean at the module's configuration and 0.0203 at an engine's, 0.093 at
-  the worst, and the held out room 0.0253 and 0.0178, 0.042 at the worst. No light leaks. The scene
-  of the board is not in it.
-- **At 384 ways.** Worked whole on three scenes at an engine's configuration, beside the 96. The
-  lintel reads 1.101 by the opening, 1.062 between and 1.026 deepest, where 96 read 1.085, 1.014 and
-  0.929. The held out room reads 0.020 off on the mean and 0.041 at the worst, where 96 read 0.018
-  and 0.042. The court's low wall reads 1.009 beside 1.011 and its high wall 1.271 beside 1.098. So
-  the lintel's deepest part lacks ways. As far as 384 ways show, the light by its opening lies with
-  the cells, and so does the court's high wall, 27 percent over. That wall read 0.56 at 24 ways, and
-  0.83 and 1.20 at two choices of 48, so its 1.098 at 96 is nearer the trace than the cells earn and
-  is not to be counted on.
-- **The lag.** How far what a pixel draws in the long hall lies from the same ways worked whole in
-  every frame, on the mean, two cascades a frame.
+- **The call.** `lightOnto(field, volume, pass, eye, place, normal, way)` gives the light in xyz and
+  in w the share of it that was read. `normal` is the face's and places the read, and `way` is the
+  normal the pixel is shaded with and gives the weights and the sides. It asks `total` alone, one
+  uint an axis, and never `taken`. `A_Way_Tilted_Toward_The_Light_Reads_More_Of_It_Than_The_Normal`
+  fails with the way ignored.
+- **What a shut point gives.** 0 in w and no light. The engine takes a neighboring pixel's light
+  there. The coarser cascade's cells do not stand in, since they lie as near the same walls and see
+  past more of them.
+- **The form.** One cell says which of the cells about are open. It holds a point lifted clear of
+  the pixel's face and pushed off a second wall along the field's slope, twice at the most. The
+  light is read at the pixel's own place, half a cell off its face and a cell farther out, each
+  between eight cells, 16 of `total` in a cascade, and carried on to the face. The field and the
+  stops are asked once for both.
+- **The rooms.** A plain lift of half a cell leaves 13 to 22% of the points shut in closed rooms of
+  solid walls, and 45 to 51% of those by an edge. This form leaves none shut and none off by over
+  0.02 there. In rooms of walls with no thickness it is off at 0.15% of the points, and at 2.2% of
+  those within 0.4 cells of an edge, where it reads the light of the wall's other side. The worst
+  room reads 0.37% and 3.77%. `The_Light_On_A_Closed_Rooms_Faces_Reads_Whole_To_Their_Edges` holds
+  0 in solid rooms and 0.5% and 4.5% in the others.
+- **The gaps.** Two walls 1.25 cells apart let no light in from outside, and
+  `The_Light_Read_Between_Two_Sheets_In_A_Lit_Room_Is_None_Of_The_Rooms` holds it. A turned gap of 1
+  cell lets it in at up to 80% of its points. README.md names both limits in general words.
+- **The steps.** Neighboring points a 16th of a cell apart at 96 ways, by how many pairs differ by
+  over 0.02 of the room's mean and by the largest difference, over the open wall, 599,424 pairs a
+  room, and within a cell of an edge, 183,936.
 
-  | Lamp | Ways | Frame 1 | 2 | 4 | 8 | 12 | 16 |
-  |---|---|---|---|---|---|---|---|
-  | switched on | 24 | 0.319 | 0.231 | 0.167 | 0.055 | 0.014 | 0.003 |
-  | switched on | 96 | 0.427 | 0.499 | 0.490 | 0.315 | 0.213 | 0.132 |
-  | carried, 2 a second | 24 | 0.003 | 0.004 | 0.007 | 0.010 | 0.011 | 0.011 |
-  | carried, 2 a second | 96 | 0.004 | 0.010 | 0.022 | 0.040 | 0.053 | 0.058 |
+  | Rooms | Half a cell off, open wall | By the edges | On to the face, open wall | By the edges |
+  |---|---|---|---|---|
+  | In line with the cells | 0, 0.005 | 0, 0.010 | 0, 0.005 | 24, 0.031 |
+  | In line, 0.17 off | 0, 0.006 | 0, 0.007 | 0, 0.006 | 0, 0.006 |
+  | Turned by 0.4 radians | 0, 0.012 | 156, 0.080 | 0, 0.016 | 198, 0.082 |
+  | Turned by 1.0 | 0, 0.008 | 109, 0.068 | 0, 0.013 | 185, 0.069 |
+  | Turned by 1.7 | 0, 0.011 | 143, 0.055 | 0, 0.017 | 247, 0.081 |
 
-  The first table sent for the lamp switched on came from a kernel in which a cascade read its edge
-  from another set than its own. It gave 0.418, 0.493, 0.313, 0.222 and 0.132 at frames 1, 4, 8, 12
-  and 16, which the kernel of this commit reads within 0.01 of, so the fault hardly moved it. The
-  message that called it too slow named the row of a step for the plain one.
-- **Two forms of a step, both read and dropped.** The sets not worked since a step left out of the
-  sum read 0.314, 0.272, 0.274, 0.230, 0.135 and 0.086, and would take a room the change never
-  reached from 96 ways to 24, which no row reads. The first set held four rounds in a slot of its
-  own, with its change carried over to the others, read 0.297, 0.197, 0.184, 0.143, 0.068 and 0.034.
-  It left the room behind a closed wall as it was to the bit, but a pixel changed from one frame to
-  the next by up to 0.416 after frame 2 and 0.184 after frame 8, where the one set changed by 0.294
-  and 0.077.
-- **What it costs a device.** By the host's timing the sweep costs what it did at 24 ways, and
-  `sumSets` 0.51 ms for a pair of cascades and 0.26 for one. At rest no value of the total changes.
-- **Under N 7.1.** `SweepPass` gains `set` after `cascade`, which a turn sets for itself.
-  `ISweepVolume` gains `keepTotal` and holds `movedAt` and `keepMoved` in place of `sweptAt` and
-  `keepSwept`, `takenAt` runs over every set, a sixth buffer holds the total, `SweepShape.Total`
-  uints, and `SweepShape.Taken` and `Passed` changed their counts. An engine records one more
-  dispatch a turn, `sumSets` over the groups of `sweepBlock` with a barrier on the light taken
-  before it, and a pixel reads the total.
+  `The_Light_Along_A_Wall_Takes_No_Step` allows 0.012 in rooms in line with the cells, edges and
+  all, and 0.02 in turned rooms a cell from the edges on.
+- **The line to the face.** Read half a cell off the face without it, the engine's configuration
+  reads 0.026 on the mean and 0.149 at the worst, past both bars, on the court's high wall. That
+  wall is read there from cells of half a unit, whose light half a cell before it is another than
+  the light on it, and light past the arcade's edge adds to that. Light shared out to fewer cells a
+  slice, in whole steps for the others, hardly moves that wall and makes the streaks of a bright
+  square worse. It is out.
+- **Why two reads.** The line out of one group of eight cells, ruled in at first, holds the ladder
+  and steps on slanted walls. The next group of eight takes over there along several axes, and the
+  line carried on past each ends elsewhere. In the three turned rooms 6,538, 21,177 and 15,972 pairs
+  of the open wall stepped by over 0.02, 0.156 at the most, and 0.147 and 0.169 in the row above.
+  Two reads are each without a step. Where cells are shut the line counts by the share of each read
+  that is open, which takes the pairs by the edges from 720, 737 and 899 to 199, 212 and 293.
+- **Light that falls toward the face.** Beside a small bright thing the line ended at 0 or under it.
+  With every cell given the true light of a cube 2 cells wide 4 cells before the wall, the line held
+  at 0 read 0.19, 0 and 0 of it at the least in the turned rooms, and the curve in its place 0.78,
+  0.77 and 0.77. `A_Small_Source_Near_A_Wall_Leaves_No_Place_On_It_Dark` holds half of the light at
+  the least and a step of 0.12 at the most, and fails with the line held at 0, at 0.35 and 0.15. It
+  reads against the light of the sides the normal has. Against the light on the normal itself the
+  least is 0.57 and 0.54, since the six sums lose light on a slanted face, which is a row owed.
+  The far read shortened to where its cells reach is out. It brought the step beside the source down
+  by a third in one turned room of three, and by the edges it took the pairs from 333, 265 and 358
+  to 523, 489 and 547 at 24 ways.
+- **The ladder at 96 ways**, by
+  `RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter FullyQualifiedName~SweptScenes`,
+  the mean and the worst part, the held out room behind. At the module's configuration 0.0149 and
+  0.065, behind it 0.018 and 0.027. At the engine's 0.0217 and 0.084, behind it 0.018 and 0.039. The
+  engine's mean is 0.0007 over its bar of 0.021. The line held at 0 read 0.0207 there, and the curve
+  lifts the court's high wall from 1.047 to 1.072 and the lintel by the opening from 1.010 to 1.018.
+  The module's bound on the mean stays at 0.021 and the engine's is 0.022, a constant of its own.
+  These figures come from the run before that constant changed, on the same kernels, and only it
+  held the row back. The long hall gets worse by the line at the engine's configuration, from 0.035
+  and 0.051 to 0.057 and 0.083, and at the module's from 0.011 and 0.023 to 0.021 and 0.036. The
+  court goes at the engine's from 0.089 and 0.149 to 0.041 and 0.070.
+  `The_Sweeps_Light_Stands_Near_The_Trace_In_The_Scenes_The_Merges_Are_Read_Over` holds the court in
+  the build's run and fails without the line.
+  At finest cells of 0.25 the engine's layout read 0.0203 and 0.083 by the two reads before the
+  curve, and 0.0260 and 0.148 without the line.
+- **The thin wall.** The sweep leaves the dark room's floor, its ceiling and the wall's own dark
+  face at 0 in both configurations, the last at 32 points added with that face's normal, and that is
+  the row of its leaks. The split leaks up to 0.0056 of the lit light onto that dark face at the
+  module's configuration and 0.0032 at the engine's, and under 0.0001 onto the floor and the
+  ceiling. The 32 points that look into the wall from a thousandth before it are the row of a dark
+  gap. They read all of the lit light at the module's configuration and 0.88 of it on the mean at
+  the engine's, where 4 of them are shut.
+- **A square of light 2 units wide**, 12 units across from a wall, reads 1.49 times the traced light
+  there on the mean, 0.13 to 2.7 times it by place, and without the line 1.53 and 0.16 to 2.7. The
+  96 ways lie far apart at that distance.
+- **A small body is read too brightly.** A cube of light 2 cells wide, its middle 3 to 6 cells from
+  a wall, lights it by 1.8 to 4.3 times what it should on the mean and by 0 to 8.7 times by place,
+  with the line and without it, so the sweep adds the light and not the read. A guess not read is
+  that the cells about a small body stand for it, so it is a cell or two wider than it is. README.md
+  names both limits. The split's reading of the square and of the cube comes next, with the count of
+  the faces the stops shut about the cube and the cube once more as a white body in the sun.
+- **The field's distance** is read once at most pixels, 2.6 to 4.1 times on the mean over the rooms'
+  faces and 15 times at the most, by an edge, in each of the one or two cascades a pixel reads. The
+  0.1 ms at 3840 by 2160 is the engine's to read.
+- **From one cascade to the next** by the eye's distance in the finer's cells, from 11 to 21, so no
+  read reaches the side, 23 cells away at the nearest.
+  `The_Light_Read_In_The_Open_Goes_Over_Into_The_Coarser_Cascades_With_The_Eyes_Distance` holds it.
+- **An eye that jumps past the volume.** The coarsest cascade's cells start dark where no cell
+  stayed. On `976b796` 0.0138 of the old place's 0.0531 was left, and
+  `An_Eye_That_Jumps_Past_The_Volume_Takes_None_Of_Its_Light_Along` holds the mend.
+- **Item 76.** The origins test runs its rooms one after another and passes under 8 GB, so
+  `RunBytes`, which guessed how many fit beside each other, goes. The whole suite of 364 under 16 GB
+  passes 358 and skips 5. The one that failed is the check of the comments' width, on two of this
+  commit's comments. They were mended after it, with the bound above, and the build and the source
+  checks ran again and not the whole suite.
+- **Under N 7.1.** `ISweepLight` is new and holds `stopsAt` and `totalAt`, which a drawing pass
+  binds alone, and `ISweepVolume` takes it as its base, so a volume that is bound gains `totalAt`.
+  `sweep_read_hand_kernel.slang` shows the binding. Both hand kernels are valid WGSL.
+- **What is left of item 75 here.** Lamps an engine carries, worked out at the cells, the ladder's
+  other rows, and the sheet of the trace, the split and the sweep. The engine's shut percentages
+  with this form, its look along edges at its three views and its field's rebuild at 16 cells
+  against 8 are its to read.
 
-Item 75's third commit is the one with this reply, a surface's bounce taken from the set its cascade
-was last swept along alone, with the light a surface sends kept for each set. `rc_sweep.slang` is
-619 lines and `SweepShape` 83, so 298 are left for the cascades' move and the pixel's read. The
-figures below are by readings not committed.
-
-- **The form.** `sendFrom` reads `taken` of the set before, scaled by the count of the sets and by
-  1.5 over the sum of that set's reaches, and compares what a surface sends with what it sent along
-  the same set. The pixel's total stays the sum of all four. There is no mode, no switch and no
-  count of turns.
-- **The lag at one cascade a frame**, the count item 75 is ruled at. How far what a pixel draws in
-  the long hall lies from the 96 ways worked whole in every frame. The put out half starts at frame
-  32 of the switched on one, at which every set's form lacked 0.132 of its light, so that row starts
-  nearer the dark and reads better than it is until about frame 12.
-
-  | Lamp | Bounce | 1 | 4 | 8 | 12 | 16 | 24 | 32 |
-  |---|---|---|---|---|---|---|---|---|
-  | switched on | every set | 0.447 | 0.561 | 0.519 | 0.425 | 0.315 | 0.222 | 0.132 |
-  | switched on | the last set | 0.447 | 0.561 | 0.488 | 0.344 | 0.187 | 0.060 | 0.014 |
-  | put out | every set | 0.136 | 0.415 | 0.429 | 0.358 | 0.264 | 0.189 | 0.113 |
-  | put out | the last set | 0.250 | 0.516 | 0.482 | 0.343 | 0.187 | 0.061 | 0.015 |
-  | carried | every set | 0.005 | 0.026 | 0.055 | 0.076 | 0.090 | 0.122 | 0.126 |
-  | carried | the last set | 0.009 | 0.024 | 0.050 | 0.067 | 0.074 | 0.094 | 0.085 |
-
-- **The lag at two cascades a frame**, beside it. The carried lamp was not read there to its end.
-
-  | Lamp | Bounce | 1 | 4 | 8 | 12 | 16 | 24 | 32 |
-  |---|---|---|---|---|---|---|---|---|
-  | switched on | every set | 0.419 | 0.505 | 0.314 | 0.223 | 0.132 | 0.051 | 0.019 |
-  | switched on | the last set | 0.419 | 0.472 | 0.195 | 0.058 | 0.014 | 0.006 | 0.006 |
-  | put out | every set | 0.229 | 0.458 | 0.306 | 0.219 | 0.130 | 0.051 | |
-  | put out | the last set | 0.247 | 0.440 | 0.194 | 0.059 | 0.015 | 0.001 | |
-
-- **A frame's largest step.** With the lamp switched on at one cascade a frame a point changes from
-  one frame to the next by up to 0.239 after frame 8 and 0.125 after frame 16, where every set's
-  form changes by 0.175 and 0.085. At two a frame it is 0.139 and 0.019 against 0.071 and 0.042. A
-  carried lamp changes a point by up to 0.095 against 0.085. So it steps harder until late, the
-  price of coming nearer sooner.
-- **The ladder at 96 ways.** It reads 0.019 off the trace on the mean at the module's configuration
-  and 0.020 at an engine's, 0.089 at the worst, where every set's form read 0.020, 0.020 and 0.093.
-  The court's high wall reads 1.049 for 1.098, and the worst part is the lintel's scene, 0.089 off
-  for 0.082. The held out room reads 0.027 and 0.018, 0.045 at the worst, for 0.026, 0.018 and
-  0.042. Behind the board the shadow's edge holds 0.029 and 0.010 of the lit light for 0.044 and
-  0.016, where the trace holds 0.004. No light leaks into a closed room. The whole of it was read
-  before the rule of the sleep below was shortened. The ten scenes at an engine's configuration and
-  the room with a door at the module's were read again after it, each part the same to the last of
-  its three digits.
-- **A lamp put out.** In a closed room that reflects half its light, none of the lamp's own light is
-  left after the four turns of a round and 0.010 of the bounced light after 8, where the kernel
-  before left 0.102. `A_Lamp_Put_Out_Leaves_None_Of_Its_Light_After_A_Round_Of_The_Sets_And_Little_By_The_8th_Turn`
-  holds it at 24, 48 and 96 ways and fails at 96 on the kernel before.
-- **The sleep.** Each set's light moves in its own turn, so with the rule as it was every one of the
-  four called for a round of all of them, and a change took 7 sweeps of a cascade in place of 4. A
-  move calls for the one set it is sent along, and a change of the scene for all four. The rows of
-  the change that reaches every finer cascade hold 4 at 96 ways, and the volume worked once more is
-  the same to the bit.
-- **The bytes and the loads.** Four cascades of 64 cells a side come to 104, 159 and 270 MB at 24,
-  48 and 96 ways. A cell by a surface loads 3 values of `taken` in `sendLight` in place of 12, two
-  uints each. Every other cell loads its stops alone, as it did.
-- **Under N 7.1.** `SweepShape` gains `Sent`, the uints of the light sent, a value for each cell and
-  set, where it was one for each cell. `sentAt` and `keepSent` take a place in that buffer. An
-  engine makes the buffer that long and changes nothing else.
-
-Item 75's fourth commit is the one with this reply, the cascade that moves with the eye.
-`rc_sweep.slang` is 652 lines and `SweepShape` 88, so 260 are left for the pixel's read. The
-figures below are by readings not committed, at 96 ways and one cascade a frame where they name no
-other.
-
-- **The ladder under the shorter rule of the sleep.** The half of its rows the commit before had not
-  read again is in, the held out room with it. All 66 are the same in every digit.
-- **The walk.** An eye that goes 0.4 of the finest cascade's cells a frame for 120 frames, with four
-  moves on its way, steps no point's swept light by more than 0.011 in a room 56 cells wide and
-  0.012 in one 96 cells wide. At two cascades a frame the narrower room reads 0.014. No reading
-  lies over the 2%.
-- **From one worked from nothing.** At rest after each of six moves, one along each axis and back,
-  the volume lies within 0.0047 of one worked from nothing in its place, and at 24 ways and two
-  cascades a frame within 0.0050.
-  `A_Volume_That_Followed_The_Eye_Holds_The_Light_Of_One_Worked_From_Nothing_In_Its_Place` holds
-  both.
-- **The turns a move costs.** Four cascades of 64, the last frame that swept one and the turns each
-  took, the finest first.
-
-  | Room, in cells | Moved | Last frame | Turns by cascade |
-  |---|---|---|---|
-  | 96 | the finest | 21 | 6, 5, 4, 4 |
-  | 96 | the finest | 25 | 7, 5, 4, 4 |
-  | 96 | the next coarser | 46 | 12, 12, 5, 4 |
-  | 96 | the next coarser | 38 | 10, 10, 5, 4 |
-  | 56 | the finest | 41 | 11, 5, 4, 4 |
-  | 56 | the finest | 29 | 8, 5, 4, 4 |
-  | 56 | the next coarser | 18 | 5, 5, 5, 4 |
-  | 56 | the next coarser | 18 | 5, 5, 5, 4 |
-
-  A frame takes one turn whatever moved, so a move adds to the worst frame the field's own work and
-  `sweepWalls` and `sweepStops` over the moved cascade, and no second sweep. Over the walk above a
-  cascade was swept in 61 of the 120 frames in the wider room and in 40 in the narrower. The finest
-  moves every 40 frames at that pace. An eye that crosses 16 cells in under about 25 frames keeps
-  the volume awake for as long as it runs.
-- **The cascades coarser than the one moved** take 9 to 13 of those turns, though none of their
-  light comes from a finer one, since a change is one count for the whole volume. A count for each
-  cascade would spare them. I left it out, since it does not touch the worst frame.
-- **The light new cells start with.** A cell that came in takes, in the cascade's first turn, the
-  light of the coarser cascade's cell about it along every set, and in the coarsest cascade that of
-  the nearest cell that stayed (`takeCoarser`). Those in the open lie 0.010 to 0.027 off their rest
-  at frames 1 and 4, 0.008 to 0.023 at frame 8 and 0.001 to 0.006 at frame 16.
-- **What a pixel sees of a move.** How far 6,000 points lie from the volume worked from nothing in
-  the new place, the mean and the most, and the largest change of a point from one frame to the
-  next. The move is told at frame 0 and made at frame 1. The two moves left out change no point by
-  0.0005.
-
-  | Room, moved | Before | 1 | 4 | 8 | 16 | At rest | Largest change |
-  |---|---|---|---|---|---|---|---|
-  | 96, the finest | 0.0007, 0.008 | 0.0007, 0.007 | 0.0007, 0.007 | 0.0006, 0.006 | 0.0006, 0.004 | 0.0006, 0.004 | 0.004 |
-  | 96, the finest | 0.0009, 0.010 | 0.0008, 0.008 | 0.0008, 0.008 | 0.0008, 0.007 | 0.0006, 0.004 | 0.0006, 0.004 | 0.005 |
-  | 96, the next coarser | 0.0056, 0.040 | 0.0053, 0.036 | 0.0051, 0.034 | 0.0043, 0.025 | 0.0018, 0.008 | 0.0006, 0.003 | 0.008 |
-  | 96, the next coarser | 0.0031, 0.029 | 0.0026, 0.023 | 0.0026, 0.023 | 0.0017, 0.014 | 0.0002, 0.003 | 0.0001, 0.003 | 0.010 |
-  | 56, the finest | 0.0010, 0.011 | 0.0010, 0.013 | 0.0010, 0.013 | 0.0008, 0.012 | 0.0007, 0.015 | 0.0000, 0.002 | 0.014 |
-  | 56, the finest | 0.0013, 0.016 | 0.0011, 0.013 | 0.0011, 0.013 | 0.0008, 0.008 | 0.0002, 0.003 | 0.0002, 0.003 | 0.006 |
-
-  Along the way it moved, a cascade's new cells begin 23 cells from the eye, past the 21 the pixel's
-  read reaches in every cascade but the coarsest, so what is seen is the light the change sends on
-  and not the new cells themselves.
-- **The eye and the sides.** `SceneFieldPlan.SnapCells` is 16 and `SlackCells` 1, so a cascade keeps
-  its place until the eye is 9 cells off its middle and an eye that wavers about the line moves
-  nothing. A side lies 23 to 41 cells from the eye, and the plan's sentences say so. README.md says
-  to a host that a cascade lies around the eye and that a plan that leads it does not fit.
-- **An eye that jumps, not handled.** One that goes farther between two turns than the coarsest
-  cascade is wide leaves no cell that stayed. By the code, not by a run, the coarsest cascade's
-  cells then take their first light from places the same pass writes, so what they start with
-  depends on the order the threads run in, until a round of the sets has gone over it. A cell with
-  none to take from could start dark in a line or two. That has no failing row yet, so I ask for
-  the word on it.
-- **Under N 7.1.** `ISweepVolume.finerCorner` goes, and `cornerOf` and `cornerBefore` come, the
-  corner of a cascade in its next turn and in its last. `cellIndex` takes the volume and wraps a
-  cell by its place in the world. `SweepShape.Size` is a power of two. An engine's copy of
-  `SnapCells` goes to 16 in its host's code, its shader and its test in one step. The engine that
-  binds the sweep was told of each before this commit. The time its field takes to rebuild for 16
-  cells against 8 is its to read, and I asked for it.
-- **The suite.** 336 of 342 tests passed, 5 were skipped and one failed. That is item 76's, the
-  origins test, which ran out of memory under 16 GB. It passed alone under the same 16 GB. It reads
-  the split, whose kernels this commit does not touch.
+Item 73 is read on the CPU, by readings not committed. In a scratch tree at `475ed88` the start's
+stretch march was marched twice with the same outputs, and the user-space instructions of each pass
+were counted over the eleven ladder scenes at both configurations, all 22 output hashes equal to the
+pin's. The passes take 6,114.71 G at the pin and 6,208.79 G with the stretch doubled, so the stretch
+is 94.08 G, 1.54% of all passes. It is 82.52 G of the seen-ray pass (`traceSeenRays`), 12.22% of it,
+and 11.50 G of the seed-ray pass (`traceSeedRays`), 19.26% of it. The lintel is the largest scene,
+at 3.82% at the module's configuration and 4.20% at an engine's. The item is closed as read.

@@ -8,8 +8,18 @@ names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit 
 
 ## 2026-12-23
 
+![](.github/assets/readings/2026-12-23-item-75-pixel-read.webp)
+The light sweep read along one wall of three closed rooms lit by a lamp, in line with the cells and
+turned by 0.4 and by 1.7 radians, half a cell off the face, at the point pushed off the walls, on to
+the face out of eight cells and out of two reads, with the change between neighboring points beside
+each, and below them a wall with a small source of light 4 cells before it, its true light, the
+light half a cell off the face, on a straight line held at 0 and on the line with a curve where the
+light falls, with the last three over the true light beside them.
+
 Commits that day
 
+- `976b796` The cascades of the light sweep follow the eye by 16 cells at a time, and each keeps the
+  light of the cells that stay in it.
 - `cac1fc4` A surface under the light sweep hands on the light of the set of ways its cascade was
   last swept along, so a lamp switched on or put out settles in fewer turns.
 - `7a583c6` The swept light volume carries 96 ways in four sets taken by turns, and keeps one sum of

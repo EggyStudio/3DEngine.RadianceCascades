@@ -139,7 +139,8 @@ library's functions, and the engine keeps its bindings, its threads and its atom
 | `IStoreSums` | Reads, writes and adds to the two halves of the sums the seen points' rays add to each way of the store's own light, the light's in red, green and blue and the share that left the world and the rays' share let through, count, squares and the kept share that left, an atomic add on a GPU, each half in two buffers on the least device, cut where the own light is (`splitLightCut`) | the split cascades' passes |
 | `IStoreLight` | Reads and keeps the store's light, each probe's light along each of its ways with the share let through, kept from frame to frame, and past it the light merged from the cascades above, the finest's first along the second cascade's ways, in five buffers on the least device, the own light and the coarse cascades' merged light each cut at `splitLightCut`, split where `splitLightFirst` at the cut and over every cascade ends and where `splitMergedFirst` at the second cascade and at the cut ends past it | the split cascades' passes |
 | `ISplitChanges` | Gives the boxes of the world whose surfaces or light changed at a frame, a build's box of the field plan grown by its cell, a lamp's place grown by its range, the field's extent for the sun or the sky, which `NoSplitChanges` gives none of | `keepSplitLight` |
-| `ISweepVolume` | Reads and keeps the swept volume's six buffers, the steps a surface stops about each cell, the light its surface sends along each set of the ways, the light a cell took toward each of the six axes along each set of the ways, the sum of those sets, which a pixel reads, the light blocks pass on and the last turn in which the light each cascade's surfaces send moved, the last by atomics, with the light that comes in past the coarsest cascade and where each cascade's corner lies and lay in its last turn | `sweepStops`, `sendLight`, `sweepBlock`, `sumSets` |
+| `ISweepVolume` | Reads and keeps the swept volume's six buffers, the steps a surface stops about each cell, the light its surface sends along each set of the ways, the light a cell took toward each of the six axes along each set of the ways, the sum of those sets, the light blocks pass on and the last turn in which the light each cascade's surfaces send moved, the last by atomics, with the light that comes in past the coarsest cascade and where each cascade's corner lies and lay in its last turn | `sweepStops`, `sendLight`, `sweepBlock`, `sumSets` |
+| `ISweepLight` | Reads the two of those buffers that hold what a pixel takes, the steps a surface stops about each cell and the sum of the light a cell took toward each axis, so a pass that draws binds these two alone | `lightOnto` |
 | `ISweepSurfaces` | Shades the surface nearest a cell, the light it sends of its own and the share of the light on it that it reflects | `sendLight` |
 | `ISweepGroup` | Gives a thread group's lanes, its barrier, its shared memory, 27,180 bytes, and the first thread's value to all of them, which WGSL reads through `workgroupUniformLoad` | `sendLight`, `sweepBlock`, `sumSets` |
 
@@ -160,15 +161,40 @@ one of 24 and four times the turns to answer a change. A frame works one, two or
 which `Deep` explains. `sweep_hand_kernel.slang` among the tests' kernels gives each interface over
 buffers.
 
+An engine lights a pixel by one call, `lightOnto`, in whichever pass it shades in, with the eye the
+cascades lie about, the place seen, the normal of its face, which places the read, and the way the
+light is taken about, the normal the pixel is shaded with, so a normal map shapes this light too. It
+gives the light and the share of it that was read, 0 where walls shut every cell about the place,
+and an engine takes a neighboring pixel's light there. A thin leaf's far side is asked with both
+normals turned about, and fog takes the light onto the six axes, added up over 6 pi. The call reads
+the field's distance once at most pixels and 15 times at the most, by an edge, in each of the one or
+two cascades it reads.
+`sweep_read_hand_kernel.slang` among the tests' kernels binds it.
+
+The read has four limits, in cells of the cascade a place is read from.
+
+- A face closer than a cell and a quarter to a wall may take the light behind that wall, so two
+  walls that near each other may let the light from past either of them into what is read between
+  them.
+- A wall with no thickness gives the field no side, so within a few hundredths of a cell of the edge
+  two such walls meet along, and in a corner of three, a place may read the light of the wall's
+  other side. Among walls with an inside none does.
+- A small bright patch lights a wall unevenly, since the ways lie far apart for it, and too brightly.
+  By a square of light 4 cells wide, a wall 24 cells across from it takes 1.5 times the light it
+  should on the mean and from 0.13 to 2.7 times it by place, and by a cube of light 2 cells wide a
+  wall 3 to 6 cells from it takes 2 to 4 times it on the mean, by readings not committed.
+- A lamp no wider than a cell may send nothing at all, since a cell asks the surface nearest its
+  middle and the lamp may lie between two. An engine lights by such a lamp itself and gives the
+  volume, as the light a surface sends of its own, what that light leaves there.
+
 The volume's cascades lie where the field's do and move with them. A cascade whose field the eye
 carries on moves in a turn of its own. The engine says its new corner from the turn before, the next
 coarser cascade's, on (`ISweepVolume.cornerOf`) and the corner it had in its last turn beside it
 (`cornerBefore`). Between those two turns it moves the field and runs `sweepWalls` and then
 `sweepStops` over the cascade's cells, and it says the scene changed. Each cascade lies around the
 eye. A step of 16 cells and one of slack leave the eye at most 9 cells off its middle, so its sides
-stand 23 cells from the eye or farther, and a pixel's read of the light must reach no farther than
-that. A plan that leads the eye (`FieldPlanOptions.Lead`) brings a side nearer and does not fit the
-volume.
+stand 23 cells from the eye or farther, and `lightOnto` leaves a cascade before that. A plan that
+leads the eye (`FieldPlanOptions.Lead`) brings a side nearer and does not fit the volume.
 
 The split cascades keep probes only near the surfaces the eye sees, and `rc_split.slang` holds what
 an engine hands their passes, the passes that keep their store and the gather from it. Each
