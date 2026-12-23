@@ -6,7 +6,9 @@ namespace RadianceCascades;
 /// </summary>
 /// <param name="Size">The cells along each side of a cascade, a whole number of blocks.</param>
 /// <param name="Cascades">The cascades, each one's cells twice as wide as the one before's.</param>
-/// <param name="Ways">The ways light is carried along, 24 or 48.</param>
+/// <param name="Ways">
+/// The ways light is carried along, 24, 48 or 96, in sets of <see cref="Set"/>.
+/// </param>
 public readonly record struct SweepShape(int Size, int Cascades, int Ways)
 {
     /// <summary>The cells along each side of a cascade, a whole number of blocks.</summary>
@@ -16,13 +18,22 @@ public readonly record struct SweepShape(int Size, int Cascades, int Ways)
     /// <summary>The cells along each side of a block, as the Slang <c>SweepBlock</c>.</summary>
     public const int Block = 8;
 
+    /// <summary>
+    /// The ways a cascade carries light along in one turn, as the Slang <c>SweepSet</c>.
+    /// </summary>
+    public const int Set = 24;
+
+    /// <summary>The sets of the ways, one after another in a cascade's turns.</summary>
+    public int Sets => Ways / Set;
+
     /// <summary>The blocks along each side of a cascade.</summary>
     public int Side => Size / Block;
 
     /// <summary>
     /// The waves a turn is swept in, a dispatch of <see cref="Side"/> groups along x and y and
     /// <see cref="Deep"/> along z for each, with a barrier on the light the blocks pass on between
-    /// one and the next.
+    /// one and the next. After the last and a barrier on the light taken, one more as wide adds up
+    /// what a pixel reads (<c>sumSets</c>).
     /// </summary>
     public int Waves => 3 * (Side - 1) + 1;
 
@@ -43,18 +54,27 @@ public readonly record struct SweepShape(int Size, int Cascades, int Ways)
     /// <summary>The volume's cells, a uint each for the steps stopped and the light sent.</summary>
     public int Cells => Cascades * Size * Size * Size;
 
-    /// <summary>The uints of the light the cells took, two toward each of the six axes.</summary>
-    public int Taken => 12 * Cells;
+    /// <summary>
+    /// The uints of the light the cells took along each set, two toward each of the six axes.
+    /// </summary>
+    public int Taken => 12 * Cells * Sets;
 
     /// <summary>
-    /// The uints of the light blocks pass on, a face's cells on three axes along each way, with
-    /// what each cascade but the coarsest takes at its edge after them.
+    /// The uints of the light the cells took along every way, one toward each of the six axes,
+    /// which a pixel reads.
     /// </summary>
-    public int Passed => Ways * 3 * (Cascades * Side * Side * Side * Block * Block + (Cascades - 1) * (Size / 2 + 1) * (Size / 2 + 1));
+    public int Total => 6 * Cells;
 
     /// <summary>
-    /// The bytes of the volume's five buffers, the fifth a uint a cascade for the last turn it was
-    /// swept in.
+    /// The uints of the light blocks pass on, a face's cells on three axes along each way of a set
+    /// for the two cascades a turn works, with what each cascade but the coarsest takes at its edge
+    /// along every way after them.
     /// </summary>
-    public long Bytes => 4L * (2L * Cells + Taken + Passed + Cascades);
+    public int Passed => 3 * (Set * ((Cascades + 1) / 2) * Side * Side * Side * Block * Block + Ways * (Cascades - 1) * (Size / 2 + 1) * (Size / 2 + 1));
+
+    /// <summary>
+    /// The bytes of the volume's buffers, the last of them a uint a cascade for the turn in which
+    /// the light its surfaces send last moved.
+    /// </summary>
+    public long Bytes => 4L * (2L * Cells + Taken + Total + Passed + Cascades);
 }

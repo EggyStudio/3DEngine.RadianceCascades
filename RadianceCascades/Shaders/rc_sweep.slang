@@ -10,8 +10,9 @@
 // light leaving a block's faces is kept, a value a cell of the face and a way.
 //
 // A turn works one cascade or two that read nothing of each other, the light their surfaces send
-// (sendLight) and then the sweep of it wave by wave (sweepBlock). A cascade rests through both
-// while no light it takes changes.
+// (sendLight), the sweep of it wave by wave (sweepBlock) and what a pixel reads of it (sumSets). A
+// cascade carries light along one set of the ways in a turn, SweepSet of them, and along the next
+// set in its next. It rests through all three while no light it takes changes.
 module rc_sweep;
 
 __exported import rc_field_read;
@@ -28,17 +29,22 @@ public static const int SweepLanes = SweepBlock * SweepBlock;
 public static const int SweepGroupLight = 3 * 9 * 9 * 9;
 public static const int SweepGroupSums = 3 * 3 * 8 * 8 * 8;
 
+// The ways of a set, one and those that turns and mirrors of the axes make of it.
+public static const int SweepSet = 24;
+
 // One dispatch of the sweep, the cells along a cascade's side, the cascades, the ways light goes
-// along, 24 or 48, the cascade worked, which a turn sets for itself (takeTurn), the wave of its
-// blocks, the count of the turn, the turns of a round, in which every cascade has one, 2 or 4, and
-// the count of the turn that was about to be recorded when an engine last changed what the volume
-// is worked from, the field, a lamp, the sun, the sky or a surface's color, or made the volume.
+// along, 24, 48 or 96, the cascade and the set of the ways worked, which a turn sets for itself
+// (takeTurn), the wave of its blocks, the count of the turn, the turns of a round, in which every
+// cascade has one, 2 or 4, and the count of the turn that was about to be recorded when an engine
+// last changed what the volume is worked from, the field, a lamp, the sun, the sky or a surface's
+// color, or made the volume.
 public struct SweepPass
 {
     public int size;
     public int cascades;
     public int ways;
     public int cascade;
+    public int set;
     public int wave;
     public uint turn;
     public uint round;
@@ -60,17 +66,19 @@ public interface ISweepVolume
     uint passedAt(int at);
     void keepPassed(int at, uint light);
 
-    // The light a cell took toward each of the six axes, + after - on each (packTaken).
+    // The light a cell took toward each of the six axes, + after - on each, along each set of ways
+    // (packTaken), and along them all as a pixel reads it (packLight).
     uint2 takenAt(int at);
     void keepTaken(int at, uint2 light);
+    void keepTotal(int at, uint light);
 
     // The light that comes along way from past the coarsest cascade's edge, where cell lies.
     float3 entering(float3 way, int3 cell);
 
-    // The last turn in which a cascade was swept, kept from where its surfaces' light is found to
-    // have moved, by atomics, since many groups keep the same one.
-    uint sweptAt(int cascade);
-    void keepSwept(int cascade, uint turn);
+    // The last turn in which the light a cascade's surfaces send moved, by atomics, since many
+    // groups keep the same one.
+    uint movedAt(int cascade);
+    void keepMoved(int cascade, uint turn);
 
     // The least corner of the next finer cascade counted in the cells of a cascade.
     int3 finerCorner(int cascade);
@@ -283,17 +291,20 @@ public void sweepStops<V : ISweepVolume>(V volume, SweepPass pass, int3 cell)
     volume.keepStops(index, stops);
 }
 
-// How far a way goes along the axis it goes most along and along the next two. The 24 ways are each
-// turn and mirror of one, and the 48 those of two, all of one weight. Light through a small opening
-// falls between two ways where they stand far apart, so of the pairs that keep the sum below the 48
-// are the one whose widest gap is least. Both sets sum the light on a face under an even sky to pi
-// as they are, so a closed room of one light holds it (the reaches of a way add up to 3/2 on the
-// mean over a set).
-float3 sweepReach(int ways, int k)
+// How far the ways of a set go along the axis each goes most along and along the next two. All the
+// ways are of one weight, and the light they bring onto a face under an even sky comes to pi as
+// they are, so a closed room of one light holds it (the reaches of a way add up to 3/2 on the mean
+// over the sets). Light through a small opening falls between two ways where they stand far apart,
+// so of the ways that keep that sum these are the ones whose widest gap is least. The first two
+// sets of 96 are each other's mirror, and so are the last two.
+float3 sweepReach(int ways, int set)
 {
     if (ways == 24)
         return float3(0.9082483, 0.2958759, 0.2958759);
-    return k < 3 ? float3(0.95285, 0.2145657, 0.2145657) : float3(0.6850168, 0.6850168, 0.248);
+    if (ways == 48)
+        return set == 0 ? float3(0.95285, 0.2145657, 0.2145657) : float3(0.6850168, 0.6850168, 0.248);
+    float3 reach = set < 2 ? float3(0.9474, 0.1075, 0.3014) : float3(0.72, 0.6277, 0.2959);
+    return (set & 1) == 0 ? reach : reach.xzy;
 }
 
 // v read along axis, the next and the one after, the other way about from turned.
@@ -307,10 +318,12 @@ int3 along(int3 signs, int3 place, int size) { return select(signs > 0, place, s
 // Which way along each axis the light of an octant of the ways goes.
 int3 signsOf(int octant) { return int3(octant & 1, (octant >> 1) & 1, octant >> 2) * 2 - 1; }
 
-int blockIndex(SweepPass pass, int cascade, int3 block)
+// The place of a block among those of a turn, which works two cascades at most. What blocks pass on
+// is read within the turn, so the next turn's cascades keep theirs in its place.
+int blockIndex(SweepPass pass, int3 block)
 {
     int side = pass.size / SweepBlock;
-    return ((cascade * side + block.z) * side + block.y) * side + block.x;
+    return ((pass.cascade / 2 * side + block.z) * side + block.y) * side + block.x;
 }
 
 // Where the light that leaves a block's face toward axis is kept, of the cell at place along way.
@@ -318,20 +331,23 @@ int passedIndex(SweepPass pass, int way, int axis, int3 place)
 {
     int3 block = place / SweepBlock;
     int3 on = unturned(axis, place - block * SweepBlock);
-    return ((blockIndex(pass, pass.cascade, block) * pass.ways + way) * 3 + axis) * SweepLanes + on.z * SweepBlock + on.y;
+    return ((blockIndex(pass, block) * SweepSet + way) * 3 + axis) * SweepLanes + on.z * SweepBlock + on.y;
 }
 
 // Where the light a cascade takes at its edge from the coarser one is kept, of the coarser one's
 // cell at place, counted from the corner the light comes from and -1 along axis, after every
-// block's.
+// block's. It is kept for every set, since the coarser one can rest while the cascade works.
 int edgeIndex(SweepPass pass, int cascade, int way, int axis, int3 place)
 {
     int side = pass.size / SweepBlock;
     int across = pass.size / 2 + 1;
     int3 on = unturned(axis, place) + 1;
-    return pass.cascades * side * side * side * pass.ways * 3 * SweepLanes
-        + (((cascade * pass.ways + way) * 3 + axis) * across + on.z) * across + on.y;
+    return (pass.cascades + 1) / 2 * side * side * side * SweepSet * 3 * SweepLanes
+        + (((cascade * pass.ways + pass.set * SweepSet + way) * 3 + axis) * across + on.z) * across + on.y;
 }
+
+// Where the light a cell took along a set of the ways is kept, toward the first of the six axes.
+int takenIndex(SweepPass pass, int set, int cell) { return 6 * (set * pass.cascades * pass.size * pass.size * pass.size + cell); }
 
 int groupIndex(int3 at) { return ((at.z + 1) * 9 + at.y + 1) * 9 + at.x + 1; }
 
@@ -377,8 +393,8 @@ void sweepCell<V : ISweepVolume, G : ISweepGroup>(V volume, G group, SweepPass p
 // first, from the layer of cells before it to every cell of it, in the group's shared memory.
 void carryLight<V : ISweepVolume, G : ISweepGroup>(V volume, G group, SweepPass pass, int octant, int k, int3 signs, int3 first)
 {
-    int way = octant * (pass.ways / 8) + k;
-    float3 most = sweepReach(pass.ways, k);
+    int way = octant * 3 + k;
+    float3 most = sweepReach(pass.ways, pass.set);
     for (int lane = group.firstLane(); lane < group.endLane(); lane++)
         for (int i = lane; i < 3 * 81; i += SweepLanes)
         {
@@ -387,13 +403,13 @@ void carryLight<V : ISweepVolume, G : ISweepGroup>(V volume, G group, SweepPass 
             // A cell before the block on two axes is filled once, by the first of them.
             if ((face > 0 && at.x < 0) || (face > 1 && at.y < 0))
                 continue;
-            group.keepLight(groupIndex(at), lightBefore(volume, pass, way, signs, turned(k % 3, most), first + at, face));
+            group.keepLight(groupIndex(at), lightBefore(volume, pass, way, signs, turned(k, most), first + at, face));
         }
     group.wait();
     for (int slice = 0; slice < SweepBlock; slice++)
     {
         for (int lane = group.firstLane(); lane < group.endLane(); lane++)
-            sweepCell(volume, group, pass, signs, first, k % 3, most.yz / most.x, slice, lane);
+            sweepCell(volume, group, pass, signs, first, k, most.yz / most.x, slice, lane);
         group.wait();
     }
 }
@@ -402,7 +418,7 @@ void carryLight<V : ISweepVolume, G : ISweepGroup>(V volume, G group, SweepPass 
 // in those before the finer cascade's edge, which it starts from.
 void leaveBlock<V : ISweepVolume, G : ISweepGroup>(V volume, G group, SweepPass pass, int octant, int k, int3 signs, int3 first, int lane)
 {
-    int way = octant * (pass.ways / 8) + k;
+    int way = octant * 3 + k;
     for (int face = 0; face < 3; face++)
     {
         int3 at = turned(face, int3(SweepBlock - 1, lane % SweepBlock, lane / SweepBlock));
@@ -432,12 +448,26 @@ int sweepWave(SweepPass pass, int3 block, int octant)
 // The cascade a group works in a turn. In a round of 2 turns it is every second one, the second and
 // fourth and then the first and third, the groups of the finer of the two first along z, and in one
 // of 4 each alone, the coarsest first. So the next coarser cascade, the one a cascade reads, always
-// has the turn before its own. The block becomes its place in the cascade.
+// has the turn before its own, along the same set of the ways. The block becomes its place in the
+// cascade.
 void takeTurn(inout SweepPass pass, inout int3 block)
 {
     int side = pass.size / SweepBlock;
     pass.cascade = int(pass.round - 1u - pass.turn % pass.round + pass.round * uint(block.z / side));
+    pass.set = int((pass.turn + uint(pass.cascade)) / pass.round) % (pass.ways / SweepSet);
     block.z %= side;
+}
+
+// Whether the turn's cascade is swept, or was as many turns before as given. Once the scene changed
+// or the light a cascade's surfaces send moved, it is swept along every set of the ways, and each
+// finer one after it, which takes at its edge the light the next coarser one had the turn before.
+bool isDue<V : ISweepVolume>(V volume, SweepPass pass, uint before)
+{
+    uint every = pass.round * uint(pass.ways / SweepSet);
+    bool due = false;
+    for (int c = pass.cascade; c < pass.cascades; c++)
+        due = due || max(pass.changed, volume.movedAt(c)) + every + uint(c - pass.cascade) + before > pass.turn;
+    return due;
 }
 
 // Works a block of a turn at a wave, along the ways of each octant whose light has reached it, the
@@ -445,21 +475,14 @@ void takeTurn(inout SweepPass pass, inout int3 block)
 // 3 * (size / SweepBlock - 1) + 1 waves, and no two blocks of one pass light to each other, so
 // light crosses the cascade within the turn.
 //
-// A cascade is worked whole or not at all, where the scene changed since its last turn, its
-// surfaces' light moved in this one, or the next coarser cascade, whose light comes in at its edge,
-// was worked in the turn before. A block woken alone by the light that reaches it would first have
-// to work the octants whose waves have passed, up to all eight in one wave, and a wave takes as
-// long as its longest group.
+// A cascade is worked whole or not at all (isDue). A block woken alone by the light that reaches it
+// would first have to work the octants whose waves have passed, up to all eight in one wave, and a
+// wave takes as long as its longest group.
 public void sweepBlock<V : ISweepVolume, G : ISweepGroup>(V volume, G group, SweepPass pass, int3 block)
 {
     takeTurn(pass, block);
-    bool due = pass.changed + pass.round > pass.turn || volume.sweptAt(pass.cascade) == pass.turn
-        || (pass.cascade + 1 < pass.cascades && volume.sweptAt(pass.cascade + 1) + 1u >= pass.turn);
-    // A group that keeps the turn has found it due, so the others read one answer before and after.
-    if (group.agreed(due ? 1u : 0u) == 0u)
+    if (group.agreed(isDue(volume, pass, 0u) ? 1u : 0u) == 0u)
         return;
-    if (pass.wave == 0 && group.firstLane() == 0)
-        volume.keepSwept(pass.cascade, pass.turn);
     int side = pass.size / SweepBlock;
     // The first octant to reach the block puts its light in place of the last sweep's, and the
     // others add to it.
@@ -473,10 +496,10 @@ public void sweepBlock<V : ISweepVolume, G : ISweepGroup>(V volume, G group, Swe
         if (sweepWave(pass, block, octant) != pass.wave)
             continue;
         int3 first = along(signs, block, side) * SweepBlock;
-        for (int k = 0; k < pass.ways / 8; k++)
+        for (int k = 0; k < 3; k++)
         {
             carryLight(volume, group, pass, octant, k, signs, first);
-            float3 reach = turned(k % 3, sweepReach(pass.ways, k)) * weight;
+            float3 reach = turned(k, sweepReach(pass.ways, pass.set)) * weight;
             for (int lane = group.firstLane(); lane < group.endLane(); lane++)
             {
                 leaveBlock(volume, group, pass, octant, k, signs, first, lane);
@@ -499,7 +522,7 @@ public void sweepBlock<V : ISweepVolume, G : ISweepGroup>(V volume, G group, Swe
                 for (int a = 0; a < 3; a++)
                 {
                     int up = signs[a] > 0 ? 1 : 0;
-                    int at = 6 * cellIndex(pass, block * SweepBlock + on) + 2 * a;
+                    int at = takenIndex(pass, pass.set, cellIndex(pass, block * SweepBlock + on)) + 2 * a;
                     float3 sum = group.sumAt(3 * ((summed.z * 8 + summed.y) * 8 + summed.x) + a);
                     volume.keepTaken(at + up, packTaken((starts ? float3(0.0) : takenOf(volume.takenAt(at + up))) + sum));
                     if (starts)
@@ -509,6 +532,29 @@ public void sweepBlock<V : ISweepVolume, G : ISweepGroup>(V volume, G group, Swe
         group.wait();
         starts = false;
     }
+}
+
+// The light a cell took toward an axis over every set of the ways, as each was last worked.
+float3 takenOver<V : ISweepVolume>(V volume, SweepPass pass, int cell, int face)
+{
+    float3 sum = float3(0.0);
+    for (int set = 0; set < pass.ways / SweepSet; set++)
+        sum += takenOf(volume.takenAt(takenIndex(pass, set, cell) + face));
+    return sum;
+}
+
+// Adds up the sets of a turn's block into the light a pixel reads, after the turn's last wave.
+public void sumSets<V : ISweepVolume, G : ISweepGroup>(V volume, G group, SweepPass pass, int3 block)
+{
+    takeTurn(pass, block);
+    if (!isDue(volume, pass, 0u))
+        return;
+    for (int lane = group.firstLane(); lane < group.endLane(); lane++)
+        for (int face = 0; face < 6 * SweepBlock; face++)
+        {
+            int cell = cellIndex(pass, block * SweepBlock + int3(lane % 8, lane / 8, face / 6));
+            volume.keepTotal(6 * cell + face % 6, packLight(takenOver(volume, pass, cell, face % 6)));
+        }
 }
 
 // Works out the light the surface by a cell sends into it, its own and its color's share of the
@@ -536,7 +582,7 @@ void sendFrom<F : IFieldVolume, S : ISweepSurfaces, V : ISweepVolume>(F field, S
         normal = normalize(away);
     float3 onto = float3(0.0);
     for (int a = 0; a < 3; a++)
-        onto += normal[a] * normal[a] * takenOf(volume.takenAt(6 * index + 2 * a + (normal[a] < 0.0 ? 1 : 0)));
+        onto += normal[a] * normal[a] * takenOver(volume, pass, index, 2 * a + (normal[a] < 0.0 ? 1 : 0));
     float3 color;
     float3 own = surfaces.ownLight(pass.cascade, cell, place, normal, color);
     float3 light = own + color * onto / 3.14159265;
@@ -545,7 +591,7 @@ void sendFrom<F : IFieldVolume, S : ISweepSurfaces, V : ISweepVolume>(F field, S
     if (all(abs(light - lightOf(volume.sentAt(index))) <= SweepBound * step))
         return;
     volume.keepSent(index, sent);
-    volume.keepSwept(pass.cascade, pass.turn);
+    volume.keepMoved(pass.cascade, pass.turn);
 }
 
 // Works out the light the surfaces of a turn's block send, before the turn's light is passed on,
@@ -556,7 +602,7 @@ public void sendLight<F : IFieldVolume, S : ISweepSurfaces, V : ISweepVolume, G 
     SweepPass pass, int3 block)
 {
     takeTurn(pass, block);
-    if (pass.changed + pass.round <= pass.turn && volume.sweptAt(pass.cascade) + pass.round < pass.turn)
+    if (!isDue(volume, pass, pass.round))
         return;
     for (int lane = group.firstLane(); lane < group.endLane(); lane++)
         for (int k = 0; k < SweepBlock; k++)

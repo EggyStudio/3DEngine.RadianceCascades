@@ -1,7 +1,7 @@
 // The sweep over cascades of cells given, on the CPU, each block worked by one thread, which runs
 // the lanes a device gives a thread each. Passes 0 and 1 read the steps a surface stops from the
-// field, a thread a cell, pass 2 works out the light the surfaces of a turn send and pass 3 sweeps
-// a wave of it, a thread a block.
+// field, a thread a cell, pass 2 works out the light the surfaces of a turn send, pass 3 sweeps a
+// wave of it and pass 4 adds up what a pixel reads, a thread a block.
 import rc_sweep;
 
 // The pass, the cells along a side, the cascades, the ways, the cascade, the wave, the turn, the
@@ -20,7 +20,8 @@ RWStructuredBuffer<uint> sent;
 RWStructuredBuffer<uint> passed;
 RWStructuredBuffer<uint> taken;
 RWStructuredBuffer<float> shared;
-RWStructuredBuffer<uint> swept;
+RWStructuredBuffer<uint> total;
+RWStructuredBuffer<uint> moved;
 
 // The light each cell's surface sends of its own and the share of light it reflects, two floats.
 RWStructuredBuffer<float> surfaces;
@@ -74,11 +75,12 @@ struct BufferVolume : ISweepVolume
         int size = int(setup[1]);
         taken[2 * at] = light.x;
         taken[2 * at + 1] = light.y;
-        setup[11 + 2 * (at / (6 * size * size * size))] += 1.0;
+        setup[11 + 2 * (at / (6 * size * size * size) % int(setup[2]))] += 1.0;
     }
+    void keepTotal(int at, uint light) { total[at] = light; }
     float3 entering(float3 way, int3 cell) { return float3(way.x > 0.0 && cell.x < 0 ? setup[9] : setup[10]); }
-    uint sweptAt(int cascade) { return swept[cascade]; }
-    void keepSwept(int cascade, uint turn) { swept[cascade] = turn; }
+    uint movedAt(int cascade) { return moved[cascade]; }
+    void keepMoved(int cascade, uint turn) { moved[cascade] = turn; }
     int3 finerCorner(int cascade) { return int3(int(setup[1]) / 4); }
 }
 
@@ -116,7 +118,7 @@ struct OneThread : ISweepGroup
 [numthreads(1, 1, 1)]
 void test(uint3 id : SV_DispatchThreadID)
 {
-    SweepPass pass = { int(setup[1]), int(setup[2]), int(setup[3]), int(setup[4]), int(setup[5]),
+    SweepPass pass = { int(setup[1]), int(setup[2]), int(setup[3]), int(setup[4]), 0, int(setup[5]),
         uint(setup[6]), uint(setup[7]), uint(setup[8]) };
     BuiltField field;
     BufferVolume volume;
@@ -129,6 +131,8 @@ void test(uint3 id : SV_DispatchThreadID)
         sweepStops(volume, pass, at);
     else if (setup[0] == 2.0)
         sendLight(field, given, volume, group, pass, at);
-    else
+    else if (setup[0] == 3.0)
         sweepBlock(volume, group, pass, at);
+    else
+        sumSets(volume, group, pass, at);
 }

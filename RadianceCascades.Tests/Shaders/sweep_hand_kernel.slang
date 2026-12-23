@@ -1,8 +1,9 @@
 // The sweep as an engine binds it on a device, a thread group a block, its threads the lanes and
 // its shared memory the group's. For a turn an engine dispatches SweepShape.Side groups along x and
 // y and SweepShape.Deep along z for the light the surfaces send, here as a wave of -1, with a
-// barrier on sent and swept after them, and then for each of SweepShape.Waves waves, with a barrier
-// on passed and taken after each.
+// barrier on sent and moved after them, then for each of SweepShape.Waves waves, with a barrier on
+// passed and taken after each, and once more for what a pixel reads, here as the wave past the
+// last.
 import rc_sweep;
 
 // Each cell's distance and plane, and each cascade's corner and cell.
@@ -16,7 +17,8 @@ RWStructuredBuffer<uint> stops;
 RWStructuredBuffer<uint> sent;
 RWStructuredBuffer<uint> passed;
 RWStructuredBuffer<uint2> taken;
-RWStructuredBuffer<Atomic<uint>> swept;
+RWStructuredBuffer<uint> total;
+RWStructuredBuffer<Atomic<uint>> moved;
 ConstantBuffer<SweepPass> pass;
 
 groupshared float groupLight[SweepGroupLight];
@@ -33,9 +35,10 @@ struct BufferVolume : ISweepVolume
     void keepPassed(int at, uint light) { passed[at] = light; }
     uint2 takenAt(int at) { return taken[at]; }
     void keepTaken(int at, uint2 light) { taken[at] = light; }
+    void keepTotal(int at, uint light) { total[at] = light; }
     float3 entering(float3 way, int3 cell) { return float3(max(way.y, 0.0)); }
-    uint sweptAt(int cascade) { return swept[cascade].load(); }
-    void keepSwept(int cascade, uint turn) { swept[cascade].store(turn); }
+    uint movedAt(int cascade) { return moved[cascade].load(); }
+    void keepMoved(int cascade, uint turn) { moved[cascade].store(turn); }
     int3 finerCorner(int cascade) { return int3((corners[cascade - 1].xyz - corners[cascade].xyz) / corners[cascade].w + 0.5); }
 }
 
@@ -102,6 +105,8 @@ void test(uint3 block : SV_GroupID, uint lane : SV_GroupIndex)
         BufferSurfaces shaded;
         sendLight(field, shaded, volume, group, pass, int3(block));
     }
+    else if (pass.wave > 3 * (pass.size / SweepBlock - 1))
+        sumSets(volume, group, pass, int3(block));
     else
         sweepBlock(volume, group, pass, int3(block));
 }

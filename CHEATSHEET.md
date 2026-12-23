@@ -184,16 +184,19 @@ void Forget();                                           // Lets every place go,
 
 record struct SweepShape                                 // The shape of the light volume swept through the field's cells (rc_sweep.slang) and the sizes of the buffers an engine binds for it, all of uints
 int Block = 8;                                           // The cells along each side of a block, as the Slang SweepBlock
+int Set = 24;                                            // The ways a cascade carries light along in one turn, as the Slang SweepSet
 SweepShape(int Size, int Cascades, int Ways);
 int Cascades { get; init; }                              // The cascades, each one's cells twice as wide as the one before's
-int Ways { get; init; }                                  // The ways light is carried along, 24 or 48
+int Ways { get; init; }                                  // The ways light is carried along, 24, 48 or 96, in sets of Set
 int Size { get; }                                        // The cells along each side of a cascade, a whole number of blocks
+int Sets { get; }                                        // The sets of the ways, one after another in a cascade's turns
 int Side { get; }                                        // The blocks along each side of a cascade
 int Waves { get; }                                       // The waves a turn is swept in, a dispatch of Side groups along x and y and Deep along z for each, with a barrier on the light the blocks pass on between one and the next
 int Cells { get; }                                       // The volume's cells, a uint each for the steps stopped and the light sent
-int Taken { get; }                                       // The uints of the light the cells took, two toward each of the six axes
-int Passed { get; }                                      // The uints of the light blocks pass on, a face's cells on three axes along each way, with what each cascade but the coarsest takes at its edge after them
-long Bytes { get; }                                      // The bytes of the volume's five buffers, the fifth a uint a cascade for the last turn it was swept in
+int Taken { get; }                                       // The uints of the light the cells took along each set, two toward each of the six axes
+int Total { get; }                                       // The uints of the light the cells took along every way, one toward each of the six axes, which a pixel reads
+int Passed { get; }                                      // The uints of the light blocks pass on, a face's cells on three axes along each way of a set for the two cascades a turn works, with what each cascade but the coarsest takes at its edge along every way after them
+long Bytes { get; }                                      // The bytes of the volume's buffers, the last of them a uint a cascade for the turn in which the light its surfaces send last moved
 int Deep(uint turn, int round);                          // The groups along z of a turn's dispatches, the blocks of the cascades that have the turn
 
 record SplitStoreShape                                   // The shape of the split cascades' store, which an engine hands its passes as the Slang SplitStore and lays out its buffers by, each setting at a default an engine may leave

@@ -1127,3 +1127,64 @@ the pixel's read. The figures below are by readings not committed.
   worst where the one set read 0.095.
 - **AGENTS.md.** Its table of documents has a row for ARCHITECTURE.md, on the owner's word of
   2026-12-23 (N 7.4), and nothing else there changes.
+
+Item 75's second commit is the one with this reply, 96 ways in four sets that a cascade's turns take
+one after another, and one total a face for the pixel. `rc_sweep.slang` is 610 lines and
+`SweepShape` 80, so 310 are left for the cascades' move and the pixel's read. The figures below are
+by readings not committed.
+
+- **The sets.** A turn carries light along 24 ways, whatever their count, and the next finer cascade
+  a turn later works the same set. The light a cascade takes at its edge is kept for every set,
+  since the coarser one can rest while the finer one's walls light each other. A row holds that.
+  With the edges kept for one set 1,411,570 values lie apart from the volume worked once more, and
+  none do with the four.
+- **The sleep.** One rule says whether a cascade is due (`isDue`). It is swept along every set once
+  after the scene changed or its surfaces' light moved, and so is each finer one after it. Each
+  cascade keeps the last turn in which the light its surfaces send moved (`movedAt`).
+- **The total.** `sumSets` runs after the last wave and packs the four sets' sums into a uint a
+  face. Its 9 bits cost 0.0011 at the most and 0.0002 on the mean of what a pixel draws, against the
+  19 of `taken`. The surfaces add the sets up from `taken`.
+- **The bytes.** What blocks pass on is read within a turn, so it is kept for the two cascades a
+  turn works and not for four. Four cascades of 64 cells a side come to 104, 155 and 258 MB at 24,
+  48 and 96 ways.
+- **The ladder at 96 ways.** With the edge of two sheets mended and small lamps carried it reads
+  0.0198 off the trace on the mean at the module's configuration and 0.0203 at an engine's, 0.093 at
+  the worst, and the held out room 0.0253 and 0.0178, 0.042 at the worst. No light leaks. The scene
+  of the board is not in it.
+- **At 384 ways.** Worked whole on three scenes at an engine's configuration, beside the 96. The
+  lintel reads 1.101 by the opening, 1.062 between and 1.026 deepest, where 96 read 1.085, 1.014 and
+  0.929. The held out room reads 0.020 off on the mean and 0.041 at the worst, where 96 read 0.018
+  and 0.042. The court's low wall reads 1.009 beside 1.011 and its high wall 1.271 beside 1.098. So
+  the lintel's deepest part lacks ways. As far as 384 ways show, the light by its opening lies with
+  the cells, and so does the court's high wall, 27 percent over. That wall read 0.56 at 24 ways, and
+  0.83 and 1.20 at two choices of 48, so its 1.098 at 96 is nearer the trace than the cells earn and
+  is not to be counted on.
+- **The lag.** How far what a pixel draws in the long hall lies from the same ways worked whole in
+  every frame, on the mean, two cascades a frame.
+
+  | Lamp | Ways | Frame 1 | 2 | 4 | 8 | 12 | 16 |
+  |---|---|---|---|---|---|---|---|
+  | switched on | 24 | 0.319 | 0.231 | 0.167 | 0.055 | 0.014 | 0.003 |
+  | switched on | 96 | 0.427 | 0.499 | 0.490 | 0.315 | 0.213 | 0.132 |
+  | carried, 2 a second | 24 | 0.003 | 0.004 | 0.007 | 0.010 | 0.011 | 0.011 |
+  | carried, 2 a second | 96 | 0.004 | 0.010 | 0.022 | 0.040 | 0.053 | 0.058 |
+
+  The first table sent for the lamp switched on came from a kernel in which a cascade read its edge
+  from another set than its own. It gave 0.418, 0.493, 0.313, 0.222 and 0.132 at frames 1, 4, 8, 12
+  and 16, which the kernel of this commit reads within 0.01 of, so the fault hardly moved it. The
+  message that called it too slow named the row of a step for the plain one.
+- **Two forms of a step, both read and dropped.** The sets not worked since a step left out of the
+  sum read 0.314, 0.272, 0.274, 0.230, 0.135 and 0.086, and would take a room the change never
+  reached from 96 ways to 24, which no row reads. The first set held four rounds in a slot of its
+  own, with its change carried over to the others, read 0.297, 0.197, 0.184, 0.143, 0.068 and 0.034.
+  It left the room behind a closed wall as it was to the bit, but a pixel changed from one frame to
+  the next by up to 0.416 after frame 2 and 0.184 after frame 8, where the one set changed by 0.294
+  and 0.077.
+- **What it costs a device.** By the host's timing the sweep costs what it did at 24 ways, and
+  `sumSets` 0.51 ms for a pair of cascades and 0.26 for one. At rest no value of the total changes.
+- **Under N 7.1.** `SweepPass` gains `set` after `cascade`, which a turn sets for itself.
+  `ISweepVolume` gains `keepTotal` and holds `movedAt` and `keepMoved` in place of `sweptAt` and
+  `keepSwept`, `takenAt` runs over every set, a sixth buffer holds the total, `SweepShape.Total`
+  uints, and `SweepShape.Taken` and `Passed` changed their counts. An engine records one more
+  dispatch a turn, `sumSets` over the groups of `sweepBlock` with a barrier on the light taken
+  before it, and a pixel reads the total.

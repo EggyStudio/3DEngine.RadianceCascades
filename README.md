@@ -139,9 +139,9 @@ library's functions, and the engine keeps its bindings, its threads and its atom
 | `IStoreSums` | Reads, writes and adds to the two halves of the sums the seen points' rays add to each way of the store's own light, the light's in red, green and blue and the share that left the world and the rays' share let through, count, squares and the kept share that left, an atomic add on a GPU, each half in two buffers on the least device, cut where the own light is (`splitLightCut`) | the split cascades' passes |
 | `IStoreLight` | Reads and keeps the store's light, each probe's light along each of its ways with the share let through, kept from frame to frame, and past it the light merged from the cascades above, the finest's first along the second cascade's ways, in five buffers on the least device, the own light and the coarse cascades' merged light each cut at `splitLightCut`, split where `splitLightFirst` at the cut and over every cascade ends and where `splitMergedFirst` at the second cascade and at the cut ends past it | the split cascades' passes |
 | `ISplitChanges` | Gives the boxes of the world whose surfaces or light changed at a frame, a build's box of the field plan grown by its cell, a lamp's place grown by its range, the field's extent for the sun or the sky, which `NoSplitChanges` gives none of | `keepSplitLight` |
-| `ISweepVolume` | Reads and keeps the swept volume's five buffers, the steps a surface stops about each cell, the light its surface sends, the light a cell took toward each of the six axes, the light blocks pass on and the last turn each cascade was swept in, the last by atomics, with the light that comes in past the coarsest cascade and where each finer cascade's corner lies | `sweepStops`, `sendLight`, `sweepBlock` |
+| `ISweepVolume` | Reads and keeps the swept volume's six buffers, the steps a surface stops about each cell, the light its surface sends, the light a cell took toward each of the six axes along each set of the ways, the sum of those sets, which a pixel reads, the light blocks pass on and the last turn in which the light each cascade's surfaces send moved, the last by atomics, with the light that comes in past the coarsest cascade and where each finer cascade's corner lies | `sweepStops`, `sendLight`, `sweepBlock`, `sumSets` |
 | `ISweepSurfaces` | Shades the surface nearest a cell, the light it sends of its own and the share of the light on it that it reflects | `sendLight` |
-| `ISweepGroup` | Gives a thread group's lanes, its barrier, its shared memory, 27,180 bytes, and the first thread's value to all of them, which WGSL reads through `workgroupUniformLoad` | `sweepBlock` |
+| `ISweepGroup` | Gives a thread group's lanes, its barrier, its shared memory, 27,180 bytes, and the first thread's value to all of them, which WGSL reads through `workgroupUniformLoad` | `sendLight`, `sweepBlock`, `sumSets` |
 
 The swept volume carries the light through the field's own cells along a fixed set of ways, with no
 probe placed and no ray drawn, and [ARCHITECTURE.md](ARCHITECTURE.md) explains how. `rc_sweep.slang`
@@ -152,10 +152,13 @@ with a barrier between. It counts the turns, and where the field, a lamp, the su
 surface's color changed, and where it made the volume, it keeps the count of the turn it is about to
 record and hands it to every turn from then on (`SweepPass.changed`). A turn is a dispatch of
 `sendLight`, `SweepShape.Side` groups along x and y and `SweepShape.Deep` along z, with a barrier on
-the light sent and the turns kept after it, and then one of `sweepBlock` over the same groups for
-each of `SweepShape.Waves` waves, with a barrier on the light passed on and the light taken after
-each. A frame works one, two or four cascades, which `Deep` explains. `sweep_hand_kernel.slang`
-among the tests' kernels gives each interface over buffers.
+the light sent and the turns kept after it, then one of `sweepBlock` over the same groups for each
+of `SweepShape.Waves` waves, with a barrier on the light passed on and the light taken after each,
+and last one of `sumSets` over the same groups, whose sums a pixel reads. A turn carries light along
+24 of the ways, one set of `SweepShape.Sets`, so a volume of 96 ways takes no longer a frame than
+one of 24 and four times the turns to answer a change. A frame works one, two or four cascades,
+which `Deep` explains. `sweep_hand_kernel.slang` among the tests' kernels gives each interface over
+buffers.
 
 The split cascades keep probes only near the surfaces the eye sees, and `rc_split.slang` holds what
 an engine hands their passes, the passes that keep their store and the gather from it. Each
