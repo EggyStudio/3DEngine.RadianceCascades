@@ -160,7 +160,7 @@ public sealed partial class SceneFieldPlanTests
 
             // The eye passes the finer cascade's grid, which is built at once, and the coarser's
             // build starts again the frame after it ends.
-            eye += new Vector3(2.5f, 0, 0);
+            eye += new Vector3(4.5f, 0, 0);
             plan.Update(eye, drawn);
             Assert.NotEmpty(plan.Builds);
             Assert.True(plan.Builds[0] is { Cascade: 0, First: true }, "the finer cascade comes first");

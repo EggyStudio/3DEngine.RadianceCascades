@@ -13,7 +13,7 @@ public sealed partial class SceneFieldPlanTests
     [Trait("Category", "Unit")]
     public void A_Move_Of_The_Eye_By_Whole_Cells_Shifts_Its_Cascade_And_Builds_The_Slab_It_Brings_In_Alone()
     {
-        // The sections built around the eye, then the eye moved two units along x, eight cells of
+        // The sections built around the eye, then the eye moved four units along x, 16 cells of
         // the first cascade's quarter and a snap of its grid.
         var plan = NewPlan(2, 0.25f, 2, triangles: _ => SectionTriangles);
         var drawn = AllSections();
@@ -22,16 +22,16 @@ public sealed partial class SceneFieldPlanTests
         plan.Built.Should().BeTrue();
         var before = plan.BuiltOrigin(0)!.Value;
 
-        eye = new Vector3(2, 2, 0);
+        eye = new Vector3(4, 2, 0);
         plan.Update(eye, drawn);
         var shift = plan.Builds.Should().ContainSingle(build => build.Cascade == 0).Subject;
         shift.ShiftAxis.Should().Be(0, "the eye moved along x");
-        shift.ShiftCells.Should().Be(8, "two units are eight cells of a quarter");
-        shift.Cells.Should().Be(new FieldCells(56, 0, 0, 63, 63, 63), "the slab the move brings in at the side ahead");
-        plan.BuiltOrigin(0).Should().Be(before + new Vector3(2, 0, 0), "the passes read the cascade at its new corner from the shift's first part");
-        shift.Instances.Should().OnlyContain(instance => instance.World.Translation.X + 4 >= before.X + 2 + 55 * 0.25f - SceneFieldPlan.Band * 0.25f,
+        shift.ShiftCells.Should().Be(16, "four units are 16 cells of a quarter");
+        shift.Cells.Should().Be(new FieldCells(48, 0, 0, 63, 63, 63), "the slab the move brings in at the side ahead");
+        plan.BuiltOrigin(0).Should().Be(before + new Vector3(4, 0, 0), "the passes read the cascade at its new corner from the shift's first part");
+        shift.Instances.Should().OnlyContain(instance => instance.World.Translation.X + 4 >= before.X + 4 + 47 * 0.25f - SceneFieldPlan.Band * 0.25f,
             "the slab's build splats the sections within the band of its cells alone");
-        shift.Instances.Length.Should().BeLessThan(drawn.Count / 2, "a slab of eight cells of 64 holds few of the sections");
+        shift.Instances.Length.Should().BeLessThan(drawn.Count / 2, "a slab of 16 cells of 64 holds few of the sections");
     }
 
     [Fact]
@@ -45,8 +45,8 @@ public sealed partial class SceneFieldPlanTests
         for (int frame = 0; frame < 4000 && !plan.Built; frame++) plan.Update(eye, drawn);
         plan.Built.Should().BeTrue();
 
-        // Four units along x, a snap of the last cascade's grid of eight cells of a half.
-        eye = new Vector3(4, 2, 0);
+        // Eight units along x, a snap of the last cascade's grid of 16 cells of a half.
+        eye = new Vector3(8, 2, 0);
         var (partial, whole, unbuilt) = (false, true, true);
         for (int frame = 0; frame < 4000 && (frame == 0 || !plan.Built); frame++)
         {

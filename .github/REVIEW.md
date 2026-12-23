@@ -822,24 +822,18 @@ pointer. One commit an engine, after item 3's first part.
     middles of the cells within its reach and added to what the cell takes, so neither the pixels
     nor the surfaces march for it. A glowing surface no host carries goes with the ways.
 
-    The sleep by cascades, ruled on 2026-12-23. The host's times follow the longest group summed
-    over the waves and not the blocks worked: 7.0 to 7.1 ms with every block awake, light still or
-    moving, and 9.9 to 11.0 for a moving lamp or sun with the blocks asleep between, since a block
-    woken late works every octant already passed in one wave. Counted without a device over four
-    rooms, the octants of the longest group a frame: by blocks 164 to 344, by blocks with the late
-    octants apart 109 to 154, every cascade whole 152. The second is 0.83 of the third for a lamp
-    and 0.93 for a sun, not clearly under, so the simplest is taken: a cascade is swept whole or not
-    at all. The marks a block, the waking past it and the comparison of light handed on leave the
-    kernel. What it costs is total work, 16,384 octants a frame for a lamp in the hall against
-    2,582, which a card without room for a whole wave pays; the pairs halve it.
+    The sleep by cascades, ruled on 2026-12-23: a cascade is swept whole or not at all. The host's
+    times follow the longest group summed over the waves and not the blocks worked, so blocks asleep
+    between made a moving lamp dearer, 9.9 to 11.0 ms against 7.0 to 7.1 with every block awake, and
+    the best order by blocks came to 0.83 of the whole for a lamp and 0.93 for a sun, not clearly
+    under. It costs total work, 16,384 octants a frame for a lamp in the hall against 2,582, which a
+    card without room for a whole wave pays.
 
     The pairs. A finer cascade reads only the next coarser one, so the first and the third share the
-    same 22 waves, and so do the second and the fourth, one dispatch a wave for both. Timed on the
-    host on 2026-12-23 at 24 ways with every block awake, median: one cascade alone 1.50 to 1.64 ms,
-    a pair 2.55 to 2.66, two pairs 5.19 to 5.26, the four one after another 6.24 to 6.31, and
-    nothing due 0.10, each group starting and returning. A pair leaves the same light to the bit as
-    its two cascades one after the other. So about 0.55 ms is the 22 waves and 1.05 each cascade's
-    own work. 48 ways at once take 4.46 to 4.69 a pair and are out; more ways come by turns alone.
+    same 22 waves, and so do the second and the fourth, with the same light to the bit. A pair took
+    2.55 to 2.66 ms on the host at 24 ways and one cascade alone 1.50 to 1.64, so about 0.55 is the
+    waves and 1.05 each cascade's own work. 48 ways at once took 4.46 to 4.69 a pair and are out;
+    more ways come by turns alone.
 
     How many cascades a frame works is the host's number, one, two or four, and one kernel: with one
     the order is the fourth, the third, the second, the first; with two the second and the fourth,
@@ -860,14 +854,12 @@ pointer. One commit an engine, after item 3's first part.
     sends is kept for each set, so a set is compared with its own value and the cascades still
     sleep. The pixel's total stays the sum of all four.
 
-    After a lamp is switched on, two cascades a frame lie 0.058, 0.014 and 0.006 off at frames 12,
-    16 and 24, where the sum lay 0.223, 0.132 and 0.051 off; put out it reads the same. One cascade
-    a frame lies 0.187, 0.060, 0.030 and 0.014 off at frames 16, 24, 28 and 32, where the sum lay
-    0.315, 0.222, 0.172 and 0.132 off. A lamp carried at one a frame lies 0.074 to 0.094 off against
-    0.090 to 0.126. The ladder reads 0.020 and 0.019 on the mean and 0.089 at the worst, inside its
-    bars of 0.021 and 0.093, the held out room 0.018 and 0.027 against 0.018 and 0.026. The lintel's
-    scene became the worst and the court's high wall better. It is a commit of its own once every
-    cascade rests to the bit.
+    After a lamp is switched on, one cascade a frame lies 0.187, 0.060, 0.030 and 0.014 off at
+    frames 16, 24, 28 and 32, where the sum lay 0.315, 0.222, 0.172 and 0.132 off; put out it reads
+    the same. A lamp carried lies 0.074 to 0.094 off against 0.090 to 0.126. The ladder reads 0.020
+    and 0.019 on the mean and 0.089 at the worst, inside its bars of 0.021 and 0.093, the held out
+    room 0.018 and 0.027 against 0.018 and 0.026. The lintel's scene became the worst and the
+    court's high wall better.
 
     The rows of the sleep: at rest nothing is swept and no surface asked; a change only in the
     fourth cascade reaches the first and all four rest again, equal to the volume worked from
@@ -875,25 +867,22 @@ pointer. One commit an engine, after item 3's first part.
     age is out: every surface cell of a pair asked with the sun's shadow takes 0.18 to 0.24 ms, so a
     cascade's surfaces are asked whole and no block carries an age or a mark.
 
-    The first commit, the volume at one place with its sleep, is `9ae769b`, and the second, 96 ways
-    in four sets by turns with one total for the pixel, is `7a583c6`. A turn works one set of 24, so
-    what is at rest is exact while a frame pays for 24 ways, and with two cascades a frame a set is
-    swept every 8 frames. A cascade rests once every set was swept since the last change. The volume
-    takes 104, 155 and 258 MB at 24, 48 and 96 ways.
+    Three commits are on main: the volume at one place with its sleep, `9ae769b`; 96 ways in four
+    sets by turns with one total for the pixel, `7a583c6`; and the bounce from the set swept last,
+    `cac1fc4`. A turn works one set of 24, so what is at rest is exact while a frame pays for 24
+    ways. A cascade rests once every set was swept since the last change. The volume takes 104, 159
+    and 270 MB at 24, 48 and 96 ways.
 
     The distance from the trace decides whether the method replaces the split. With the same lamps
     carried the split's mean over the ladder is 0.020, its worst part 0.070 and 0.063, held out
-    0.004 and 0.008. Read on 2026-12-23 at the module's settings and the host's: 24 ways 0.078,
-    worst 0.764; 48 ways 0.037 and 0.038, worst 0.324 at the lintel, held out 0.023 and 0.026; 72
-    ways 0.037 twice, worst 0.212 at the court's high wall, held out 0.037 and 0.026; 96 ways 0.0198
-    and 0.0199, worst 0.093 at the same wall, held out 0.025 and 0.019. So 96 meets the condition, a
-    mean no larger than the split's, if it holds with the mend below, and misses the split's worst
-    part and its held out ones. The held out parts do not follow the ways, and by the opening the
-    lintel reads 1.07 to 1.09 at every count, so no set past the fourth is built: the court's high
-    wall, the held out parts and the lintel are read once at 384 ways worked whole, and what is left
-    there belongs to the cells. The thin wall leaks nothing in either method.
+    0.004 and 0.008. The sweep's mean was 0.078 at 24 ways, 0.037 at 48 and at 72, and 0.020 at 96,
+    its worst part 0.764, 0.324, 0.212 and 0.093. So 96 meets the condition, a mean no larger than
+    the split's, and misses the split's worst part and its held out ones. The held out parts do not
+    follow the ways and the lintel reads 1.07 to 1.09 by its opening at every count, so no set past
+    the fourth is built and what is left belongs to the cells. The thin wall leaks nothing in either
+    method.
 
-    Third commit, a cascade that moves with the eye, by 16 cells and in its turn alone, so its
+    Next commit, a cascade that moves with the eye, by 16 cells and in its turn alone, so its
     corner stays on the sides of the next coarser one's blocks, whose passed light is kept already.
     Cells and passed light go by their place in the world, wrapped. Three things hold beside the
     walk's row: an eye that wavers about the line a cascade moves at does not move it each time,
@@ -919,7 +908,7 @@ pointer. One commit an engine, after item 3's first part.
     the cascade's own side, the finer having no weight left before the nearest its side can come to
     the eye, 23 cells with a step of 16 and a cell of slack. No light is eased over frames for it.
 
-    Fourth, the pixel's read, one function: the light onto a face turned any way at a place in the
+    After it, the pixel's read, one function: the light onto a face turned any way at a place in the
     air, from the eight cells about it, on its own side of a surface. Where the cell nearest the
     point has its middle in a surface, about one point in ten at some offsets, the point is stepped
     off that second wall, which leaves one in a thousand, in corners; the row that fails without the
@@ -1199,3 +1188,82 @@ figures below are by readings not committed.
 - **Under N 7.1.** `SweepShape` gains `Sent`, the uints of the light sent, a value for each cell and
   set, where it was one for each cell. `sentAt` and `keepSent` take a place in that buffer. An
   engine makes the buffer that long and changes nothing else.
+
+Item 75's fourth commit is the one with this reply, the cascade that moves with the eye.
+`rc_sweep.slang` is 652 lines and `SweepShape` 88, so 260 are left for the pixel's read. The
+figures below are by readings not committed, at 96 ways and one cascade a frame where they name no
+other.
+
+- **The ladder under the shorter rule of the sleep.** The half of its rows the commit before had not
+  read again is in, the held out room with it. All 66 are the same in every digit.
+- **The walk.** An eye that goes 0.4 of the finest cascade's cells a frame for 120 frames, with four
+  moves on its way, steps no point's swept light by more than 0.011 in a room 56 cells wide and
+  0.012 in one 96 cells wide. At two cascades a frame the narrower room reads 0.014. No reading
+  lies over the 2%.
+- **From one worked from nothing.** At rest after each of six moves, one along each axis and back,
+  the volume lies within 0.0047 of one worked from nothing in its place, and at 24 ways and two
+  cascades a frame within 0.0050.
+  `A_Volume_That_Followed_The_Eye_Holds_The_Light_Of_One_Worked_From_Nothing_In_Its_Place` holds
+  both.
+- **The turns a move costs.** Four cascades of 64, the last frame that swept one and the turns each
+  took, the finest first.
+
+  | Room, in cells | Moved | Last frame | Turns by cascade |
+  |---|---|---|---|
+  | 96 | the finest | 21 | 6, 5, 4, 4 |
+  | 96 | the finest | 25 | 7, 5, 4, 4 |
+  | 96 | the next coarser | 46 | 12, 12, 5, 4 |
+  | 96 | the next coarser | 38 | 10, 10, 5, 4 |
+  | 56 | the finest | 41 | 11, 5, 4, 4 |
+  | 56 | the finest | 29 | 8, 5, 4, 4 |
+  | 56 | the next coarser | 18 | 5, 5, 5, 4 |
+  | 56 | the next coarser | 18 | 5, 5, 5, 4 |
+
+  A frame takes one turn whatever moved, so a move adds to the worst frame the field's own work and
+  `sweepWalls` and `sweepStops` over the moved cascade, and no second sweep. Over the walk above a
+  cascade was swept in 61 of the 120 frames in the wider room and in 40 in the narrower. The finest
+  moves every 40 frames at that pace. An eye that crosses 16 cells in under about 25 frames keeps
+  the volume awake for as long as it runs.
+- **The cascades coarser than the one moved** take 9 to 13 of those turns, though none of their
+  light comes from a finer one, since a change is one count for the whole volume. A count for each
+  cascade would spare them. I left it out, since it does not touch the worst frame.
+- **The light new cells start with.** A cell that came in takes, in the cascade's first turn, the
+  light of the coarser cascade's cell about it along every set, and in the coarsest cascade that of
+  the nearest cell that stayed (`takeCoarser`). Those in the open lie 0.010 to 0.027 off their rest
+  at frames 1 and 4, 0.008 to 0.023 at frame 8 and 0.001 to 0.006 at frame 16.
+- **What a pixel sees of a move.** How far 6,000 points lie from the volume worked from nothing in
+  the new place, the mean and the most, and the largest change of a point from one frame to the
+  next. The move is told at frame 0 and made at frame 1. The two moves left out change no point by
+  0.0005.
+
+  | Room, moved | Before | 1 | 4 | 8 | 16 | At rest | Largest change |
+  |---|---|---|---|---|---|---|---|
+  | 96, the finest | 0.0007, 0.008 | 0.0007, 0.007 | 0.0007, 0.007 | 0.0006, 0.006 | 0.0006, 0.004 | 0.0006, 0.004 | 0.004 |
+  | 96, the finest | 0.0009, 0.010 | 0.0008, 0.008 | 0.0008, 0.008 | 0.0008, 0.007 | 0.0006, 0.004 | 0.0006, 0.004 | 0.005 |
+  | 96, the next coarser | 0.0056, 0.040 | 0.0053, 0.036 | 0.0051, 0.034 | 0.0043, 0.025 | 0.0018, 0.008 | 0.0006, 0.003 | 0.008 |
+  | 96, the next coarser | 0.0031, 0.029 | 0.0026, 0.023 | 0.0026, 0.023 | 0.0017, 0.014 | 0.0002, 0.003 | 0.0001, 0.003 | 0.010 |
+  | 56, the finest | 0.0010, 0.011 | 0.0010, 0.013 | 0.0010, 0.013 | 0.0008, 0.012 | 0.0007, 0.015 | 0.0000, 0.002 | 0.014 |
+  | 56, the finest | 0.0013, 0.016 | 0.0011, 0.013 | 0.0011, 0.013 | 0.0008, 0.008 | 0.0002, 0.003 | 0.0002, 0.003 | 0.006 |
+
+  Along the way it moved, a cascade's new cells begin 23 cells from the eye, past the 21 the pixel's
+  read reaches in every cascade but the coarsest, so what is seen is the light the change sends on
+  and not the new cells themselves.
+- **The eye and the sides.** `SceneFieldPlan.SnapCells` is 16 and `SlackCells` 1, so a cascade keeps
+  its place until the eye is 9 cells off its middle and an eye that wavers about the line moves
+  nothing. A side lies 23 to 41 cells from the eye, and the plan's sentences say so. README.md says
+  to a host that a cascade lies around the eye and that a plan that leads it does not fit.
+- **An eye that jumps, not handled.** One that goes farther between two turns than the coarsest
+  cascade is wide leaves no cell that stayed. By the code, not by a run, the coarsest cascade's
+  cells then take their first light from places the same pass writes, so what they start with
+  depends on the order the threads run in, until a round of the sets has gone over it. A cell with
+  none to take from could start dark in a line or two. That has no failing row yet, so I ask for
+  the word on it.
+- **Under N 7.1.** `ISweepVolume.finerCorner` goes, and `cornerOf` and `cornerBefore` come, the
+  corner of a cascade in its next turn and in its last. `cellIndex` takes the volume and wraps a
+  cell by its place in the world. `SweepShape.Size` is a power of two. An engine's copy of
+  `SnapCells` goes to 16 in its host's code, its shader and its test in one step. The engine that
+  binds the sweep was told of each before this commit. The time its field takes to rebuild for 16
+  cells against 8 is its to read, and I asked for it.
+- **The suite.** 336 of 342 tests passed, 5 were skipped and one failed. That is item 76's, the
+  origins test, which ran out of memory under 16 GB. It passed alone under the same 16 GB. It reads
+  the split, whose kernels this commit does not touch.

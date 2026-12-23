@@ -50,19 +50,19 @@ public sealed partial class SceneFieldPlanTests
             var plan = NewPlan(2, 0.25f, 2);
             plan.Update(new Vector3(0.1f, 2, 6), []);
 
-            // The corner is 32 cells of 0.25 short of the eye's 2-unit grid point, and the second
+            // The corner is 32 cells of 0.25 short of the eye's 4-unit grid point, and the second
             // cascade's cells and grid are twice as wide.
-            Assert.Equal(new Vector3(-8, -6, -2), plan.BuiltOrigin(0));
-            Assert.Equal(new Vector3(-16, -16, -12), plan.BuiltOrigin(1));
+            Assert.Equal(new Vector3(-8, -8, -4), plan.BuiltOrigin(0));
+            Assert.Equal(new Vector3(-16, -16, -16), plan.BuiltOrigin(1));
             Assert.Equal([0, 1], plan.Builds.Select(build => build.Cascade));
 
-            // Within the 2-unit cell of the grid nothing moves, and past it the first cascade
+            // Within the 4-unit cell of the grid nothing moves, and past it the first cascade
             // alone.
-            plan.Update(new Vector3(1.9f, 2, 6), []);
+            plan.Update(new Vector3(3.9f, 2, 6), []);
             Assert.Empty(plan.Builds);
-            plan.Update(new Vector3(2.1f, 2, 6), []);
+            plan.Update(new Vector3(4.1f, 2, 6), []);
             Assert.Equal([0], plan.Builds.Select(build => build.Cascade));
-            Assert.Equal(new Vector3(-6, -6, -2), plan.BuiltOrigin(0));
+            Assert.Equal(new Vector3(-4, -8, -4), plan.BuiltOrigin(0));
         }
 
         [Fact]

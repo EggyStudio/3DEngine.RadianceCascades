@@ -89,6 +89,21 @@ and two walls lighting each other could otherwise trade one step forever. `taken
 the same reason, since a surface reads it and coarser steps there would come back as whole steps of
 the light it sends.
 
+## When the eye moves
+
+A cascade follows the eye by 16 of its cells at a time (`SceneFieldPlan.SnapCells`), two of its
+blocks and one of the next coarser cascade's, so its sides lie along the sides of coarser blocks. A
+cell is kept at its place in the world, wrapped at the cascade's side (`storedIndex`). One that
+stays in the cascade keeps its light where it is, and one that comes in takes the place of one that
+left. The light kept there is not its own, so in the cascade's first turn it takes that of the
+coarser cascade's cell about it (`takeCoarser`), which stands until the sweep has gone along each
+set.
+
+A cascade moves in its own turn alone. The next coarser one has the turn before, in which it keeps
+the light at the edge of the place the finer one is about to take, so the engine says a turn ahead
+where a cascade will lie (`cornerOf`). A move is a change of the scene, after which every cascade is
+swept along every set.
+
 ## What it leaves out
 
 - A surface past the coarsest cascade stops nothing, a thin one right at its side among them. The

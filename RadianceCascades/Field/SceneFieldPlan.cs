@@ -22,7 +22,7 @@ namespace RadianceCascades;
 /// keeps the place and the meshes it was built with, which the info the passes read says.
 /// </para>
 /// <para>
-/// The eye so stands 28 to 36 cells from each side of each cascade, past the outer bands the passes
+/// The eye so stands 23 to 41 cells from each side of each cascade, past the outer bands the passes
 /// fade across, from a cascade to the next and from the last to what lies past the field. A cascade
 /// lying a share of its width ahead of the eye the way it looks would cross to the other side with
 /// a turn and be built again whole, a large scene's triangles over many frames at the default
@@ -99,8 +99,17 @@ public sealed partial class SceneFieldPlan<TMesh, TTag> where TMesh : notnull wh
     /// <summary>The cells along each side of a brick a stamp writes.</summary>
     public const int BrickCells = 4;
 
-    /// <summary>How many of its cells a cascade's corner moves by at least.</summary>
-    public const int SnapCells = 8;
+    /// <summary>
+    /// How many of its cells a cascade's corner moves by at least, two blocks of the light sweep's,
+    /// so a cascade's sides lie along the sides of the next coarser one's blocks.
+    /// </summary>
+    public const int SnapCells = 16;
+
+    /// <summary>
+    /// How many of its cells past the middle between two places the eye goes before a cascade that
+    /// lies around it moves, so an eye wavering about that middle moves none.
+    /// </summary>
+    public const int SlackCells = 1;
 
     /// <summary>
     /// How many triangles the builds splat a frame at most unless the engine says.
@@ -393,7 +402,7 @@ public sealed partial class SceneFieldPlan<TMesh, TTag> where TMesh : notnull wh
     /// <paramref name="cellSize"/>, or 0 for a reach of none or past every finite distance.
     /// </summary>
     /// <remarks>
-    /// The cascade is the reach over 0.85 wide. Lying around the eye, its sides lie 28 to 36 of its
+    /// The cascade is the reach over 0.85 wide. Lying around the eye, its sides lie 23 to 41 of its
     /// cells off, about half the reach, past which the passes take the light from beyond the field,
     /// and a cascade wide enough to hold the whole reach around the eye would hold the scene in
     /// cells nearly twice as wide.
@@ -429,10 +438,12 @@ public sealed partial class SceneFieldPlan<TMesh, TTag> where TMesh : notnull wh
     /// </summary>
     /// <remarks>
     /// Ahead of the eye, the point ahead is snapped down to the grid of <see cref="SnapCells"/>
-    /// cells, which leaves the side behind an eye looking down an axis the negative way 1.6 to 9.6
-    /// cells behind it and the positive way 9.6 to 17.6, so where a side lies within a step of the
-    /// eye the cascade moves a step further that way. A layer of probes, which stand a step apart,
-    /// then stands behind the eye, and the wall the eye backs onto lies inside the cascade.
+    /// cells. At a lead of 0.35 and 64 cells a side that puts the side behind an eye looking down
+    /// an axis the positive way 9.6 to 25.6 cells behind it, and the negative way from 9.6 behind
+    /// it to 6.4 ahead of it. So where a side lies within a step of the eye the cascade moves a
+    /// step further that way, and none then lies nearer than 9.6 cells. A layer of probes, which
+    /// stand half a step apart, so stands behind the eye, and the wall the eye backs onto lies
+    /// inside the cascade.
     /// </remarks>
     public Vector3 OriginAround(int cascade, Vector3 eye, Vector3 ahead = default)
     {
@@ -440,13 +451,19 @@ public sealed partial class SceneFieldPlan<TMesh, TTag> where TMesh : notnull wh
         var step = cell * SnapCells;
         if (Options.Lead == 0)
         {
-            var snapped = new Vector3(MathF.Floor(eye.X / step + 0.5f), MathF.Floor(eye.Y / step + 0.5f), MathF.Floor(eye.Z / step + 0.5f)) * step;
-            return snapped - new Vector3(Resolution / 2 * cell);
+            var built = _built[cascade];
+            return new Vector3(Around(eye.X, built?.X), Around(eye.Y, built?.Y), Around(eye.Z, built?.Z));
         }
         var middle = eye + ahead * (Options.Lead * Resolution * cell);
         var below = new Vector3(MathF.Floor(middle.X / step), MathF.Floor(middle.Y / step), MathF.Floor(middle.Z / step)) * step;
         var corner = below - new Vector3(Resolution / 2 * cell);
         return new Vector3(Clear(corner.X, eye.X), Clear(corner.Y, eye.Y), Clear(corner.Z, eye.Z));
+
+        // The corner along one axis, where the cascade was built while the eye stands near enough
+        // its middle.
+        float Around(float at, float? built) =>
+            built is { } low && MathF.Abs(at - low - Resolution / 2 * cell) <= step / 2 + SlackCells * cell ? low
+                : MathF.Floor(at / step + 0.5f) * step - Resolution / 2 * cell;
 
         // The corner along one axis, a step further from the eye where it stands within a step of
         // a side.

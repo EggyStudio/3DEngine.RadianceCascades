@@ -18,7 +18,8 @@ int SettleFrames = 8;                                    // How many frames runn
 int MobileSettleFrames = 1024;                           // How many frames running a mesh is drawn the same before it is still where it moved within as many frames, as a walking figure that stops for a while
 int MaxShapes = 256;                                     // How many shapes are stamped a frame at most, the nearest the eye
 int BrickCells = 4;                                      // The cells along each side of a brick a stamp writes
-int SnapCells = 8;                                       // How many of its cells a cascade's corner moves by at least
+int SnapCells = 16;                                      // How many of its cells a cascade's corner moves by at least, two blocks of the light sweep's, so a cascade's sides lie along the sides of the next coarser one's blocks
+int SlackCells = 1;                                      // How many of its cells past the middle between two places the eye goes before a cascade that lies around it moves, so an eye wavering about that middle moves none
 int DefaultTriangleBudget = 32768;                       // How many triangles the builds splat a frame at most unless the engine says
 SceneFieldPlan(int cascades, float cellSize, int budget, Func<TMesh, FieldBox> bounds, Func<TMesh, int> triangles, Func<TMesh, FieldPart[]?>? parts = null, Func<SceneFieldPlan<TMesh, TTag>.Instance, Vector3>? tint = null, int triangleBudget = 32768, float farCell = 0f, Func<SceneFieldPlan<TMesh, TTag>.Instance, bool>? carried = null, FieldPlanOptions? options = null);
 int BaseTriangleBudget { get; }                          // The triangle budget the field was made with, which TriangleBudget is raised from
@@ -188,7 +189,7 @@ int Set = 24;                                            // The ways a cascade c
 SweepShape(int Size, int Cascades, int Ways);
 int Cascades { get; init; }                              // The cascades, each one's cells twice as wide as the one before's
 int Ways { get; init; }                                  // The ways light is carried along, 24, 48 or 96, in sets of Set
-int Size { get; }                                        // The cells along each side of a cascade, a whole number of blocks
+int Size { get; }                                        // The cells along each side of a cascade, a power of two of at least a block, at which the cells' places in the world are wrapped
 int Sets { get; }                                        // The sets of the ways, one after another in a cascade's turns
 int Side { get; }                                        // The blocks along each side of a cascade
 int Waves { get; }                                       // The waves a turn is swept in, a dispatch of Side groups along x and y and Deep along z for each, with a barrier on the light the blocks pass on between one and the next

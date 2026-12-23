@@ -10,6 +10,8 @@ names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit 
 
 Commits that day
 
+- `cac1fc4` A surface under the light sweep hands on the light of the set of ways its cascade was
+  last swept along, so a lamp switched on or put out settles in fewer turns.
 - `7a583c6` The swept light volume carries 96 ways in four sets taken by turns, and keeps one sum of
   them for a pixel to read.
 - `9ae769b` The light volume swept through the cells of the field, with its kernels, its shape and

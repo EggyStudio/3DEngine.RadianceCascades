@@ -26,13 +26,22 @@ RWStructuredBuffer<uint> moved;
 // The light each cell's surface sends of its own and the share of light it reflects, two floats.
 RWStructuredBuffer<float> surfaces;
 
+// For each cascade its corner in its next turn or the one worked, the one in its last and the one
+// its field lies at, in its cells from the world's origin.
+RWStructuredBuffer<float> corners;
+int3 cornerAt(int cascade, int which)
+{
+    int i = 9 * cascade + 3 * which;
+    return int3(int(corners[i]), int(corners[i + 1]), int(corners[i + 2]));
+}
+
 struct BuiltField : IFieldVolume
 {
     int cascadeOf(float3 p, float margin) { return 0; }
     float4 cornerAndCell(int cascade)
     {
         float cell = 0.25 * float(1 << cascade);
-        return float4(float3(-0.5 * setup[1] * cell), cell);
+        return float4(float3(cornerAt(cascade, 2)) * cell, cell);
     }
     int size() { return int(setup[1]); }
     float4 cellAt(int cascade, int3 at)
@@ -81,7 +90,8 @@ struct BufferVolume : ISweepVolume
     float3 entering(float3 way, int3 cell) { return float3(way.x > 0.0 && cell.x < 0 ? setup[9] : setup[10]); }
     uint movedAt(int cascade) { return moved[cascade]; }
     void keepMoved(int cascade, uint turn) { moved[cascade] = turn; }
-    int3 finerCorner(int cascade) { return int3(int(setup[1]) / 4); }
+    int3 cornerOf(int cascade) { return cornerAt(cascade, 0); }
+    int3 cornerBefore(int cascade) { return cornerAt(cascade, 1); }
 }
 
 struct GivenSurfaces : ISweepSurfaces
@@ -126,7 +136,7 @@ void test(uint3 id : SV_DispatchThreadID)
     GivenSurfaces given;
     int3 at = int3(id);
     if (setup[0] == 0.0)
-        stops[((pass.cascade * pass.size + at.z) * pass.size + at.y) * pass.size + at.x] = sweepWalls(field, pass, at);
+        stops[cellIndex(volume, pass, at)] = sweepWalls(field, pass, at);
     else if (setup[0] == 1.0)
         sweepStops(volume, pass, at);
     else if (setup[0] == 2.0)

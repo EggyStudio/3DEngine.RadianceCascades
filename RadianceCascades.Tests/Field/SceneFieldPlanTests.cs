@@ -34,15 +34,49 @@ public sealed partial class SceneFieldPlanTests
         var plan = NewPlan(2, 0.25f, 2);
         plan.Update(new Vector3(0.1f, 2, 6), []);
 
-        plan.BuiltOrigin(0).Should().Be(new Vector3(-8, -6, -2), "the corner is 32 cells of 0.25 short of the 2-unit grid point nearest the eye");
-        plan.BuiltOrigin(1).Should().Be(new Vector3(-16, -12, -8), "the second cascade's cells and grid are twice as wide");
+        plan.BuiltOrigin(0).Should().Be(new Vector3(-8, -4, 0), "the corner is 32 cells of 0.25 short of the 4-unit grid point nearest the eye");
+        plan.BuiltOrigin(1).Should().Be(new Vector3(-16, -16, -8), "the second cascade's cells and grid are twice as wide");
         plan.Builds.Select(build => build.Cascade).Should().Equal(0, 1);
 
-        plan.Update(new Vector3(0.9f, 2, 6), []);
+        plan.Update(new Vector3(1.9f, 2, 6), []);
         plan.Builds.Should().BeEmpty("the grid point nearest the eye is the same");
-        plan.Update(new Vector3(1.1f, 2, 6), []);
-        plan.Builds.Select(build => build.Cascade).Should().Equal([0], "the first cascade's next grid point is nearer, the second's 4-unit one not");
-        plan.BuiltOrigin(0).Should().Be(new Vector3(-6, -6, -2));
+        plan.Update(new Vector3(2.2f, 2, 6), []);
+        plan.Builds.Should().BeEmpty("the eye is under a cell nearer the next grid point");
+        plan.Update(new Vector3(2.3f, 2, 6), []);
+        plan.Builds.Select(build => build.Cascade).Should().Equal([0], "the first cascade's next grid point is nearer by a cell, the second's 8-unit one not");
+        plan.BuiltOrigin(0).Should().Be(new Vector3(-4, -4, 0));
+        for (int frame = 0; frame < 8; frame++)
+        {
+            plan.Update(new Vector3(frame % 2 == 0 ? 1.8f : 2.3f, 2, 6), []);
+            plan.Builds.Should().BeEmpty("an eye wavering about the middle between two grid points moves no cascade");
+        }
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void A_Cascades_Sides_Stay_23_Cells_From_The_Eye_And_Half_As_Many_Of_The_Next_Cascades_Within_It()
+    {
+        // The eye wanders by up to a cell of the finest cascade a frame along each axis.
+        var plan = NewPlan(3, 0.25f, 3);
+        var (random, eye) = (new Random(5), new Vector3(0.1f, 2, 6));
+        var (near, far, within) = (float.MaxValue, 0f, float.MaxValue);
+        for (int frame = 0; frame < 4000; frame++)
+        {
+            eye += 0.25f * new Vector3(random.NextSingle() * 2.2f - 1.1f, random.NextSingle() * 2 - 1, random.NextSingle() * 2 - 1);
+            plan.Update(eye, []);
+            for (int c = 0; c < 3; c++)
+                for (int a = 0; a < 3; a++)
+                {
+                    var (low, cell) = (plan.BuiltOrigin(c)!.Value[a], plan.CellOf(c));
+                    var high = low + SceneFieldPlan.Resolution * cell;
+                    (near, far) = (MathF.Min(near, MathF.Min(eye[a] - low, high - eye[a]) / cell), MathF.Max(far, MathF.Max(eye[a] - low, high - eye[a]) / cell));
+                    if (c > 0)
+                        within = MathF.Min(within, MathF.Min(plan.BuiltOrigin(c - 1)!.Value[a] - low, high - plan.BuiltOrigin(c - 1)!.Value[a]) / cell);
+                }
+        }
+        near.Should().BeGreaterThanOrEqualTo(23 - 0.01f);
+        far.Should().BeLessThanOrEqualTo(41 + 0.01f);
+        within.Should().BeGreaterThanOrEqualTo(8);
     }
 
     [Fact]

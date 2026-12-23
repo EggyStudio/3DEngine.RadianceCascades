@@ -6,7 +6,7 @@
 // last.
 import rc_sweep;
 
-// Each cell's distance and plane, and each cascade's corner and cell.
+// Each cell's distance and plane, and each cascade's corner and cell with its corner before.
 StructuredBuffer<float4> cells;
 StructuredBuffer<float4> corners;
 
@@ -39,7 +39,8 @@ struct BufferVolume : ISweepVolume
     float3 entering(float3 way, int3 cell) { return float3(max(way.y, 0.0)); }
     uint movedAt(int cascade) { return moved[cascade].load(); }
     void keepMoved(int cascade, uint turn) { moved[cascade].store(turn); }
-    int3 finerCorner(int cascade) { return int3((corners[cascade - 1].xyz - corners[cascade].xyz) / corners[cascade].w + 0.5); }
+    int3 cornerOf(int cascade) { return int3(round(corners[2 * cascade].xyz / corners[2 * cascade].w)); }
+    int3 cornerBefore(int cascade) { return int3(round(corners[2 * cascade + 1].xyz / corners[2 * cascade].w)); }
 }
 
 int cellOf(int cascade, int3 at) { return ((cascade * pass.size + at.z) * pass.size + at.y) * pass.size + at.x; }
@@ -47,7 +48,7 @@ int cellOf(int cascade, int3 at) { return ((cascade * pass.size + at.z) * pass.s
 struct BufferField : IFieldVolume
 {
     int cascadeOf(float3 p, float margin) { return pass.cascade; }
-    float4 cornerAndCell(int cascade) { return corners[cascade]; }
+    float4 cornerAndCell(int cascade) { return corners[2 * cascade]; }
     int size() { return pass.size; }
     float4 cellAt(int cascade, int3 at) { return cells[cellOf(cascade, at)]; }
     float4 between(int cascade, float3 at) { return cellAt(cascade, clamp(int3(floor(at)), int3(0), int3(pass.size - 1))); }

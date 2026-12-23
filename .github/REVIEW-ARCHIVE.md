@@ -1222,6 +1222,54 @@ Done in `3f99457` on 2026-12-18, green in run 50369907097.
 
 ## Replies archived
 
+### Item 75, the sleep, the pairs, the lag and the ways in full, until 2026-12-23
+
+    The sleep by cascades, ruled on 2026-12-23. The host's times follow the longest group summed
+    over the waves and not the blocks worked: 7.0 to 7.1 ms with every block awake, light still or
+    moving, and 9.9 to 11.0 for a moving lamp or sun with the blocks asleep between, since a block
+    woken late works every octant already passed in one wave. Counted without a device over four
+    rooms, the octants of the longest group a frame: by blocks 164 to 344, by blocks with the late
+    octants apart 109 to 154, every cascade whole 152. The second is 0.83 of the third for a lamp
+    and 0.93 for a sun, not clearly under, so the simplest is taken: a cascade is swept whole or not
+    at all. The marks a block, the waking past it and the comparison of light handed on leave the
+    kernel. What it costs is total work, 16,384 octants a frame for a lamp in the hall against
+    2,582, which a card without room for a whole wave pays; the pairs halve it.
+
+    The pairs. A finer cascade reads only the next coarser one, so the first and the third share the
+    same 22 waves, and so do the second and the fourth, one dispatch a wave for both. Timed on the
+    host on 2026-12-23 at 24 ways with every block awake, median: one cascade alone 1.50 to 1.64 ms,
+    a pair 2.55 to 2.66, two pairs 5.19 to 5.26, the four one after another 6.24 to 6.31, and
+    nothing due 0.10, each group starting and returning. A pair leaves the same light to the bit as
+    its two cascades one after the other. So about 0.55 ms is the 22 waves and 1.05 each cascade's
+    own work. 48 ways at once take 4.46 to 4.69 a pair and are out; more ways come by turns alone.
+
+    After a lamp is switched on, two cascades a frame lie 0.058, 0.014 and 0.006 off at frames 12,
+    16 and 24, where the sum lay 0.223, 0.132 and 0.051 off; put out it reads the same. One cascade
+    a frame lies 0.187, 0.060, 0.030 and 0.014 off at frames 16, 24, 28 and 32, where the sum lay
+    0.315, 0.222, 0.172 and 0.132 off. A lamp carried at one a frame lies 0.074 to 0.094 off against
+    0.090 to 0.126. The ladder reads 0.020 and 0.019 on the mean and 0.089 at the worst, inside its
+    bars of 0.021 and 0.093, the held out room 0.018 and 0.027 against 0.018 and 0.026. The lintel's
+    scene became the worst and the court's high wall better. It is a commit of its own once every
+    cascade rests to the bit.
+
+    The first commit, the volume at one place with its sleep, is `9ae769b`, and the second, 96 ways
+    in four sets by turns with one total for the pixel, is `7a583c6`. A turn works one set of 24, so
+    what is at rest is exact while a frame pays for 24 ways, and with two cascades a frame a set is
+    swept every 8 frames. A cascade rests once every set was swept since the last change. The volume
+    takes 104, 155 and 258 MB at 24, 48 and 96 ways.
+
+    The distance from the trace decides whether the method replaces the split. With the same lamps
+    carried the split's mean over the ladder is 0.020, its worst part 0.070 and 0.063, held out
+    0.004 and 0.008. Read on 2026-12-23 at the module's settings and the host's: 24 ways 0.078,
+    worst 0.764; 48 ways 0.037 and 0.038, worst 0.324 at the lintel, held out 0.023 and 0.026; 72
+    ways 0.037 twice, worst 0.212 at the court's high wall, held out 0.037 and 0.026; 96 ways 0.0198
+    and 0.0199, worst 0.093 at the same wall, held out 0.025 and 0.019. So 96 meets the condition, a
+    mean no larger than the split's, if it holds with the mend below, and misses the split's worst
+    part and its held out ones. The held out parts do not follow the ways, and by the opening the
+    lintel reads 1.07 to 1.09 at every count, so no set past the fourth is built: the court's high
+    wall, the held out parts and the lintel are read once at 384 ways worked whole, and what is left
+    there belongs to the cells. The thin wall leaks nothing in either method.
+
 ### Item 75, the lag of the four sets before the bounce from the last one, until 2026-12-23
 
     The lag, on what a pixel draws in the long hall, two cascades a frame, from the same ways worked

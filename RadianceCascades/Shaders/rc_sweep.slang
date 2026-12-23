@@ -80,8 +80,12 @@ public interface ISweepVolume
     uint movedAt(int cascade);
     void keepMoved(int cascade, uint turn);
 
-    // The least corner of the next finer cascade counted in the cells of a cascade.
-    int3 finerCorner(int cascade);
+    // The least corner of a cascade counted in its cells from the world's origin, a whole number of
+    // blocks on each axis, as it lies in its next turn or in the one worked, and as it lay in the
+    // turn it had before. A cascade moves in its own turn alone, and the next coarser one has the
+    // turn before, in which it keeps the light at the edge where the finer one is about to lie.
+    int3 cornerOf(int cascade);
+    int3 cornerBefore(int cascade);
 }
 
 // The surfaces of the field's cells as an engine shades them.
@@ -204,10 +208,17 @@ bool stopsStep<F : IFieldVolume>(F field, int cascade, int other, float3 from, f
     return stops;
 }
 
-int cellIndex(SweepPass pass, int3 cell)
+// Where a cell counted from the world's origin is kept. Its place is wrapped at the cascade's side,
+// a power of two, so a cell stays where it is kept while the cascade moves, and those that come in
+// take the places of those that left.
+int storedIndex(SweepPass pass, int cascade, int3 cell)
 {
-    return ((pass.cascade * pass.size + cell.z) * pass.size + cell.y) * pass.size + cell.x;
+    cell &= pass.size - 1;
+    return ((cascade * pass.size + cell.z) * pass.size + cell.y) * pass.size + cell.x;
 }
+
+// Where a cell counted from its cascade's corner is kept in every buffer of a value a cell.
+public int cellIndex<V : ISweepVolume>(V volume, SweepPass pass, int3 cell) { return storedIndex(pass, pass.cascade, volume.cornerOf(pass.cascade) + cell); }
 
 // Which of a cell's steps up the three axes a surface stops, and whether one stops a step out of
 // the cascade from it. Run over a cascade's cells where the field changed, before sweepStops over
@@ -261,11 +272,11 @@ public void sweepStops<V : ISweepVolume>(V volume, SweepPass pass, int3 cell)
     {
         int3 at = cell + int3(i % 3, i / 3 % 3, i / 9) - 1;
         int3 near = clamp(at, 0, pass.size - 1);
-        uint walls = volume.stopsAt(cellIndex(pass, near));
+        uint walls = volume.stopsAt(cellIndex(volume, pass, near));
         uint3 up = any(at != near) ? uint3(1u) : (uint3(walls) >> uint3(SweepUp, SweepUp + 1u, SweepUp + 2u)) & 1u;
         shut |= select(at < 0 || at == pass.size - 1, uint3((walls & SweepOut) != 0u ? 1u : 0u), up) << uint(i);
     }
-    int index = cellIndex(pass, cell);
+    int index = cellIndex(volume, pass, cell);
     uint stops = volume.stopsAt(index) & (SweepInside | ~((1u << SweepUp) - 1u));
     for (int i = 0; i < 27 && any(shut != 0u); i++)
     {
@@ -375,7 +386,7 @@ void sweepCell<V : ISweepVolume, G : ISweepGroup>(V volume, G group, SweepPass p
     int slice, int lane)
 {
     int3 at = turned(axis, int3(slice, lane % SweepBlock, lane / SweepBlock));
-    int cell = cellIndex(pass, along(signs, first + at, pass.size));
+    int cell = cellIndex(volume, pass, along(signs, first + at, pass.size));
     uint stops = volume.stopsAt(cell);
     float3 light = float3(0.0);
     float stopped = 0.0;
@@ -431,7 +442,8 @@ void leaveBlock<V : ISweepVolume, G : ISweepGroup>(V volume, G group, SweepPass 
     }
     if (pass.cascade == 0)
         return;
-    int3 finer = along(signs, volume.finerCorner(pass.cascade) + select(signs > 0, int3(0), int3(pass.size / 2 - 1)), pass.size);
+    int3 finer = along(signs, volume.cornerOf(pass.cascade - 1) / 2 - volume.cornerOf(pass.cascade)
+        + select(signs > 0, int3(0), int3(pass.size / 2 - 1)), pass.size);
     int3 before = finer - 1 - first;
     for (int face = 0; face < 3; face++)
     {
@@ -528,7 +540,7 @@ public void sweepBlock<V : ISweepVolume, G : ISweepGroup>(V volume, G group, Swe
                 for (int a = 0; a < 3; a++)
                 {
                     int up = signs[a] > 0 ? 1 : 0;
-                    int at = takenIndex(pass, pass.set, cellIndex(pass, block * SweepBlock + on)) + 2 * a;
+                    int at = takenIndex(pass, pass.set, cellIndex(volume, pass, block * SweepBlock + on)) + 2 * a;
                     float3 sum = group.sumAt(3 * ((summed.z * 8 + summed.y) * 8 + summed.x) + a);
                     volume.keepTaken(at + up, packTaken((starts ? float3(0.0) : takenOf(volume.takenAt(at + up))) + sum));
                     if (starts)
@@ -549,12 +561,29 @@ public void sumSets<V : ISweepVolume, G : ISweepGroup>(V volume, G group, SweepP
     for (int lane = group.firstLane(); lane < group.endLane(); lane++)
         for (int face = 0; face < 6 * SweepBlock; face++)
         {
-            int cell = cellIndex(pass, block * SweepBlock + int3(lane % 8, lane / 8, face / 6));
+            int cell = cellIndex(volume, pass, block * SweepBlock + int3(lane % 8, lane / 8, face / 6));
             float3 sum = float3(0.0);
             for (int set = 0; set < pass.ways / SweepSet; set++)
                 sum += takenOf(volume.takenAt(takenIndex(pass, set, cell) + face % 6));
             volume.keepTotal(6 * cell + face % 6, packLight(sum));
         }
+}
+
+// Gives a cell that came in with its cascade's move the light the coarser cascade's cell about it
+// took along each set of the ways, in place of that of the cell that left, until the cascade has
+// been swept along that set. The coarsest cascade's takes that of the nearest cell that stayed.
+void takeCoarser<V : ISweepVolume>(V volume, SweepPass pass, int3 cell)
+{
+    int3 corner = volume.cornerOf(pass.cascade);
+    int3 before = volume.cornerBefore(pass.cascade);
+    int3 stayed = clamp(corner + cell, before, before + pass.size - 1);
+    if (all(stayed == corner + cell))
+        return;
+    int from = pass.cascade + 1 < pass.cascades ? storedIndex(pass, pass.cascade + 1, (corner + cell) >> 1) : storedIndex(pass, pass.cascade, stayed);
+    int index = cellIndex(volume, pass, cell);
+    for (int set = 0; set < pass.ways / SweepSet; set++)
+        for (int face = 0; face < 6; face++)
+            volume.keepTaken(takenIndex(pass, set, index) + face, volume.takenAt(takenIndex(pass, set, from) + face));
 }
 
 // Works out the light the surface by a cell sends into it, its own and its color's share of the
@@ -568,7 +597,7 @@ public void sumSets<V : ISweepVolume, G : ISweepGroup>(V volume, G group, SweepP
 // to what they all bring there.
 void sendFrom<F : IFieldVolume, S : ISweepSurfaces, V : ISweepVolume>(F field, S surfaces, V volume, SweepPass pass, int3 cell)
 {
-    int index = cellIndex(pass, cell);
+    int index = cellIndex(volume, pass, cell);
     uint stops = volume.stopsAt(index);
     // Light neither enters nor leaves a cell whose middle lies in the surface, so the cells on
     // either side of it send for it.
@@ -615,5 +644,9 @@ public void sendLight<F : IFieldVolume, S : ISweepSurfaces, V : ISweepVolume, G 
         return;
     for (int lane = group.firstLane(); lane < group.endLane(); lane++)
         for (int k = 0; k < SweepBlock; k++)
-            sendFrom(field, surfaces, volume, pass, block * SweepBlock + int3((lane + k) % 8, (lane / 8 + 3 * k) % 8, k));
+        {
+            int3 cell = block * SweepBlock + int3((lane + k) % 8, (lane / 8 + 3 * k) % 8, k);
+            takeCoarser(volume, pass, cell);
+            sendFrom(field, surfaces, volume, pass, cell);
+        }
 }

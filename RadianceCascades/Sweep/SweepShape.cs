@@ -4,16 +4,21 @@ namespace RadianceCascades;
 /// The shape of the light volume swept through the field's cells (<c>rc_sweep.slang</c>) and the
 /// sizes of the buffers an engine binds for it, all of uints.
 /// </summary>
-/// <param name="Size">The cells along each side of a cascade, a whole number of blocks.</param>
+/// <param name="Size">
+/// The cells along each side of a cascade, a power of two of at least a block.
+/// </param>
 /// <param name="Cascades">The cascades, each one's cells twice as wide as the one before's.</param>
 /// <param name="Ways">
 /// The ways light is carried along, 24, 48 or 96, in sets of <see cref="Set"/>.
 /// </param>
 public readonly record struct SweepShape(int Size, int Cascades, int Ways)
 {
-    /// <summary>The cells along each side of a cascade, a whole number of blocks.</summary>
-    public int Size { get; } = Size > 0 && Size % Block == 0 ? Size
-        : throw new ArgumentOutOfRangeException(nameof(Size), Size, $"a cascade is a whole number of blocks of {Block} cells a side");
+    /// <summary>
+    /// The cells along each side of a cascade, a power of two of at least a block, at which the
+    /// cells' places in the world are wrapped.
+    /// </summary>
+    public int Size { get; } = Size >= Block && int.IsPow2(Size) ? Size
+        : throw new ArgumentOutOfRangeException(nameof(Size), Size, $"a cascade is a power of two of at least {Block} cells a side");
 
     /// <summary>The cells along each side of a block, as the Slang <c>SweepBlock</c>.</summary>
     public const int Block = 8;
