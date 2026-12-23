@@ -1296,3 +1296,10 @@ pin's. The passes take 6,114.71 G at the pin and 6,208.79 G with the stretch dou
 is 94.08 G, 1.54% of all passes. It is 82.52 G of the seen-ray pass (`traceSeenRays`), 12.22% of it,
 and 11.50 G of the seed-ray pass (`traceSeedRays`), 19.26% of it. The lintel is the largest scene,
 at 3.82% at the module's configuration and 4.20% at an engine's. The item is closed as read.
+
+A cascade's shift that begins as the frame's budget ends had its whole cascade built after the slab.
+`Update` passes over a cascade whose running shift goes to the corner it would be marked
+for, `OriginAround(c, eye, _ahead)`, as `b37879c1` does in 3DEngine.
+`A_Shift_Begun_As_The_Budget_Ends_Builds_Its_Slab_And_Not_Its_Whole_Cascade` was run once without
+the condition and failed with one whole build where none is due. With it the field plan's tests, the
+binding's and the source and module checks pass, 64 in all, and the whole suite was not run again.

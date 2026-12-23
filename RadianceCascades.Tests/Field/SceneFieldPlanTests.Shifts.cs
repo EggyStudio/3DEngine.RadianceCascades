@@ -65,4 +65,34 @@ public sealed partial class SceneFieldPlanTests
         plan.Whole.Should().BeTrue("the slab built, the field holds every mesh in reach");
         plan.Unbuilt.Should().BeNull("no cells wait once the slab is built");
     }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void A_Shift_Begun_As_The_Budget_Ends_Builds_Its_Slab_And_Not_Its_Whole_Cascade()
+    {
+        // A little more than a section a frame, so the frame in which the first cascade's slab ends
+        // begins the second's shift and has no section left for it.
+        var plan = NewPlan(2, 0.25f, 2, triangleBudget: SectionTriangles + 76, triangles: _ => SectionTriangles);
+        var drawn = AllSections();
+        var eye = new Vector3(0, 2, 0);
+        for (int frame = 0; frame < 4000 && !plan.Built; frame++) plan.Update(eye, drawn);
+        plan.Built.Should().BeTrue();
+
+        // Five units along x, which carry each cascade's corner by one snap of its grid.
+        eye = new Vector3(5, 2, 0);
+        var corner = plan.OriginAround(1, eye);
+        Assert.NotEqual(corner, plan.BuiltOrigin(1));
+        var (waited, slabs, whole) = (0, 0, 0);
+        for (int frame = 0; frame < 4000 && (frame == 0 || !plan.Built); frame++)
+        {
+            plan.Update(eye, drawn);
+            if (plan.BuiltOrigin(1) != corner && plan.Waiting > 0 && plan.Unbuilt is null) waited++;
+            slabs += plan.Builds.Count(build => build.ShiftAxis >= 0);
+            whole += plan.Builds.Count(build => build.Cells is null && build.First);
+        }
+        plan.BuiltOrigin(1).Should().Be(corner);
+        waited.Should().BeGreaterThan(0, "the second cascade's shift began in a frame that had no budget left for it");
+        slabs.Should().Be(2, "each cascade shifts once");
+        whole.Should().Be(0, "a cascade that shifted holds the field at its new corner");
+    }
 }

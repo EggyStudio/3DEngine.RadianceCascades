@@ -660,7 +660,10 @@ public sealed partial class SceneFieldPlan<TMesh, TTag> where TMesh : notnull wh
         for (int c = 0; c < Cascades; c++)
         {
             var around = OriginAround(c, eye, _ahead);
-            if (_built[c] == around) continue;
+            // A shift that runs to the same corner brings the cascade there, and one begun as the
+            // budget ended has not moved it yet. Marked again, the whole cascade would be built
+            // after its slab.
+            if (_built[c] == around || _job is { Shifting: true, ShiftAxis: >= 0 } shift && shift.Cascade == c && shift.Origin == around) continue;
             _dirty[c] = true;
             if (_built[c] is { } built && Vector3.Abs(around - built) is var apart && MathF.Max(apart.X, MathF.Max(apart.Y, apart.Z)) >= Resolution * CellOf(c))
                 (_jumped[c], _afterCut, _quietAfterCut) = (true, 0, 0);
