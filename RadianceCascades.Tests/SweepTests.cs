@@ -1,0 +1,455 @@
+using System.Numerics;
+using Xunit;
+using Xunit.Abstractions;
+
+namespace RadianceCascades.Tests;
+
+/// <summary>The light swept through cascades of cells on the CPU (<c>rc_sweep.slang</c>).</summary>
+public sealed class SweepTests(ITestOutputHelper output)
+{
+    // The volume's buffers over cascades of cells, swept as an engine sweeps them.
+    private sealed class Swept
+    {
+        public SweepShape Shape { get; }
+        public uint[] Stops { get; }
+        public uint[] Sent { get; }
+        public uint[] Passed { get; }
+        public uint[] Taken { get; }
+        public uint[] Turns { get; }
+
+        // The light each cell's surface sends of its own and the share it reflects, two floats.
+        public float[] Surfaces { get; }
+        private readonly float[] setup, shared = new float[3 * (9 * 9 * 9 + 3 * 512)], cells, seconds;
+        private uint turn, changed;
+
+        // The turns in which every cascade has one.
+        public int Round { get; init; } = 2;
+
+        // The cascades the last sweep worked, and those a surface of which it asked for its light.
+        public int[] Worked { get; private set; } = [];
+        public int[] Asked { get; private set; } = [];
+
+        public Swept(SweepShape shape, (float[] Cells, float[] Seconds)? field = null)
+        {
+            (Shape, (cells, seconds)) = (shape, field ?? ([0], [0]));
+            (Stops, Sent, Passed, Taken) = (new uint[shape.Cells], new uint[shape.Cells], new uint[shape.Passed], new uint[shape.Taken]);
+            (Turns, Surfaces) = (new uint[shape.Cascades], new float[2 * shape.Cells]);
+            setup = new float[11 + 2 * shape.Cascades];
+            (setup[1], setup[2], setup[3]) = (shape.Size, shape.Cascades, shape.Ways);
+            for (int c = 0; field is not null && c < shape.Cascades; c++)
+                for (int pass = 0; pass < 2; pass++)
+                {
+                    (setup[0], setup[4]) = (pass, c);
+                    Run(shape.Size, shape.Size);
+                }
+        }
+
+        private void Run(int groups, int deep) =>
+            CpuKernel.Run("sweep_cpu.slang", ((uint)groups, (uint)groups, (uint)deep), setup, cells, seconds, Stops, Sent, Passed, Taken, shared, Turns, Surfaces);
+
+        // Has the next turns work the whole volume, as an engine does where it changed the scene.
+        public void Change() => changed = turn;
+
+        // The next turns, a round where no count is given, each the light the surfaces send where
+        // the volume has a field and then the sweep of it, under the light given from past the -x
+        // face toward +x and along every other way from past the edges. It returns the cascades it
+        // swept.
+        public int Sweep(float toX, float others, int turns = 0)
+        {
+            (setup[9], setup[10]) = (toX, others);
+            Array.Clear(setup, 11, 2 * Shape.Cascades);
+            for (int end = turns > 0 ? turns : Round; end > 0; end--, turn++)
+            {
+                (setup[6], setup[7], setup[8]) = (turn, Round, changed);
+                var deep = Shape.Deep(turn, Round);
+                for (int wave = cells.Length > 1 ? -1 : 0; deep > 0 && wave < Shape.Waves; wave++)
+                {
+                    (setup[0], setup[5]) = (wave < 0 ? 2 : 3, wave);
+                    Run(Shape.Side, deep);
+                }
+            }
+            Worked = [.. Enumerable.Range(0, Shape.Cascades).Where(c => setup[11 + 2 * c] != 0)];
+            Asked = [.. Enumerable.Range(0, Shape.Cascades).Where(c => setup[12 + 2 * c] != 0)];
+            return Worked.Length;
+        }
+
+        // Sweeps every cascade under no light from past its edges until all rest, 400 times at
+        // most, and returns the sweeps it took.
+        public int Settle()
+        {
+            int sweeps = 0;
+            while (sweeps < 400 && Sweep(0, 0) > 0)
+                sweeps++;
+            return sweeps;
+        }
+
+        // Lights the surfaces by a lamp, each reflecting a share of the light on it.
+        public void LightBy(Vector3 lamp, float share)
+        {
+            for (int i = 0; i < Shape.Cells; i++)
+                (Surfaces[2 * i], Surfaces[2 * i + 1]) = (share / MathF.PI / (0.1f + Vector3.DistanceSquared(Middle(i % 32768) * (1 << i / 32768), lamp)), share);
+            Change();
+        }
+
+        // The red of the light a cell took toward an axis (takenOf).
+        public float TakenAt(int cell, int axis, bool up)
+        {
+            int at = 2 * (6 * cell + 2 * axis + (up ? 1 : 0));
+            return (Taken[at] & 0x7FFFF) * MathF.Pow(2, (int)(Taken[at + 1] >> 25) - 34);
+        }
+
+        // The red of the light a uint packs (lightOf).
+        private static float Red(uint light) => (light & 511) * MathF.Pow(2, (int)(light >> 27) - 24);
+
+        // The light that leaves the coarsest cascade by all its faces, over the light of a cell's
+        // face. A slice's light along a way passes to the next slice but for the share of each cell
+        // at its far edges whose line leaves by the side, and the last slice's all leaves.
+        public double Leaving()
+        {
+            var (n, side, perOctant) = (Shape.Size, Shape.Side, Shape.Ways / 8);
+            double sum = 0;
+            for (int way = 0; way < Shape.Ways; way++)
+            {
+                var (axis, turn) = (way % perOctant % 3, way % perOctant / 3);
+                double[] reach = Shape.Ways == 24 ? [0.9082483, 0.2958759, 0.2958759]
+                    : turn == 0 ? [0.95285, 0.2145657, 0.2145657] : [0.6850168, 0.6850168, 0.248];
+                double LightOf(int face, int[] place)
+                {
+                    int[] block = [.. place.Select(p => p / 8)];
+                    int index = (((Shape.Cascades - 1) * side + block[2]) * side + block[1]) * side + block[0];
+                    return Red(Passed[((index * Shape.Ways + way) * 3 + face) * 64 + place[(face + 2) % 3] % 8 * 8 + place[(face + 1) % 3] % 8]);
+                }
+                for (int i = 0; i < n * n; i++)
+                {
+                    var last = new int[3];
+                    (last[axis], last[(axis + 1) % 3], last[(axis + 2) % 3]) = (n - 1, i % n, i / n);
+                    sum += reach[0] * LightOf(axis, last);
+                }
+                for (int u = 1; u <= 2; u++)
+                    for (int slice = 0; slice < n - 1; slice++)
+                        for (int p = 0; p < n; p++)
+                        {
+                            var edge = new int[3];
+                            (edge[axis], edge[(axis + u) % 3], edge[(axis + 3 - u) % 3]) = (slice, n - 1, p);
+                            // The cell at both far edges loses the share that leaves by both once.
+                            var loses = reach[u] / reach[0] * (u == 2 && p == n - 1 ? 1 - reach[1] / reach[0] : 1);
+                            sum += reach[0] * loses * LightOf((axis + u) % 3, edge);
+                        }
+            }
+            return 4 * Math.PI / Shape.Ways * sum;
+        }
+    }
+
+    // An empty cascade of 64 cells a side lit from past one face alone, by a light of 1 along every
+    // way through it, takes pi over each cell of the face, and as much leaves by its faces
+    // together.
+    [CpuKernelTheory]
+    [InlineData(24)]
+    [InlineData(48)]
+    public void An_Empty_Box_Lit_From_One_Face_Lets_Out_The_Light_It_Takes_In(int ways)
+    {
+        var box = new Swept(new(64, 1, ways));
+        box.Sweep(1, 0);
+        double enters = Math.PI * 64 * 64, leaves = box.Leaving();
+        var said = FormattableString.Invariant($"{ways} ways: {enters:0.0} enters, {leaves:0.0} leaves, {leaves / enters - 1:+0.00000;-0.00000} apart, in {box.Shape.Bytes / 1048576.0:0.0} MB");
+        output.WriteLine(said);
+        Assert.True(Math.Abs(leaves / enters - 1) < 0.01, said);
+    }
+
+    // Two empty cascades under a light of 1 from every way hold it, each cell taking pi toward each
+    // axis, in the finer one through the light it takes at its edge from the coarser, whether a
+    // cascade is an even or an odd number of blocks a side or one block.
+    [CpuKernelTheory]
+    [InlineData(24, 32)]
+    [InlineData(48, 32)]
+    [InlineData(24, 24)]
+    [InlineData(24, 8)]
+    public void Cascades_Under_One_Light_Hold_It_In_Every_Cell(int ways, int size)
+    {
+        var sky = new Swept(new(size, 2, ways));
+        sky.Sweep(1, 1);
+        var taken = Enumerable.Range(0, 6 * sky.Shape.Cells).Select(i => sky.TakenAt(i / 6, i % 6 / 2, i % 2 == 1) / MathF.PI).ToArray();
+        var said = FormattableString.Invariant($"{ways} ways: a cell takes {taken.Min():0.0000} to {taken.Max():0.0000} of pi toward an axis");
+        output.WriteLine(said);
+        Assert.True(taken.All(t => MathF.Abs(t - 1) < 0.0005f), said);
+    }
+
+    // A sheet with no thickness across a cascade lit from past one face, at five places between the
+    // cells' middles and turned 20 and 45 degrees, passes none of the light to any cell past it.
+    [CpuKernelTheory]
+    [InlineData(24)]
+    [InlineData(48)]
+    public void A_Closed_Wall_One_Sheet_Thick_Passes_No_Light(int ways)
+    {
+        var said = new List<string>();
+        var passes = 0;
+        foreach (var (at, degrees) in new[] { (0f, 0f), (0.05f, 0f), (0.1f, 0f), (0.125f, 0f), (0.2f, 0f), (0.03f, 20f), (0.03f, 45f) })
+        {
+            var (sin, cos) = MathF.SinCos(degrees * MathF.PI / 180);
+            Vector3 Turned(float y, float z) => new(at - y * sin, y * cos, z);
+            var wall = new Swept(new(32, 1, ways),
+                FieldReadTests.Built(FieldReadTests.Quad(Turned(-20, -20), Turned(20, -20), Turned(20, 20), Turned(-20, 20))));
+            wall.Sweep(1, 0);
+            var (lit, dark) = (0, 0);
+            for (int cell = 0; cell < wall.Shape.Cells; cell++)
+            {
+                var middle = (new Vector3(cell % 32, cell / 32 % 32, cell / 1024) + new Vector3(0.5f - 16)) * 0.25f;
+                var past = (middle.X - at) * cos + middle.Y * sin > 0;
+                if (Enumerable.Range(0, 6).Any(a => wall.TakenAt(cell, a / 2, a % 2 == 1) > 0))
+                    (lit, dark) = past ? (lit, dark + 1) : (lit + 1, dark);
+            }
+            passes += dark;
+            said.Add(FormattableString.Invariant($"{ways} ways, a sheet at {at} turned {degrees}: {lit} cells before it lit and {dark} past it"));
+        }
+        output.WriteLine(string.Join("\n", said));
+        Assert.True(passes == 0, string.Join("\n", said));
+    }
+
+    // A box of six sheets in two cascades lit from every side holds no light, at places between the
+    // cells' middles and turned, its edges and corners passing none, whether it lies within the
+    // finer cascade, whose sides are 4 out from the middle, or its faces lie by those sides, where
+    // a step goes from the coarser cascade's cells to the finer's.
+    [CpuKernelFact]
+    public void A_Closed_Box_Of_Sheets_Holds_No_Light()
+    {
+        var said = new List<string>();
+        var passes = 0;
+        foreach (var (half, off, turn) in new (float, Vector3, Vector3)[]
+        {
+            (2, new(0.04f), default), (2, new(0.125f), default), (2, new(0.03f, 0.11f, 0.17f), new(0, 0, 45)), (2, new(0.2f, 0.07f, 0.13f), new(45, 35.264f, 0)),
+            (2, new(0.03f, 0.11f, 0.17f), new(20, 35, 50)), (2, new(0.01f, 0.23f, 0.21f), new(76, 40, 83)), (2, new(0.04f, 0.24f, 0.24f), new(40, 12, 39)),
+            (2, new(0.22f, 0.04f, 0.16f), new(42, 14, 6)), (2, new(0, 0.11f, 0), new(32, 50, 82)),
+            (3.98f, new(0), default), (4.11f, new(0), default), (4.1f, new(0.1f, 0.05f, -0.07f), new(3, 5, 8)),
+            (4.2f, new(0.02f, 0.11f, 0.07f), new(20, 35, 50)), (3.5f, new(0.13f, 0.02f, 0.09f), new(33, 12, 71)),
+        })
+        {
+            var turned = Quaternion.CreateFromYawPitchRoll(turn.Y * MathF.PI / 180, turn.X * MathF.PI / 180, turn.Z * MathF.PI / 180);
+            var box = new Swept(new(32, 2, 24), Boxed(half, off, turned, 2));
+            box.Sweep(1, 1);
+            var (dark, most, within, where) = (0, 0f, 0, default(Vector3));
+            for (int cell = 0; cell < box.Shape.Cells; cell++)
+            {
+                var middle = Middle(cell % 32768) * (1 + cell / 32768);
+                var at = Vector3.Transform(middle - off, Quaternion.Inverse(turned));
+                if (MathF.Max(MathF.Abs(at.X), MathF.Max(MathF.Abs(at.Y), MathF.Abs(at.Z))) >= half)
+                    continue;
+                within++;
+                var takes = Enumerable.Range(0, 6).Max(a => box.TakenAt(cell, a / 2, a % 2 == 1)) / MathF.PI;
+                (most, where) = takes > most ? (takes, at) : (most, where);
+                dark += takes > 0 ? 1 : 0;
+            }
+            passes += dark;
+            said.Add(FormattableString.Invariant($"a box {half} from its middle off by {off} turned {turn}: {dark} of its {within} cells lit, the most at {most:0.00000} of the light about it, at {where:0.00}"));
+        }
+        output.WriteLine(string.Join("\n", said));
+        Assert.True(passes == 0, string.Join("\n", said));
+    }
+
+    // A closed room of sheets 4 across whose faces reflect a share of the light and send the rest
+    // of 1 of their own holds a light of 1, each cell in it taking pi toward each axis, once it
+    // rests, with its faces between the cells' middles, through them, where the cells on either
+    // side send for those the faces pass through, on the cells' borders and by them, where a cell
+    // in an edge finds the field flat about it, and turned.
+    [CpuKernelTheory]
+    [InlineData(0.5f, -0.06f, 0, 0.005f)]
+    [InlineData(0.5f, 0, 0, 0.005f)]
+    [InlineData(0.5f, 0.02f, 0, 0.005f)]
+    [InlineData(0.5f, 0.125f, 0, 0.005f)]
+    [InlineData(0.5f, 0.03f, 1, 0.005f)]
+    [InlineData(0.9f, -0.06f, 0, 0.015f)]
+    public void A_Closed_Room_Whose_Faces_Hold_One_Light_Reads_It(float share, float off, float turned, float apart)
+    {
+        var turn = Quaternion.CreateFromYawPitchRoll(turned * 0.61f, turned * 0.35f, turned * 0.87f);
+        var room = new Swept(new(32, 1, 24), Room(off, turn));
+        for (int i = 0; i < room.Shape.Cells; i++)
+            (room.Surfaces[2 * i], room.Surfaces[2 * i + 1]) = (1 - share, share);
+        var sweeps = room.Settle();
+        var taken = Within(off, turn).SelectMany(cell => Enumerable.Range(0, 6).Select(a => room.TakenAt(cell, a / 2, a % 2 == 1) / MathF.PI)).ToArray();
+        var said = FormattableString.Invariant($"reflecting {share}, off by {off}, turned {turned}: {taken.Min():0.0000} to {taken.Max():0.0000} of the light, at rest after {sweeps} sweeps");
+        output.WriteLine(said);
+        Assert.True(sweeps < 400 && taken.All(t => MathF.Abs(t - 1) < apart), said);
+    }
+
+    // A room at rest under a lamp at one side is swept as the lamp crosses it, and once at rest
+    // again holds the light a volume worked from nothing under the lamp's new place holds, whether
+    // the lamp stepped across or crept in steps that each move its light by little. A room at rest
+    // is not swept and asks no surface for its light. What a face's light is short of by the bound
+    // its bounces carry on, so the more it reflects the farther apart the two may lie.
+    [CpuKernelTheory]
+    [InlineData(0.5f, 0.01f)]
+    [InlineData(0.7f, 0.02f)]
+    public void A_Room_At_Rest_Again_After_Its_Lamp_Moved_Holds_The_Light_Of_One_Worked_From_Nothing(float share, float apart)
+    {
+        const int Creep = 200;
+        Vector3 from = new(-1.2f, 1.2f, 0.4f), to = new(1.2f, 1.2f, -0.4f);
+        var rooms = Enumerable.Range(0, 3).Select(_ => new Swept(new(32, 1, 24), Room(-0.06f, Quaternion.Identity))).ToArray();
+        rooms[0].LightBy(from, share);
+        var first = rooms[0].Settle();
+        var still = rooms[0].Sweep(0, 0) + rooms[0].Asked.Length;
+        rooms[0].LightBy(to, share);
+        var stepped = rooms[0].Settle();
+        rooms[1].LightBy(from, share);
+        rooms[1].Settle();
+        for (int k = 1; k <= Creep; k++)
+        {
+            rooms[1].LightBy(Vector3.Lerp(from, to, k / (float)Creep), share);
+            rooms[1].Sweep(0, 0);
+        }
+        var crept = rooms[1].Settle();
+        rooms[2].LightBy(to, share);
+        var anew = rooms[2].Settle();
+        still += rooms.Sum(room => room.Sweep(0, 0) + room.Asked.Length);
+        var cells = Within(-0.06f, Quaternion.Identity).ToArray();
+        float Apart(Swept room) => cells.Max(cell => Enumerable.Range(0, 6).Max(a =>
+            MathF.Abs(room.TakenAt(cell, a / 2, a % 2 == 1) / rooms[2].TakenAt(cell, a / 2, a % 2 == 1) - 1)));
+        var (steppedApart, creptApart) = (Apart(rooms[0]), Apart(rooms[1]));
+        var said = FormattableString.Invariant($"reflecting {share}, sweeps until at rest: {first} from nothing, {stepped} stepped, {crept} crept, {anew} from nothing in its place, {still} cascades swept or asked at rest, ")
+            + FormattableString.Invariant($"apart from one worked from nothing by {steppedApart:0.0000} stepped and {creptApart:0.0000} crept");
+        output.WriteLine(said);
+        Assert.True(still == 0 && new[] { first, stepped, crept, anew }.All(s => s < 400) && steppedApart < apart && creptApart < apart, said);
+    }
+
+    // A sweep leaves the light its volume is under whatever the buffers held before it, and a
+    // second one after a change of nothing leaves the same.
+    [CpuKernelFact]
+    public void A_Volume_Swept_From_Filled_Buffers_Holds_What_One_From_Empty_Buffers_Holds()
+    {
+        var (empty, filled) = (new Swept(new(16, 2, 24)), new Swept(new(16, 2, 24)));
+        Array.Fill(filled.Passed, uint.MaxValue);
+        Array.Fill(filled.Taken, uint.MaxValue);
+        empty.Sweep(1, 0.3f);
+        for (int sweep = 0; sweep < 2; sweep++)
+        {
+            filled.Change();
+            filled.Sweep(1, 0.3f);
+            var unlike = Enumerable.Range(0, filled.Taken.Length).Count(i => filled.Taken[i] != empty.Taken[i]);
+            Assert.True(unlike == 0, $"after sweep {sweep + 1}, {unlike} of the {filled.Taken.Length} uints of the light taken differ from those of a volume swept from empty buffers");
+        }
+    }
+
+    // Light goes from a cascade into the finer ones alone. Where four cascades at rest have the
+    // light of a wall in the coarsest changed, it reaches the finest within four turns, a cascade a
+    // turn from its own on, though no surface of the finer three sends other light, and they rest
+    // with the light of a volume worked from nothing. Where two walls that light each other lie in
+    // the finest, the coarser ones are swept for the change alone while the finest works on.
+    [CpuKernelTheory]
+    [InlineData(3, 2, 0)]
+    [InlineData(3, 2, 1)]
+    [InlineData(3, 4, 0)]
+    [InlineData(3, 4, 1)]
+    [InlineData(0, 2, 0)]
+    public void A_Change_Reaches_Every_Finer_Cascade_And_No_Coarser_One(int holds, int round, int before)
+    {
+        var walls = FieldReadTests.Built(new[] { -3.06f, 2.94f }.SelectMany(x => FieldReadTests.Quad(new(x, -20, -20), new(x, 20, -20), new(x, 20, 20), new(x, -20, 20))));
+        const int Cells = 32 * 32 * 32;
+        var (cells, seconds) = (new float[4 * 4 * Cells], new float[4 * 3 * Cells]);
+        for (int i = 0; i < 4 * Cells; i++)
+            cells[4 * i] = i / Cells == holds ? walls.Cells[4 * (i % Cells)] * (1 << holds) : 100;
+        for (int i = 0; i < Cells; i++)
+            Array.Copy(walls.Cells, 4 * i + 1, cells, 4 * (holds * Cells + i) + 1, 3);
+        Array.Copy(walls.Seconds, 0, seconds, 3 * holds * Cells, 3 * Cells);
+        void Light(Swept volume, float light)
+        {
+            for (int i = 0; i < volume.Shape.Cells; i++)
+                (volume.Surfaces[2 * i], volume.Surfaces[2 * i + 1]) = (light, holds == 0 ? 0.5f : 0);
+            volume.Change();
+        }
+        var (changed, anew) = (new Swept(new(32, 4, 24), (cells, seconds)) { Round = round }, new Swept(new(32, 4, 24), (cells, seconds)));
+        Light(changed, 1);
+        Light(anew, 3);
+        var rest = changed.Settle() + anew.Settle();
+        if (before > 0)
+            changed.Sweep(0, 0, before);
+        Light(changed, 3);
+        var turns = new List<int[]>();
+        while (turns.Count < 400 && (turns.Count < round || turns.TakeLast(round).Any(t => t.Length > 0)))
+        {
+            changed.Sweep(0, 0, 1);
+            turns.Add(changed.Worked);
+        }
+        var apart = Enumerable.Range(0, 6 * changed.Shape.Cells).Max(i => MathF.Abs(changed.TakenAt(i / 6, i % 6 / 2, i % 2 == 1) - anew.TakenAt(i / 6, i % 6 / 2, i % 2 == 1)));
+        var least = Enumerable.Range(0, Cells).Min(i => changed.TakenAt(i, 0, true));
+        var times = Enumerable.Range(0, 4).Select(c => turns.Count(t => t.Contains(c))).ToArray();
+        var said = FormattableString.Invariant($"walls in cascade {holds}, a round of {round}, {before} turns before: at rest after {turns.Count} turns, the cascades swept in {string.Join(", ", times)} of them, {apart:0.0000} apart from one worked from nothing, the finest taking {least:0.0000} or more toward +x");
+        output.WriteLine(said);
+        // The coarsest has the round's first turn, and the last round works nothing.
+        var reached = (round - before) % round + 4;
+        Assert.True(rest < 400 && (holds == 3 ? least > 0 && apart == 0 && turns.Count == reached + round : apart < 0.05f && times[0] > 3 && times[1..].All(t => t <= 2)), said);
+    }
+
+    // A room wider than the finest of four cascades, whose walls light each other through the light
+    // each cascade takes at its edge, rests at the light of one whose turns work two cascades where
+    // they work one. Four a frame are two turns of two.
+    [CpuKernelFact]
+    public void A_Volume_Rests_At_One_Light_However_Many_Cascades_A_Turn_Works()
+    {
+        var room = Boxed(5, new(0.06f), Quaternion.Identity, 4);
+        var volumes = new[] { 2, 4 }.Select(round => new Swept(new(32, 4, 24), room) { Round = round }).ToArray();
+        var rounds = new List<int>();
+        foreach (var volume in volumes)
+        {
+            volume.LightBy(new(1.2f, 3.4f, -0.8f), 0.5f);
+            rounds.Add(volume.Settle());
+        }
+        var light = volumes.Select(v => Enumerable.Range(0, 6 * v.Shape.Cells).Select(i => v.TakenAt(i / 6, i % 6 / 2, i % 2 == 1)).ToArray()).ToArray();
+        var most = light[0].Max();
+        var apart = light[0].Zip(light[1]).Where(l => l.First > 0.02f * most).Max(l => MathF.Abs(l.Second / l.First - 1));
+        var said = FormattableString.Invariant($"at rest after {string.Join(" and ", rounds)} rounds, {apart:0.0000} apart");
+        output.WriteLine(said);
+        Assert.True(rounds.All(r => r < 400) && apart < 0.01f, said);
+    }
+
+    // Two wide walls four cells apart that reflect nine tenths of the light on them light mostly
+    // each other. Under a lamp moved four times between them and then left, from each of a set of
+    // starts, they come to rest.
+    [CpuKernelFact]
+    public void Two_Facing_Walls_Come_To_Rest_Wherever_A_Lamp_Between_Them_Came_From()
+    {
+        var walls = FieldReadTests.Built(new[] { -0.56f, 0.44f }.SelectMany(x => FieldReadTests.Quad(new(x, -20, -20), new(x, 20, -20), new(x, 20, 20), new(x, -20, 20))));
+        var random = new Random(5);
+        var starts = new List<int>();
+        for (int start = 0; start < 8; start++)
+        {
+            var between = new Swept(new(32, 1, 24), walls);
+            for (int move = 0; move < 4; move++)
+            {
+                between.LightBy(new(random.NextSingle() * 0.6f - 0.36f, random.NextSingle() * 4 - 2, random.NextSingle() * 4 - 2), 0.9f);
+                for (int frame = 0; frame < 3; frame++)
+                    between.Sweep(0, 0);
+            }
+            starts.Add(between.Settle());
+        }
+        var said = "sweeps until at rest: " + string.Join(", ", starts);
+        output.WriteLine(said);
+        Assert.True(starts.All(s => s < 400), said);
+    }
+
+    // The faces of a box of six sheets, half as wide as given, off the cascades' middle and turned
+    // about it.
+    private static IEnumerable<(Vector3 A, Vector3 B, Vector3 C, bool DoubleSided)> Faces(float half, Vector3 off, Quaternion turned)
+    {
+        Vector3 Corner(int k) => off + half * Vector3.Transform(new((k & 1) != 0 ? 1 : -1, (k & 2) != 0 ? 1 : -1, (k & 4) != 0 ? 1 : -1), turned);
+        return new[] { (0, 1, 3, 2), (4, 5, 7, 6), (0, 1, 5, 4), (2, 3, 7, 6), (0, 2, 6, 4), (1, 3, 7, 5) }
+            .SelectMany(s => FieldReadTests.Quad(Corner(s.Item1), Corner(s.Item2), Corner(s.Item3), Corner(s.Item4)));
+    }
+
+    // The cells of such a box in as many cascades as given, each built as the finest is from the
+    // box scaled down.
+    private static (float[] Cells, float[] Seconds) Boxed(float half, Vector3 off, Quaternion turned, int cascades)
+    {
+        var (cells, seconds) = (new List<float>(), new List<float>());
+        for (int c = 0; c < cascades; c++)
+        {
+            var built = FieldReadTests.Built(Faces(half / (1 << c), off / (1 << c), turned));
+            cells.AddRange(built.Cells.Select((v, i) => i % 4 == 0 ? v * (1 << c) : v));
+            seconds.AddRange(built.Seconds);
+        }
+        return ([.. cells], [.. seconds]);
+    }
+
+    private static (float[] Cells, float[] Seconds) Room(float off, Quaternion turned) => Boxed(2, new(off), turned, 1);
+
+    private static Vector3 Middle(int cell) => (new Vector3(cell % 32, cell / 32 % 32, cell / 1024 % 32) + new Vector3(0.5f - 16)) * 0.25f;
+    private static IEnumerable<int> Within(float off, Quaternion turned) => Enumerable.Range(0, 32 * 32 * 32).Where(cell =>
+        Vector3.Abs(Vector3.Transform(Middle(cell) - new Vector3(off), Quaternion.Inverse(turned))) is var at && MathF.Max(at.X, MathF.Max(at.Y, at.Z)) < 1.9f);
+}

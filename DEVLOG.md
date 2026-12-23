@@ -6,6 +6,13 @@ kept under `.github/assets/readings` as WebP files named by their day, each on t
 says, and the notes written beside them as Markdown files named the same way. A line under Done
 names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit that closed it.
 
+## 2026-12-23
+
+Commits that day
+
+- `58d3329` A way of the split store lends the light it kept at every frame that brings it no rays,
+  so a settled room reads the same light at any place in the world and in any run.
+
 ## 2026-12-21
 
 ![](.github/assets/readings/2026-12-21-item-72-carried-lamp.webp)
@@ -31,6 +38,8 @@ Commits that day
 Done that day
 
 - Item 70 at `88bf2cd`. The origins test's loops sized by what a loop holds.
+- Item 74 at `7d58057`. The carried lamp's forms leave a settled frame the same wherever and
+  whenever it is drawn.
 
 Commits that day
 

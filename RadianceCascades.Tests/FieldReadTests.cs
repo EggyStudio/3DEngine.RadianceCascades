@@ -14,7 +14,7 @@ public sealed class FieldReadTests
     private const float Cell = 0.25f;
 
     // The box of two's twelve triangles, and a double-sided sheet at 0.08 four units square.
-    private static IEnumerable<(Vector3 A, Vector3 B, Vector3 C, bool DoubleSided)> Box(float h)
+    internal static IEnumerable<(Vector3 A, Vector3 B, Vector3 C, bool DoubleSided)> Box(float h)
     {
         for (int axis = 0; axis < 3; axis++)
             foreach (var sign in new[] { -1f, 1f })
@@ -35,13 +35,13 @@ public sealed class FieldReadTests
     }
 
     // A box from low to high, and a double-sided quad through a, b, c and d.
-    private static IEnumerable<(Vector3 A, Vector3 B, Vector3 C, bool DoubleSided)> Cuboid(Vector3 low, Vector3 high)
+    internal static IEnumerable<(Vector3 A, Vector3 B, Vector3 C, bool DoubleSided)> Cuboid(Vector3 low, Vector3 high)
     {
         Vector3 Placed(Vector3 q) => (low + high) / 2 + q * (high - low) / 2;
         return Box(1).Select(t => (Placed(t.A), Placed(t.B), Placed(t.C), false));
     }
 
-    private static IEnumerable<(Vector3 A, Vector3 B, Vector3 C, bool DoubleSided)> Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d)
+    internal static IEnumerable<(Vector3 A, Vector3 B, Vector3 C, bool DoubleSided)> Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d)
     {
         yield return (a, b, c, true);
         yield return (a, c, d, true);
@@ -49,7 +49,11 @@ public sealed class FieldReadTests
 
     // The cells the triangles resolve to, each its distance and its plane, with the plane the seam
     // pass lends where seam is set, as a field's build runs it.
-    private static float[] Cells(IEnumerable<(Vector3 A, Vector3 B, Vector3 C, bool DoubleSided)> triangles, bool seam = false)
+    internal static float[] Cells(IEnumerable<(Vector3 A, Vector3 B, Vector3 C, bool DoubleSided)> triangles, bool seam = false) =>
+        Built(triangles, seam).Cells;
+
+    // The same with the second plane each cell keeps where two sheets pass as near it.
+    internal static (float[] Cells, float[] Seconds) Built(IEnumerable<(Vector3 A, Vector3 B, Vector3 C, bool DoubleSided)> triangles, bool seam = false)
     {
         var all = triangles.ToList();
         var floats = new List<float> { all.Count };
@@ -68,7 +72,9 @@ public sealed class FieldReadTests
                 if (seams[i * 3] != 0 || seams[i * 3 + 1] != 0 || seams[i * 3 + 2] != 0)
                     (cells[i * 4 + 1], cells[i * 4 + 2], cells[i * 4 + 3]) = (seams[i * 3], seams[i * 3 + 1], seams[i * 3 + 2]);
         }
-        return cells;
+        var seconds = new float[3 * Size * Size * Size];
+        CpuKernel.Run("field_second_cpu.slang", (Size / 4, Size / 4, Size / 4), floats.ToArray(), codes, seconds);
+        return (cells, seconds);
     }
 
     private static (float[] Distances, float[] Hits, float[] Steps) Read(float[] cells, Vector3[] points, (Vector3 Origin, Vector3 Way, float From, float To)[] rays)

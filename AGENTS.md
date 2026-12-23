@@ -12,6 +12,7 @@ where it binds the module.
 | File | Holds |
 |---|---|
 | [README.md](README.md) | What the module is, how an engine takes it as a submodule, and how it is built and tested |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | How the light sweep carries light through the field, on one page a reader new to it can follow, in the names its kernels use |
 | [.github/STYLE.md](.github/STYLE.md) | Rules for every comment, message and Markdown file |
 | [.github/COMMITS.md](.github/COMMITS.md) | How and when work is committed |
 | [.github/REVIEW.md](.github/REVIEW.md) | Direction from the reviewing session, which comes before any other order of work |

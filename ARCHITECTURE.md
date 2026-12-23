@@ -1,0 +1,90 @@
+# How light is swept through the field
+
+This page explains `rc_sweep.slang`, which works out where the light of a scene goes, how it bounces
+and what a surface anywhere takes of it. The scene field gives it the surfaces, as distances in
+cells, in cascades about the eye, each with cells twice as wide as the one before's.
+
+## The idea
+
+Light goes along a fixed set of ways, 24 or 48 of them, the same in every cell. To know the light in
+a cell along one way it is enough to know the light in the cells before it, so one pass over the
+cells, from the side the light comes from to the far one, carries it across the whole scene.
+
+```
+      slice before   slice worked
+     +------------+
+     |     A      |
+     +------------+------------+
+     |     B      |    cell    |   light goes right and a little down
+     +------------+------------+
+```
+
+A way's line through the cell's middle crosses the slice before between A and B, and the cell takes
+the light of both, each by how near the line passes. In three dimensions they are four cells
+(`sweepCell`). Where a surface stands between the cell and one of the four, that one's light is
+stopped, and the light the surface sends stands in for it. That one rule gives shadows, light
+through doors and the light of walls.
+
+Nothing is drawn at random, so two runs give the same light and none of it flickers.
+
+## What a cell keeps
+
+| Buffer | Holds | Written by |
+|---|---|---|
+| `stops` | A bit for each of the 26 steps to the cells about it that a surface stops, and a bit where its middle lies in a surface | `sweepWalls`, then `sweepStops` |
+| `sent` | The light the surface by it sends into it, in one uint | `sendLight` |
+| `taken` | The light that passed it toward each of the six axes, in two uints each | `sweepBlock` |
+
+The light along each way is not kept in a cell. A thread group holds one way's light for one block
+of 8 cells a side while it works it, and only what leaves the block's faces is stored (`passed`).
+`SweepShape` counts every buffer, and its `Bytes` come to 97 MB for four cascades of 64 cells a side
+at 24 ways and 136 MB at 48.
+
+## A turn
+
+A cascade reads the next coarser one alone, so two that lie apart can be worked at once, in the
+same waves. In a round of 2 turns the second and fourth have one and the first and third the other.
+In a round of 4 each has its own, the coarsest first. An engine works a turn a frame or both of a
+round of 2, so one, two or four cascades by what a frame can spend, and the light at rest is the
+same.
+
+1. Where the field changed, `sweepWalls` reads which steps a surface stops and `sweepStops` puts a
+   cell's 26 together from its own and its neighbors'.
+2. `sendLight` works out what each surface sends, its own light from the engine (`ISweepSurfaces`)
+   and its color's share of the light that reached it in its cascade's last turn. So light bounces
+   once more each turn of a cascade, with no count of bounces set anywhere.
+3. `sweepBlock` carries the light. A block is worked along a way once the blocks before it have
+   been, so the blocks go in waves, 22 for a cascade of 64 cells, with a barrier between. Blocks of
+   one wave pass nothing to each other and run side by side. Light crosses the cascade within the
+   turn.
+
+At its edge a cascade takes the light the next coarser one carried there in the turn before. The
+step over that edge is read in both cascades and stopped where either finds a surface, since a wall
+along the edge may be whole in one of them alone.
+
+## When a cascade is worked
+
+A cascade is swept whole or not at all. Each keeps one number, the last turn it was swept in, and
+in its turn it is swept again where any of these holds.
+
+- The scene changed since its last turn, the field, a lamp, the sun, the sky or a surface's color,
+  as the engine says (`SweepPass.changed`).
+- The light one of its surfaces sends moved by more than `SweepBound`, three quarters of the step
+  the stored value is rounded to.
+- The next coarser cascade was swept in the turn before.
+
+Its surfaces are asked for their light where it was swept in its last turn or the scene changed. In
+a scene at rest nothing is swept and no surface is asked.
+
+The bound lies above half a step because a value rounded to the nearest is up to half a step off,
+and two walls lighting each other could otherwise trade one step forever. `taken` has two uints for
+the same reason, since a surface sums over it and coarser steps there would come back as whole steps
+of the light it sends.
+
+## What it leaves out
+
+- A surface past the coarsest cascade stops nothing, a thin one right at its side among them. The
+  engine gives the light that comes in from there (`entering`).
+- Light goes along 24 or 48 ways alone and spreads a little at each slice, so a small lamp's light
+  can show as streaks along the ways, and shadows soften with distance.
+- A mirror's reflection needs one way seen sharply, which the volume does not hold.
