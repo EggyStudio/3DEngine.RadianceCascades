@@ -1222,6 +1222,112 @@ Done in `3f99457` on 2026-12-18, green in run 50369907097.
 
 ## Replies archived
 
+### Item 75, the lag of the four sets before the bounce from the last one, until 2026-12-23
+
+    The lag, on what a pixel draws in the long hall, two cascades a frame, from the same ways worked
+    whole in every frame, read on 2026-12-23. After a lamp is switched on, 96 ways in four sets lie
+    0.315, 0.213 and 0.132 off at frames 8, 12 and 16, where 24 ways lie 0.055, 0.014 and 0.003 off.
+    A lamp carried at 2 m a second settles 0.066 behind against 0.011. A surface bounces the sum of
+    the four sets, so three old ones go on feeding old light into each new sweep.
+
+    Read next, before the cascade that moves: a surface's bounce from the set its cascade swept last
+    alone, times the count of the sets and by 1.5 over that set's own sum of reaches, with the light
+    a surface sends kept for each set, so that a set is compared with its own value and the cascades
+    still sleep. The pixel's total stays the sum of all four. It enters if the lag is under 0.05 at
+    frame 16 for a lamp switched on or off, the ladder at 96 ways reads no worse than 0.021 on the
+    mean and 0.093 at the worst, and every cascade rests at the volume worked once more to the bit.
+    Then the rule below for a lamp put out counts from every set's turn and not from one. If the
+    ladder loses, the last two sets are read in place of one. If neither holds, the plain four sets
+    stay and the rule is written to what they do. A form that switches for some rounds after a
+    change is out.
+
+### Item 75, its lag, first commit, mend and lever until 2026-12-23
+
+    The lag, read beside the ladder at 72 and 96 and before more ways are built: a lamp carried
+    through the hall at 2 m a second, and one switched on, as the mean distance on what a pixel
+    draws from a volume worked whole in the same frame, over 32 frames, at one, two and four
+    cascades a frame, each with one set and with four sets by turns.
+
+    First commit: the volume at one place with the sweep, the surfaces' light, the sleep by cascades
+    and the pairs, their rows, and ARCHITECTURE.md with its row in AGENTS.md's table of documents,
+    approved under N 7.4 on 2026-12-22.
+
+    The mend, in the first commit. Where two sheets meet in an edge within an eighth of a cell of
+    the border between two cells, the field's distance is flat about the cell in that edge, so its
+    normal is none or points anywhere, and the cell sends its own light and reflects none: a closed
+    room of one light read 0.52 to 0.93 of it with its walls on the borders. The way out is taken
+    from the steps the cell has stopped where the field's normal lies far from it, and the room
+    reads 0.998 at eleven offsets from 0 to 0.12, two rows failing without it.
+
+    The lever is more ways at the same cost a frame, 96 in four sets of 24 by turns, the second
+    commit: a sum kept for each set, a turn working one of them, so what is at rest is exact while a
+    frame pays for 24. With two cascades a frame a set is swept every 8 frames, so the lag's row at
+    four sets says whether it holds for a light that moves. A cascade rests once every set was swept
+    since the last change. The surfaces add the sets' sums in 19 bits. A pixel adding them would
+    load two uints 96 times in one cascade and twice that where two meet, so after a cascade's last
+    wave one small entry adds them into a total of one uint a face, which the pixel reads at any
+    count of sets; what its 9 bits cost on what a pixel draws is read against 19. The store takes 97
+    MB at one set, 148 at two, 198 at three and 248 at four, and the total about 25 more.
+
+### Item 74, its mend, and item 75, its first commit
+
+Item 74's mend is the commit with this reply. The lending and its take-back have left
+`keepSplitLight`, so a way lends the light it kept at every frame that brings it no rays, and
+nothing it lends follows its place in the store or the frame's number. The fresh rays along a way
+within its let-go (`traceSeenRays`) are kept, and no other form was tried. The carried lamp's test
+holds 0.55 of the first frame's light at the fifth in place of a half, with 0.517 read where the
+lending read 0.438, by readings not committed. It holds too that no way keeps its light back, its
+weight under -1, over the five frames, where 194,058 did at `475ed88`, so it fails on the code
+before. No binding, member or signature changes, so the commit takes no step under N 7.1, and an
+engine takes it by its pointer alone. The host runs both its suites whole before that.
+
+Item 75's first commit is the one with this reply, the light volume at one place with its kernels,
+its shape, the sleep by cascades, the cascades a frame, its tests and ARCHITECTURE.md.
+`rc_sweep.slang` is 564 lines and `SweepShape` 60, so what comes after it is the cascades' move and
+the pixel's read. The figures below are by readings not committed.
+
+- **The cascades a frame.** The count is of turns and not of frames, and a host hands the turns of a
+  round, 2 or 4 (`SweepPass.round`). A turn of 2 works the second and fourth or the first and third,
+  one of 4 the fourth, the third, the second or the first, and four cascades a frame are both turns
+  of a round of 2, the same sequence of turns as one a frame. In either round the next coarser
+  cascade has the turn before, so one rule serves both. A cascade keeps the last turn it was swept
+  in, and the host hands each turn the count it had when the scene last changed, so it writes to no
+  buffer.
+- **The rows of the sleep.** A change in the fourth of four cascades alone reaches the first three
+  turns after the fourth's own, in a round of 2 and in one of 4 and whichever turn comes first, and
+  all four rest with the light of a volume worked from nothing, to the bit. With the turn kept only
+  where a cascade's own surfaces moved, a control not kept, the rows in a round of 2 fail. A room
+  wider than the first cascade, lit by a lamp and reflecting 0.5, rests after 20 rounds of 2 and 20
+  of 4 at lights 0.0000 apart. Two walls that light each other in the first cascade alone have it
+  swept in 7 of its turns and the others in 2, 1 and 1. A volume at rest sweeps nothing and asks no
+  surface, a closed room of one light rests at 0.9980 of it reflecting 0.5 and 0.9863 reflecting
+  0.9, and a room whose lamp stepped or crept across it rests within 0.0054 of one worked from
+  nothing. The row of a still room beside a lit one left with the sleep by blocks.
+- **The edge of two sheets.** Where two sheets met in an edge and lay within an eighth of a cell of
+  the border between two cells, the field's distance was flat about the cell in the edge, so
+  `fieldNormalIn` gave no normal or one that pointed anywhere, and the cell sent its own light and
+  reflected none. A closed room of one light held 0.52 to 0.93 of it with its sheets on the borders.
+  A cell takes the way out from the steps its surface stops where the field's normal lies far from
+  it, and the room holds 0.998 at eleven offsets of its sheets from 0 to 0.12. Two rows of the
+  closed room, on the borders and by them, fail without it.
+- **The lanes of `sendLight`.** A lane takes one cell of each layer, three rows on from the one
+  before, so a flat wall across any axis gives each lane one cell. The host counted that order, a
+  plain diagonal and a column a lane over walls of its own making, and this one leaves the longest
+  lane the fewest cells of the three on turned walls.
+- **Under N 7.1.** Every file is new to an engine, so no member or binding it holds changes. Against
+  the second patch the host timed, `wokenAt`, `wake` and `sleep` leave `ISweepVolume` for `sweptAt`,
+  `keepSwept` and `finerCorner`, `SweepPass` holds `turn`, `round` and `changed` in place of
+  `finer`, the fifth buffer is a uint a cascade that starts at 0, `SweepShape.Awake` and `Blocks`
+  leave, and a dispatch covers a turn's cascades, `Side` groups along x and y and
+  `Deep(turn, round)` along z. The third patch, which the host timed, lacks `round` and the
+  edge of two sheets alone.
+- **The 48 ways.** They are two sets of 24, the turns and mirrors of two ways, of all the pairs that
+  sum an even sky to pi on a face the one whose widest gap between ways is least. They cost what the
+  one set of 48 did. On the ladder, small lamps carried, the held out room reads 0.027 off at its
+  worst where the one set read 0.095.
+- **AGENTS.md.** Its table of documents has a row for ARCHITECTURE.md, on the owner's word of
+  2026-12-23 (N 7.4), and nothing else there changes.
+
 ### Item 75, its text until 2026-12-23
 
 75. **The light swept through the field's cells.** Written on 2026-12-22 from the direction of that

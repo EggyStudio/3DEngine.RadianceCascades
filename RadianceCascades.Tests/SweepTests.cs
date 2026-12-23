@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Numerics;
 using Xunit;
 using Xunit.Abstractions;
@@ -33,7 +34,7 @@ public sealed class SweepTests(ITestOutputHelper output)
         public Swept(SweepShape shape, (float[] Cells, float[] Seconds)? field = null)
         {
             (Shape, (cells, seconds)) = (shape, field ?? ([0], [0]));
-            (Stops, Sent, Passed, Taken) = (new uint[shape.Cells], new uint[shape.Cells], new uint[shape.Passed], new uint[shape.Taken]);
+            (Stops, Sent, Passed, Taken) = (new uint[shape.Cells], new uint[shape.Sent], new uint[shape.Passed], new uint[shape.Taken]);
             (Total, Moved, Surfaces) = (new uint[shape.Total], new uint[shape.Cascades], new float[2 * shape.Cells]);
             setup = new float[11 + 2 * shape.Cascades];
             (setup[1], setup[2], setup[3]) = (shape.Size, shape.Cascades, shape.Ways);
@@ -274,10 +275,12 @@ public sealed class SweepTests(ITestOutputHelper output)
     [InlineData(0.5f, 0.125f, 0, 0.005f)]
     [InlineData(0.5f, 0.03f, 1, 0.005f)]
     [InlineData(0.9f, -0.06f, 0, 0.015f)]
-    public void A_Closed_Room_Whose_Faces_Hold_One_Light_Reads_It(float share, float off, float turned, float apart)
+    [InlineData(0.5f, -0.06f, 0, 0.005f, 48)]
+    [InlineData(0.5f, -0.06f, 0, 0.005f, 96)]
+    public void A_Closed_Room_Whose_Faces_Hold_One_Light_Reads_It(float share, float off, float turned, float apart, int ways = 24)
     {
         var turn = Quaternion.CreateFromYawPitchRoll(turned * 0.61f, turned * 0.35f, turned * 0.87f);
-        var room = new Swept(new(32, 1, 24), Room(off, turn));
+        var room = new Swept(new(32, 1, ways), Room(off, turn));
         for (int i = 0; i < room.Shape.Cells; i++)
             (room.Surfaces[2 * i], room.Surfaces[2 * i + 1]) = (1 - share, share);
         var sweeps = room.Settle();
@@ -285,6 +288,38 @@ public sealed class SweepTests(ITestOutputHelper output)
         var said = FormattableString.Invariant($"reflecting {share}, off by {off}, turned {turned}: {taken.Min():0.0000} to {taken.Max():0.0000} of the light, at rest after {sweeps} sweeps");
         output.WriteLine(said);
         Assert.True(sweeps < 400 && taken.All(t => MathF.Abs(t - 1) < apart), said);
+    }
+
+    // A lamp put out leaves none of its own light in the air of a closed room once each set of the
+    // ways had its turn, and under a 20th of what its faces hand on by the cascade's 8th turn.
+    [CpuKernelTheory]
+    [InlineData(24)]
+    [InlineData(48)]
+    [InlineData(96)]
+    public void A_Lamp_Put_Out_Leaves_None_Of_Its_Light_After_A_Round_Of_The_Sets_And_Little_By_The_8th_Turn(int ways)
+    {
+        const int Turns = 8;
+        float[] Left(bool bounced)
+        {
+            var room = new Swept(new(32, 1, ways), Room(-0.06f, Quaternion.Identity));
+            void Lamp(bool lit)
+            {
+                room.LightBy(new(1.2f, 1.2f, 0.4f), 0.5f);
+                for (int i = 0; i < room.Shape.Cells; i++)
+                    (room.Surfaces[2 * i], room.Surfaces[2 * i + 1]) = (lit ? room.Surfaces[2 * i] : 0, bounced ? 0.5f : 0);
+            }
+            float Drawn() => room.Total.Sum(Swept.Red);
+            Lamp(true);
+            room.Settle();
+            var before = Drawn();
+            Lamp(false);
+            return [.. Enumerable.Range(0, Turns).Select(_ => { room.Sweep(0, 0, room.Round); return Drawn() / before; })];
+        }
+        var (own, bounced) = (Left(false), Left(true));
+        var said = FormattableString.Invariant($"{ways} ways, left by turn: its own {string.Join(" ", own.Select(l => l.ToString("0.000", CultureInfo.InvariantCulture)))}, ")
+            + $"with its bounces {string.Join(" ", bounced.Select(l => l.ToString("0.000", CultureInfo.InvariantCulture)))}";
+        output.WriteLine(said);
+        Assert.True(own[ways / SweepShape.Set - 1] == 0 && bounced[Turns - 1] < 0.05f, said);
     }
 
     // A room at rest under a lamp at one side is swept as the lamp crosses it, and once at rest

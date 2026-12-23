@@ -192,7 +192,8 @@ int Size { get; }                                        // The cells along each
 int Sets { get; }                                        // The sets of the ways, one after another in a cascade's turns
 int Side { get; }                                        // The blocks along each side of a cascade
 int Waves { get; }                                       // The waves a turn is swept in, a dispatch of Side groups along x and y and Deep along z for each, with a barrier on the light the blocks pass on between one and the next
-int Cells { get; }                                       // The volume's cells, a uint each for the steps stopped and the light sent
+int Cells { get; }                                       // The volume's cells, a uint each for the steps stopped
+int Sent { get; }                                        // The uints of the light the surfaces send, one a cell along each set
 int Taken { get; }                                       // The uints of the light the cells took along each set, two toward each of the six axes
 int Total { get; }                                       // The uints of the light the cells took along every way, one toward each of the six axes, which a pixel reads
 int Passed { get; }                                      // The uints of the light blocks pass on, a face's cells on three axes along each way of a set for the two cascades a turn works, with what each cascade but the coarsest takes at its edge along every way after them

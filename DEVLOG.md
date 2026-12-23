@@ -10,6 +10,8 @@ names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit 
 
 Commits that day
 
+- `7a583c6` The swept light volume carries 96 ways in four sets taken by turns, and keeps one sum of
+  them for a pixel to read.
 - `9ae769b` The light volume swept through the cells of the field, with its kernels, its shape and
   the page that explains it.
 - `58d3329` A way of the split store lends the light it kept at every frame that brings it no rays,

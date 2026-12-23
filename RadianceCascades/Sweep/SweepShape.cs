@@ -51,8 +51,11 @@ public readonly record struct SweepShape(int Size, int Cascades, int Ways)
     /// </remarks>
     public int Deep(uint turn, int round) => Side * ((Cascades + (int)(turn % round)) / round);
 
-    /// <summary>The volume's cells, a uint each for the steps stopped and the light sent.</summary>
+    /// <summary>The volume's cells, a uint each for the steps stopped.</summary>
     public int Cells => Cascades * Size * Size * Size;
+
+    /// <summary>The uints of the light the surfaces send, one a cell along each set.</summary>
+    public int Sent => Cells * Sets;
 
     /// <summary>
     /// The uints of the light the cells took along each set, two toward each of the six axes.
@@ -76,5 +79,5 @@ public readonly record struct SweepShape(int Size, int Cascades, int Ways)
     /// The bytes of the volume's buffers, the last of them a uint a cascade for the turn in which
     /// the light its surfaces send last moved.
     /// </summary>
-    public long Bytes => 4L * (2L * Cells + Taken + Total + Passed + Cascades);
+    public long Bytes => 4L * (Cells + Sent + Taken + Total + Passed + Cascades);
 }
