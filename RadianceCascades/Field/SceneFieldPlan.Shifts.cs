@@ -2,9 +2,10 @@ using System.Numerics;
 
 namespace RadianceCascades;
 
-// A cascade the eye moved by whole cells along one axis shifted as a clipmap is, the cells it keeps
-// moved on the GPU and the slab of cells it brings in built alone from the still meshes within the
-// band of them, rather than the whole cascade built again from every still mesh within its band.
+// A cascade the eye moved by whole cells along one axis shifted as a clipmap is, the slab of cells
+// it brings in built alone from the still meshes within the band of them and the cells it keeps
+// moved on the GPU as that build ends, rather than the whole cascade built again from every still
+// mesh within its band.
 public sealed partial class SceneFieldPlan<TMesh, TTag> where TMesh : notnull where TTag : IEquatable<TTag>
 {
     // Whether Rebuild marked every cascade to be built whole this frame.
@@ -26,8 +27,10 @@ public sealed partial class SceneFieldPlan<TMesh, TTag> where TMesh : notnull wh
         var by = cells[axis];
         var origin = built;
         origin[axis] = target[axis];
-        // The slab at the side the cascade moved toward, its cells new to it.
-        var (from, to) = by > 0 ? (Resolution - by, Resolution - 1) : (0, -by - 1);
+        // The slab at the side the cascade moved toward, its cells new to it but for the layer by
+        // the cells it keeps. That layer lay outermost, and a cell takes a sheet's plane from the
+        // cells beside it (seamSheet), which on its outer side it was built without.
+        var (from, to) = by > 0 ? (Resolution - by - 1, Resolution - 1) : (0, -by);
         var top = Resolution - 1;
         var slab = axis switch
         {
@@ -35,7 +38,7 @@ public sealed partial class SceneFieldPlan<TMesh, TTag> where TMesh : notnull wh
             1 => new FieldCells(0, from, 0, top, to, top),
             _ => new FieldCells(0, 0, from, top, top, to),
         };
-        return new Job { Cascade = cascade, Origin = origin, Reach = ReachOf(cascade, origin, slab), Cells = slab, Shifting = true, ShiftAxis = axis, ShiftCells = by };
+        return new Job { Cascade = cascade, Origin = origin, Reach = ReachOf(cascade, origin, slab), Cells = slab, ShiftAxis = axis, ShiftCells = by };
     }
 
     // Where the still meshes a build of cells splats lie, within the band of its cells and of the

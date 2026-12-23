@@ -5,8 +5,7 @@ using SceneFieldPlan = RadianceCascades.SceneFieldPlan<RadianceCascades.Tests.Fi
 namespace RadianceCascades.Tests.Field;
 
 // A cascade the eye moved by whole cells shifted as a clipmap is, the cells it keeps moved on the
-// GPU and the slab it brings in built alone, and the field not whole while the last cascade's slab
-// waits for its build.
+// GPU as the build of the slab it brings in ends, and read where it was until then.
 public sealed partial class SceneFieldPlanTests
 {
     [Fact]
@@ -27,16 +26,16 @@ public sealed partial class SceneFieldPlanTests
         var shift = plan.Builds.Should().ContainSingle(build => build.Cascade == 0).Subject;
         shift.ShiftAxis.Should().Be(0, "the eye moved along x");
         shift.ShiftCells.Should().Be(16, "four units are 16 cells of a quarter");
-        shift.Cells.Should().Be(new FieldCells(48, 0, 0, 63, 63, 63), "the slab the move brings in at the side ahead");
-        plan.BuiltOrigin(0).Should().Be(before + new Vector3(4, 0, 0), "the passes read the cascade at its new corner from the shift's first part");
-        shift.Instances.Should().OnlyContain(instance => instance.World.Translation.X + 4 >= before.X + 4 + 47 * 0.25f - SceneFieldPlan.Band * 0.25f,
+        shift.Cells.Should().Be(new FieldCells(47, 0, 0, 63, 63, 63), "the slab the move brings in at the side ahead and the layer of kept cells by it");
+        plan.BuiltOrigin(0).Should().Be(before + new Vector3(4, 0, 0), "the passes read the cascade at its new corner from the shift's last part");
+        shift.Instances.Should().OnlyContain(instance => instance.World.Translation.X + 4 >= before.X + 4 + 46 * 0.25f - SceneFieldPlan.Band * 0.25f,
             "the slab's build splats the sections within the band of its cells alone");
         shift.Instances.Length.Should().BeLessThan(drawn.Count / 2, "a slab of 16 cells of 64 holds few of the sections");
     }
 
     [Fact]
     [Trait("Category", "Unit")]
-    public void The_Field_Is_Not_Whole_While_The_Last_Cascades_Shift_Holds_Its_Slab_Empty()
+    public void A_Shift_Built_Over_Frames_Leaves_Its_Cascade_Where_It_Was_Until_Its_Last_Part()
     {
         // A section a frame, so the last cascade's slab is built over frames, at the field's edge.
         var plan = NewPlan(2, 0.25f, 2, triangleBudget: 1, triangles: _ => SectionTriangles);
@@ -47,23 +46,99 @@ public sealed partial class SceneFieldPlanTests
 
         // Eight units along x, a snap of the last cascade's grid of 16 cells of a half.
         eye = new Vector3(8, 2, 0);
-        var (partial, whole, unbuilt) = (false, true, true);
+        var (before, corner) = (plan.BuiltOrigin(1), plan.OriginAround(1, eye));
+        var parts = new List<SceneFieldPlan.Build>();
         for (int frame = 0; frame < 4000 && (frame == 0 || !plan.Built); frame++)
         {
             plan.Update(eye, drawn);
-            var building = plan.Builds.FirstOrDefault(build => build.Cascade == 1);
-            if (building is { Cells: not null, Last: false })
+            parts.AddRange(plan.Builds.Where(build => build.Cascade == 1));
+            var ended = parts.Count > 0 && parts[^1].Last;
+            plan.BuiltOrigin(1).Should().Be(ended ? corner : before, "the passes read the cascade as it was last built until the slab is");
+            plan.Whole.Should().BeTrue("the field holds every mesh in reach while the slab's build goes on");
+        }
+        parts.Count.Should().BeGreaterThan(1, "the last cascade's slab was built over frames");
+        parts.Should().OnlyContain(part => part.Origin == corner, "every part splats against the corner the cascade moves to");
+        parts[..^1].Should().OnlyContain(part => part.ShiftAxis == -1 && part.ShiftCells == 0, "no part but the last moves the cascade");
+        (parts[^1].ShiftAxis, parts[^1].ShiftCells).Should().Be((0, 16), "the last part moves it by the eye's 16 cells along x");
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void No_Cell_Of_A_Cascades_Window_Is_Unbuilt_Over_A_Walk()
+    {
+        // Which cells of each cascade an engine holds, moved and built as the plan's builds say,
+        // over a walk of 60 units along all three axes on a budget that spreads a slab over frames.
+        const int Side = SceneFieldPlan.Resolution;
+        var plan = NewPlan(3, 0.25f, 3, triangleBudget: 2 * SectionTriangles, triangles: _ => SectionTriangles);
+        var drawn = AllSections();
+        var (corners, held) = (new Vector3?[3], Enumerable.Range(0, 3).Select(_ => new bool[Side * Side * Side]).ToArray());
+        var (spread, shifts, most, frames) = (0, 0, 0, 0);
+        void Follow(Vector3 eye)
+        {
+            plan.Update(eye, drawn);
+            foreach (var build in plan.Builds)
             {
-                partial = true;
-                whole &= plan.Whole;
-                unbuilt &= plan.Unbuilt == (1, building.Cells.Value);
+                var c = build.Cascade;
+                if (build.ShiftAxis >= 0)
+                {
+                    int[] by = [0, 0, 0];
+                    by[build.ShiftAxis] = build.ShiftCells;
+                    var moved = new bool[Side * Side * Side];
+                    for (int i = 0; i < moved.Length; i++)
+                    {
+                        var (x, y, z) = (i % Side + by[0], i / Side % Side + by[1], i / (Side * Side) + by[2]);
+                        moved[i] = x is >= 0 and < Side && y is >= 0 and < Side && z is >= 0 and < Side && held[c][(z * Side + y) * Side + x];
+                    }
+                    (held[c], corners[c]) = (moved, build.Origin);
+                    shifts++;
+                }
+                if (build is { Cells: not null, First: true, Last: false }) spread++;
+                if (!build.Last) continue;
+                var cells = build.Cells ?? new FieldCells(0, 0, 0, Side - 1, Side - 1, Side - 1);
+                if (build.Cells is null) corners[c] = build.Origin;
+                for (int z = cells.Z0; z <= cells.Z1; z++)
+                    for (int y = cells.Y0; y <= cells.Y1; y++)
+                        Array.Fill(held[c], true, (z * Side + y) * Side + cells.X0, cells.X1 - cells.X0 + 1);
             }
         }
-        partial.Should().BeTrue("the last cascade's slab was built over frames");
-        whole.Should().BeFalse("the field is not whole while the last cascade's slab is empty");
-        unbuilt.Should().BeTrue("the plan says which cells wait while the slab's build goes on, which the passes read in the next cascade out");
-        plan.Whole.Should().BeTrue("the slab built, the field holds every mesh in reach");
-        plan.Unbuilt.Should().BeNull("no cells wait once the slab is built");
+        for (int frame = 0; frame < 4000 && !plan.Built; frame++) Follow(new(0, 2, 0));
+        plan.Built.Should().BeTrue();
+        for (int step = 0; step < 400; step++)
+        {
+            Follow(new Vector3(0.1f, 0.05f, 0.08f) * step + new Vector3(0, 2, 0));
+            for (int c = 0; c < 3; c++) corners[c].Should().Be(plan.BuiltOrigin(c), "the passes read a cascade where its cells were built");
+            var unbuilt = held.Sum(cells => cells.Count(cell => !cell));
+            (most, frames) = (Math.Max(most, unbuilt), frames + (unbuilt > 0 ? 1 : 0));
+        }
+        shifts.Should().BeGreaterThan(10, "the walk shifts the cascades");
+        spread.Should().BeGreaterThan(5, "some of their slabs were built over frames");
+        most.Should().Be(0, $"a ray through a cell that holds nothing meets no wall there, and {frames} of 400 frames had one");
+    }
+
+    [CpuKernelFact]
+    [Trait("Category", "Unit")]
+    public void A_Cascade_Shifted_Past_A_Sheets_Foot_In_Its_Outermost_Layer_Keeps_The_Planes_A_Whole_Build_Keeps()
+    {
+        // A sheet stands on a solid ground whose top lies a cell under the window's top, so the
+        // cells by its foot are the outermost layer and the ones above, which lend them the sheet's
+        // plane, lie past the side. The eye then rises by 16 cells.
+        var plan = NewPlan(1, 0.25f, 1);
+        plan.Update(default, []);
+        plan.Update(new(0, 4, 0), []);
+        var shift = plan.Builds.Should().ContainSingle().Subject;
+        (shift.ShiftAxis, shift.ShiftCells).Should().Be((1, 16));
+        const int Size = FieldSeamTests.Size;
+        static Vector3[] Planes(float ground)
+        {
+            var (cells, seams) = FieldSeamTests.Built(FieldSeamTests.Standing(Vector3.UnitZ, ground));
+            return [.. Enumerable.Range(0, Size * Size * Size).Select(i => new Vector3(seams.AsSpan(i * 3, 3)) is var seam && seam != default ? seam : new(cells.AsSpan(i * 4 + 1, 3)))];
+        }
+        var (before, whole) = (Planes(3.75f), Planes(3.75f - 16 * 0.25f));
+        // The layers under the slab hold what the cells 16 up held before.
+        var slab = Size - (SceneFieldPlan.Resolution - shift.Cells!.Value.Y0);
+        var unlike = (from z in Enumerable.Range(0, Size) from y in Enumerable.Range(0, slab) from x in Enumerable.Range(0, Size)
+                      where (before[(z * Size + y + 16) * Size + x] - whole[(z * Size + y) * Size + x]).Length() > 1e-5f select (x, y, z)).ToArray();
+        unlike.Should().BeEmpty("the slab's build takes in the layer that had nothing past it");
     }
 
     [Fact]
@@ -86,7 +161,7 @@ public sealed partial class SceneFieldPlanTests
         for (int frame = 0; frame < 4000 && (frame == 0 || !plan.Built); frame++)
         {
             plan.Update(eye, drawn);
-            if (plan.BuiltOrigin(1) != corner && plan.Waiting > 0 && plan.Unbuilt is null) waited++;
+            if (plan.BuiltOrigin(1) != corner && plan.Waiting > 0 && plan.Builds.All(build => build.Cascade != 1)) waited++;
             slabs += plan.Builds.Count(build => build.ShiftAxis >= 0);
             whole += plan.Builds.Count(build => build.Cells is null && build.First);
         }

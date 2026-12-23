@@ -10,7 +10,7 @@ namespace RadianceCascades.Tests;
 /// </summary>
 public sealed class FieldSeamTests
 {
-    private const int Size = 32;
+    internal const int Size = 32;
 
     // A box 4 units inside, its walls three cells thick from y -2 to 2 on a floor, and a sheet at
     // y 2 over the walls' tops, each triangle's corners, instance and whether it is double-sided.
@@ -44,9 +44,26 @@ public sealed class FieldSeamTests
         return floats;
     }
 
+    // A sheet 4 units long and 2 high standing along a way on a solid ground whose top lies at a
+    // height.
+    internal static List<float> Standing(Vector3 along, float ground)
+    {
+        const float o = 2.75f;
+        var floats = new List<float> { 4 };
+        void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, int instance, int doubleSided)
+        {
+            floats.AddRange([a.X, a.Y, a.Z, b.X, b.Y, b.Z, c.X, c.Y, c.Z, instance, doubleSided]);
+            floats.AddRange([a.X, a.Y, a.Z, c.X, c.Y, c.Z, d.X, d.Y, d.Z, instance, doubleSided]);
+        }
+        var up = Vector3.UnitY;
+        Quad(new(-o, ground, -o), new(-o, ground, o), new(o, ground, o), new(o, ground, -o), 1, 0);
+        Quad(ground * up - 2 * along, ground * up + 2 * along, (ground + 2) * up + 2 * along, (ground + 2) * up - 2 * along, 2, 1);
+        return floats;
+    }
+
     // Each cell's distance and plane as the resolve writes them of the triangles, and the plane it
     // takes of the seam.
-    private static (float[] Cells, float[] Seams) Built(List<float> triangles)
+    internal static (float[] Cells, float[] Seams) Built(List<float> triangles)
     {
         var (distances, codes, sheets) = (new float[Size * Size * Size], new float[2 * Size * Size * Size], new float[3 * Size * Size * Size]);
         CpuKernel.Run("field_code_cpu.slang", (Size / 4, Size / 4, Size / 4), triangles.ToArray(), distances, codes, sheets);
@@ -104,16 +121,7 @@ public sealed class FieldSeamTests
         var without = new List<string>();
         foreach (var (u, facing) in new[] { (Vector3.UnitX, "z"), (-Vector3.UnitX, "-z"), (Vector3.UnitZ, "-x"), (-Vector3.UnitZ, "x") })
         {
-            const float o = 2.75f;
-            var floats = new List<float> { 4 };
-            void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, int instance, int doubleSided)
-            {
-                floats.AddRange([a.X, a.Y, a.Z, b.X, b.Y, b.Z, c.X, c.Y, c.Z, instance, doubleSided]);
-                floats.AddRange([a.X, a.Y, a.Z, c.X, c.Y, c.Z, d.X, d.Y, d.Z, instance, doubleSided]);
-            }
-            Quad(new(-o, 0, -o), new(-o, 0, o), new(o, 0, o), new(o, 0, -o), 1, 0);
-            Quad(-2 * u, 2 * u, 2 * u + 2 * Vector3.UnitY, -2 * u + 2 * Vector3.UnitY, 2, 1);
-            var (_, seams) = Built(floats);
+            var (_, seams) = Built(Standing(u, 0));
             for (int along = 10; along < 22; along++)
                 for (int side = 15; side <= 16; side++)
                 {

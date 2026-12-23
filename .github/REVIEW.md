@@ -991,3 +991,29 @@ committed but where a row is named.
   store until the run that made them ended. Each read makes its copy in a call of its own, the
   room alone holds 4.9 GB at the most where it held 7.9, and the suite passes with item 78's commit
   under it.
+
+Item 77's shift is the commit with this reply.
+
+- **The fault.** `No_Cell_Of_A_Cascades_Window_Is_Unbuilt_Over_A_Walk` moves and builds the cells an
+  engine holds as the plan's builds say, over 400 frames of a walk along all three axes with three
+  cascades. Before, 261 of the frames hold cells that are not built, 65,536 at the most, a whole
+  slab. After, none does.
+- **The move.** Every part of a shift's build gives as its `Origin` the corner the cascade moves to,
+  and the last part alone gives `ShiftAxis` and `ShiftCells`, where the parts before hold -1 and 0.
+  `BuiltOrigin` answers the old corner until then, and
+  `A_Shift_Built_Over_Frames_Leaves_Its_Cascade_Where_It_Was_Until_Its_Last_Part` holds it to that.
+- **The layer more.** The slab of a move by 16 cells is 17 layers, a sixteenth more cells to turn
+  into distances and the triangles near one layer more to splat.
+  `A_Cascade_Shifted_Past_A_Sheets_Foot_In_Its_Outermost_Layer_Keeps_The_Planes_A_Whole_Build_Keeps`
+  stands a sheet on a ground a cell under the window's top and raises the eye by 16 cells. Before,
+  the cells by the foot keep no plane once the cascade has moved. After, every kept cell keeps the
+  plane a whole build gives it.
+- **What goes.** `Unbuilt`, and the exception in `Whole` for the last cascade, whose slab does not
+  stand empty at the field's edge. Neither the README nor a shader said anything of cells that
+  wait. The README's row of `Builds` says when a shift moves its cascade.
+- **What an engine does.** It moves the kept cells in the part whose `ShiftAxis` is 0 or more and
+  then turns the slab's codes into distances, both in the last part. One that read `Unbuilt` drops
+  that.
+- **As before.** A shift under way is not put off for a finer cascade's build, as a region's is. Its
+  reason was the empty slab, and without that it is that a slab is a small part of a cascade. No
+  reading asks for the other order.

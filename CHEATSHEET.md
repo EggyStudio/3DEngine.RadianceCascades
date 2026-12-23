@@ -24,7 +24,6 @@ int DefaultTriangleBudget = 32768;                       // How many triangles t
 SceneFieldPlan(int cascades, float cellSize, int budget, Func<TMesh, FieldBox> bounds, Func<TMesh, int> triangles, Func<TMesh, FieldPart[]?>? parts = null, Func<SceneFieldPlan<TMesh, TTag>.Instance, Vector3>? tint = null, int triangleBudget = 32768, float farCell = 0f, Func<SceneFieldPlan<TMesh, TTag>.Instance, bool>? carried = null, FieldPlanOptions? options = null);
 int BaseTriangleBudget { get; }                          // The triangle budget the field was made with, which TriangleBudget is raised from
 int BuildingTriangles { get; }                           // The triangles of the meshes the build in progress splats over its frames, or none
-(int Cascade, FieldCells Cells)? Unbuilt { get; }        // The cascade a shift moved and the cells it brought in, which hold nothing until the shift's build ends in a later frame, or null where no shift waits
 int Splatted { get; }                                    // How many triangles this frame's builds splat
 int Waiting { get; }                                     // How many triangles of a build left for later frames wait to be splatted
 int Arriving { get; }                                    // How many meshes drawn this frame came and have not moved and are not yet still, which the field holds nothing of until they settle and are built in, as a scene's on its first load

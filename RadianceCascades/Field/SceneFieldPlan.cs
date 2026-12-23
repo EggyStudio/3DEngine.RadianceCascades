@@ -16,10 +16,11 @@ namespace RadianceCascades;
 /// one before's, and lies around the eye, with its corner on a grid of <see cref="SnapCells"/> of
 /// its cells, so it moves only when the eye has gone that far, a turn moving none, and the cells it
 /// keeps stay where they were. A cascade the eye moved by less than half its width shifts as a
-/// clipmap does, the cells it keeps moved on the GPU and the slab it brings in built alone, one
-/// axis at a time (SceneFieldPlan.Shifts.cs). One moved farther, or that a still mesh came into or
-/// left, is built again whole, the finest first, as many a frame as the budget says, and until then
-/// keeps the place and the meshes it was built with, which the info the passes read says.
+/// clipmap does, the slab it brings in built alone and the cells it keeps moved on the GPU as that
+/// build ends, one axis at a time (SceneFieldPlan.Shifts.cs). One moved farther, or that a still
+/// mesh came into or left, is built again whole, the finest first, as many a frame as the budget
+/// says, and until then keeps the place and the meshes it was built with, which the info the passes
+/// read says.
 /// </para>
 /// <para>
 /// The eye so stands 23 to 41 cells from each side of each cascade, past the outer bands the passes
@@ -177,11 +178,12 @@ public sealed partial class SceneFieldPlan<TMesh, TTag> where TMesh : notnull wh
     /// passes read the cascade as it was last built. A build of <paramref name="Cells"/> splats the
     /// still meshes within the band of those cells and a cell around them alone, and turns those
     /// cells alone into distances, the cells around what came or went within a built cascade, or
-    /// the slab a shift brings in, whose first part moves its cascade by
-    /// <paramref name="ShiftCells"/> of its cells along <paramref name="ShiftAxis"/>, 0 for x, 1
-    /// for y and 2 for z, or -1 where it moves none, so the passes read the cascade at
-    /// <paramref name="Origin"/> from that frame on, the cells it brought in empty until the
-    /// build's last part.
+    /// the slab a shift brings in with the layer of kept cells by it. Every part of a shift's build
+    /// splats against <paramref name="Origin"/>, the corner its cascade moves to, and its last part
+    /// moves the cascade there, by <paramref name="ShiftCells"/> of its cells along
+    /// <paramref name="ShiftAxis"/>, 0 for x, 1 for y and 2 for z, before the slab's cells are
+    /// turned into distances. The axis is -1 in a part that moves none, and until the last the
+    /// passes read the cascade where it was.
     /// </remarks>
     public sealed record Build(int Cascade, Vector3 Origin, float Cell, Instance[] Instances, FieldBox? Changed = null, bool First = true, bool Last = true,
         FieldCells? Cells = null, int ShiftAxis = -1, int ShiftCells = 0);
@@ -660,10 +662,9 @@ public sealed partial class SceneFieldPlan<TMesh, TTag> where TMesh : notnull wh
         for (int c = 0; c < Cascades; c++)
         {
             var around = OriginAround(c, eye, _ahead);
-            // A shift that runs to the same corner brings the cascade there, and one begun as the
-            // budget ended has not moved it yet. Marked again, the whole cascade would be built
-            // after its slab.
-            if (_built[c] == around || _job is { Shifting: true, ShiftAxis: >= 0 } shift && shift.Cascade == c && shift.Origin == around) continue;
+            // A shift that runs to the same corner brings the cascade there as it ends. Marked
+            // again, the whole cascade would be built after its slab.
+            if (_built[c] == around || _job is { Shifting: true } shift && shift.Cascade == c && shift.Origin == around) continue;
             _dirty[c] = true;
             if (_built[c] is { } built && Vector3.Abs(around - built) is var apart && MathF.Max(apart.X, MathF.Max(apart.Y, apart.Z)) >= Resolution * CellOf(c))
                 (_jumped[c], _afterCut, _quietAfterCut) = (true, 0, 0);
