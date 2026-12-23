@@ -179,10 +179,11 @@ The read has four limits, in cells of the cascade a place is read from.
 - A wall with no thickness gives the field no side, so within a few hundredths of a cell of the edge
   two such walls meet along, and in a corner of three, a place may read the light of the wall's
   other side. Among walls with an inside none does.
-- A small bright patch lights a wall unevenly, since the ways lie far apart for it, and too brightly.
-  By a square of light 4 cells wide, a wall 24 cells across from it takes 1.5 times the light it
-  should on the mean and from 0.13 to 2.7 times it by place, and by a cube of light 2 cells wide a
-  wall 3 to 6 cells from it takes 2 to 4 times it on the mean, by readings not committed.
+- A small bright patch lights a wall unevenly, since the ways lie far apart for it. By a square of
+  light 4 cells wide, a wall 24 cells across from it takes 1.5 times the light it should on the mean
+  and from 0.13 to 2.7 times it by place, and by a cube of light 2 cells wide a wall 3 to 6 cells
+  from it takes 0.6 to 1.3 times it on the mean and from none to 2.8 times it by place, by readings
+  not committed.
 - A lamp no wider than a cell may send nothing at all, since a cell asks the surface nearest its
   middle and the lamp may lie between two. An engine lights by such a lamp itself and gives the
   volume, as the light a surface sends of its own, what that light leaves there.
