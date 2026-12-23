@@ -1116,6 +1116,51 @@ Done in `3f99457` on 2026-12-18, green in run 50369907097.
     and its rows unchanged to the bit, read at the ladder run of 63's second form; a failure there
     brings the item back. One commit, before 63's second form.
 
+72. **A carried lamp's light leaves the store's ways within its frames.** Written on 2026-12-20 from
+    a host's reading at the pin `7d58057` on both its paths, one edit at a time in a scratch tree:
+    the lamp carried across a room at High keeps 0.595 and 0.585 of frame 0's light at frame 4
+    against a bound of under half, and 0.242 and 0.211 at frame 90. Two causes read. A way taking
+    frames alone that brings no rays at a frame keeps its last light and the old bounce with it;
+    dropped to none at such a frame, frame 4 reads 0.412 and 0.385, and the steady twin reads 0.4
+    darker. The settle test reads a cascade's net move, so the fall at the old place cancels the
+    rise at the new; with no settle reading frame 90 reads 0.022 on both paths, but fresh probes
+    then shimmer by up to 0.6 a frame, so a settle test stays. Decided: (1) a way taking frames
+    alone lends no light at a frame that brings it no rays, the steady twin's level held and the 0.4
+    read to its cause before the change stands; (2) a settle test in which a fall in one place
+    cannot cancel a rise in another, its form the module's, read against a frame's grain so that one
+    frame's grain does not read as movement. The bar: the carried lamp under half at frame 4 and
+    under its bound at frame 90 on both paths, the twin steady at its level, fresh probes no more
+    restless than at the pin, the ladder's rows unchanged or each move read, and the corridor's walk
+    under 2%. One commit, after 63's second form and before 67; a host pins it and reads the carried
+    lamp.
+    Decided on 2026-12-21 from the module's readings at `770a48f`: a let-go way lending nothing at a
+    frame with no rays meets frame 4 but lets the whole store fall under its twin at albedo 0.9, the
+    let-go twin 9.63 to 7.17 by frame 31, because the let-go ways of cascades 1 and 2 take rays at
+    only about 56% and 37% of their windows' frames. A way takes rays only where a seen point's ray
+    falls in it, so a seen point whose finest probe is in a let-go window sends the fresh count of
+    rays as a fresh one does, read against the drop alone with each cascade's share of frames
+    without rays and the extra rays' time at a host's pin. Where that still leaves the store more
+    than 2% under its twin, the kept light scaled down at each frame without rays is read on top,
+    its scale the module's. The lamp's left light is read against the let-go twin, the lamp unmoved
+    and the store let go at the switch, and the let-go twin against the steady twin at every frame
+    from the switch to frame 90, within 2% of its sum either way, both twins warmed until the steady
+    one moves less than its rounding over the 90 frames, at albedos 0.9 and 0.7. If no form meets
+    frame 4 under half with the twins within 2%, the readings come to the review before a commit.  A
+    scaled light kept its full weight in the readers' means and dimmed them, so the form read next
+    lends a let-go way's kept light at half its frames without rays, chosen by a hash of the way and
+    the frame, with the fresh rays beside it; the frame-to-frame move at points whose probes are in
+    a let-go window, at the 99th percentile, is then no higher than at the pin.  At that form the
+    let-go points' 99th step reads under the pin's at frames 1 to 7 and equal from 32 on, but over
+    it at 1 to 15 at 0.9 (0.0403 against 0.0388) and at 1 to 31 at 0.7 (0.0554 against 0.0518). The
+    fresh rays then run for the whole let-go window rather than its first four frames, read once
+    with their cost; the longer form commits if it brings those windows to the pin's or under, the
+    four-frame form otherwise with the rise named in its reply. The second change stands as read
+    with no settle change: against the let-go twin frame 90 meets its line at both albedos, and
+    place classes took the twins past 2% and the taken set's step to 14 times the pin's.  Running
+    the fresh rays for the 64 frames after a let-go left those windows and the maximum equal to the
+    four-frame form's to four places, at 2.08 extra rays a point a frame against 0.17, so the four-
+    frame form commits with the rise named in its reply and the entry stays at eight uints.
+
 ## Replies archived
 
 Decision 6's first Reply, this file read against the tree at `6b7bcd8`, the last commit here and on
@@ -8831,3 +8876,86 @@ session pushes.
     minutes stated.
     Settled at 22:56 on 2026-11-21, the build run on `2f0dc8e` green on the three systems, the
     Windows job 2 minutes with the CPU kernels built at full optimization.
+
+Item 72's carried lamp is in the commit with this reply, in the form the bar accepted after reading
+10, the first part with a hashed half share of the light kept at frames with no rays and fresh rays
+for the points of ways within their let-go's frames. In `keepSplitLight` a way within the frames
+after its let-go (`SplitLetGoFrames`, 64), short of a probe taken's, that brought no rays at the
+frame lends its light at the frames a hash of the way's index and the frame puts in the upper half
+(`splitMix`), and none at the others, its weight held as -2 less it for the next pass to take back
+before the frame's rays blend into it. In `traceSeenRays` a point whose first ray goes along a way
+of any cascade's probe that takes frames alone with 2 to 64 of them left takes `SplitFreshRays` (4)
+rays, as a fresh probe's point does. In the readings that holds at frames 1 to 4 after a carry and
+at few frames after, as the ways' windows settle, which is the four-frame form. The entry keeps its
+eight uints and no binding or member changes, so the commit takes no step under N 7.1. Both engines
+call the overload of `traceSeenRays` that hands it `SplitFreshFrames`, and `keepSplitLight` as it
+stands, so each takes the form when it moves its pointer, with no change of its own.
+
+The light scaled in place failed because of the readers' weights. A way whose weight lies below 0
+lends nothing to a reader. The gather divides by the weights of the ways that lend light, and
+`splitLentAlong` gives a way that lends none no weight, so the ways about it that brought rays fill
+its place. A light scaled down keeps its whole weight and dims the reader's mean by its share.
+Reading 8 stored the scaled light back, which compounded as the next frames' rays read the dimmed
+field, and the let-go twin fell 31% to 73% under the steady twin. Reading 9 scaled the light at the
+lend alone and took it back at the next keep, and the twin fell 49% to 83% at 0.9, further than
+lending none at every such frame. Lending none at every such frame (reading 7) brought the light
+left at frame 4 to 0.361 of the first frame's at 0.9, and the let-go twin fell 11% under the steady
+twin at frame 7, its readers left too few ways. The hashed half share lets a reader blend the kept
+light and the light about it by its own weights.
+
+On the mirrored room with its dividing wall, warmed 256 frames at a mean held to 16 rays and then
+512, the light the carried lamp leaves over the let-go twin reads at frame 4 0.412 of the first
+frame's at 0.9 and 0.211 at 0.7, against the pin's 0.550 and 0.350, and at frame 90 0.128 and
+0.023 against 0.164 and 0.044. The let-go twin lies within 2% of the steady twin's sum at every
+frame from the carry to frame 90, from -0.27% to +1.26% at 0.9 and from -1.19% to -0.03% at 0.7,
+the -1.19% at the let-go frame itself, which the pin reads too. The form takes 0.173 extra rays a
+point a frame over the room and 0.052 in the taken set, whose steady twin reads as at the pin, so
+fresh probes are no more restless.
+
+The frame-to-frame move at points whose probes are in a let-go window, at the 99th percentile, read
+in the run that read the taken set (reading 12), over frames 1 to 7, 1 to 15, 1 to 31 and 32 to 89,
+reads 0.0482, 0.0403, 0.0300 and 0.0008 at 0.9 against the pin's 0.0518, 0.0388, 0.0300 and 0.0008,
+and 0.0917, 0.0669, 0.0554 and 0.0014 at 0.7 against 0.0922, 0.0665, 0.0518 and 0.0014. Three
+windows lie over the pin's, frames 1 to 15 at both albedos and frames 1 to 31 at 0.7, and the
+largest move at those points is higher, 0.136 against 0.108 at 0.9 and 0.228 against 0.167 at 0.7.
+The steady twin's move is 0.0001 or 0.0002, and without the fresh rays the windows read about twice
+the pin's. Reading 13 ran the fresh rays over the 64 frames after a let-go, the let-go's frame held
+in a ninth entry uint in scratch, and read those windows and the largest move equal to the
+four-frame form's to four places at 2.077 extra rays a point a frame, so the four-frame form
+commits and the entry keeps eight uints.
+
+Part (2) stands as read with no change to the settle, frame 90 meeting its line against the let-go
+twin at both albedos. Place classes are refused on reading 11, where the twins went past 2%, to
++2.06% at frame 87, the taken set's 99th move reached 14 times the pin's, and they cost 2.04 extra
+rays a point a frame. Hashed classes in the settle added nothing at 0.9 and read worse at frame 90
+at 0.7.
+
+On the wall under a lamp, a lamp switched off leaves 0.01 to 0.03 of the first frame's light from
+frame 1 at the pin and in the form alike, so the lag is the carried lamp's. There the form cuts the
+let-go twin's largest move of the parts off the steady store over frames 2 to 12 from 0.072 to
+0.041 at the build and from 0.090 to 0.047 at the whole, and the test takes the room lit by itself.
+The figures above are by readings not committed.
+
+The test
+(`A_Lamp_Carried_Across_A_Room_Lit_By_Itself_Leaves_Under_Half_Its_Light_Behind_By_The_Fifth_Frame`)
+warms two stores of the low room 64 frames at an albedo of 0.9, one under the lamp at each side of
+the partition, carries the first's lamp to the second's side and lets both go over the room. Over
+frames 1 to 5 the light left behind reads 2.1014, 1.5999, 1.2868, 1.0854 and 0.9201, 0.438 of the
+first at the fifth, and passes, and at the pin 2.1014, 1.7598, 1.5424, 1.3556 and 1.2059, 0.574,
+and fails (`dotnet test RadianceCascades.Tests --filter FullyQualifiedName~A_Lamp_Carried_Across`).
+It holds four stores of the corridor's shape at its peak, 1.71 GB in its scope's memory.peak. In a
+class of its own the first whole suite ran it beside Origins, whose runs go side by side as far as
+the bytes free at its start hold them, and ran Origins out of memory in a 16 GB scope, so it shares
+the collection of Origins and CornerSights.
+
+Every row LADDER.md holds reads the same to the last digit at both configurations, the file taking
+`770a48f` as its tree in its two lines naming it, in 3 hours 56 minutes under a 16 GB scope
+(`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~The_Ladder`). The split store's corridor walk moves 0.022 and 0.015 of its mean
+and steps 0.011 and 0.004 at worst and at the 99th part at an engine's configuration and 0.011,
+0.006, 0.005 and 0.003 at the module's, as its rows hold, its step under 2%, and the walk run alone
+in scratch under an 8 GB scope reads the same.
+
+With the change the suite's 294 tests read 289 passed with 5 skipped under a 16 GB scope in 14
+minutes at a memory.peak of 10,080,063,488 bytes (`dotnet test RadianceCascades.Tests`), the build
+stopping at no warning.

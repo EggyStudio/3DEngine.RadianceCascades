@@ -3081,10 +3081,6 @@ public void keepSplitLight<W : IStoreUints, S : IStoreSums, L : IStoreLight, C :
     for (uint k = 0u; fresh && cascade == 0u && k < 4u; k++)
         uints.store(splitSightAt(laid) + 4u * index + k, 0u);
     float4 kept = fresh ? float4(0.0, 0.0, 0.0, -1.0) : light.lightAt(index);
-    // A way that lent none at the frame before, by the share at the end of this pass, holds its
-    // weight as -2 less it, and takes it back before the frame's rays blend into it.
-    if (kept.w <= -2.0)
-        kept.w = -2.0 - kept.w;
     float left = fresh ? 0.0 : asfloat(sums.loadRays(summed + 3u));
     uint packed = fresh ? 0u : sums.loadRays(summed + 2u);
     float squares = asfloat(packed & 0xFFFFFF00u);
@@ -3178,17 +3174,6 @@ public void keepSplitLight<W : IStoreUints, S : IStoreSums, L : IStoreLight, C :
     uint low = window && taking && (count == 0u || still) ? min(held, 0xFFu) : uint(sum) & 0xFFu;
     sums.storeRays(summed + 2u, (asuint(squares) & 0xFFFFFF00u) | low);
     sums.storeRays(summed + 3u, asuint(left));
-    // A way within the frames after its let-go (SplitLetGoFrames) that brought no rays at the
-    // frame lends its light at half the frames, as a hash of the way and the frame picks them
-    // (splitMix), and none at the others, holding its weight as -2 less it for the next pass to
-    // take back. A reader weighs only the ways that lend light, so at those frames the ways about
-    // it that brought rays stand in for the light it kept from before its let-go, which a lamp
-    // carried away may have left. Lending none at every such frame leaves readers too few ways,
-    // and a light scaled down in place dims their means, since a reader weighs a way that lends
-    // light by its whole weight however little it holds.
-    if (!taking && count == 0u && frames > 0u && kept.w >= 0.0
-        && splitMix((index * 0x9E3779B1u) ^ (frame.frame * 0x85EBCA77u)) >= 0x80000000u)
-        kept.w = -2.0 - kept.w;
     light.keepLight(index, kept);
 }
 // The sight over a finest way's own interval from its probe's place along the way k of the four of

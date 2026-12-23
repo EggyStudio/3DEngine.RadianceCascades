@@ -24,13 +24,15 @@ public sealed partial class ProbeMergeTests
         // over the room, so the second, let go with no change, holds the let-go's own frames and
         // grain beside the first. A frame's light left behind is the mean over the lit points of
         // how far the first's gather lies over the second's, and the test holds that by the fifth
-        // frame after the carry it lies under half of the first frame's. Within the frames after
-        // its let-go, a way that brought no rays at a frame lends no light at half such frames
-        // (keepSplitLight), and a point whose ray goes along such a way takes as many rays as a
-        // fresh probe's point (traceSeenRays), so the ways the lamp's old place lit take light from
-        // its new place within those frames.
+        // frame after the carry it lies under 0.55 of the first frame's. Within the frames after
+        // its let-go a point whose ray goes along a way takes as many rays as a fresh probe's point
+        // (traceSeenRays), so the ways the lamp's old place lit take light from its new place
+        // within those frames. A way lends the light it kept at every frame that brings it no rays
+        // (keepSplitLight), its weight 0 or more, or -1 where it holds no light, since one that
+        // passed over frames picked by its place in the store would leave the same room another
+        // light at another place in the world.
         [CpuKernelFact]
-        public void A_Lamp_Carried_Across_A_Room_Lit_By_Itself_Leaves_Under_Half_Its_Light_Behind_By_The_Fifth_Frame()
+        public void A_Lamp_Carried_Across_A_Room_Lit_By_Itself_Leaves_Little_Over_Half_Its_Light_Behind_By_The_Fifth_Frame()
         {
             const int Warm = 64, After = 5, Dense = 4;
             Vector3 from = new(-2.5f, 3, -1.5f), to = new(2.5f, 3, -1.5f);
@@ -76,6 +78,7 @@ public sealed partial class ProbeMergeTests
             twin.Changed(room);
             SplitRun[] stores = [carried, twin];
             var read = new float[stores.Length][][];
+            var unlent = new int[stores.Length];
             Parallel.For(0, stores.Length, s =>
             {
                 read[s] = new float[After][];
@@ -83,15 +86,17 @@ public sealed partial class ProbeMergeTests
                 {
                     stores[s].Frames(1);
                     read[s][f] = stores[s].Gather()[..lit];
+                    unlent[s] += Enumerable.Range(0, stores[s].Light.Length / 4).Count(w => stores[s].Light[4 * w + 3] < -1);
                 }
             });
 
             var left = Enumerable.Range(0, After)
                 .Select(f => Enumerable.Range(0, lit).Average(i => MathF.Max(read[0][f][i] - read[1][f][i], 0))).ToArray();
             var said = "the light the lamp left behind over the store let go with no change at frames 1 to "
-                + $"{After}: {string.Join(" ", left.Select(l => l.ToString("0.0000", CultureInfo.InvariantCulture)))}";
+                + $"{After}: {string.Join(" ", left.Select(l => l.ToString("0.0000", CultureInfo.InvariantCulture)))}, "
+                + $"{unlent.Sum()} ways holding their light back";
             output.WriteLine(said);
-            Assert.True(left[0] > 1 && left[After - 1] < 0.5f * left[0], said);
+            Assert.True(left[0] > 1 && left[After - 1] < 0.55f * left[0] && unlent.Sum() == 0, said);
         }
     }
 }

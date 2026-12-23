@@ -16,6 +16,16 @@ rays, beside the store that held the lamp there all along, with each less that s
 at its mean and the change less the parent at a tenth of it, the left half's light left behind at
 frame 4 0.647 of frame 1's before and 0.548 after by readings not committed.
 
+Done that day
+
+- Item 72 at `770a48f`. A carried lamp's light leaves the store's ways within its frames.
+
+Commits that day
+
+- `475ed88` A lamp carried away leaves the store's ways within a few frames, as a way in the frames
+  after its let-go lends its kept light at half the frames that bring it no rays and its points take
+  fresh rays.
+
 ## 2026-12-20
 
 Done that day

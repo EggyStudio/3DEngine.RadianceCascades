@@ -27,22 +27,22 @@ Before it `cbc0d97`, the repository's first commit alone.
 
 ## Now
 
-The order set on 2026-10-31 for the six modules, this one holding the cascades' CPU side,
-their layout, the probes' placement, the field's build and the merge's rules, and the Slang shaders.
-The documents first, then the rest as the other projects have it, then the engines taking the
-module. Items 1 and 2 are the game's session's, being free while the game waits on the engine's
-package; item 3 is the session's that owns the code today; item 4 is each engine's session's. Among
-the six this module comes last, after the GI items of 3DEngine's Decision 75, since the cascades
-change daily until then. By the direction of 2026-11-25 the cascades come before everything else in
-both engines, and this module's next item is the gather's shared step the bridge waits on, proposed
-by the session and written here; item 10 follows the probe passes. On 2026-11-27 the order after
-19's first change is 20, 21, 22, 23 and 24, then the lintel's carry-over and item 10. From the
-evening of 2026-12-06 the order is item 57's commit, then item 31 with the sun stepped an hour each
-way as its first scene, then item 58, the passes' cost brought as low as it goes; items 56, 49, 38,
-39, 35 and 10 wait behind it, 56's decisions and figures kept as written. On 2026-12-10 item 31's
-bounded change comes next, then item 58's per-probe table of the hit's light, then item 59; cut 4
-waits unbuilt behind the table. On 2026-12-11, the table at `45d4b38`, item 31 reopened comes next,
-then item 59, then item 58's next cut; cut 4 stays parked unbuilt. On 2026-12-13 item 31 is done at
+The order set on 2026-10-31 for the six modules, this one holding the cascades' CPU side, their
+layout, the probes' placement, the field's build and the merge's rules, and the Slang shaders. The
+documents first, then the rest as the other projects have it, then the engines taking the module.
+Items 1 and 2 are the game's session's, being free while the game waits on the engine's package;
+item 3 is the session's that owns the code today; item 4 is each engine's session's. Among the six
+this module comes last, after the GI items of 3DEngine's Decision 75, since the cascades change
+daily until then. By the direction of 2026-11-25 the cascades come before everything else in both
+engines, and this module's next item is the gather's shared step the bridge waits on, proposed by
+the session and written here; item 10 follows the probe passes. On 2026-11-27 the order after 19's
+first change is 20, 21, 22, 23 and 24, then the lintel's carry-over and item 10. From the evening of
+2026-12-06 the order is item 57's commit, then item 31 with the sun stepped an hour each way as its
+first scene, then item 58, the passes' cost brought as low as it goes; items 56, 49, 38, 39, 35 and
+10 wait behind it, 56's decisions and figures kept as written. On 2026-12-10 item 31's bounded
+change comes next, then item 58's per-probe table of the hit's light, then item 59; cut 4 waits
+unbuilt behind the table. On 2026-12-11, the table at `45d4b38`, item 31 reopened comes next, then
+item 59, then item 58's next cut; cut 4 stays parked unbuilt. On 2026-12-13 item 31 is done at
 `3bdd5d4`; item 59's mend comes next, then item 60, then item 58's next cut; cut 4 stays parked
 unbuilt. Item 59 is done at `6a56406`; item 60 is closed as read; item 58's next cut is the gather
 reading the facing table, the table as built first, built from the child ways only if that moves a
@@ -51,10 +51,11 @@ ladder row or the edge past its bound. The gather's cut is at `ba03ddc`, its tes
 cascade at `0450bd8`; the sight's marches are counted next, committed only once a host's times of
 the passes rank them. On 2026-12-17 item 56 is worked in a scratch tree and committed only once
 ruled, item 58's next cut drafted while its rows run and taken up after its commit, the host's times
-having come the same evening; item 61 follows that cut. Later on 2026-12-17 the direction takes four cuts of the
-frame's cost, two of them this module's: after item 62 and item 56's commit come item 63's first
-commit, item 64, then item 63's published form, then item 61; item 58's split of the rise and its
-half form wait behind them and are read again on their figures.
+having come the same evening; item 61 follows that cut. Later on 2026-12-17 the direction takes four
+cuts of the frame's cost, two of them this module's: after item 62 and item 56's commit come item
+63's first commit, item 64, then item 63's published form, then item 61; item 58's split of the rise
+and its half form wait behind them and are read again on their figures. On 2026-12-22 the order is
+item 67's commit or its parking, item 74's shortest mend, then item 75 alone (Decision 12).
 
 3. **The code's move.** The source is 3DEngine's Rendering/Lighting and Shaders and the bridge's
 render graph, each engine keeping its own resource binding, Slang compiling to SPIR-V for 3DEngine
@@ -743,6 +744,34 @@ pointer. One commit an engine, after item 3's first part.
     further from the trace under LADDER.md's rule, the walk's step under 2%, and the order test
     holding to the bit. One commit, after item 63's second and before item 61; the host reads the
     door at it.
+
+    Form decided on 2026-12-21: every hit on a plane asks for the foot of the probe's place on that
+    plane, asks ordered by the plane's quantized distance from the probe's place first and the mix
+    of place and normal second, and a standing seed's hits lower their ask too so that the seed
+    moves to an ask ordered before it; the clause reads as the seed failing sight of its probe's
+    place, tested in `countSeedAsks` with one march for each asked slot, so a failing ask is never
+    taken and a probe whose least ask fails holds no seed. The march's binding is named under N 7.1
+    in the reply, and the count of asks refused by sight over the ladder's scenes stands beside its
+    figures; a probe left without a seed where a row reads it is read before any mark that passes to
+    the next plane.
+
+    Revised the same day after the first build: the order test held to the bit, but the closed
+    room's seeds read 0.887 to 1.0 against 0.005 and 13 of 25 probes seeded in two views stood
+    apart, as a seed built from a hit's sample keeps the march's varying stop short of the face and
+    a plane's foot can lie off the face or across a thin wall. Decided: an asked slot marches from
+    the probe's place along all six axis ways with a reach of 4 spacings and takes the nearest face
+    turned toward the probe, by the march's distance in 256ths of a spacing and then the way's
+    index, its seed the march's own hit place with the way reversed as its normal, as a march
+    returns no normal; the march is the sight test, and a probe whose six ways meet no such face
+    holds no seed, a march that ends at its start in a solid meeting none. The seed is then a
+    function of the cell and the world by construction, with no mask of asked ways, and a probe
+    marches once in its life. The marches' share of the passes is read with item 73's counting
+    beside the figures.
+
+    Read on 2026-12-22 with that form: the corridor's whole walk steps by 0.011 at worst at a host's
+    settings and 0.005 at the module's, against the bar of 2%, and moves by 0.022 and 0.011 from end
+    to end. The ladder's rows are running.
+
 68. **The pillar room's two walls lit alike under item 65's start.** Written on 2026-12-19 from
     item 65's readings at `c0d1ea3` with the start of `c724d59` in its two-site loop, nothing
     committed. Under that start the pillar room's lines fail at three of four moves at 32 frames:
@@ -765,51 +794,6 @@ pointer. One commit an engine, after item 3's first part.
     in the reply, and the walk's step under 2%. One commit, after item 67 and before item 61; the
     host reads its three cases at it.
 
-72. **A carried lamp's light leaves the store's ways within its frames.** Written on 2026-12-20 from
-    a host's reading at the pin `7d58057` on both its paths, one edit at a time in a scratch tree:
-    the lamp carried across a room at High keeps 0.595 and 0.585 of frame 0's light at frame 4
-    against a bound of under half, and 0.242 and 0.211 at frame 90. Two causes read. A way taking
-    frames alone that brings no rays at a frame keeps its last light and the old bounce with it;
-    dropped to none at such a frame, frame 4 reads 0.412 and 0.385, and the steady twin reads 0.4
-    darker. The settle test reads a cascade's net move, so the fall at the old place cancels the
-    rise at the new; with no settle reading frame 90 reads 0.022 on both paths, but fresh probes
-    then shimmer by up to 0.6 a frame, so a settle test stays. Decided: (1) a way taking frames
-    alone lends no light at a frame that brings it no rays, the steady twin's level held and the 0.4
-    read to its cause before the change stands; (2) a settle test in which a fall in one place
-    cannot cancel a rise in another, its form the module's, read against a frame's grain so that one
-    frame's grain does not read as movement. The bar: the carried lamp under half at frame 4 and
-    under its bound at frame 90 on both paths, the twin steady at its level, fresh probes no more
-    restless than at the pin, the ladder's rows unchanged or each move read, and the corridor's walk
-    under 2%. One commit, after 63's second form and before 67; a host pins it and reads the carried
-    lamp.
-    Decided on 2026-12-21 from the module's readings at `770a48f`: a let-go way lending nothing at a
-    frame with no rays meets frame 4 but lets the whole store fall under its twin at albedo 0.9, the
-    let-go twin 9.63 to 7.17 by frame 31, because the let-go ways of cascades 1 and 2 take rays at
-    only about 56% and 37% of their windows' frames. A way takes rays only where a seen point's ray
-    falls in it, so a seen point whose finest probe is in a let-go window sends the fresh count of
-    rays as a fresh one does, read against the drop alone with each cascade's share of frames
-    without rays and the extra rays' time at a host's pin. Where that still leaves the store more
-    than 2% under its twin, the kept light scaled down at each frame without rays is read on top,
-    its scale the module's. The lamp's left light is read against the let-go twin, the lamp unmoved
-    and the store let go at the switch, and the let-go twin against the steady twin at every frame
-    from the switch to frame 90, within 2% of its sum either way, both twins warmed until the steady
-    one moves less than its rounding over the 90 frames, at albedos 0.9 and 0.7. If no form meets
-    frame 4 under half with the twins within 2%, the readings come to the review before a commit.  A
-    scaled light kept its full weight in the readers' means and dimmed them, so the form read next
-    lends a let-go way's kept light at half its frames without rays, chosen by a hash of the way and
-    the frame, with the fresh rays beside it; the frame-to-frame move at points whose probes are in
-    a let-go window, at the 99th percentile, is then no higher than at the pin.  At that form the
-    let-go points' 99th step reads under the pin's at frames 1 to 7 and equal from 32 on, but over
-    it at 1 to 15 at 0.9 (0.0403 against 0.0388) and at 1 to 31 at 0.7 (0.0554 against 0.0518). The
-    fresh rays then run for the whole let-go window rather than its first four frames, read once
-    with their cost; the longer form commits if it brings those windows to the pin's or under, the
-    four-frame form otherwise with the rise named in its reply. The second change stands as read
-    with no settle change: against the let-go twin frame 90 meets its line at both albedos, and
-    place classes took the twins past 2% and the taken set's step to 14 times the pin's.  Running
-    the fresh rays for the 64 frames after a let-go left those windows and the maximum equal to the
-    four-frame form's to four places, at 2.08 extra rays a point a frame against 0.17, so the four-
-    frame form commits with the rise named in its reply and the entry stays at eight uints.
-
 73. **The part's start's stretch march cut.** Written on 2026-12-21 from item 63's reply: the
     published single march read further from the trace in most of the ladder's rows, the lintel's
     mean 0.016 to 0.054 and the court's strip 0.022 to 0.058, so 63 closes with its first form
@@ -820,13 +804,248 @@ pointer. One commit an engine, after item 3's first part.
     at the pin, and the corridor's walk under 2%. One commit, after 72 and before 67; a host binds
     and times it at its pin.
 
+    Read on 2026-12-21 at `475ed88` by instructions counted per pass on the CPU kernel, the stretch
+    marched twice against once over the eleven ladder scenes at both configurations, every output
+    hash equal: the stretch is 1.54% of all passes (94.1 G of 6,114.7 G), 12.2% of the seen-ray pass
+    and 19.3% of the seed-ray pass, the lintel the largest at 3.8% and 4.2%. Item 37's closest cut
+    skipped 15 to 25% of its steps, about 0.2 to 0.4% of the passes, and changes outputs. Decided
+    the same day: the cut waits on a host's device share, the doubled patch timed at the same pin
+    with the host's binding of item 72; under a 10th of the passes' device time the item closes as
+    read, over it the covered-bound cut is read against the ladder, the walls and the walk. Item 67
+    starts meanwhile.
+
+    Read on 2026-12-22 on a host's device at 1920 by 1080, the lamps on: with ray queries the
+    stretch marched twice adds 0.88, 0.63 and 0.87 ms to 38.37, 34.25 and 36.69 at the three views,
+    about 2% and under the 10th. With the field marched in place of ray queries the pair read alike,
+    within 0.4%, which shows nothing, since the driver may fold two marches of the same arguments
+    into one. Closed as read: the bar holds on the path with ray queries, the other path's share
+    stays unknown, and no further reading is taken under Decision 12.
+
+74. **The carried lamp's forms leave a settled frame the same wherever and whenever it is drawn.**
+    Written on 2026-12-22 from a host's suites at `475ed88`, the range's only commit with module
+    code (`6178efe` and `770a48f` carry a test and review files alone). Against `7d58057` the host's
+    GPU suite fails 23 cases it passed: its render-origin cases (a room far out at (73728, 16384)
+    and (1142784, 286720), turned, fogged, mirrored, shadowed and crossed; largest 6.95 against
+    under 0.1, crossing 87 pixels against at most 32), a world move's two steps 2.35 apart against
+    under 1.5 (11.70 and 4.65 in a whole step), two meshes' field 989 pixels apart run to run
+    against none, a bounce room's 161 flickering pixels against under 80, a glow's strays at
+    0.010786 against under 0.0105 and a split floor at 0.9956 against 1 within 0.002; on lavapipe 8
+    of the render-origin cases fail, 7.14 against under 0.1. Nine of them pass at `7d58057` and fail
+    at `475ed88` with the host the same. The lending at half the empty frames picks by the way's
+    slot and the frame, and a slot follows where the cell lands in the pool, so the same room at
+    another place or in another run lends at other frames; the fresh rays along a let-go way follow
+    the same state. The host's next run is the nine cases at `475ed88` with the lending's two hunks
+    taken out, which says which form it is. The mend keeps 72's bar (left[4]/left[0] under 0.5 on
+    the carried lamp) and leaves a settled frame the same at any place, in any run and at any two
+    frames: a module case first made to fail at `475ed88` at the host's two places, then the mend,
+    the host's 31 cases passing at the pointer as at `7d58057`. After 67's commit, before 68.
+
+    Read on 2026-12-22 by the host at `475ed88` with the lending's two hunks out of `keepSplitLight`
+    and the fresh rays kept: of the nine cases six run and three are skipped on its device at either
+    commit, and the six that fail at `475ed88` pass. So the lending is the cause and the fresh rays
+    are not. Decided: the lending and its take-back leave in one commit, 72's own bar on the carried
+    lamp returning to what it read before the lending and written so in its test, and no other form
+    is tried. The rest of the 23 GPU cases and the 8 on lavapipe are not read without it, so the
+    host runs both suites whole at that commit before its pointer moves.
+
+75. **The light swept through the field's cells.** Written on 2026-12-22 from the direction of that
+    evening: all global illumination under 4 ms at every window size and nearer the reference than
+    now, Decision 12. A light volume lies over the scene field's cascades, cell for cell. Each frame
+    light is carried along a fixed set of directions, one slice of cells after another, a cell
+    taking the light of the cells before it where the direction's line crosses their slice. A cell
+    holding a surface stops that light and sends its own, its glow and its color times the light on
+    the face the direction leaves by; a sheet the field keeps as a plane within a cell stops what
+    crosses it. The coarsest cascade goes first, and each finer one takes at its edge what the
+    coarser carries there. What a cell keeps is the light through its six axis faces; a pixel reads
+    it by its place and normal, from cells on its own side of the surface.
+
+    The sun, the sky and the lamps reach a surface cell through the host's hand, as they reach a hit
+    today, once a cell and not once a pixel. The first bounce is whole within the frame; later
+    bounces read the light last left on the face. No ray is drawn at random and no probe is placed.
+    The method belongs to a published family, discrete ordinates and light propagation maps, whose
+    known faults are streaks along the directions and blur with distance; the kernels are written
+    here from the method, and no code is taken from a demonstration that names no license.
+
+    The volume sleeps by blocks, 8 cells a side to begin with. A block keeps the light that leaves
+    its faces along each direction, about 38 MB for four cascades at 24 directions and 4 bytes a
+    value. It is worked when its cells changed, when the direct light on its surfaces changed, or
+    when the light entering it differs from what it was last worked with by more than a bound; the
+    comparison is with that value and never with the frame before, so a slow sun cannot creep past
+    it. A woken block wakes the next only where its outgoing light moved past the bound, so a change
+    dies out with distance. The light belongs to world cells, so a moving eye wakes only the blocks
+    that enter a cascade, which start from the coarser one's light. A cap on the blocks worked in a
+    frame bounds the worst frame, the nearest and most changed first.
+
+    Held back, and built only if a day's moving sun shows as steps under the cap: the sun's bounced
+    light worked ahead for the next of a row of sun places, over many frames, and blended toward
+    from the last, as baked probe volumes are blended through a day. The sun's direct light and its
+    shadows stay exact in every frame, and a lamp's change never waits on the blend. It costs a
+    second set of the faces' light and one blend in the pixel's read; a sun that jumps falls back to
+    the capped sweep.
+
+    First commit-sized step, in a scratch copy: the sweep kernel alone, every block awake, with a
+    CPU case of an empty box lit from one face, its light in and out equal within 1%, and a closed
+    wall one sheet thick passing none. It goes to the host as a patch, which times it over a real
+    scene's field at 24 and 48 directions and four cascades, before the rest is written. Up to 10 ms
+    for the whole volume the item goes on, since four frames at 2.5 ms then work all of it; above
+    that the figures come back for a ruling. Next to it the sleep, whose test is exact: after any
+    change on the ladder and once every block is asleep again, the volume equals one worked whole
+    from nothing within the bound, and a still scene works no block at all.
+
+    Read on 2026-12-22, the first step on a CPU, nothing committed: the empty box is within 0.014%
+    at 24 directions and 0.012% at 48; the closed wall one sheet thick lights no cell behind it; two
+    cascades under one light read 1.0022 of it, which is the packed value's rounding over four
+    octants. Of eleven closed boxes one, turned about all three axes, leaked 0.51 of the outside
+    light at one edge: a step's halfway point lies on the side two cells share, and rounding read it
+    in the one that keeps no plane. Read in both cells, no step crosses a face in 200 boxes at
+    random turns. The volume takes 68.9 MB at 24 directions and 105.8 MB at 48. The stops are put
+    together from three bits a cell and one for its steps out of the cascade, and a cell with a
+    sheet through its middle is passed over by the bounce's read and the pixel's.
+
+    The seam between two cascades: 7 of 23 new boxes across it leaked up to 0.458, since a step out
+    of a cascade was read in one of the two alone. Read in its own cascade the whole way and in the
+    coarser as well from the shared side on, stopped where either says so, none of 69,557 such steps
+    is open and 23 of 23 boxes are dark. That stops 68,014 of 518,779 border cells where the lighter
+    form stopped 66,005, and the ladder's seam row shows whether it darkens anything seen. A sheet
+    just past the coarsest cascade lies outside the field and stops nothing.
+
+    Timed on 2026-12-22 on the development GPU in Sponza at 1920 by 1080, four cascades, every block
+    worked, medians of 128 sweeps at view 1, the door and the gallery: 5.54, 5.50 and 5.56 ms at 24
+    directions, 9.90, 9.78 and 9.94 at 48, each cascade about a quarter, the stops for all four 0.96
+    to 1.22 where the field changed. The item goes on at 24, and 48 stays beside it for the picture.
+    The 88 dispatches cost 0.255 ms with nothing to do and 0.017 by indirect counts. The group's
+    memory is 27,180 bytes, so a device has to give 32,768; where a test device gives less, the
+    group's light and sums go into half floats behind the host's hand, 16,072 bytes.
+
+    The sleep's form, settled on 2026-12-22: a block compares each outgoing face value with the one
+    kept, and writes it and flags the block after it only where the two differ by more than 3/4 of
+    the stored value's step, the same for a surface's own light, so what is kept is always what a
+    sleeping neighbor was last worked with. A bound of 1/256 lost the late bounces, a closed room
+    reflecting 0.9 reading 0.9475, and a wake at any change never ends. The light a face took is
+    held in two uints, 19 bits a color under one exponent, since rounded once an octant in one uint
+    it let two cells of a room reflecting 0.5 turn one step each in opposite phase without end. No
+    count of frames and no growing bound. A cascade of 64 takes 23.0 MB at 24 directions and 32.0 at
+    48.
+
+    Read on a CPU with that form, all rows passing: the lamp's room from nothing, after a lamp's
+    step and after its creep comes to rest in 19, 10 and 3 frames at 0.5 (532, 313 and 62 blocks
+    worked), 31, 18 and 9 at 0.7, and 83, 38 and 24 at 0.9, within 0.7% of the volume worked from
+    nothing; two wide walls a few cells apart at 0.9 rest from all 8 starts in 18 to 27 frames; of
+    two closed rooms with the lamp in one changing every frame, no block of the other is worked and
+    at most 8 of the first; the closed room reads 0.9980 at 0.5 straight, through the cells' middles
+    and turned about its axes, and 0.9863 at 0.9. The rows at 0.5 and 0.7 stay in the committed
+    tests, 0.9 as a figure. The inside mark is the bit of the cell's own place among its 27. Blocks
+    are addressed by their place in the world, wrapped; a frame with none awake skips the
+    dispatches; the group's read of the flag goes through the web's uniform load, one path on every
+    device.
+
+    The surfaces' light sleeps with the blocks. In the second patch it is asked at every surface
+    cell in every frame, each asking the host's hand for its sun, sky and lamps with their shadows,
+    so a still scene would still pay for it. Decided: one more bit a block, beside those of its
+    octants, says its surfaces' light is due; a block that was worked sets its own, the host sets it
+    on the blocks a changed lamp, the sun, the sky or a moved surface reaches, and the pass runs a
+    group a block and leaves one whose bit is clear at once. The row: after the volume has come to
+    rest a frame asks no surface's light, and a lamp stepped in one of two closed rooms asks for
+    none in the other. The host timed it over every surface cell at 0.34 to 0.62 ms (3DEngine item
+    345).
+
+    Built on 2026-12-22 as bit 8 of a block's uint, `SweepDue`, which the light's pass alone clears,
+    before it works the block out, so a mark set between two frames holds. Two controls of the
+    settled form, neither kept in the code: the shared side read in one cell alone lights up to 9 of
+    the turned boxes by up to 0.65 of the outside light, and the taken light in 9 bits reads 1.0022
+    under one light and leaves 2 blocks awake 400 frames after the lamp's step at 0.5.
+
+    The commit after the first: a cascade that moves with the eye. The kernels count cells from the
+    cascade's corner, so a move of one block puts every stored value at another place. Cells, blocks
+    and the light at a cascade's edge go by their place in the world, wrapped. The module says which
+    blocks a move wakes, and a host does not work it out: those that came in, those along the moved
+    cascade's new sides, and the coarser cascade's blocks these sides run through, since only an
+    awake block writes the light a finer one takes at its edge. A block that came in still holds the
+    light of the place that left, so its surfaces reflect the coarser cascade's light there at
+    first, and none in the coarsest. Rows: the eye moved a block along each axis and back, at rest
+    again, equals the volume worked from nothing at that place; and no frame of the walk steps the
+    light on a still wall by 2%. The blocks a move works are counted, since a walking eye pays for
+    them.
+
+    The pixel's read is one function, the light onto a face turned any way at a place in the air,
+    from the eight cells about it, with no way of its own for each use: a host asks it along the
+    normal and along the mirrored way, and takes a cell's six sides over 6 pi as the mean light in
+    fog. The sky's share along the mirrored way is neither swept nor marched for: a host weighs its
+    map's reflection by the light the volume gives a face turned that way over what the map gives
+    it, at most 1. A march enters only where a picture fails without it.
+
+    Second, the ladder's scenes under the sweep beside the split's rows: the mean distance from the
+    trace no larger than the split's, the closed room under 0.005, the board and the door leaking no
+    more than the split, the walk's step under 2%, a lamp put out leaving none of its first bounce
+    in the next frame and under a 20th of all its light by frame 8, and two runs and two places
+    drawing the same. Streaks, blur, the cascades' seam and a small lamp's light each get a row of
+    their own, with directions and cell size as the levers read. Third, the pixel's read, 0.35 ms at
+    1920 by 1080 on the host, and a sheet of the trace, the split and the sweep. The split's kernels
+    stay until that sheet is ruled on.
+
+    Small lamps, read on 2026-12-22: sent through the volume at 24 ways, a glowing box 1 m wide and
+    a square 2 m wide light the floor 1.79 and 2.1 times too much, a lamp narrower than the space
+    between two ways being met or missed by a whole way. With the lamp's direct light in closed form
+    with its shadow, at the points and in the surfaces' own light, the rows read 0.981 to 1.015. So
+    an emitter the host carries as a lamp sends nothing into the ways, and its direct light is given
+    apart. It is not marched for at the pixels, which is most of what lamps cost a host with the
+    split. It is worked out at the cells' middles, closed form and shadow, for the due blocks within
+    the lamp's reach alone, and added to what the cell takes toward its six sides: the pixel's one
+    read has it, the surfaces reflect it from there with no closed form of their own, and it sleeps
+    with its block. The rows: the same two lamps beside the closed form at the points, the edge of a
+    shadow, and a face turned halfway between two axes, since six sums give a light straight onto
+    such a face 0.71 of itself. Where that face fails, a cell keeps the lamps' light with a
+    direction, and the pixel's own closed form comes back only if both fail. A glowing surface no
+    host carries goes with the ways.
+
+    The ways, the lamps carried: the lintel reads 1.072, 0.745 and 0.466 at 24 and 1.130, 0.875 and
+    0.748 at 48, the court 0.924 and 0.561 against 1.065 and 1.195, the held out room 0.095 off at
+    its worst at 48; the split reads 1.002, 1.003 and 1.037, 0.986 and 0.939, and 0.012, not yet
+    with the same lamps carried, which it is to be. The mean over the ladder is 0.041 and 0.040 at
+    48 against the split's 0.057 and 0.068, and the thin wall leaks nothing. Two sets of 24 at
+    places of their own cost what the 48 do and read 0.027 held out, 0.979 and 0.829 at the court
+    and 1.085, 0.895 and 0.723 at the lintel, so they stand for the 48 from here. 72 and 96 are read
+    for what the lintel needs and are no candidates: the whole volume at once stays under 10 ms.
+
+    A cascade moves by 16 cells, not 8, so its corner stays on the sides of the next coarser one's
+    blocks, whose passed light is kept already: no store for the light at an edge, no coarser block
+    worked for a finer one's move, and the finest works 256 of its 512 blocks half as often. The
+    walk equals the volume from nothing within 0.0098. Approved where four things hold: no frame of
+    the walk steps the light on a still wall by 2%; an eye that wavers about the line a cascade
+    moves at does not move it each time, which takes a cell or so of slack that `OriginAround` has
+    none of with no lead; `SceneFieldPlan`'s sentence on the eye's distance from the sides says the
+    new one; and the host's times for the field's own rebuilding at a move, a slab twice as thick,
+    and for two cascades that move in one frame, stay within the bound. The module's constant, the
+    host's copy and the shader's change in one step.
+
+    The code stays small enough to read in one sitting. Four kernels and no more: the surface cells'
+    own light, the sweep, the blocks' waking and the pixel's read, with one C# type for the volume's
+    shape and buffers; about 1,000 lines in all, comments counted, against 3,541 in `rc_split.slang`
+    alone. One path on every device, no ray query needed. Settings are the directions, the block cap
+    and on or off; every other number is a named constant with its reason beside it. A mend enters
+    only when a row of the ladder fails without it, the simplest form that passes is the one kept,
+    and a trial that lost leaves no code behind. ARCHITECTURE.md explains the method on one page a
+    reader new to it can follow, in the kernels' own names, written with the first commit. Its row
+    in AGENTS.md's table of documents is approved (N 7.4, 2026-12-22).
+
+    What it must still carry, each with a row or a sheet: sun, sky, lamps and glowing surfaces,
+    color bleeding, bounces without a set count, thin walls and doors that hold, moving things and
+    lights, and light indoors and out at every cascade. Rough reflection reads the same volume
+    later, under item 10; a mirror's sharp reflection is outside it.
+
+76. **The origins test measures the memory it needs, not once at its start.** Read on 2026-12-22: it
+    takes the free bytes once and runs its rooms side by side, so under 16 GB free, with other runs
+    holding memory, it runs out in the middle. Its rooms run one after another, or each waits for
+    the bytes it needs, whichever is the shorter code. Its figures do not change. After item 75's
+    first commit.
+
 ## Verdicts
 
 Verdicts 1 to 6 are settled and stand in REVIEW-ARCHIVE.md under Verdicts settled.
 
 ## Decisions
 
-Decisions 1 to 5 stand in REVIEW-ARCHIVE.md under Decisions; the last five follow.
+Decisions 1 to 5 stand in REVIEW-ARCHIVE.md under Decisions; the last seven follow.
 
 6. **The module is worked by a session of its own.** Decided at 16:43 on 2026-11-18 for the seven
     modules at once. From its first commit the module's session alone writes the module's source,
@@ -883,6 +1102,24 @@ Decisions 1 to 5 stand in REVIEW-ARCHIVE.md under Decisions; the last five follo
     by distance from the eye, so nothing a fixed point reads changes with the eye's place; the
     finest level alone follows the view onto the surfaces.
 
+12. **All global illumination under 4 ms at every size, by a sweep of the field's cells.** The
+    direction of 2026-12-22, which ends the rule of no time bound. The split's passes read 67 to 77
+    ms on a host at 1920 by 1080 with the lamps on, their trace growing with the pixels and their
+    merge alone above 4, so cuts do not reach the bound and the structure changes: item 75 is read
+    as the main light. Decisions 10 and 11 stand for the split as it is until item 75's sheet is
+    ruled on. Item 67 is committed if the run in hand meets its bar and is else parked with its
+    patch kept; item 74 is closed by the shortest mend, item 72's lending taken out where the host's
+    nine cases pass without it; items 58, 61, 68 and 73 and the host's ask on the slow fill wait
+    behind item 75, and come back only if the split stays. The passes at `475ed88` read 34 to 38 ms
+    at the same size with the lamps on, about half; which of the two the host's base confirms is
+    written here with it, and neither is near the bound.
+
+    Simple code is a bound beside the 4 ms and the look: the method is to be easy to understand and
+    to implement without losing a needed feature, both listed in item 75. Where two forms pass the
+    ladder, the simpler is taken even at some cost inside the 4 ms. Once the sweep is ruled in, the
+    split's kernels and the probe grids' with their merges leave the module in the commits after it,
+    so that one method stands and not three.
+
 ## Replies
 
 The replies of items 19 and 20 and verdict 3's three cuts stand in REVIEW-ARCHIVE.md under Replies archived.
@@ -915,85 +1152,14 @@ Item 65's start, closed, stands in REVIEW-ARCHIVE.md under Replies archived.
 Item 66's rule, item 69's frame and item 70's loops stand in REVIEW-ARCHIVE.md under Replies
 archived.
 
-Item 72's carried lamp is in the commit with this reply, in the form the bar accepted after reading
-10, the first part with a hashed half share of the light kept at frames with no rays and fresh rays
-for the points of ways within their let-go's frames. In `keepSplitLight` a way within the frames
-after its let-go (`SplitLetGoFrames`, 64), short of a probe taken's, that brought no rays at the
-frame lends its light at the frames a hash of the way's index and the frame puts in the upper half
-(`splitMix`), and none at the others, its weight held as -2 less it for the next pass to take back
-before the frame's rays blend into it. In `traceSeenRays` a point whose first ray goes along a way
-of any cascade's probe that takes frames alone with 2 to 64 of them left takes `SplitFreshRays` (4)
-rays, as a fresh probe's point does. In the readings that holds at frames 1 to 4 after a carry and
-at few frames after, as the ways' windows settle, which is the four-frame form. The entry keeps its
-eight uints and no binding or member changes, so the commit takes no step under N 7.1. Both engines
-call the overload of `traceSeenRays` that hands it `SplitFreshFrames`, and `keepSplitLight` as it
-stands, so each takes the form when it moves its pointer, with no change of its own.
+Item 72's carried lamp, its forms and readings, stands in REVIEW-ARCHIVE.md under Replies archived.
 
-The light scaled in place failed because of the readers' weights. A way whose weight lies below 0
-lends nothing to a reader. The gather divides by the weights of the ways that lend light, and
-`splitLentAlong` gives a way that lends none no weight, so the ways about it that brought rays fill
-its place. A light scaled down keeps its whole weight and dims the reader's mean by its share.
-Reading 8 stored the scaled light back, which compounded as the next frames' rays read the dimmed
-field, and the let-go twin fell 31% to 73% under the steady twin. Reading 9 scaled the light at the
-lend alone and took it back at the next keep, and the twin fell 49% to 83% at 0.9, further than
-lending none at every such frame. Lending none at every such frame (reading 7) brought the light
-left at frame 4 to 0.361 of the first frame's at 0.9, and the let-go twin fell 11% under the steady
-twin at frame 7, its readers left too few ways. The hashed half share lets a reader blend the kept
-light and the light about it by its own weights.
-
-On the mirrored room with its dividing wall, warmed 256 frames at a mean held to 16 rays and then
-512, the light the carried lamp leaves over the let-go twin reads at frame 4 0.412 of the first
-frame's at 0.9 and 0.211 at 0.7, against the pin's 0.550 and 0.350, and at frame 90 0.128 and
-0.023 against 0.164 and 0.044. The let-go twin lies within 2% of the steady twin's sum at every
-frame from the carry to frame 90, from -0.27% to +1.26% at 0.9 and from -1.19% to -0.03% at 0.7,
-the -1.19% at the let-go frame itself, which the pin reads too. The form takes 0.173 extra rays a
-point a frame over the room and 0.052 in the taken set, whose steady twin reads as at the pin, so
-fresh probes are no more restless.
-
-The frame-to-frame move at points whose probes are in a let-go window, at the 99th percentile, read
-in the run that read the taken set (reading 12), over frames 1 to 7, 1 to 15, 1 to 31 and 32 to 89,
-reads 0.0482, 0.0403, 0.0300 and 0.0008 at 0.9 against the pin's 0.0518, 0.0388, 0.0300 and 0.0008,
-and 0.0917, 0.0669, 0.0554 and 0.0014 at 0.7 against 0.0922, 0.0665, 0.0518 and 0.0014. Three
-windows lie over the pin's, frames 1 to 15 at both albedos and frames 1 to 31 at 0.7, and the
-largest move at those points is higher, 0.136 against 0.108 at 0.9 and 0.228 against 0.167 at 0.7.
-The steady twin's move is 0.0001 or 0.0002, and without the fresh rays the windows read about twice
-the pin's. Reading 13 ran the fresh rays over the 64 frames after a let-go, the let-go's frame held
-in a ninth entry uint in scratch, and read those windows and the largest move equal to the
-four-frame form's to four places at 2.077 extra rays a point a frame, so the four-frame form
-commits and the entry keeps eight uints.
-
-Part (2) stands as read with no change to the settle, frame 90 meeting its line against the let-go
-twin at both albedos. Place classes are refused on reading 11, where the twins went past 2%, to
-+2.06% at frame 87, the taken set's 99th move reached 14 times the pin's, and they cost 2.04 extra
-rays a point a frame. Hashed classes in the settle added nothing at 0.9 and read worse at frame 90
-at 0.7.
-
-On the wall under a lamp, a lamp switched off leaves 0.01 to 0.03 of the first frame's light from
-frame 1 at the pin and in the form alike, so the lag is the carried lamp's. There the form cuts the
-let-go twin's largest move of the parts off the steady store over frames 2 to 12 from 0.072 to
-0.041 at the build and from 0.090 to 0.047 at the whole, and the test takes the room lit by itself.
-The figures above are by readings not committed.
-
-The test
-(`A_Lamp_Carried_Across_A_Room_Lit_By_Itself_Leaves_Under_Half_Its_Light_Behind_By_The_Fifth_Frame`)
-warms two stores of the low room 64 frames at an albedo of 0.9, one under the lamp at each side of
-the partition, carries the first's lamp to the second's side and lets both go over the room. Over
-frames 1 to 5 the light left behind reads 2.1014, 1.5999, 1.2868, 1.0854 and 0.9201, 0.438 of the
-first at the fifth, and passes, and at the pin 2.1014, 1.7598, 1.5424, 1.3556 and 1.2059, 0.574,
-and fails (`dotnet test RadianceCascades.Tests --filter FullyQualifiedName~A_Lamp_Carried_Across`).
-It holds four stores of the corridor's shape at its peak, 1.71 GB in its scope's memory.peak. In a
-class of its own the first whole suite ran it beside Origins, whose runs go side by side as far as
-the bytes free at its start hold them, and ran Origins out of memory in a 16 GB scope, so it shares
-the collection of Origins and CornerSights.
-
-Every row LADDER.md holds reads the same to the last digit at both configurations, the file taking
-`770a48f` as its tree in its two lines naming it, in 3 hours 56 minutes under a 16 GB scope
-(`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
-FullyQualifiedName~The_Ladder`). The split store's corridor walk moves 0.022 and 0.015 of its mean
-and steps 0.011 and 0.004 at worst and at the 99th part at an engine's configuration and 0.011,
-0.006, 0.005 and 0.003 at the module's, as its rows hold, its step under 2%, and the walk run alone
-in scratch under an 8 GB scope reads the same.
-
-With the change the suite's 294 tests read 289 passed with 5 skipped under a 16 GB scope in 14
-minutes at a memory.peak of 10,080,063,488 bytes (`dotnet test RadianceCascades.Tests`), the build
-stopping at no warning.
+Item 74's mend is the commit with this reply. The lending and its take-back have left
+`keepSplitLight`, so a way lends the light it kept at every frame that brings it no rays, and
+nothing it lends follows its place in the store or the frame's number. The fresh rays along a way
+within its let-go (`traceSeenRays`) are kept, and no other form was tried. The carried lamp's test
+holds 0.55 of the first frame's light at the fifth in place of a half, with 0.517 read where the
+lending read 0.438, by readings not committed. It holds too that no way keeps its light back, its
+weight under -1, over the five frames, where 194,058 did at `475ed88`, so it fails on the code
+before. No binding, member or signature changes, so the commit takes no step under N 7.1, and an
+engine takes it by its pointer alone. The host runs both its suites whole before that.
