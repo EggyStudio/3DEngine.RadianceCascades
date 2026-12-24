@@ -25,6 +25,8 @@ Done that day
 
 Commits that day
 
+- `6e8bff0` A pixel gets its light along two ways by one call, to the bit what a call for each way
+  gives, which reads the field and the volume once for both.
 - `4d530cc` A pixel on a thin wall close to a box takes none of the light behind that wall, since a
   read whose point was pushed back through the pixel's own wall gives none.
 - `ae82396` A pixel's light goes over to the coarser cascade from 16 of the finer one's cells out

@@ -33,7 +33,7 @@ public static const int SweepGroupSums = 3 * 3 * 8 * 8 * 8;
 public static const int SweepSet = 24;
 
 // One dispatch of the sweep, the cells along a cascade's side, the cascades, the ways light goes
-// along, 24, 48 or 96, the cascade and the set of the ways worked, which a turn sets for itself
+// along, 24 or 96, the cascade and the set of the ways worked, which a turn sets for itself
 // (takeTurn), the wave of its blocks, the count of the turn, the turns of a round, in which every
 // cascade has one, 2 or 4, and the count of the turn that was about to be recorded when an engine
 // last changed what the volume is worked from, the field, a lamp, the sun, the sky or a surface's
@@ -343,8 +343,6 @@ float3 sweepReach(int ways, int set)
 {
     if (ways == 24)
         return float3(0.9082483, 0.2958759, 0.2958759);
-    if (ways == 48)
-        return set == 0 ? float3(0.95285, 0.2145657, 0.2145657) : float3(0.6850168, 0.6850168, 0.248);
     float3 reach = set < 2 ? float3(0.9474, 0.1075, 0.3014) : float3(0.72, 0.6277, 0.2959);
     return (set & 1) == 0 ? reach : reach.xzy;
 }

@@ -188,8 +188,8 @@ int Block = 8;                                           // The cells along each
 int Set = 24;                                            // The ways a cascade carries light along in one turn, as the Slang SweepSet
 SweepShape(int Size, int Cascades, int Ways);
 int Cascades { get; init; }                              // The cascades, each one's cells twice as wide as the one before's
-int Ways { get; init; }                                  // The ways light is carried along, 24, 48 or 96, in sets of Set
 int Size { get; }                                        // The cells along each side of a cascade, a power of two of at least a block, at which the cells' places in the world are wrapped
+int Ways { get; }                                        // The ways light is carried along, 24 or 96
 int Sets { get; }                                        // The sets of the ways, one after another in a cascade's turns
 int Side { get; }                                        // The blocks along each side of a cascade
 int Waves { get; }                                       // The waves a turn is swept in, a dispatch of Side groups along x and y and Deep along z for each, with a barrier on the light the blocks pass on between one and the next

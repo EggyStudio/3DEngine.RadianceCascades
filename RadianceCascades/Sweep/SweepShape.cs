@@ -9,7 +9,7 @@ namespace RadianceCascades;
 /// </param>
 /// <param name="Cascades">The cascades, each one's cells twice as wide as the one before's.</param>
 /// <param name="Ways">
-/// The ways light is carried along, 24, 48 or 96, in sets of <see cref="Set"/>.
+/// The ways light is carried along, 24 or 96, in sets of <see cref="Set"/>.
 /// </param>
 public readonly record struct SweepShape(int Size, int Cascades, int Ways)
 {
@@ -19,6 +19,10 @@ public readonly record struct SweepShape(int Size, int Cascades, int Ways)
     /// </summary>
     public int Size { get; } = Size >= Block && int.IsPow2(Size) ? Size
         : throw new ArgumentOutOfRangeException(nameof(Size), Size, $"a cascade is a power of two of at least {Block} cells a side");
+
+    /// <summary>The ways light is carried along, 24 or 96.</summary>
+    public int Ways { get; } = Ways is 24 or 96 ? Ways
+        : throw new ArgumentOutOfRangeException(nameof(Ways), Ways, "light is carried along 24 or 96 ways");
 
     /// <summary>The cells along each side of a block, as the Slang <c>SweepBlock</c>.</summary>
     public const int Block = 8;

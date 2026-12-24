@@ -1047,3 +1047,14 @@ Item 88's call is in this commit, as `lightAlongBoth` in `rc_sweep.slang`.
   is eight lines, once no host asks about one way. Past those a function has to give way to
   another.
 - **The whole suite** passes 398 of its 403 tests and skips the five it skips by name.
+
+Item 89's 48 ways are gone in this commit, from `sweepReach`, from five rows of the tests and from
+ARCHITECTURE.md, the cheat sheet and the comments. The README and the ladder named none.
+
+- **No figure moves.** All 22 lines of the whole ladder read the same in every digit, 0.0152 and
+  0.0630 at the module's placing and 0.0176 and 0.0630 at an engine's. So do the sweep's 76 rows,
+  which pass, at 24 and at 96 ways.
+- **The guard.** `SweepShape` throws where its `Ways` are neither 24 nor 96, as it does for a `Size`
+  that is no power of two. A new row holds it with 24 and 96 taken and 0, 48, 72 and 192 refused, and
+  fails on the shape without the guard, which took 48 with no word said.
+- **The lines.** The shader has 904 and `SweepShape` 92, so 996 of the 1,000.

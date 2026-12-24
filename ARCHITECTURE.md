@@ -6,10 +6,9 @@ cells, in cascades about the eye, each with cells twice as wide as the one befor
 
 ## The idea
 
-Light goes along a fixed set of ways, 24, 48 or 96 of them, the same in every cell. To know the
-light in a cell along one way it is enough to know the light in the cells before it, so one pass
-over the cells, from the side the light comes from to the far one, carries it across the whole
-scene.
+Light goes along a fixed set of ways, 24 or 96 of them, the same in every cell. To know the light in
+a cell along one way it is enough to know the light in the cells before it, so one pass over the
+cells, from the side the light comes from to the far one, carries it across the whole scene.
 
 ```
       slice before   slice worked
@@ -41,7 +40,7 @@ Nothing is drawn at random, so two runs give the same light and none of it flick
 The light along each way is not kept in a cell. A thread group holds one way's light for one block
 of 8 cells a side while it works it, and only what leaves the block's faces is stored (`passed`).
 `SweepShape` counts every buffer, and its `Bytes` come to 104 MB for four cascades of 64 cells a
-side at 24 ways, 159 MB at 48 and 270 MB at 96.
+side at 24 ways and 270 MB at 96.
 
 ## A turn
 

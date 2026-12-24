@@ -229,8 +229,6 @@ public sealed class SweepTests(ITestOutputHelper output)
                 double[] reach = (Shape.Ways, set) switch
                 {
                     (24, _) => [0.9082483, 0.2958759, 0.2958759],
-                    (48, 0) => [0.95285, 0.2145657, 0.2145657],
-                    (48, _) => [0.6850168, 0.6850168, 0.248],
                     (_, 0) => [0.9474, 0.1075, 0.3014],
                     (_, 1) => [0.9474, 0.3014, 0.1075],
                     (_, 2) => [0.72, 0.6277, 0.2959],
@@ -263,12 +261,22 @@ public sealed class SweepTests(ITestOutputHelper output)
         }
     }
 
+    // A volume takes 24 or 96 ways. The sweep would read any other count as some of the sets of the
+    // 96, which hold an even light together and not apart.
+    [Fact]
+    public void A_Volume_Takes_24_Or_96_Ways_And_No_Other_Count()
+    {
+        foreach (var ways in new[] { 24, 96 })
+            Assert.Equal(ways, new SweepShape(64, 4, ways).Ways);
+        foreach (var ways in new[] { 0, 48, 72, 192 })
+            Assert.Contains("24 or 96", Assert.Throws<ArgumentOutOfRangeException>(() => new SweepShape(64, 4, ways)).Message);
+    }
+
     // An empty cascade of 64 cells a side lit from past one face alone, by a light of 1 along every
     // way through it, takes pi over each cell of the face, and as much leaves by its faces
     // together.
     [CpuKernelTheory]
     [InlineData(24)]
-    [InlineData(48)]
     [InlineData(96)]
     public void An_Empty_Box_Lit_From_One_Face_Lets_Out_The_Light_It_Takes_In(int ways)
     {
@@ -289,7 +297,6 @@ public sealed class SweepTests(ITestOutputHelper output)
     // cascade is an even or an odd number of blocks a side or one block.
     [CpuKernelTheory]
     [InlineData(24, 32)]
-    [InlineData(48, 32)]
     [InlineData(96, 32)]
     [InlineData(24, 16)]
     [InlineData(24, 8)]
@@ -307,7 +314,6 @@ public sealed class SweepTests(ITestOutputHelper output)
     // cells' middles and turned 20 and 45 degrees, passes none of the light to any cell past it.
     [CpuKernelTheory]
     [InlineData(24)]
-    [InlineData(48)]
     [InlineData(96)]
     public void A_Closed_Wall_One_Sheet_Thick_Passes_No_Light(int ways)
     {
@@ -387,7 +393,6 @@ public sealed class SweepTests(ITestOutputHelper output)
     [InlineData(0.5f, 0.125f, 0, 0.005f)]
     [InlineData(0.5f, 0.03f, 1, 0.005f)]
     [InlineData(0.9f, -0.06f, 0, 0.015f)]
-    [InlineData(0.5f, -0.06f, 0, 0.005f, 48)]
     [InlineData(0.5f, -0.06f, 0, 0.005f, 96)]
     public void A_Closed_Room_Whose_Faces_Hold_One_Light_Reads_It(float share, float off, float turned, float apart, int ways = 24)
     {
@@ -406,7 +411,6 @@ public sealed class SweepTests(ITestOutputHelper output)
     // ways had its turn, and under a 20th of what its faces hand on by the cascade's 8th turn.
     [CpuKernelTheory]
     [InlineData(24)]
-    [InlineData(48)]
     [InlineData(96)]
     public void A_Lamp_Put_Out_Leaves_None_Of_Its_Light_After_A_Round_Of_The_Sets_And_Little_By_The_8th_Turn(int ways)
     {
