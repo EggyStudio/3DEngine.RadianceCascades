@@ -802,7 +802,9 @@ float4 lightIn<F : IFieldVolume, L : ISweepLight>(F field, L volume, SweepPass p
         slope /= max(length(slope), 1e-6);
         from += max(clearOf(slope) - d, 0.0) * slope;
     }
-    if (d < SheetHalf)
+    // A push off a box may send the point back through a thin wall that the face is on, to cells
+    // that hold the light behind it.
+    if (d < SheetHalf || dot(from - face, normal) < 0.0)
         return float4(0.0);
     // The lift passes a sheet that hangs nearer the face than it is long, and the pushes go on away
     // from that sheet, whose far side the field cannot tell from its near one. The cells there hold

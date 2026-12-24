@@ -129,7 +129,8 @@ A point a cell off the face may lie past a sheet that hangs before it, and a pus
 floor that the field, in cells wider than the floor is thick, takes for one above the point. The
 cells there hold the far side's light. So the pushes read the field of the place's own cascade, also
 where they find a cell of the coarser one. From a pushed point the way back to the face is walked in
-steps too short to pass over a surface, and where one lies on it no cell is asked. Between walls so
+steps too short to pass over a surface, and where one lies on it no cell is asked. Nor is one asked
+where the pushes off a box have sent the point back through the pixel's own wall. Between walls so
 close that no cell is clear, the pixel is told that nothing was read and takes its neighbor's light.
 The coarser cascade's cells would not serve, since they see past more walls than the finer one's.
 

@@ -1023,6 +1023,39 @@ public sealed class SweepTests(ITestOutputHelper output)
         Assert.True(between.Bright <= few && between.Dark <= few && outside.Dark + outside.Shut == 0, said);
     }
 
+    // A wall without thickness close before a box takes none of the light behind itself. The lift
+    // takes the point off the wall into the box or against it, and the pushes off the box may send
+    // it back through the wall. A place whose point ends there says it is shut. The gap goes from
+    // three tenths of a cell to nine, wherever the two lie among the cells, in line with them or
+    // turned.
+    [CpuKernelFact]
+    public void A_Thin_Wall_Close_Before_A_Box_Takes_None_Of_The_Light_Behind_Itself()
+    {
+        const float Cell = 0.25f, Side = 1.2f, Deep = 0.75f, Wide = 2.4f;
+        const int Placings = 28;
+        var random = new Random(11);
+        var (bright, shut) = (0.0, 0.0);
+        for (int placing = 0; placing < Placings; placing++)
+        {
+            float Turn() => placing % 2 * random.NextSingle() * MathF.Tau;
+            var turn = Quaternion.CreateFromYawPitchRoll(Turn(), Turn(), Turn());
+            Vector3 off = Cell * new Vector3(random.NextSingle(), random.NextSingle(), random.NextSingle());
+            var gap = Cell * (0.3f + 0.1f * (placing / 2 % 7));
+            Vector3 At(Vector3 p) => off + Vector3.Transform(p, turn);
+            var scene = new Swept(new(32, 2, 24), Cascaded(2, scale =>
+                FieldReadTests.Quad(new(0, -Wide, -Wide), new(0, Wide, -Wide), new(0, Wide, Wide), new(0, -Wide, Wide))
+                    .Concat(Outsides(new(gap, -Side, -Side), new(gap + Deep, Side, Side)))
+                    .Select(t => (scale * At(t.A), scale * At(t.B), scale * At(t.C), t.DoubleSided))));
+            var past = Past(scene, p => Vector3.Transform(p - off, Quaternion.Inverse(turn)).X < 0, [off], [.. Enumerable.Range(0, 400).Select(_ =>
+                (At(new(0.0005f, Side * (random.NextSingle() * 2 - 1), Side * (random.NextSingle() * 2 - 1))), Vector3.Transform(Vector3.UnitX, turn)))]);
+            bright += past.Bright / Placings;
+            shut += past.Shut / Placings;
+        }
+        var said = FormattableString.Invariant($"{bright:P2} of the places on the wall take the light behind it, and {shut:P1} are shut");
+        output.WriteLine(said);
+        Assert.True(bright <= 0.001, said);
+    }
+
     // The foot of a wall takes none of the bright light under its floor, six tenths of a cell
     // thick, and reads none of the dark there, wherever the two lie among the cells, in line with
     // them or turned. The eye stands 18.5 cells off, where half the light is the coarser

@@ -173,9 +173,15 @@ reads it 15 times there and up to 20 more on the way back to the face, by readin
 
 The read has ten limits, in cells of the cascade a place is read from.
 
-- A face closer than three quarters of a cell to a wall may take the light behind that wall, 1 place
-  in 150 at six tenths of a cell, 1 in 60 at half a cell, 1 in 6 at four tenths and most of them at
-  three tenths, by readings not committed.
+- A face close to a thin wall that stands before it may take the light behind that wall. Before a
+  box's face a wall without thickness that stands turned among the cells lets it through to 7 places
+  in 10 at three tenths of a cell, to 6 in 10 at four tenths, to 1 in 20 at half a cell, to 1 in 40
+  at six tenths and to 1 in 200 at the most from nine tenths on. A wall in line with the cells goes
+  by where it lies in its cell. Between two cells it lets none through from four tenths on. In a
+  cell's middle it does to 9 in 10 at four tenths, to 5 in 6 at half a cell, to 1 in 6 at six tenths
+  and to none from seven tenths on. A wall half a cell thick lets it through to 1 place in 500 at
+  the most. A thin wall that itself faces a box so close takes no light at most places, and an
+  engine gives them a neighbor's. These are readings not committed.
 - A floor thinner than half a cell lets some of the light under it through to the wall on it, since
   the cells' stops miss it. On a floor a quarter of a cell thick 1 place in 200 of the wall's lowest
   three cells takes some, by readings not committed. A wall whose face runs on down through its

@@ -20,9 +20,12 @@ Done that day
 - Item 84 at `665e7f25`. Places that read no light at all.
 - Item 85 at `76ddfe37`. A turned face takes too little light where strong light comes from behind
   it.
+- Item 86 at `ae82396d`. The finer cascade's light goes over later.
 
 Commits that day
 
+- `ae82396` A pixel's light goes over to the coarser cascade from 16 of the finer one's cells out
+  and not from 11, so a room that lies there is read nearer the trace.
 - `76ddfe3` A surface sends a small lamp's light as it lies at the surface and not at the cell's
   middle, for which `ownLight` is handed the surface's point and a host finds the same point by the
   new `surfaceBy`.

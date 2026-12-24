@@ -5,6 +5,22 @@ under its size.
 
 ## Items done
 
+86. **The finer cascade's light goes over later.** Done at `ae82396d`, pushed on 2026-12-24, its run
+    green on every job. Written on 2026-12-24 from an engine's four rooms at `76ddfe37`. `SweepFade`
+    goes from 11 to 16 cells, `SweepReach` stays at 21. At cells of 0.25 the mean distance to the
+    traced picture goes from 0.326 to 0.285, and the one step back in any room, at 0.125, is 0.001.
+    A room a few cells deep in the coarser cascade has its walls read too bright there, and the
+    patches with hard edges on the back walls of item 85 nearly go with it. So `wider.w` does not
+    come in by degrees.
+
+    With it go the constant's comment, ARCHITECTURE.md's line on the two distances and the row that
+    reads the blend between them. A row whose pixels lie 11 to 16 cells out and that crosses its
+    bound is ruled on by its two figures. If an engine's walk shows a band going over a wall, the
+    constant goes back to 11.
+
+    The black places at the foot of turned boxes and in corners are not part of it. An engine counts
+    them by cause first, and `lightIn` is not changed before that is ruled on.
+
 85. **A turned face takes too little light where strong light comes from behind it.** Done at
     `76ddfe37`, pushed on 2026-12-24, its run green on every job. Written on 2026-12-24 from an
     engine's pictures of the four rooms at `00f2c422`. The large black areas are gone. The front of
@@ -1711,6 +1727,43 @@ Done in `3f99457` on 2026-12-18, green in run 50369907097.
     whether that is grain or later light, and nothing is mended in the split for it.
 
 ## Replies archived
+
+Item 86 is in as ruled. `SweepFade` is 16, `SweepReach` stays at 21, and `lightIn` is as it was.
+
+- **The ladder**, its 29 parts' distance from the trace, on the mean and at the most.
+
+  | Placing | From 11 cells | From 16 |
+  |---|---|---|
+  | The module's | 0.0147, 0.0630 | 0.0152, 0.0630 |
+  | An engine's | 0.0212, 0.0738 | 0.0176, 0.0630 |
+
+  At an engine's placing 10 scenes move. The court's high wall goes from 1.077 to 0.939, which the
+  module's placing reads at either start, and is the part farthest out at both. At the module's
+  placing one scene moves, the room under a lintel, whose deepest part goes from 0.990 to 0.969.
+- **The turned scenes**, 28 parts a set, by a reading not committed.
+
+  | Set | Mean, from 11 | From 16 | The most, from 11 | From 16 | The court's high wall, from 11 | From 16 |
+  |---|---|---|---|---|---|---|
+  | 45 degrees | 0.0373 | 0.0365 | 0.1232 | 0.1702 | 0.884 | 0.844 |
+  | Askew | 0.0525 | 0.0497 | 0.2993 | 0.2684 | 1.349 | 1.308 |
+
+  **The high wall lies farther out at 45 degrees**, and it is the worst part of both sets. The
+  finer cascade reads it darker than the coarser one, so more of it takes the wall farther down. No
+  bound holds that figure.
+- **The rows.** The open air's row and the row of a cascade that trails the eye take the blend's
+  share by the new distance. Two rows had their eye 16 cells off to read the blend, the wall's foot
+  and the tipped wall's floor, and it stands 18.5 cells off in both. The wall's foot reads 0.00
+  percent lit and 0.06 percent shut. The tipped wall's floor takes 0.2935 of the light past its
+  shadow under a bound of 0.30, and 0.0568 with the eye left at 16, where the finer cascade is read
+  alone.
+- **The row of two sheets keeps its eye at 16.** With the eye at 18.5 two of its six cases cross
+  their bounds, 15.11 percent over 8 and 0.94 percent over 0.5. They read the same with the blend
+  from 11, so the eye does it and not the start. Some of the places lie past 21 cells from that eye
+  and are read from the coarser cascade alone, to which the sheets lie half as many cells apart.
+- **The README's figure** for a wall between the axes is 1.308 in place of 1.349. Its others are not
+  read across the blend.
+- **The whole suite**, the first on the last three commits together, passes 396 of its 401 tests and
+  skips the five it skips by name.
 
 Item 85's form is in as ruled. A pixel's face takes the greater of the squares and `lightOnFace`,
 channel by channel (`lightOnPixel`). A host's lamps keep `lightOnFace`, and `sendFrom` keeps the
