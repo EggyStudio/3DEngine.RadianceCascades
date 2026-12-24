@@ -5,6 +5,72 @@ under its size.
 
 ## Items done
 
+84. **Places that read no light at all.** Done at `665e7f25`, pushed on 2026-12-24, its run green on
+    every job. Written on 2026-12-24. Four rooms from outside files, read by an engine, show black
+    at the feet of boxes and in a room's corner points, and brighter and darker patches with hard
+    edges on flat walls. `lightIn` gives nothing where the field stays under `SheetHalf` after the
+    pushes, where the way back meets a surface, or where no cell about the place is open.
+
+    Read by the module on 2026-12-24 in a room of 10 by 10 by 6 cells with a box of 3.4 cells on its
+    floor at eight placings, 248,168 places, on the committed pinch. With walls, floor and ceiling
+    of 1.5 and of 1.0 cells and with single faces no place goes without light. At 0.6 of a cell
+    2,762 do, 1.1 in a hundred, and at 0.2 36,686, 14.8 in a hundred, 29,342 of them because the way
+    back meets a surface. With no pinch it is 1,522 and 26,990. None lies on the box. At 0.6 all lie
+    by an edge or a corner of the room, and at 0.2 about 5,300 lie more than a cell from every edge,
+    mostly for want of an open cell, the reason not known.
+
+    The thickness counts in cells of the cascade that is read, so a wall of 0.2 m is 0.2 of a cell
+    in a cascade of 1 m, and the far cascades meet such walls as a rule. The four rooms' large walls
+    are single quads, so there the black should come from something else, which a map of the ways
+    out of `lightIn` over those pictures says.
+
+    The same room read at 0.2, 0.4, 0.6 and 0.8 of a cell on 2026-12-24, a wall asked of the room's
+    boxes. Of 35,516 places the way back darkens, 33,238 have nothing between the pushed point and
+    the face, and with that test left out none of those takes light from outside and all but 857
+    read right. In 1,449 of the other 2,278 light from outside would come in, so the test stays in
+    some form. Where the way back stops at 0.2, 28,259 of 29,342 stops lie half a cell or more from
+    every surface. Cause 3 at 0.2 is right in 4,678 of 4,695 places once every cell before the face
+    counts as open.
+
+    The reason is how a thin wall is held. A cell before one reads its distance from the wall's
+    middle less `thinHold`, half a cell, so with a wall of 0.2 and the cell's middle half a cell
+    before it the cell reads 0.1, which is `MarchHit`. The cell of the room then counts as inside by
+    a rounding, with all its steps stopped, and under 0.2 it always does. A wall in line with the
+    cells is the common case and not the rare one.
+
+    **The hold stays at half a cell.** Read on 2026-12-24 in the same room, 248,168 places and
+    52,800 marches against a thin wall at every offset.
+
+    | Hold | Places without light at 0.1, 0.2, 0.4 and 0.6 of a cell | Lit from outside | Marches that pass |
+    |---|---|---|---|
+    | 0.50 | 47,436, 36,686, 7,955, 2,762 | 8,781, 4,502, 1,033, 375 | 0 |
+    | 0.45 | 39,540, 23,996, 6,554, 3,149 | 9,234, 5,921, 694, 410 | 264 |
+    | 0.42 | 14,680, 20,641, 5,161, 369 | 7,930, 6,315, 1,332, 210 | 483 |
+
+    No step passes at any of the three, but a march at a slant to the cells does, half of the 264 at
+    0.1 of a cell. More places also take light from outside at 0.2. A leak is worse than a dark
+    place, so no smaller hold goes in. The least value on the way back lies at most 0.09 of a cell
+    apart between the places with a wall between and those without, so a second test there has
+    nothing to go by, and none is tried.
+
+    It closes as a limit in the README: a wall wants a thickness of one cell of the cascade that is
+    read, or to be a single face, and the shares at 0.2 and 0.6 stand beside it. One small row holds
+    them, the same room at one placing, with a bound at 0.2 and at 0.6 of a cell on the share
+    without light and on the share lit from outside, and no place without light at 1.0. Where that
+    takes over a minute on a slow device it is 0.2 and 1.0 alone. The comment at `thinHold` says
+    that a smaller hold lets a march pass a thin wall that stands at a slant to the cells. Item 82's
+    two sentences on a floor 0.2 of a cell thick, with the range and the worst figure, go into the
+    README with the same commit.
+
+    A turned box less than a cell from a wall leaves the gap without light, 2,845 of 4,608 places on
+    the box's side at half a cell and 6 at one and a half. That is a limit of the cells and no
+    fault: a caller takes a neighbor's light there, as `lightOnto` says. The pinch adds to it, since
+    it shuts the open cell in such a gap. In the module's Cornell box, 4 cells across, 21, 23 and 16
+    of 25 places go without light at the foot of the tall box's front and on the short box's front
+    and side, where none do with no pinch. It stays a limit too.
+
+    The patches with hard edges are item 85's.
+
 82. **Light from under a thin floor in the room over it.** Done at `88981a89`, pushed on 2026-12-24,
     its run green on every job. Written on 2026-12-24 from an engine's reading of a threshold, and
     corrected the same day by the module's own. Two faults may lie in the figures. In the first the
@@ -1497,6 +1563,54 @@ Done in `3f99457` on 2026-12-18, green in run 50369907097.
     whether that is grain or later light, and nothing is mended in the split for it.
 
 ## Replies archived
+
+Item 84 ends as a limit, and the hold of a thin wall stays at half a cell. The room of 10 by 10 by 6
+cells was read at eight placings with three holds, 248,168 places a thickness.
+
+| Walls, in cells | 0.1 | 0.2 | 0.4 | 0.6 |
+|---|---|---|---|---|
+| Without light, hold 0.5 | 47,436 | 36,686 | 7,955 | 2,762 |
+| Without light, hold 0.45 | 39,540 | 23,996 | 6,554 | 3,149 |
+| Without light, hold 0.42 | 14,680 | 20,641 | 5,161 | 369 |
+| Lit from outside, hold 0.5 | 8,781 | 4,502 | 1,033 | 375 |
+| Lit from outside, hold 0.45 | 9,234 | 5,921 | 694 | 410 |
+| Lit from outside, hold 0.42 | 7,930 | 6,315 | 1,332 | 210 |
+| Cells of the room inside, of 4,109, hold 0.5 | 1,458 | 1,394 | 810 | 800 |
+| Cells of the room inside, hold 0.45 | 1,458 | 920 | 810 | 800 |
+| Cells of the room inside, hold 0.42 | 820 | 920 | 800 | 120 |
+
+No step between two cells passes a wall with any of the three. Of 52,800 marches through walls of
+those thicknesses, at every offset in 64ths of a cell and turned by 0, 17, 30 and 45 degrees, all
+meet the wall with 0.5, while 264 meet nothing with 0.45 and 483 with 0.42, each through a wall
+turned by 30 or 45 degrees. That settles it, so the module's rows at the smaller holds were cut
+short. At 0.45 162 had passed and none had failed before the ladder's, and at 0.42 none ran.
+
+The least value on the way back does not part the places with a wall between from those without. At
+the hold of 0.5 the middles of the two lie at most 0.094 of a cell apart and their ranges lie over
+each other, so no second test is asked for.
+
+README names thin walls as a limit of their own, and
+`Walls_A_Cell_Thick_Leave_No_Place_Of_A_Room_Without_Light` holds it at one placing. Of 27,376 places
+on the walls, the floor and the ceiling none goes without light at a cell, 0.0152 at 0.6 and 0.2490
+at 0.2, and none, 0.0023 and 0.0196 take light from outside. README's second limit has the two
+sentences on the thin floor. The comment on `pinched` says that the room's own corner cell may be
+held too, and the one on `resolvedDistance` why the hold is half a cell.
+
+Item 83's last reading is the square in a room that sends half its light back, on the wall across,
+as a share of the trace.
+
+| Square | Read by | Mean | Least to most | Off the trace on the mean |
+|---|---|---|---|---|
+| 12 cells | the sweep, one cascade | 1.182 | 0.90 to 1.30 | 0.187 |
+| 12 cells | the sweep, five cascades | 1.186 | 0.90 to 1.30 | 0.190 |
+| 12 cells | the split, five cascades | 1.012 | 0.88 to 1.12 | 0.026 |
+| 4 cells | the sweep, one cascade | 1.274 | 0.47 to 2.02 | 0.421 |
+| 4 cells | the sweep, five cascades | 1.273 | 0.51 to 1.96 | 0.405 |
+| 4 cells | the split, five cascades | 1.011 | 0.77 to 1.32 | 0.073 |
+
+The trace has 0.574 of that light straight from the square of 12 cells and 0.582 from the one of 4.
+With the straight light's own 1.33 and 1.52 from the black room taken out, what bounced reads 0.98
+and 0.93 of its own figure. The bounce gains nothing there, as near as two separate runs can say.
 
 Item 82's pinch is mended, in the plain form with the condition on single faces. Where two cells
 beside an open one are inside and the one across the diagonal is open, the open cell is held inside

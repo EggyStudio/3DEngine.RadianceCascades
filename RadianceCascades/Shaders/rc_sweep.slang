@@ -104,13 +104,18 @@ public interface ISweepSurfaces
     float3 ownLight(int cascade, int3 cell, float3 place, float3 normal, out float3 color);
 }
 
-// The light onto a face that looks along way, of unit length, from the light onto faces there that
-// look up the three axes and onto faces that look down them, a row an axis.
+// The light of a few lamps onto a face that looks along way, of unit length, from their light onto
+// faces there that look up the three axes and onto faces that look down them, a row an axis. An
+// engine that adds its lamps to the sums works out what a surface takes of them by it.
 //
 // What a face takes over what its back does is the flow of the light along its normal, which the
 // six hold whole for a face turned anyhow, so a small lamp's light comes whole onto a face between
 // two axes. The lesser of the two they hold along the axes alone. Between those it goes by the
 // squares of the normal, which add up to 1 and leave an even light as it is.
+//
+// It is exact for one lamp, and gives nothing to a face that looks away from it. Light from behind
+// the face takes from the flow, so where much comes from both sides at once it falls short, and a
+// pixel is read by lightOnPixel.
 public float3 lightOnFace(float3x3 over, float3x3 under, float3 way)
 {
     float3 even = float3(0.0);
@@ -704,6 +709,23 @@ float clearOf(float3 v) { return 0.5 * dot(abs(v), float3(1.0)) + MarchHit + Swe
 // before it.
 static const float SweepBack = 0.6;
 
+// The light onto a pixel's face that looks along way, of unit length, from the same six as
+// lightOnFace has, here of all the light there is.
+//
+// The cells it is read from stand off the face, and light that comes past the face's edges from
+// behind it crosses them beside the light before it. The face takes none of that, but the flow is
+// less by it, so lightOnFace falls short there. The three sides the face looks to, by the squares
+// of its normal, leave the light from behind out. Between the axes they fall short of a small
+// lamp's light, which lightOnFace has whole. What a face sends of its own comes from behind it too,
+// which the lesser of the two sides gives back. So the pixel takes the greater of the two.
+float3 lightOnPixel(float3x3 over, float3x3 under, float3 way)
+{
+    float3 squares = float3(0.0);
+    for (int a = 0; a < 3; a++)
+        squares += way[a] * way[a] * (way[a] < 0.0 ? under[a] : over[a]);
+    return max(squares, lightOnFace(over, under, way));
+}
+
 // The light toward way between the eight cells about a point counted in a cascade's cells from its
 // corner, by how near each one's middle lies, and in w the share of them open to the cell home.
 // The point stays near enough home for that one to have a share.
@@ -732,7 +754,7 @@ float4 lightBetween<L : ISweepLight>(L volume, SweepPass pass, int cascade, int3
             under[a] += share * lightOf(volume.totalAt(face + 2 * a + 1));
         }
     }
-    return float4(lightOnFace(over, under, way) / max(open, 1e-6), open);
+    return float4(lightOnPixel(over, under, way) / max(open, 1e-6), open);
 }
 
 // The light lightOnto reads of one cascade, with 1 in w, or 0 in all four where no cell about the

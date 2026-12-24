@@ -17,9 +17,12 @@ Done that day
 
 - Item 79 at `00f2c422`. A cascade shifts where its steps together are short of its width.
 - Item 80 at `fe2980b6`. A thin wall turned out of line lets a lamp's light through.
+- Item 84 at `665e7f25`. Places that read no light at all.
 
 Commits that day
 
+- `665e7f2` Walls thinner than a cell stand among the limits of what a pixel reads, and a test
+  bounds how many places of a room they leave without light or lit from outside.
 - `00f2c42` A move in one frame that is too far to shift a cascade lifts the budget of the field's
   builds as a cut does, so the cascade about the eye is built in that frame.
 - `88981a8` The open cells in a room's corners stay open beside thin walls and between single faces,

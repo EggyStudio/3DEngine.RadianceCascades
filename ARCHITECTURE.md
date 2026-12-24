@@ -82,8 +82,10 @@ from the two to the face itself.
 
 A cell holds the light onto six faces, one that looks up each axis and one that looks down it, and a
 pixel's face may lie between them. What a face takes over what its back does is the light's flow
-along its normal, which the six hold whole. What both its sides take alike is mixed from the three
-axes by the squares of its normal (`lightOnFace`).
+along its normal, which the six hold whole, and what both its sides take alike is mixed from the
+three axes by the squares of its normal (`lightOnFace`). That has a small lamp's light whole but
+falls short where other light comes from behind the face. There the three sides the face looks to,
+by the same squares, are the greater, and the pixel takes the greater of the two (`lightOnPixel`).
 
 ```
      face      near read      far read

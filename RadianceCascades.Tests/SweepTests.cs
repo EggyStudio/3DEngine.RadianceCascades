@@ -893,9 +893,13 @@ public sealed class SweepTests(ITestOutputHelper output)
     }
 
     // A wall tilted halfway between two axes under half a sky of one light, whose sums hold the
-    // part of that sky the wall does not hide, reads the light of it on its normal.
-    [CpuKernelFact]
-    public void A_Tilted_Wall_Under_An_Even_Sky_Reads_Its_Light()
+    // part of that sky the wall does not hide, reads the light of it on its normal. It keeps
+    // most of it where as much light crosses the cells before it from behind, as by the edge of a
+    // turned box.
+    [CpuKernelTheory]
+    [InlineData(0f, 0.9f)]
+    [InlineData(1f, 0.75f)]
+    public void A_Tilted_Wall_Under_An_Even_Sky_Reads_Its_Light(float behind, float least)
     {
         const int Ways = 200000;
         var (turn, right, over, under) = (Between(2), 0f, Vector3.Zero, Vector3.Zero);
@@ -907,12 +911,13 @@ public sealed class SweepTests(ITestOutputHelper output)
             if (Vector3.Dot(way, normal) is var onto && onto > 0)
                 (right, over, under) = (right + onto, over + Vector3.Max(way, default), under + Vector3.Max(-way, default));
         }
+        under += behind * right * MathF.Sqrt(2) * Vector3.UnitX;
         var room = new Swept(new(32, 2, 24), Boxed(1.9f, default, turn, 2, true));
         room.Carry(_ => (over / Ways, under / Ways));
         room.Settle();
         var seen = room.Onto(default, [(Vector3.Transform(new Vector3(-1.9f, 0.1f, 0.1f), turn), normal)])[0].Light / right * Ways;
         output.WriteLine($"{seen:0.000} of the sky's light");
-        Assert.InRange(seen, 0.9f, 1.1f);
+        Assert.InRange(seen, least, 1.1f);
     }
 
     // In a room of 10 by 10 by 6 cells about a box every place takes light where the walls are a
