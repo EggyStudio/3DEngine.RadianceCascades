@@ -847,152 +847,59 @@ pointer. One commit an engine, after item 3's first part.
     read at the binding, decides whether that error shows in a picture, and the lever is ruled on
     there.
 
-85. **A turned face takes too little light where strong light comes from behind it.** Written on
-    2026-12-24 from an engine's pictures of the four rooms at `00f2c422`. The large black areas are
-    gone. The front of the Cornell box's tall box, which stands turned, fell from 0.54 to 0.24 of
-    the traced light at its top and from 0.51 to 0.31 at its middle, and the open door of veach-ajar
-    from 0.99 to 0.55. Which of that commit's changes does it is not yet tested.
+86. **The finer cascade's light goes over later.** Written on 2026-12-24 from an engine's four rooms
+    at `76ddfe37`. `SweepFade` goes from 11 to 16 cells, `SweepReach` stays at 21. At cells of 0.25
+    the mean distance to the traced picture goes from 0.326 to 0.285, and the one step back in any
+    room, at 0.125, is 0.001. A room a few cells deep in the coarser cascade has its walls read too
+    bright there, and the patches with hard edges on the back walls of item 85 nearly go with it. So
+    `wider.w` does not come in by degrees.
 
-    Two are likely. `lightOnFace` takes along each axis the light common to both sides, weighed by
-    the way's square, and adds the flow, which is the sum of the way times the light before less the
-    light behind. Where the light behind is the stronger the flow is negative and falls to zero, and
-    the lesser of the two sides stands for the whole. The other is `sweepCell`, which divides a
-    cell's light by its open share where the way looks from the surface, in place of adding what the
-    surface sends.
+    With it go the constant's comment, ARCHITECTURE.md's line on the two distances and the row that
+    reads the blend between them. A row whose pixels lie 11 to 16 cells out and that crosses its
+    bound is ruled on by its two figures. If an engine's walk shows a band going over a wall, the
+    constant goes back to 11.
 
-    **What the engine read** at cells of 0.25, as a share of the trace. The half form takes the
-    squares over half of both sides plus half the flow, and never less than the flow.
+    The black places at the foot of turned boxes and in corners are not part of it. An engine counts
+    them by cause first, and `lightIn` is not changed before that is ruled on.
 
-    | Place | Today | Squares | Half form | `sweepCell` without its division |
-    |---|---|---|---|---|
-    | Tall box's front, top | 0.24 | 0.44 | 0.56 | 0.28 |
-    | The same, middle | 0.32 | 0.39 | 0.38 | 0.35 |
-    | Short box's front | 0.60 | 0.67 | 0.49 | 0.63 |
-    | Door of veach-ajar | 0.55 | 0.97 | 0.83 | 0.55 |
-    | Cornell's back wall | 1.41 | 1.41 | 1.41 | 1.75 |
+87. **A read past a wall close to the face.** Written on 2026-12-24 after item 86, rewritten the
+    same day. The README's first limit has a face closer than three quarters of a cell to a wall
+    take the light behind it. In an engine's closed room with boxes 771 texels read black with 1 in
+    w, and at every one the point they are read from has left the room, well clear, by one push or
+    two.
 
-    `sweepCell` keeps its division. The half form is out, since it subtracts one large number from
-    another channel by channel, and the short box's front turns red by it, red over green 4.90 where
-    the trace has 2.17 and the squares 2.12.
+    No surface lies between such a point and its cell's middle, so the cell asked is not the fault.
+    The way back ends `SweepBack` before the face, and 462 of 772 pass a wall 0.56 of a cell off it.
+    At 182 the straight way back meets nothing, and at 125 only what lies under 0.3 off the face, as
+    a good read's does. So a longer way back finds 6 in 10 at the most. Beside the same box 582
+    texels read 2.9 times too bright, their point pushed along the gap into the open.
 
-    **The greater of the squares and the flow was ruled first and is out.** Read on 2026-12-24 over
-    75 rows, it fails the two on a small lamp's light between axes: 0.788 to 0.829 between two,
-    where today's read gives 0.915 to 0.956, and 0.657 to 0.729 between three, where it gives 0.828
-    to 0.863. The reason is the wall's own light. What a wall sends crosses the cells before it from
-    behind its face, so the flow there is the light it takes less the light it sends. On a wall that
-    reflects half, the flow is half the light and never wins. By hand, with the lamp straight before
-    a wall halfway between two axes, today's read comes to 0.93, the squares to 0.78 and the flow to
-    0.50. The other part is that a pixel is read at two distances and carried on in a line to the
-    face, so a form that lifts the farther read alone lowers what lands on the face.
+    A walk along the point's own path, the lift and then each push, is out. Counted in an engine's
+    two rooms it catches 53 and 68 in 100 of the dark reads and shuts 4.7 and 3.8 in 100 of the good
+    ones. No form reads the field more.
 
-    **Ruled: the greater of the squares and `lightOnFace`**, channel by channel. It keeps today's
-    figures where a wall's own light is what comes from behind, and the squares' where other light
-    does. It goes in when all 75 rows pass, the ladder holds its bounds and the box scenes turned by
-    45 degrees lie no farther out than with the squares, 0.060 on the mean and 0.319 at the worst.
-    Its price is today's own excess, 1.086 on a tilted wall under half a sky, which is taken. A row
-    comes with it, that wall with as much light again crossing the cells from behind, which reads
-    0.293 before. `sendFrom` stays.
+    **Two ways lead through**, read on 2026-12-24 in four pairings of walls. A thin wall that faces
+    a solid box has its point lifted into the box and pushed back through the face's own wall, at 73
+    to 76 in 100 places at gaps of 0.3 to 0.7 of a cell with the wall on a seam, at 65 to 36 with
+    the scene turned. A solid face before a thin wall has its point lifted past that wall and pushed
+    on, at 100 in 100 places at a gap of 0.3 and at 92 to 85 from 0.4 to 0.56 with the wall in a
+    cell's middle. Two solid walls never do either. Points pushed out along the gap into the open
+    are a third kind, and the bright square is one of them.
 
-    **The form is in at `39e08cc5`, and the greater is taken at each of the two reads.** The three
-    conditions hold, with the figures in the reply. Outside them the court's high wall turned askew
-    reads 1.349 of its light, where it read 1.242 before and 1.194 by the squares. With the light
-    from behind in only the cells within one of the wall, the tilted wall reads 0.632 of the sky's,
-    where each form alone reads more.
+    Signs that `lightIn` holds already were counted in an engine's rooms. The end of the pushes
+    behind the face's plane goes in, at under 1 in 1,000 good reads lost and no room worse. A push
+    along the normal by more than 0.7 from a place where the field is under 0 is the second, at 0.8
+    and 1.0 in 100 good reads lost, and an engine's pictures decide it. The open share of the near
+    read is out, since one room gains 4,000 black pixels by it, and a push along the normal by
+    itself is out at 17 to 21 in 100. Both forms are counted here in the pairings, with an inner
+    edge of 135 degrees, the inside of a round pillar and a bowl for what they shut wrongly. A cell
+    that holds no light is no sign to go by, since by day the cells outside a room are lit. No sign
+    tells the bright square yet.
 
-    **The greater taken at the face was ruled next and is out.** Each form would be carried along
-    its own line and the greater taken at the end, unless a turned set lay farther out with it. Both
-    do, 0.0377 on the mean against 0.0373 at 45 degrees and 0.0552 against 0.0525 askew, with the
-    worst parts unmoved. Askew 14 parts go farther out and 2 nearer, and the largest gain at any
-    part is 0.006. The high wall stays at 1.349, so the line through two forms is not its cause.
-    Places on one part may take different forms, so a part's mean may lie over both forms' means
-    under either order, and these scenes are too bright on the mean as they are. That cause is
-    inferred from the order and not read place by place.
-
-    **Both figures are taken as limits.** The README names them, 1.349 and 0.632, with its limit on
-    walls between two axes. No third form is tried. The four rooms decide whether either shows.
-
-    **The mend of a surface's own light goes in alone, on `39e08cc5`.** The largest step between
-    neighboring places on a wall by a small lamp grows with it from 0.126 to 0.139 between two axes
-    and from 0.079 to 0.094 between three, and falls from 0.085 to 0.078 in line with one. That is
-    taken, since the light on all three walls goes nearer the lamp's and the bounds of 0.16 and 0.11
-    stand. A later change that needs more is ruled on first. After it the module reads no further,
-    and the engine reads the four rooms with it in.
-
-    **A host's lamps keep `lightOnFace` as it stands.** For one lamp it is exact, and in the model
-    it is without bias for more. The greater of the two only ever adds, 1.21 times the true light
-    with one lamp and a face turned by 30 degrees, and the sums go into the bounces. With it there
-    too the Cornell box went from 1.115 to 1.186 of the trace. The engine reads both rooms once more
-    with the two forms so divided.
-
-    **The engine's three readings** of the Cornell box at 0.25, as light, distance from the trace
-    and the top of the tall box's front: 1.11, 0.53 and 0.24 as it stands, 1.12, 0.52 and 0.44 with
-    the squares for pixel and lamps, 1.16, 0.56 and 0.45 as ruled. The left and the back wall read
-    about 1.4 in all three. A form that adds light looks worse in a room that is too bright from
-    another cause, so these do not decide it. The rows do, and the room is read again once the walls
-    are mended.
-
-    **The module's own box**, 4 cells across with both boxes turned by 17 degrees, as a share of
-    rays sent by hand. In one placing the tall box's front reads 0.88, 1.16 and 1.13 from top to
-    foot today and 0.93, 1.21 and 1.12 with the squares. Moved by 0.3, 0.2 and 0.1 of a cell it
-    reads 1.38, 1.84 and 1.71, and 1.45, 1.60 and 1.53. The left, right and back wall, the ceiling
-    and the floor read 1.04, 1.10, 1.16, 1.03 and 1.12 in the first placing and 1.59, 1.83, 1.63,
-    1.69 and 1.39 in the second. So the whole room is too bright by where it lies among the cells,
-    and the form is the smaller part.
-
-    **An even room gains nothing at a bounce.** Every surface sends the same light and reflects a
-    share r. Read on 2026-12-24 at eight placings and at 4 and 8 cells across, the light sent over 1
-    - r comes to 1.0000, 0.9993, 0.9980 and 0.9982 at r of 0, 0.25, 0.5 and 0.73, the same on all 16
-    faces. So neither the ways nor the bounce adds light, and what is too much comes from where the
-    light is taken to lie.
-
-    **A lamp's light lies too near the lamp.** `sendFrom` asks `ownLight` at the cell's middle,
-    which stands nearer the lamp than the surface does, so what a surface sends is always too
-    bright. The box with a lamp was read in its two placings with that light worked out at the
-    surface, the middle less the field's distance along the normal `sendFrom` ends with, and the
-    lamps' sums at the middle. All light as a share of the exact figure, the mean of twelve places,
-    and the mean distance from it:
-
-    | Cells across | As it stands | Shadow of the middle | Shadow of the point |
-    |---|---|---|---|
-    | 4, light | 1.151 and 1.549 | 0.966 and 1.298 | 0.968 and 1.294 |
-    | 4, distance | 0.172 and 0.549 | 0.151 and 0.298 | 0.150 and 0.294 |
-    | 8, light | 1.111 and 1.254 | 1.017 and 1.128 | 1.015 and 1.125 |
-    | 8, distance | 0.125 and 0.258 | 0.073 and 0.156 | 0.071 and 0.154 |
-
-    **Ruled: own light at the surface with the middle's shadow, the six sums at the middle.** A
-    shadow of its own moves no place by more than 0.03, so a host marches no second time and keeps
-    one value more a cell, for the cells with stops. The sums stay where they are: worked out at the
-    surface they drop the straight light on the tall box's top from 1.31 to 0.46, since the line
-    from the two reads to the face already allows for the near cell standing half a cell out. It is
-    a commit of its own, after the form's, where no row goes farther. README then asks a host for
-    each at its place.
-
-    One place goes farther by it alone, the tall box's front at the top, 0.88 to 0.67 at 4 cells and
-    0.91 to 0.78 at 8 in the first placing. Its bounced light was too bright and hid that its
-    straight light is short. With the form in as well it reads 0.72 and 1.11 at 4 cells and 0.84 and
-    0.95 at 8. All light with both in is 0.980 and 1.303 at 4 cells, 0.137 and 0.303 from the exact
-    on the mean, and 1.022 and 1.131 at 8, 0.065 and 0.149 from it.
-
-    **What stays over in the second placing is what the cells send, and is taken as a limit.** The
-    read is cleared: with each surface's own light given by hand the bounced light reads the same
-    with the lamp in the cells and without it. Away from edges the light at the point agrees with
-    the exact, 11.18 over 217 cells both ways. The gaps lie at the cells off a box's edge, which see
-    a lit face and a dark one and send one light for the two, by the module's reading and not tested
-    further. It shrinks with the cell, 1.303 at 4 cells across the box and 1.131 at 8. The mend's
-    commit names it in README.
-
-    **The coarser cell beside a wall has the same fault, at twice the width.** Read alone in that
-    room, the bounced light is 1.77 and 3.58 of the exact figure with cells half as many across as
-    the finer cascade's 4, and 0.75 and 2.05 with the mend, and 1.18 and 1.69 against the finer 8,
-    and 0.89 and 1.29 with it. The line through the two reads is not the cause.
-
-    **The patches with hard edges** on the back walls stay. Of the steps past 0.15 that the trace
-    does not have, 0.70 in the Cornell box and 0.79 in veach-ajar lie where the coarser cascade's
-    read opens or shuts, since `lightOnto` blends by `over * wider.w` and `wider.w` is 0 or 1. In
-    the box it shuts mostly where the field reads under `SheetHalf`, in veach-ajar for want of an
-    open cell. The coarser light is off by itself too, at least 1.37 of the trace on the box's back
-    wall. Whether `wider.w` comes in by degrees waits until an engine has read the patches with the
-    mend in, since a softer edge alone would hide the fault.
+    It holds when no place at gaps of 0.3 to 1.2 cells reads past the wall, an open wall reads the
+    field no more often than today, the ladder's mean and worst part are no worse, and the shader
+    and `SweepShape` stay under 1,000 lines. The share shut is given before and after, and the
+    README's first limit is written anew.
 
 ## Verdicts
 
@@ -1130,86 +1037,42 @@ Item 82's pinch and item 79's mark on a jump stand in REVIEW-ARCHIVE.md under Re
 Item 84's limit with its table of holds and item 83's reading of a room that reflects stand in
 REVIEW-ARCHIVE.md under Replies archived.
 
-Item 85's form is in as ruled. A pixel's face takes the greater of the squares and `lightOnFace`,
-channel by channel (`lightOnPixel`). A host's lamps keep `lightOnFace`, and `sendFrom` keeps the
-squares. No public member changes.
+Item 85's form and its mend for a small lamp, with their tables, stand in REVIEW-ARCHIVE.md under
+Replies archived.
 
-- **The rows.** All of `SweepTests` and `SweptScenes` pass. The new row is a wall halfway between two
-  axes under half a sky with as much light again crossing the cells from behind. It reads 0.793 of
-  the sky's light, and 0.293 before. Without the light from behind it reads 1.086 as before.
+Item 86 is in as ruled. `SweepFade` is 16, `SweepReach` stays at 21, and `lightIn` is as it was.
 
-  | Row | Before | The squares | As ruled |
-  |---|---|---|---|
-  | A small lamp on a wall between two axes, the mean of a placing | 0.915 to 0.956 | 0.788 to 0.829 | 0.915 to 0.956 |
-  | The same between three axes | 0.828 to 0.863 | 0.682 to 0.732 | 0.828 to 0.863 |
-  | A small source near a turned wall, the least | 0.822, 0.789 | 0.570, 0.536 | 0.822, 0.789 |
-  | The largest step along a wall | 0.0134 | 0.0098 | 0.0098 |
-  | The floor behind the tipped wall | 0.289 | 0.292 | 0.292 |
+- **The ladder**, its 29 parts' distance from the trace, on the mean and at the most.
 
-- **The whole ladder** reads the same by all three, 0.0147 on the mean and 0.0630 at the most at the
-  module's placing and 0.0212 and 0.0738 at an engine's, over 29 parts each. Its walls lie in line
-  with the cells, where the three forms give one light.
-- **Its box scenes turned in the field**, the distance from their trace over 28 parts, the mean and
-  the most.
-
-  | Turn | Before | The squares | As ruled |
-  |---|---|---|---|
-  | 45 degrees | 0.0317, 0.1232 | 0.0520, 0.3138 | 0.0373, 0.1232 |
-  | Askew | 0.0467, 0.2163 | 0.0546, 0.1770 | 0.0525, 0.2993 |
-
-  **One part got worse.** Askew the court's high wall reads 1.349 of its light, where it read 1.242
-  before and reads 1.194 by the squares. The line through the two reads is not its cause, since the
-  wall reads the same with each form carried on in a line of its own. Places on the wall that take
-  different forms would bring its mean over both, by inference and not by a reading of them. The
-  condition names 45 degrees alone, so the form is in, and the figure is taken as a limit.
-- **The reason the flow alone failed** is borne out. With a wall that sends back 0.01 in place of
-  half, the form as ruled reads 0.983 to 1.055 of the lamp between two axes, so the wall's own light
-  makes the shortfall.
-- **The lamp's room**, the light of twelve places over the exact, the mean in its two placings. At 4
-  cells across it goes from 1.150 and 1.549 to 1.163 and 1.554, at 8 from 1.112 and 1.253 to 1.116
-  and 1.255. The tall box's front at the top goes from 0.88 to 0.93 and from 0.91 to 0.96 in the
-  first placing.
-
-Item 85's mend for a small lamp is in as ruled. What a surface sends of a lamp is worked out at the
-surface's own point, and the six sums and the shadow stay at the cell's middle. A host marches no
-second time.
-
-- **What a host changes.** `ownLight` is handed the surface's point in place of the cell's middle.
-  A host that works its lamps out ahead finds the same point by the new `surfaceBy`, which `sendFrom`
-  calls too. It is the cell's middle less the field's kept distance along the normal `sendFrom` ends
-  with, so by an edge it follows `wayOut`.
-- **The row.** What a wall sends of a lamp is held between 0.9 and 1.15 of the lamp's light on the
-  wall itself. Handed the middle, all three walls fail.
-
-  | Wall | Sent, without it | Sent, with it | The pixel's light, without | With | Largest step, without | With |
-  |---|---|---|---|---|---|---|
-  | In line | 1.084 to 1.384 | 1.007 to 1.066 | 0.980 to 1.353 | 0.978 to 1.349 | 0.085 | 0.078 |
-  | Between two axes | 1.110 to 1.465 | 1.054 to 1.101 | 0.842 to 1.023 | 0.865 to 1.037 | 0.126 | 0.139 |
-  | Between three | 1.131 to 1.482 | 1.081 to 1.127 | 0.736 to 0.960 | 0.748 to 0.987 | 0.079 | 0.094 |
-
-  **The step grew on two of the three walls.** The cause is not read. The bounds of 0.16 and 0.11
-  stay as they were.
-- **The other rows.** All 79 of `SweepTests` and `SweptScenes` pass, and the mend moves no printed
-  figure of another row. The whole ladder reads the same, 0.0147 and 0.0630 at the module's placing
-  and 0.0212 and 0.0738 at an engine's. Its host hands each cell the light of the nearest point by
-  itself, so it says little about this mend.
-- **The lamp's room**, the light of twelve places over the exact, the mean in its two placings.
-
-  | Cells across | Without the mend | With it |
+  | Placing | From 11 cells | From 16 |
   |---|---|---|
-  | 4 | 1.163, 1.554 | 0.980, 1.303 |
-  | 8 | 1.116, 1.255 | 1.022, 1.131 |
+  | The module's | 0.0147, 0.0630 | 0.0152, 0.0630 |
+  | An engine's | 0.0212, 0.0738 | 0.0176, 0.0630 |
 
-  The tall box's front at the top goes from 0.96 and 1.12 to 0.84 and 0.95 at 8 cells, and from 0.93
-  and 1.45 to 0.72 and 1.11 at 4.
-- **What is left.** A cell by a box's edge sends one light for two faces, which the README names as a
-  tenth limit. In the cells whose point by the field lies within a tenth of a cell of the exact one,
-  what they send comes to 11.18 for an exact 11.18 in the first placing at 8 cells, and to 11.85 for
-  11.33 in the second, 4.6 percent over.
-- **The greater taken at the face is out**, and nothing of it is left in the code. Each form was
-  carried on in a line of its own and the greater taken at the end. It lay farther out in both turned
-  sets, 0.0377 on the mean and 0.1232 at the most at 45 degrees, 0.0552 and 0.2993 askew, against
-  0.0373 and 0.1232, 0.0525 and 0.2993. The largest gain at any part was 0.006. The README names the
-  1.349 and the 0.632 with its limit on walls between the axes.
-- **The sentence above on the court's high wall is corrected.** The wall reads 1.349 with the
-  greater taken at the face too, so the line through the two reads is not its cause.
+  At an engine's placing 10 scenes move. The court's high wall goes from 1.077 to 0.939, which the
+  module's placing reads at either start, and is the part farthest out at both. At the module's
+  placing one scene moves, the room under a lintel, whose deepest part goes from 0.990 to 0.969.
+- **The turned scenes**, 28 parts a set, by a reading not committed.
+
+  | Set | Mean, from 11 | From 16 | The most, from 11 | From 16 | The court's high wall, from 11 | From 16 |
+  |---|---|---|---|---|---|---|
+  | 45 degrees | 0.0373 | 0.0365 | 0.1232 | 0.1702 | 0.884 | 0.844 |
+  | Askew | 0.0525 | 0.0497 | 0.2993 | 0.2684 | 1.349 | 1.308 |
+
+  **The high wall lies farther out at 45 degrees**, and it is the worst part of both sets. The
+  finer cascade reads it darker than the coarser one, so more of it takes the wall farther down. No
+  bound holds that figure.
+- **The rows.** The open air's row and the row of a cascade that trails the eye take the blend's
+  share by the new distance. Two rows had their eye 16 cells off to read the blend, the wall's foot
+  and the tipped wall's floor, and it stands 18.5 cells off in both. The wall's foot reads 0.00
+  percent lit and 0.06 percent shut. The tipped wall's floor takes 0.2935 of the light past its
+  shadow under a bound of 0.30, and 0.0568 with the eye left at 16, where the finer cascade is read
+  alone.
+- **The row of two sheets keeps its eye at 16.** With the eye at 18.5 two of its six cases cross
+  their bounds, 15.11 percent over 8 and 0.94 percent over 0.5. They read the same with the blend
+  from 11, so the eye does it and not the start. Some of the places lie past 21 cells from that eye
+  and are read from the coarser cascade alone, to which the sheets lie half as many cells apart.
+- **The README's figure** for a wall between the axes is 1.308 in place of 1.349. Its others are not
+  read across the blend.
+- **The whole suite**, the first on the last three commits together, passes 396 of its 401 tests and
+  skips the five it skips by name.

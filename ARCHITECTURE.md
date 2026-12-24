@@ -133,7 +133,7 @@ steps too short to pass over a surface, and where one lies on it no cell is aske
 close that no cell is clear, the pixel is told that nothing was read and takes its neighbor's light.
 The coarser cascade's cells would not serve, since they see past more walls than the finer one's.
 
-A cascade's light goes over into the next coarser one's between 11 and 21 of its cells from the eye
+A cascade's light goes over into the next coarser one's between 16 and 21 of its cells from the eye
 (`SweepFade`, `SweepReach`). While the field follows the eye that is the eye's distance alone, so
 nothing shifts on a wall when a cascade moves. A cascade the eye has run ahead of, by a jump or
 under a small budget for the field, is left 30 cells from its middle, before its side

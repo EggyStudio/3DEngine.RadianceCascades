@@ -840,7 +840,7 @@ float4 lightIn<F : IFieldVolume, L : ISweepLight>(F field, L volume, SweepPass p
 // Between how many cells from the eye, on the axis it lies farthest along, a cascade's light goes
 // over into the next coarser one's. A cascade's side lies 23 cells from the eye or farther where
 // the field follows it (SceneFieldPlan.SnapCells), and no read reaches past it.
-public static const float SweepFade = 11.0;
+public static const float SweepFade = 16.0;
 public static const float SweepReach = 21.0;
 
 // How many cells off a cascade's middle the eye lies at the most where the field follows it, half

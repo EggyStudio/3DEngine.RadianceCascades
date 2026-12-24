@@ -994,7 +994,7 @@ public sealed class SweepTests(ITestOutputHelper output)
     // Two sheets across a lit room keep the light out of what a pixel reads between them, where no
     // cell may be clear of both and a point put a cell off one lies past the other. Nor does a
     // place on their outer sides read the dark between them. The eye stands between them, and 16
-    // cells off, where half the light is the coarser cascade's, to which the sheets lie half as
+    // cells off, past which the coarser cascade's light comes in, to which the sheets lie half as
     // many cells apart. A place that finds no cell says it is shut. The field may miss a sheet of
     // two so near, and a later change is held to the few places that read past it.
     [CpuKernelTheory]
@@ -1025,9 +1025,9 @@ public sealed class SweepTests(ITestOutputHelper output)
 
     // The foot of a wall takes none of the bright light under its floor, six tenths of a cell
     // thick, and reads none of the dark there, wherever the two lie among the cells, in line with
-    // them or turned. The eye stands 16 cells off, where half the light is the coarser cascade's.
-    // To that one the floor is under a third of a cell thick, and its field takes a place a few
-    // hundredths of a cell over the floor for one under it.
+    // them or turned. The eye stands 18.5 cells off, where half the light is the coarser
+    // cascade's. To that one the floor is under a third of a cell thick, and its field takes a
+    // place a few hundredths of a cell over the floor for one under it.
     [CpuKernelFact]
     public void The_Foot_Of_A_Wall_On_A_Thin_Floor_Takes_None_Of_The_Light_Under_It()
     {
@@ -1044,7 +1044,7 @@ public sealed class SweepTests(ITestOutputHelper output)
                 .Concat(FieldReadTests.Quad(At(0, 0, -3), At(0, 0, 3), At(3, 0, 3), At(3, 0, -3)))
                 .Concat(FieldReadTests.Quad(At(-3, -Thick, -3), At(3, -Thick, -3), At(3, -Thick, 3), At(-3, -Thick, 3)))
                 .Select(t => (scale * t.A, scale * t.B, scale * t.C, false))));
-            var past = Past(scene, p => Vector3.Transform(p - off, Quaternion.Inverse(turn)).Y < -Thick / 2, [At(4, 0.5f, 0)], [.. Enumerable.Range(0, 200).Select(_ =>
+            var past = Past(scene, p => Vector3.Transform(p - off, Quaternion.Inverse(turn)).Y < -Thick / 2, [At(4.625f, 0.5f, 0)], [.. Enumerable.Range(0, 200).Select(_ =>
                 (At(0, 0.002f + 0.028f * random.NextSingle(), 3 * random.NextSingle() - 1.5f), Vector3.Transform(Vector3.UnitX, turn)))]);
             (bright, dark, shut) = (bright + past.Bright / Placings, dark + past.Dark / Placings, shut + past.Shut / Placings);
         }
@@ -1070,13 +1070,13 @@ public sealed class SweepTests(ITestOutputHelper output)
 
     // In the open a pixel reads the light of the cells about it where the eye has carried them,
     // here light that grows along one axis, and goes over into the next coarser cascade's between
-    // 11 and 21 cells from the eye. The coarser one holds twice the light, so the share of each
+    // 16 and 21 cells from the eye. The coarser one holds twice the light, so the share of each
     // shows.
     [CpuKernelFact]
     public void The_Light_Read_In_The_Open_Goes_Over_Into_The_Coarser_Cascades_With_The_Eyes_Distance()
     {
         Vector3 middle = new(20, -12, 8), eye = middle + new Vector3(1.1f, -0.7f, 0.4f);
-        GoesOver(OpenAir(middle, middle), eye, cells => (cells - 11) / 10);
+        GoesOver(OpenAir(middle, middle), eye, cells => (cells - 16) / 5);
     }
 
     // A cascade that trails the eye by 20 of its cells, as after a jump or under a small budget for
@@ -1086,7 +1086,7 @@ public sealed class SweepTests(ITestOutputHelper output)
     public void A_Place_Past_The_Side_Of_A_Cascade_That_Trails_The_Eye_Reads_The_Coarser_Ones_Light()
     {
         Vector3 eye = new(20, -12, 8);
-        GoesOver(OpenAir(eye - new Vector3(5, 0, 0), eye), eye, cells => cells / 10);
+        GoesOver(OpenAir(eye - new Vector3(5, 0, 0), eye), eye, cells => (cells - 5) / 5);
     }
 
     // The field's cascades are built finest first, so after a jump the coarser one may lie where

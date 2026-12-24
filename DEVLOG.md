@@ -18,9 +18,14 @@ Done that day
 - Item 79 at `00f2c422`. A cascade shifts where its steps together are short of its width.
 - Item 80 at `fe2980b6`. A thin wall turned out of line lets a lamp's light through.
 - Item 84 at `665e7f25`. Places that read no light at all.
+- Item 85 at `76ddfe37`. A turned face takes too little light where strong light comes from behind
+  it.
 
 Commits that day
 
+- `76ddfe3` A surface sends a small lamp's light as it lies at the surface and not at the cell's
+  middle, for which `ownLight` is handed the surface's point and a host finds the same point by the
+  new `surfaceBy`.
 - `39e08cc` A pixel on a turned face keeps its light where strong light crosses the cells from
   behind the face, and a new row holds that on a tilted wall.
 - `665e7f2` Walls thinner than a cell stand among the limits of what a pixel reads, and a test

@@ -228,7 +228,7 @@ The read has ten limits, in cells of the cascade a place is read from.
   line may show bands of it. A wall halfway between two axes takes 0.92 to 0.97 of it and one
   halfway between three 0.84 to 0.89. Beside a shadow that falls aslant a place may take 1.6 times
   it, by readings not committed. Other light on a wall between the axes may be read too bright or
-  too dark as well, 1.349 times what it is on the mean of a court's high wall that stands askew, and
+  too dark as well, 1.308 times what it is on the mean of a court's high wall that stands askew, and
   0.632 of it on a tilted wall where light from behind crosses only the cells within one of the
   wall, by readings not committed.
 

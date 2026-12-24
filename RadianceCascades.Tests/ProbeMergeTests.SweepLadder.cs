@@ -119,7 +119,7 @@ public sealed partial class ProbeMergeTests
             const float Left = 0.29f, Margin = 0.01f;
             var each = FloorBehindAThinWall();
             var scene = each.AtEngine!();
-            var (_, onto) = SweptScene(scene, each.Name, Quaternion.CreateFromYawPitchRoll(0.3f, 0.6f, 0));
+            var (_, onto) = SweptScene(scene, each.Name, Quaternion.CreateFromYawPitchRoll(0.3f, 0.6f, 0), new(0.583f, 0, 0));
             var past = scene.Parts.Single(p => p.Name == "the floor past it").Points;
             var lit = onto(past).Zip(past, (l, p) => l.Light + each.Traced(p.Item1, p.Item2)).Average();
             var behind = onto([(new(1.3f, 0.001f, 0), Vector3.UnitY)])[0].Light / lit;
@@ -167,11 +167,12 @@ public sealed partial class ProbeMergeTests
         }
 
         // A scene swept until it rests, with the rounds that took and the light onto places as
-        // lightOnto gives it. The volume is laid about the field's middle as the world's origin,
-        // so each cascade's corner lies whole cells from it whatever the scene's own middle is, and
-        // the scene may stand turned about that middle.
+        // lightOnto gives it to an eye, which lies at the field's middle if none is given. The
+        // volume is laid about that middle as the world's origin, so each cascade's corner lies
+        // whole cells from it whatever the scene's own middle is, and the scene may stand turned
+        // about it.
         private static (int Rounds, Func<(Vector3 Place, Vector3 Normal)[], (float Light, float Open)[]> Onto) SweptScene(LadderScene scene, string name,
-            Quaternion? turned = null)
+            Quaternion? turned = null, Vector3 eye = default)
         {
             var (turn, back) = (turned ?? Quaternion.Identity, Quaternion.Inverse(turned ?? Quaternion.Identity));
             var built = turned is null ? scene.Cells : scene.Turned!(turn);
@@ -196,7 +197,7 @@ public sealed partial class ProbeMergeTests
                 swept.Surfaces[2 * i + 1] = albedo;
             }
             swept.Change();
-            return (swept.Settle(bounce.Sky), at => swept.Onto(default, [.. at.Select(p => (Vector3.Transform(bounce.From(p.Place) - middle, turn), Vector3.Transform(p.Normal, turn)))]));
+            return (swept.Settle(bounce.Sky), at => swept.Onto(eye, [.. at.Select(p => (Vector3.Transform(bounce.From(p.Place) - middle, turn), Vector3.Transform(p.Normal, turn)))]));
         }
     }
 }
