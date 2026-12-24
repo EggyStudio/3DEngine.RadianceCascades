@@ -79,6 +79,11 @@ half a cell off the pixel's face and a cell farther out. Each read lies between 
 cells and mixes their light by how near each middle is, and the light goes on in a straight line
 from the two to the face itself.
 
+A cell holds the light onto six faces, one that looks up each axis and one that looks down it, and a
+pixel's face may lie between them. What a face takes over what its back does is the light's flow
+along its normal, which the six hold whole. What both its sides take alike is mixed from the three
+axes by the squares of its normal (`lightOnFace`).
+
 ```
      face      near read      far read
       |            a              b

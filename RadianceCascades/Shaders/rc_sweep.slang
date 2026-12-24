@@ -104,6 +104,25 @@ public interface ISweepSurfaces
     float3 ownLight(int cascade, int3 cell, float3 place, float3 normal, out float3 color);
 }
 
+// The light onto a face that looks along way, of unit length, from the light onto faces there that
+// look up the three axes and onto faces that look down them, a row an axis.
+//
+// What a face takes over what its back does is the flow of the light along its normal, which the
+// six hold whole for a face turned anyhow, so a small lamp's light comes whole onto a face between
+// two axes. The lesser of the two they hold along the axes alone. Between those it goes by the
+// squares of the normal, which add up to 1 and leave an even light as it is.
+public float3 lightOnFace(float3x3 over, float3x3 under, float3 way)
+{
+    float3 even = float3(0.0);
+    float3 flow = float3(0.0);
+    for (int a = 0; a < 3; a++)
+    {
+        even += way[a] * way[a] * min(over[a], under[a]);
+        flow += way[a] * (over[a] - under[a]);
+    }
+    return even + max(flow, 0.0);
+}
+
 // Where a cell's three steps up the axes lie in its uint of stops, past the 27 bits of the steps
 // about it, the bit of its steps out of the cascade, and the bit that its middle lies in a surface,
 // at the cell's own place among the 27. A cell in the air can have every step stopped, in the
@@ -596,9 +615,11 @@ void takeCoarser<V : ISweepVolume>(V volume, SweepPass pass, int3 cell)
 }
 
 // Works out the light the surface by a cell sends into it, its own and its color's share of the
-// light the cell last took toward it, and has the cascade swept where it moved past SweepBound. A
-// cell takes the light on a face turned between the axes from the three it faces, by the squares of
-// its normal.
+// light the cell last took toward it, and has the cascade swept where it moved past SweepBound.
+//
+// A cell takes the light on a face turned between the axes from the three it faces, by the squares
+// of its normal, and not by lightOnFace. In light from all about the one falls as far short as the
+// other goes over, and what goes over would come back and grow at every bounce.
 //
 // The light on it is that of the set of the ways the cascade was last swept along, which stands
 // for all of them, so a lamp put out stops lighting the surfaces once one set was swept without it.
@@ -682,7 +703,9 @@ float4 lightBetween<L : ISweepLight>(L volume, SweepPass pass, int cascade, int3
     uint stops = volume.stopsAt(storedIndex(pass, cascade, corner + home));
     at = clamp(at - 0.5, float3(home) - 0.95, float3(home) + 0.95);
     int3 least = int3(floor(at));
-    float4 light = float4(0.0);
+    float3x3 over = float3x3(0.0);
+    float3x3 under = float3x3(0.0);
+    float open = 0.0;
     for (int c = 0; c < 8; c++)
     {
         int3 by = int3(c & 1, (c >> 1) & 1, c >> 2);
@@ -692,12 +715,15 @@ float4 lightBetween<L : ISweepLight>(L volume, SweepPass pass, int cascade, int3
             continue;
         float3 near = lerp(1.0 - (at - float3(least)), at - float3(least), float3(by));
         float share = near.x * near.y * near.z;
-        light.w += share;
+        open += share;
+        int face = 6 * storedIndex(pass, cascade, corner + cell);
         for (int a = 0; a < 3; a++)
-            light.xyz += share * way[a] * way[a]
-                * lightOf(volume.totalAt(6 * storedIndex(pass, cascade, corner + cell) + 2 * a + (way[a] < 0.0 ? 1 : 0)));
+        {
+            over[a] += share * lightOf(volume.totalAt(face + 2 * a));
+            under[a] += share * lightOf(volume.totalAt(face + 2 * a + 1));
+        }
     }
-    return float4(light.xyz / max(light.w, 1e-6), light.w);
+    return float4(lightOnFace(over, under, way) / max(open, 1e-6), open);
 }
 
 // The light lightOnto reads of one cascade, with 1 in w, or 0 in all four where no cell about the

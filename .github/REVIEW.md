@@ -762,13 +762,36 @@ pointer. One commit an engine, after item 3's first part.
     0.0019 and 0.0013 at the 32 points.
 
     The ladder's other rows: the closed room under 0.005; the board and the door leaking no more
-    than the split; a lamp put out leaving none of its first bounce once every set had its turn,
-    and under a 20th of all its light by its cascade's 8th turn, 0.010 read against 0.102 with the
-    sum of the sets; two runs and two places drawing the same;
-    streaks, blur, the cascades' seam and a small lamp's light each a row of their own; and for the
-    lamps at the cells' middles the edge of a shadow and a face turned halfway between two axes,
-    since six sums give a light straight onto such a face 0.71 of itself. Where that face fails a
-    cell keeps the lamps' light with a direction.
+    than the split; a lamp put out leaving none of its first bounce once every set had its turn, and
+    under a 20th of all its light by its cascade's 8th turn, 0.010 read against 0.102 with the sum
+    of the sets; two runs and two places drawing the same; streaks, blur, the cascades' seam and a
+    small lamp's light each a row of their own; and for the lamps at the cells' middles the edge of
+    a shadow and a face turned halfway between two axes, since six sums give a light straight onto
+    such a face 0.71 of itself.
+
+    The lamps' sums are the host's, ruled on 2026-12-23 on a form of 83 lines that would work them
+    out in the module. A host's own pass writes six sums a cell, in the air too, since fog reads
+    them there, and only for the cells a changed lamp reaches. It adds them where the total is kept
+    (`keepTotal`) and takes them in what a surface sends of its own (`ownLight`). A pass in the
+    module would leave out the air, march for every lamp whenever a cascade wakes and take the last
+    lines the sweep has. The rows of a small lamp, of a shadow's edge and of a face halfway between
+    two axes read such sums from the tests' own hand.
+
+    What the module changes is the read of the six sums, where the halfway face fails. The lesser of
+    an axis's two sums counts as even light, by the square of the normal, and what one has over the
+    other as a direction, by the normal itself. A lone lamp and an even light come out whole, and a
+    face tilted by 45 degrees under half a sky at 1.12 of its light against 0.88. It is one
+    function, `lightOnFace`, for the pixel and for a host's `ownLight`, and a host times the pixel's
+    read of six sums in place of three. No number is fitted between the two reads.
+
+    What a surface reflects keeps the squares of the normal alone, ruled on 2026-12-24. With the new
+    read there too the ladder's mean and worst part went from 0.0149 and 0.0649 to 0.0161 and 0.0690
+    in the module's placing and from 0.0217 and 0.0836 to 0.0236 and 0.0890 in an engine's, since
+    the cells at an edge have a slanting normal and what they send too much comes back at every
+    bounce. The turned box scenes stand 0.062 and 0.053 from their traces with the present read,
+    0.038 and 0.036 with the new one in both places and 0.035 and 0.032 with it for the pixel alone.
+    The form for the pixel alone goes in where the ladder reads as before, and the README says why
+    the two reads differ.
 
     The code stays small enough to read in one sitting: the surface cells' own light, the sweep and
     the pixel's read, with one C# type for the volume's shape, its buffers and its turns; under
@@ -785,29 +808,47 @@ pointer. One commit an engine, after item 3's first part.
     lights, and light indoors and out at every cascade. Rough reflection reads the same volume
     later, under item 10; a mirror's sharp reflection is outside it.
 
-77. **A shifted cascade moves with its build's last part.** Written on 2026-12-23 from an engine's
-    walk with the sweep, where the slab a shift brings in, held empty until its build ends, showed
-    as flashes over 0.1 to 0.23 of the pixels in the median frame and over most of them in the
-    worst, the sky's light coming in through it. A whole build leaves the field as it was until its
-    last part. The plan gives a shift's axis and cells with the last part and moves the corner
-    there, `Unbuilt` goes with what the README and the shaders say of cells that wait, and `Whole`
-    loses its exception for the last cascade. The slab it resolves is one cell wider on the side of
-    the cells kept, since the seam and the pinch read the cells beside a cell and the outermost
-    layer was resolved with nothing past it, with a row for a sheet's foot in that layer. After item
-    75's mend of the read, in a commit of its own, with a row over a walk in which no cell of the
-    window is unbuilt, failing before.
+79. **A cascade shifts where its steps together are short of its width.** Written on 2026-12-23
+    from an engine's reading of the same plan. `ShiftOf` builds a cascade whole where it moved half
+    its width or more along any axis. A move along three axes shifts one axis after another, each
+    bringing in a slab as thick as its steps, so what it costs is the sum of the steps: at 32 steps
+    along one axis and none along the others a shift builds half of the cells a whole build does.
+    The bound becomes the sum of the three axes' steps, short of `Resolution`, with a row on both
+    sides of it that fails before. The cascades' jump mark, which lifts the budget to its most, is
+    cleared by a whole build alone, so an eye that jumps and comes back within the bound leaves it
+    set and every later frame builds on the lifted budget. It says what holds in the frame instead,
+    with a row that jumps for one frame, comes back, rests and moves one step. The comments at
+    `ShiftOf` and at the plan's head change with both. One commit, in the form that passed in an
+    engine on 2026-12-24.
 
-78. **`seamSheet` lends a plane that lies half a cell off to the last bit.** Written on 2026-12-23
-    from an engine's build, whose row of a sheet standing on a solid ground, both on the cells'
-    faces, passes on two systems and fails on a third. A cell in front of a solid's face takes a
-    sheet's plane from a cell beside it where the plane passes within half a cell of its middle,
-    read as `abs(offset) <= 0.5`. For a sheet on the cells' faces the offset is half a cell exactly,
-    the length and the way it is worked from are rounded, and a step over leaves the cell open and
-    light goes through along the foot. The comparison takes a margin of one 1024th of a cell, the
-    step a code keeps its distance in, as a named constant with that reason. The row gives a cell
-    beside a plane whose offset comes out one rounding step over a half, failing before, and one
-    clearly past the margin that still lends none. In a commit of its own, before item 75's mend of
-    the read if that still waits on its suite.
+    It also takes a lower cap on the raise. The budget rises to 16 times its base today, and single
+    frames then take several times what the rest take. `MostRaise` becomes 4, and the lift after a
+    jump keeps its 16 under a constant of its own, each with its reason. The row on the highest
+    budget and the line in CHEATSHEET.md change with it.
+
+80. **A thin wall turned out of line lets a lamp's light through.** Read on 2026-12-24. The middle
+    of the shadow behind a thin wall is at 0.05 of the lit light where the wall is turned by 45
+    degrees and at 0.16 where it stands askew, against 0.005 in the trace and 0.004 with the wall in
+    line. Both reads of the six sums show it. Three readings part the cause: the lamp's own sums in
+    the cells behind the wall with nothing swept, the swept light in those cells, and the pixel's
+    read against the cell it lies in. The split is read in the same scenes, since the new light may
+    leak no more than it does. The mend is the simplest form that brings the two turned walls to the
+    split's figure or to 0.01, whichever is higher, with both as rows, and the ladder's mean and
+    worst part no worse. Where the wall is thinner than the field's own cells can hold, the item
+    says at what thickness it holds and the README names that. It comes before item 81.
+
+81. **A lamp's light on a flat wall goes by where the wall lies among the cells.** Read on
+    2026-12-24. A wall in line with the axes, 8 cells from a small lamp, reads 1.00 to 1.27 of its
+    light over the placings an eighth of a cell apart. Where the layer of cells nearest the wall is
+    shut the near read takes the next layer's light, up to 1.1 cells off, and the line back to the
+    face counts for less. A wall a few degrees out of line goes through all those placings along its
+    length, so it shows as bands. The mend draws the line from where the cells read lie, with the
+    rise toward the wall bounded. It goes in as a commit of its own, after item 80, on three
+    conditions. The ladder's mean is no worse and its worst part no more than 0.001 up, in both
+    placings and with what a surface reflects as it is. A wall turned by 5 degrees, 8 cells from the
+    lamp, reads with a smaller spread along its length than before, as a row. Beside a lamp's shadow
+    that falls aslant, no place wider than a cell reads above the 1.50 it has today. Where one
+    fails, the README names the limit and no other form is tried.
 
 ## Verdicts
 
@@ -1052,3 +1093,44 @@ committed.
   more, which is out.
 - **What stands for such a body** is the part of item 75 on small lamps, an emitter an engine
   carries lit in closed form, which sends nothing into the ways.
+
+Item 75's read of the six sums is in, for the pixel and for a host's `ownLight`. `lightOnFace` takes
+the light's flow along the normal whole, and of what both sides of a face take alike the mix of the
+three axes by the squares of the normal. `sendFrom` reads as before. The kernel has 843 lines, 931
+with `SweepShape`. A pixel reads six sums a cell in place of three, which a host can time by this
+function alone. All figures but the ladder's are by readings not committed.
+
+- **The ladder** reads as before in all its parts and both placings, 0.0149 on the mean and 0.0649
+  at the most at the module's (the court's high wall) and 0.0217 and 0.0836 at an engine's (the
+  hall's far end). With `sendFrom` by the new read too it was 0.0161 and 0.0690, and 0.0236 and
+  0.0890, the same two parts the worst.
+- **The rows** take a lamp a cell wide, its sums worked out by the tests' host. The first reads the
+  light through `ownLight` as well, in all three facings, by what the wall sends of it.
+
+  | Row | Before | With `lightOnFace` |
+  |---|---|---|
+  | A wall 8 cells off, in line, the mean of a placing | 1.00 to 1.26 | 1.01 to 1.27 |
+  | The same halfway between two axes | 0.77 to 0.82 | 0.92 to 0.98 |
+  | The same halfway between three axes | 0.64 to 0.68 | 0.83 to 0.88 |
+  | A shadow's edge on a wall in line, cells off its place | -0.38 to 0.56 | -0.38 to 0.56 |
+  | The same halfway between two axes | -0.06 to 0.75 | -0.25 to 0.56 |
+  | A wall tilted 45 degrees under half a sky, less what it hides | 0.79 | 1.09 |
+
+- **Beside a shadow that falls aslant** a place reads up to 1.50 times the lamp's light on a wall in
+  line, as before, and up to 1.58 on one halfway between two axes, where it read 1.11. The README
+  names it.
+- **The box scenes turned in the field** lie nearer their trace, by the 24 parts of each turn.
+
+  | Turn | Before, the mean and the worst | The new read in both | It for the pixel alone |
+  |---|---|---|---|
+  | 45 degrees | 0.060, 0.319 | 0.039, 0.123 | 0.036, 0.128 |
+  | Askew | 0.061, 0.181 | 0.058, 0.238 | 0.051, 0.221 |
+
+  The worst part of both is the court's high wall but for the second reading at 45 degrees, where it
+  is the floor past the thin wall. Askew that part is farther off than before.
+
+Item 81 is read, and by its first condition the mend stays out. With the line drawn from where the
+cells read lie and the rise bounded, the ladder's worst part goes from 0.0649 to 0.0696 at the
+module's placing, where 0.001 was the bound, and from 0.0836 to 0.0840 at an engine's. The means go
+from 0.0149 to 0.0150 and from 0.0217 to 0.0215. The README names the limit, and no other form is
+tried.

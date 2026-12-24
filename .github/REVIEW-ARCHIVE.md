@@ -5,6 +5,32 @@ under its size.
 
 ## Items done
 
+77. **A shifted cascade moves with its build's last part.** Written on 2026-12-23 from an engine's
+    walk with the sweep, where the slab a shift brings in, held empty until its build ends, showed
+    as flashes over 0.1 to 0.23 of the pixels in the median frame and over most of them in the
+    worst, the sky's light coming in through it. A whole build leaves the field as it was until its
+    last part. The plan gives a shift's axis and cells with the last part and moves the corner
+    there, `Unbuilt` goes with what the README and the shaders say of cells that wait, and `Whole`
+    loses its exception for the last cascade. The slab it resolves is one cell wider on the side of
+    the cells kept, since the seam and the pinch read the cells beside a cell and the outermost
+    layer was resolved with nothing past it, with a row for a sheet's foot in that layer. After item
+    75's mend of the read, in a commit of its own, with a row over a walk in which no cell of the
+    window is unbuilt, failing before.
+
+    Done at `b3d8252`, pushed on 2026-12-23, its run green on every job.
+
+78. **`seamSheet` lends a plane that lies half a cell off to the last bit.** Written on 2026-12-23
+    from an engine's build, whose row of a sheet standing on a solid ground, both on the cells'
+    faces, passes on two systems and fails on a third. A cell in front of a solid's face takes a
+    sheet's plane from a cell beside it where the plane passes within half a cell of its middle,
+    read as `abs(offset) <= 0.5`. For a sheet on the cells' faces the offset is half a cell exactly,
+    the length and the way it is worked from are rounded, and a step over leaves the cell open and
+    light goes through along the foot. The comparison takes a margin of one 1024th of a cell, the
+    step a code keeps its distance in, as a named constant with that reason. The row gives a cell
+    beside a plane whose offset comes out one rounding step over a half, failing before, and one
+    clearly past the margin that still lends none. In a commit of its own, before item 75's mend of
+    the read if that still waits on its suite.
+
 Items closed with their notes as they stood on the review's page when they moved here.
 
 76. **The origins test measures the memory it needs, not once at its start.** Read on 2026-12-22: it

@@ -32,6 +32,10 @@ RWStructuredBuffer<float> surfaces;
 // its field lies at, in its cells from the world's origin.
 RWStructuredBuffer<float> corners;
 
+// The light an engine's lamp brings each cell, onto the faces that look up and down x, y and z in
+// turn, or one float where it has none.
+RWStructuredBuffer<float> lamps;
+
 // The eye, and for each place read where it lies, the normal of its face, the way it takes light
 // about, and the light read there with the share that was open.
 RWStructuredBuffer<float> points;
@@ -95,7 +99,7 @@ struct BufferVolume : ISweepVolume
         setup[12 + 2 * (at / (6 * size * size * size) % int(setup[2]))] += 1.0;
     }
     uint totalAt(int at) { return total[at]; }
-    void keepTotal(int at, uint light) { total[at] = light; }
+    void keepTotal(int at, uint light) { total[at] = lamps.getCount() > 1 ? packLight(lightOf(light) + lamps[at]) : light; }
     float3 entering(float3 way, int3 cell) { return float3(way.x > 0.0 && cell.x < 0 ? setup[9] : setup[10]); }
     uint movedAt(int cascade) { return moved[cascade]; }
     void keepMoved(int cascade, uint turn) { moved[cascade] = turn; }
@@ -111,7 +115,18 @@ struct GivenSurfaces : ISweepSurfaces
         int i = 2 * (((cascade * size + cell.z) * size + cell.y) * size + cell.x);
         setup[13 + 2 * cascade] += 1.0;
         color = float3(surfaces[i + 1]);
-        return float3(surfaces[i]);
+        if (lamps.getCount() <= 1)
+            return float3(surfaces[i]);
+        int3 at = (cell + cornerAt(cascade, 0)) & (size - 1);
+        int face = 6 * (((cascade * size + at.z) * size + at.y) * size + at.x);
+        float3x3 over;
+        float3x3 under;
+        for (int a = 0; a < 3; a++)
+        {
+            over[a] = float3(lamps[face + 2 * a]);
+            under[a] = float3(lamps[face + 2 * a + 1]);
+        }
+        return float3(surfaces[i]) + color * lightOnFace(over, under, normal) / 3.14159265;
     }
 }
 

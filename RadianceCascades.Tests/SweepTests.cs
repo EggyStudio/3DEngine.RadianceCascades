@@ -22,7 +22,7 @@ public sealed class SweepTests(ITestOutputHelper output)
         // The light each cell's surface sends of its own and the share it reflects, two floats.
         public float[] Surfaces { get; }
         private readonly float[] setup, shared = new float[3 * (9 * 9 * 9 + 3 * 512)], corners;
-        private float[] points = [0];
+        private float[] points = [0], lamps = [0];
         private readonly Dictionary<int, (float[] Cells, float[] Seconds)> moves = [];
         private float[] cells, seconds;
         private Action light = () => { };
@@ -85,7 +85,7 @@ public sealed class SweepTests(ITestOutputHelper output)
         }
 
         private void Run(int groups, int deep) =>
-            CpuKernel.Run("sweep_cpu.slang", ((uint)groups, (uint)groups, (uint)deep), setup, cells, seconds, Stops, Sent, Passed, Taken, shared, Total, Moved, Surfaces, corners, points);
+            CpuKernel.Run("sweep_cpu.slang", ((uint)groups, (uint)groups, (uint)deep), setup, cells, seconds, Stops, Sent, Passed, Taken, shared, Total, Moved, Surfaces, corners, lamps, points);
 
         // Has the next turns work the whole volume, as an engine does where it changed the scene.
         public void Change() => changed = turn;
@@ -149,6 +149,20 @@ public sealed class SweepTests(ITestOutputHelper output)
             Change();
         }
 
+        // Has the engine carry a lamp, the light it brings a place onto faces that look up the
+        // three axes and down them given.
+        public void Carry(Func<Vector3, (Vector3 Over, Vector3 Under)> lamp)
+        {
+            lamps = new float[Shape.Total];
+            Parallel.For(0, Shape.Cells, cell =>
+            {
+                var (at, (over, under)) = (6 * Stored(cell), lamp(MiddleOf(cell)));
+                for (int a = 0; a < 3; a++)
+                    (lamps[at + 2 * a], lamps[at + 2 * a + 1]) = (over[a], under[a]);
+            });
+            Change();
+        }
+
         // The red of the light a cell took toward an axis (takenOf).
         public float TakenAt(int cell, int axis, bool up) => Enumerable.Range(0, Shape.Sets).Sum(set =>
         {
@@ -162,7 +176,7 @@ public sealed class SweepTests(ITestOutputHelper output)
         {
             points = [eye.X, eye.Y, eye.Z, .. faces.SelectMany(f => new[] { f.Place.X, f.Place.Y, f.Place.Z, f.Normal.X, f.Normal.Y, f.Normal.Z, (way ?? f.Normal).X, (way ?? f.Normal).Y, (way ?? f.Normal).Z, 0, 0 })];
             setup[0] = 5;
-            CpuKernel.Run("sweep_cpu.slang", ((uint)faces.Count, 1, 1), setup, cells, seconds, Stops, Sent, Passed, Taken, shared, Total, Moved, Surfaces, corners, points);
+            CpuKernel.Run("sweep_cpu.slang", ((uint)faces.Count, 1, 1), setup, cells, seconds, Stops, Sent, Passed, Taken, shared, Total, Moved, Surfaces, corners, lamps, points);
             return [.. faces.Select((_, i) => (points[3 + 11 * i + 9], points[3 + 11 * i + 10]))];
         }
 
@@ -730,7 +744,7 @@ public sealed class SweepTests(ITestOutputHelper output)
     // The light of a small bright thing falls fast toward a wall a few cells behind it, and a
     // straight line through two reads of it ends at no light on a turned wall. Every cell here
     // holds the light a point sends to each of its sides, and the wall's light is read against the
-    // light of the sides its normal has at the place itself, so what is off is the read alone.
+    // light the point sends it at the place itself, so what is off is the read alone.
     [CpuKernelTheory]
     [InlineData(0.17f, 0)]
     [InlineData(0.1f, 0.4f)]
@@ -747,13 +761,158 @@ public sealed class SweepTests(ITestOutputHelper output)
             room.Total[6 * room.Stored(i / 6) + i % 6] = Swept.Packed(Onto(room.MiddleOf(i / 6), i % 6 / 2, i % 2 == 1));
         var places = Enumerable.Range(0, Along * Along).Select(i => At(-2, 0.11f + (i % Along - 63.5f) / 64, -0.07f + (i / Along - 63.5f) / 64)).ToArray();
         var seen = room.Onto(At(-1.5f, 0, 0), [.. places.Select(p => (p, normal))]);
-        var right = places.Select(p => Enumerable.Range(0, 3).Sum(a => normal[a] * normal[a] * Onto(p, a, normal[a] < 0))).ToArray();
+        var right = places.Select(p => Vector3.Dot(source - p, normal) / MathF.Pow(Vector3.Distance(source, p), 3)).ToArray();
         var least = seen.Select((s, i) => s.Light / right[i]).Min();
         var step = Enumerable.Range(0, seen.Length).Max(i => new[] { i % Along < Along - 1 ? i + 1 : i, i + Along < seen.Length ? i + Along : i }
             .Max(j => MathF.Abs(seen[j].Light - seen[i].Light) / right[i]));
-        var bare = seen.Select((s, i) => s.Light / Vector3.Dot(source - places[i], normal) * MathF.Pow(Vector3.Distance(source, places[i]), 3)).Min();
-        output.WriteLine($"{least:0.000} of the light there at the least, {bare:0.000} of the light on its normal, and a step of {step:0.000} at the most");
-        Assert.True(least > 0.5f && step < 0.12f && seen.All(p => p.Open == 1), $"{least} of the light there, a step of {step}");
+        output.WriteLine($"{least:0.000} of the light there at the least, and a step of {step:0.000} at the most");
+        Assert.True(least > 0.75f && step < 0.12f && seen.All(p => p.Open == 1), $"{least} of the light there, a step of {step}");
+    }
+
+    // A lamp an engine carries, a cube of light 1 of the half width given, and whether something
+    // stands between two places.
+    private sealed record Lamp(Vector3 Middle, float Half, Func<Vector3, Vector3, bool> Shut)
+    {
+        // Its light at a place onto faces that look up the three axes and down them, as an engine
+        // works it out, each of its faces a disc as wide and its shadow that of its middle.
+        public (Vector3 Over, Vector3 Under) Onto(Vector3 place)
+        {
+            var (over, under, area) = (Vector3.Zero, Vector3.Zero, 4 * Half * Half);
+            for (int a = 0; a < 3 && !Shut(place, Middle); a++)
+            {
+                var from = Middle - place;
+                var side = -MathF.Sign(from[a]);
+                from[a] += side * Half;
+                var light = area * MathF.Max(-side * from[a], 0) / (from.LengthSquared() + area / MathF.PI) / from.LengthSquared() * from;
+                (over, under) = (over + Vector3.Max(light, default), under + Vector3.Max(-light, default));
+            }
+            return (over, under);
+        }
+
+        // Its light on a face at a place, from every part of it the place sees, or from all of it.
+        public float On(Vector3 place, Vector3 normal, bool all = false)
+        {
+            const int Across = 8;
+            var light = 0f;
+            for (int i = 0; i < 6 * Across * Across; i++)
+            {
+                var (a, side) = (i % 3, i / 3 % 2 * 2 - 1);
+                Vector3 at = Middle, facing = default;
+                (at[a], facing[a]) = (at[a] + side * Half, side);
+                at[(a + 1) % 3] += Half * ((i / 6 % Across * 2 + 1f) / Across - 1);
+                at[(a + 2) % 3] += Half * ((i / 6 / Across * 2 + 1f) / Across - 1);
+                var to = at - place;
+                var (off, onto) = (Vector3.Dot(-to, facing), Vector3.Dot(to, normal));
+                if (off > 0 && onto > 0 && (all || !Shut(place, at)))
+                    light += off * onto / (to.LengthSquared() * to.LengthSquared()) * 4 * Half * Half / (Across * Across);
+            }
+            return light;
+        }
+    }
+
+    // A turn that takes x halfway between so many axes.
+    private static Quaternion Between(int axes) => axes == 1 ? Quaternion.Identity
+        : Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.PI / 4) * Quaternion.CreateFromAxisAngle(Vector3.UnitY, axes == 2 ? 0 : -MathF.Asin(1 / MathF.Sqrt(3)));
+
+    // A wall 8 cells from a small lamp whose light an engine adds to the sums takes that light
+    // whichever way it faces and wherever it lies among the cells, with no step where it lies an
+    // eighth of a cell farther on, and sends on the share it reflects.
+    [CpuKernelTheory]
+    [InlineData(1, 0.95f, 1.4f, 0.1f)]
+    [InlineData(2, 0.84f, 1.08f, 0.16f)]
+    [InlineData(3, 0.72f, 1f, 0.11f)]
+    public void A_Small_Lamps_Light_Comes_Onto_A_Wall_Whichever_Way_It_Faces(int axes, float least, float most, float bound)
+    {
+        const int Along = 33;
+        var (turn, reads) = (Between(axes), new List<float[]>());
+        var normal = Vector3.Transform(Vector3.UnitX, turn);
+        for (int k = 0; k < 8; k++)
+        {
+            var off = k / 32f * normal;
+            Vector3 At(float x, float y, float z) => off + Vector3.Transform(new(x, y, z), turn);
+            var room = new Swept(new(32, 2, 24), Boxed(1.9f, off, turn, 2, true));
+            var lamp = new Lamp(At(0.1f, 0.05f, -0.03f), 0.125f, (_, _) => false);
+            var wall = Enumerable.Range(0, room.Shape.Cells / 2).Where(i => Vector3.Dot(room.MiddleOf(i) - At(-1.9f, 0, 0), normal) is > 0 and < 0.3125f).ToArray();
+            foreach (var i in wall)
+                room.Surfaces[2 * i + 1] = 0.5f;
+            room.Carry(lamp.Onto);
+            room.Settle();
+            var places = Enumerable.Range(0, Along * Along).Select(i => At(-1.9f, (i % Along - 16) / 16f, (i / Along - 16) / 16f)).ToArray();
+            var seen = room.Onto(At(-1.5f, 0, 0), [.. places.Select(p => (p, normal))]);
+            reads.Add([.. seen.Select((s, i) => s.Light / lamp.On(places[i], normal))]);
+            var sent = wall.Where(i => Vector3.Distance(room.MiddleOf(i), At(-1.9f, 0, 0)) < 1 && Swept.Red(room.Sent[room.Stored(i)]) > 0)
+                .Select(i => Swept.Red(room.Sent[room.Stored(i)]) * MathF.PI / 0.5f / lamp.On(room.MiddleOf(i), normal)).ToArray();
+            Assert.True(sent.Length > 0 && sent.Min() > 0.9f && sent.Max() < 1.2f, $"{sent.Length} cells send {sent.DefaultIfEmpty().Min()} to {sent.DefaultIfEmpty().Max()} of their share");
+        }
+        var step = Enumerable.Range(0, 7).Max(k => reads[k].Zip(reads[k + 1], (a, b) => MathF.Abs(a - b)).Max());
+        output.WriteLine($"{reads.Min(r => r.Min()):0.000} to {reads.Max(r => r.Max()):0.000} of the lamp's light, {reads.Min(r => r.Average()):0.000} to {reads.Max(r => r.Average()):0.000} on the mean of a placing, and a step of {step:0.000} at the most");
+        Assert.True(reads.All(r => r.Min() > least && r.Max() < most) && step < bound, $"{reads.Min(r => r.Min())} to {reads.Max(r => r.Max())} of the lamp's light, a step of {step}");
+    }
+
+    // The shadow a board throws from such a lamp onto a wall 11 cells off ends near where it does,
+    // counted where half the lamp's light comes, whether the lamp stands straight before the wall
+    // or to its side. A cell past the edge none of the light is read.
+    [CpuKernelTheory]
+    [InlineData(1, false, 0.6f, 1.25f)]
+    [InlineData(2, false, 0.6f, 1.1f)]
+    [InlineData(1, true, 0.55f, 1.55f)]
+    [InlineData(2, true, 1.25f, 1.65f)]
+    public void The_Shadow_Of_A_Small_Lamp_Ends_Where_It_Falls(int axes, bool aslant, float bound, float most)
+    {
+        const int Along = 192, Lines = 5;
+        var (turn, board, edge, said) = (Between(axes), aslant ? -1 : -0.5f, aslant ? 0.3f : 0.1f, "");
+        var normal = Vector3.Transform(Vector3.UnitX, turn);
+        for (int k = 0; k < 4; k++)
+        {
+            var off = k / 16f * new Vector3(1, 1, 0);
+            Vector3 At(float x, float y, float z) => off + Vector3.Transform(new(x, y, z), turn);
+            bool Shut(Vector3 a, Vector3 b)
+            {
+                var (from, to) = (Vector3.Transform(a - off, Quaternion.Inverse(turn)), Vector3.Transform(b - off, Quaternion.Inverse(turn)));
+                var t = (board - from.X) / (to.X - from.X);
+                return t > 0 && t < 1 && (from + t * (to - from)).Y < edge;
+            }
+            var room = new Swept(new(32, 2, 24), Cascaded(2, scale => Faces(1.9f * scale, off * scale, turn, true)
+                .Concat(FieldReadTests.Quad(scale * At(board, -1.9f, -1.9f), scale * At(board, edge, -1.9f), scale * At(board, edge, 1.9f), scale * At(board, -1.9f, 1.9f)))));
+            var lamp = new Lamp(aslant ? At(0.5f, 1.5f, 0) : At(0.9f, 0, 0), 0.125f, Shut);
+            room.Carry(lamp.Onto);
+            room.Settle();
+            var places = Enumerable.Range(0, Lines * Along).Select(i => At(-1.9f, (i % Along - 95.5f) / 64, (i / Along - 2) * 0.27f)).ToArray();
+            var read = room.Onto(At(-1.5f, 0, 0), [.. places.Select(p => (p, normal))]).Select((s, i) => s.Light / lamp.On(places[i], normal, true)).ToArray();
+            var right = places.Select(p => lamp.On(p, normal) / lamp.On(p, normal, true)).ToArray();
+            // Where along a line the light first comes to a share of the lamp's, in cells.
+            float Comes(float[] of, int line, float share) => (Array.FindIndex(of, line * Along, Along, l => l >= share) - line * Along - 96) / 16f;
+            var ends = Enumerable.Range(0, Lines).Select(line => Comes(read, line, 0.5f) - Comes(right, line, 0.5f)).ToArray();
+            var dark = Enumerable.Range(0, read.Length).Where(i => (i % Along - 95.5f) / 16 < Comes(right, i / Along, 0.1f) - 1).Max(i => read[i]);
+            var line = $"the shadow ends {ends.Min():0.00} to {ends.Max():0.00} cells off, {dark:0.000} of the light a cell past it and {read.Max():0.00} of it at the most";
+            output.WriteLine(line);
+            if (ends.Any(e => MathF.Abs(e) > bound) || dark > 0.005f || read.Max() > most)
+                said += line + "\n";
+        }
+        Assert.True(said == "", said);
+    }
+
+    // A wall tilted halfway between two axes under half a sky of one light, whose sums hold the
+    // part of that sky the wall does not hide, reads the light of it on its normal.
+    [CpuKernelFact]
+    public void A_Tilted_Wall_Under_An_Even_Sky_Reads_Its_Light()
+    {
+        const int Ways = 200000;
+        var (turn, right, over, under) = (Between(2), 0f, Vector3.Zero, Vector3.Zero);
+        var normal = Vector3.Transform(Vector3.UnitX, turn);
+        for (int i = 0; i < Ways; i++)
+        {
+            var (y, about) = ((i + 0.5f) / Ways, i * 2.39996323f);
+            var way = new Vector3(MathF.Sqrt(1 - y * y) * MathF.Cos(about), y, MathF.Sqrt(1 - y * y) * MathF.Sin(about));
+            if (Vector3.Dot(way, normal) is var onto && onto > 0)
+                (right, over, under) = (right + onto, over + Vector3.Max(way, default), under + Vector3.Max(-way, default));
+        }
+        var room = new Swept(new(32, 2, 24), Boxed(1.9f, default, turn, 2, true));
+        room.Carry(_ => (over / Ways, under / Ways));
+        room.Settle();
+        var seen = room.Onto(default, [(Vector3.Transform(new Vector3(-1.9f, 0.1f, 0.1f), turn), normal)])[0].Light / right * Ways;
+        output.WriteLine($"{seen:0.000} of the sky's light");
+        Assert.InRange(seen, 0.9f, 1.1f);
     }
 
     // A wall across from the middle of a room lit at one end takes more light about a way tilted

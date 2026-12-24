@@ -22,6 +22,13 @@ Done that day
 
 Commits that day
 
+- `d89f827` The README says that a bright body a cell or two wide sends more or less light than it
+  has as it moves among the light sweep's cells.
+- `b3d8252` A cascade the eye moves is read where it was until the slab its move brings in is built.
+- `01b5c85` The pixel's read of the light sweep takes no light from past a thin floor or a near
+  wall.
+- `9be9e60` The cells by the foot of a sheet standing on a solid ground take its plane where its
+  offset comes out a rounding step past half a cell.
 - `71b769b` A pixel leaves a cascade that trails the eye before its side and takes no light from a
   coarser one that does not hold its place.
 - `30befbe` The README gives the light a small cube throws on a wall by the sweep as 0.6 to 1.3
