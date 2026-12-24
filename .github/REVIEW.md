@@ -1197,3 +1197,16 @@ under 20 GB after this one.
 
 After that run the pinch was made to ask the two cells inside before the one across, each only where
 the last leaves the answer open. The answer is the same, and the rows above pass on it.
+
+The jump's mark is in, item 79's small commit, in the engine's form. A cascade lifts the builds'
+budgets where the eye has gone past it by its whole box along one axis, or where it is to be built
+whole and the eye's way in this one frame is as long, the cells along the three axes added up.
+`GoesWhole` is asked by the shift and by the mark. No public member changes.
+
+Two rows hold it. A move of 24, 16 and 24 cells in one frame builds the finest cascade in that
+frame, and a move one snap shorter keeps the budget. The first half fails on the plan before. A
+cascade that falls 64 cells behind a walk along the three axes together keeps the budget, which
+passes on the plan before too and is held against the form that asked the whole way left.
+
+The whole suite ran on this change and the pinch's mend together. Its count and its three failures
+are in the pinch's reply above.
