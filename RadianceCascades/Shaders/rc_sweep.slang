@@ -51,9 +51,9 @@ public struct SweepPass
     public uint changed;
 }
 
-// What a pass that reads the volume's light binds of it (lightOnto), the steps to the cells about a
-// cell that a surface stops (sweepWalls, sweepStops) and the light a cell took toward each of the
-// six axes, + after - on each, along every way (packLight).
+// What a pass that reads the volume's light binds of it (lightOnto, lightAlongBoth), the steps to
+// the cells about a cell that a surface stops (sweepWalls, sweepStops) and the light a cell took
+// toward each of the six axes, + after - on each, along every way (packLight).
 public interface ISweepLight
 {
     uint stopsAt(int cell);
@@ -740,10 +740,10 @@ float3 lightOnPixel(float3x3 over, float3x3 under, float3 way)
     return max(squares, lightOnFace(over, under, way));
 }
 
-// The light toward way between the eight cells about a point counted in a cascade's cells from its
-// corner, by how near each one's middle lies, and in w the share of them open to the cell home.
-// The point stays near enough home for that one to have a share.
-float4 lightBetween<L : ISweepLight>(L volume, SweepPass pass, int cascade, int3 corner, int3 home, float3 at, float3 way)
+// The light toward each of two ways between the eight cells about a point counted in a cascade's
+// cells from its corner, by how near each one's middle lies, and in w the share of them open to the
+// cell home. The point stays near enough home for that one to have a share.
+float2x4 lightBetween<L : ISweepLight>(L volume, SweepPass pass, int cascade, int3 corner, int3 home, float3 at, float2x3 ways)
 {
     uint stops = volume.stopsAt(storedIndex(pass, cascade, corner + home));
     at = clamp(at - 0.5, float3(home) - 0.95, float3(home) + 0.95);
@@ -768,13 +768,14 @@ float4 lightBetween<L : ISweepLight>(L volume, SweepPass pass, int cascade, int3
             under[a] += share * lightOf(volume.totalAt(face + 2 * a + 1));
         }
     }
-    return float4(lightOnPixel(over, under, way) / max(open, 1e-6), open);
+    return float2x4(float4(lightOnPixel(over, under, ways[0]) / max(open, 1e-6), open),
+        float4(lightOnPixel(over, under, ways[1]) / max(open, 1e-6), open));
 }
 
-// The light lightOnto reads of one cascade, with 1 in w, or 0 in all four where no cell about the
-// place is open to it. The field is read in the place's own cascade, here finer, since a cell twice
-// as wide may take a place on a thin floor for one under it.
-float4 lightIn<F : IFieldVolume, L : ISweepLight>(F field, L volume, SweepPass pass, int cascade, int finer, float3 place, float3 normal, float3 way)
+// The light lightAlongBoth reads of one cascade, with 1 in w, or 0 throughout where no cell about
+// the place is open to it. The field is read in the place's own cascade, here finer, since a cell
+// twice as wide may take a place on a thin floor for one under it.
+float2x4 lightIn<F : IFieldVolume, L : ISweepLight>(F field, L volume, SweepPass pass, int cascade, int finer, float3 place, float3 normal, float2x3 ways)
 {
     float4 oc = field.cornerAndCell(cascade);
     // The cell about the place whose stops say which of the others are open to it has to be clear
@@ -805,7 +806,7 @@ float4 lightIn<F : IFieldVolume, L : ISweepLight>(F field, L volume, SweepPass p
     // A push off a box may send the point back through a thin wall that the face is on, to cells
     // that hold the light behind it.
     if (d < SheetHalf || dot(from - face, normal) < 0.0)
-        return float4(0.0);
+        return float2x4(0.0);
     // The lift passes a sheet that hangs nearer the face than it is long, and the pushes go on away
     // from that sheet, whose far side the field cannot tell from its near one. The cells there hold
     // the far side's light, so nothing is read where a surface lies on the way back to the face.
@@ -814,7 +815,7 @@ float4 lightIn<F : IFieldVolume, L : ISweepLight>(F field, L volume, SweepPass p
     float3 back = normalize(face - from) * cell / oc.w;
     for (float t = 2.0 * MarchHit; push > 0 && dot(from + t * back - face, normal) > SweepBack * cell / oc.w; t += 2.0 * MarchHit)
         if (fieldDistanceSheetIn(field, finer, oc.xyz + (from + t * back) * oc.w) < MarchHit * cell)
-            return float4(0.0);
+            return float2x4(0.0);
     int3 home = clamp(int3(floor(from)), 0, pass.size - 1);
     int3 corner = int3(round(oc.xyz / oc.w));
     // The light is read half a cell off the face and a cell further out, and carried on in a
@@ -825,18 +826,23 @@ float4 lightIn<F : IFieldVolume, L : ISweepLight>(F field, L volume, SweepPass p
     // Neither read lies at the pushed point, which moves at once where a push sets in and would
     // draw a line along the edge.
     float off = own - MarchHit;
-    float4 near = lightBetween(volume, pass, cascade, corner, home, face + off * normal, way);
-    float4 far = lightBetween(volume, pass, cascade, corner, home, face + (off + 1.0) * normal, way);
-    if (near.w <= 0.0)
-        return float4(0.0);
-    // Where cells are shut off the open ones stand in for them, and a read lies elsewhere than the
-    // line has it, so the line counts for less by the share of each read that is open.
-    float3 more = off * near.w * far.w * (near.xyz - far.xyz);
-    // Beside a small bright thing the light falls so fast toward the face that a line would end at
-    // no light or under it. It ends on a curve there that leaves the near read by the line's slope
-    // and never comes to 0.
-    float3 falls = near.xyz * near.xyz / max(near.xyz - more, float3(1e-20));
-    return float4(select(more < 0.0, falls, near.xyz + more), 1.0);
+    float2x4 light = lightBetween(volume, pass, cascade, corner, home, face + off * normal, ways);
+    float2x4 far = lightBetween(volume, pass, cascade, corner, home, face + (off + 1.0) * normal, ways);
+    if (light[0].w <= 0.0)
+        return float2x4(0.0);
+    for (int w = 0; w < 2; w++)
+    {
+        // Where cells are shut off the open ones stand in for them, and a read lies elsewhere than
+        // the line has it, so the line counts for less by the share of each read that is open.
+        float4 near = light[w];
+        float3 more = off * near.w * far[w].w * (near.xyz - far[w].xyz);
+        // Beside a small bright thing the light falls so fast toward the face that a line would end
+        // at no light or under it. It ends on a curve there that leaves the near read by the line's
+        // slope and never comes to 0.
+        float3 falls = near.xyz * near.xyz / max(near.xyz - more, float3(1e-20));
+        light[w] = float4(select(more < 0.0, falls, near.xyz + more), 1.0);
+    }
+    return light;
 }
 
 // Between how many cells from the eye, on the axis it lies farthest along, a cascade's light goes
@@ -861,14 +867,16 @@ float outOf<F : IFieldVolume>(F field, SweepPass pass, int cascade, float3 eye, 
     return max(far.x, max(far.y, far.z));
 }
 
-// The light a face at place takes about way, in xyz, with 1 in w, or 0 in all four where surfaces
-// shut every cell of its cascade about it. The face looks along normal, on whose side of it the
-// light is read, and an engine gives the normal it shades with as way, so a normal map shapes this
-// light too. Both are of unit length. Where w is 0 a caller takes a neighbor's light. The coarser
+// The light a face at place takes about each of two ways, in xyz, with 1 in w, or 0 throughout
+// where surfaces shut every cell of its cascade about it. The face looks along normal, on whose
+// side of it the light is read, and an engine gives the normal it shades with as the first way, so
+// a normal map shapes this light too, and as the second the way its view is mirrored along, for a
+// reflection. All are of unit length. The ways do not change where the light is read, so the field
+// and the cells are read once for both. Where w is 0 a caller takes a neighbor's light. The coarser
 // cascade's does not stand in, since its cells lie as near the same walls and see past more of
 // them, so its light comes into a narrow dark gap.
-public float4 lightOnto<F : IFieldVolume, L : ISweepLight>(F field, L volume, SweepPass pass, float3 eye, float3 place, float3 normal,
-    float3 way)
+public float2x4 lightAlongBoth<F : IFieldVolume, L : ISweepLight>(F field, L volume, SweepPass pass, float3 eye, float3 place, float3 normal,
+    float2x3 ways)
 {
     int cascade = 0;
     float most = outOf(field, pass, cascade, eye, place);
@@ -880,11 +888,19 @@ public float4 lightOnto<F : IFieldVolume, L : ISweepLight>(F field, L volume, Sw
     // After a jump the coarser cascade may lie where the eye was and not hold the place.
     bool goes = cascade + 1 < pass.cascades && outOf(field, pass, cascade + 1, eye, place) < SweepReach;
     float over = goes ? saturate((most - SweepFade) / (SweepReach - SweepFade)) : 0.0;
-    float4 light = lightIn(field, volume, pass, cascade, cascade, place, normal, way);
-    if (over > 0.0 && light.w > 0.0)
+    float2x4 light = lightIn(field, volume, pass, cascade, cascade, place, normal, ways);
+    if (over > 0.0 && light[0].w > 0.0)
     {
-        float4 wider = lightIn(field, volume, pass, cascade + 1, cascade, place, normal, way);
-        light.xyz = lerp(light.xyz, wider.xyz, over * wider.w);
+        float2x4 wider = lightIn(field, volume, pass, cascade + 1, cascade, place, normal, ways);
+        for (int w = 0; w < 2; w++)
+            light[w].xyz = lerp(light[w].xyz, wider[w].xyz, over * wider[w].w);
     }
     return light;
+}
+
+// The same about one way.
+public float4 lightOnto<F : IFieldVolume, L : ISweepLight>(F field, L volume, SweepPass pass, float3 eye, float3 place, float3 normal,
+    float3 way)
+{
+    return lightAlongBoth(field, volume, pass, eye, place, normal, float2x3(way, way))[0];
 }

@@ -59,7 +59,8 @@ public sealed partial class ProbeMergeTests
         // light as an engine draws it, from an eye at the field's middle. Every scene runs where
         // RC_LADDER is set (RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
         // FullyQualifiedName~SweptScenes), and elsewhere, as in the build's run, the court alone,
-        // whose light changes most over the first cells before a wall.
+        // whose light changes most over the first cells before a wall. At every place one call for
+        // two ways gives the light a call for each does and reads the field as often as one.
         [CpuKernelFact]
         public void The_Sweeps_Light_Stands_Near_The_Trace_In_The_Scenes_The_Merges_Are_Read_Over()
         {
@@ -75,12 +76,14 @@ public sealed partial class ProbeMergeTests
             });
             var jobs = scenes.SelectMany(s => Enum.GetValues<Configuration>().Select(c => (Configuration: c, Each: s))).ToArray();
             var read = new (string Said, bool Holds, float[] Distances)[jobs.Length];
+            var apart = new int[jobs.Length];
             Parallel.For(0, jobs.Length, new ParallelOptions { MaxDegreeOfParallelism = 4 }, j =>
             {
                 var (configuration, each) = jobs[j];
                 var scene = configuration == Configuration.Engine ? each.AtEngine!() : each;
                 var (points, lit) = LadderPoints(scene);
-                var (swept, onto) = SweptScene(scene, each.Name);
+                var (swept, onto, along) = SweptScene(scene, each.Name);
+                apart[j] = along(points).Count(l => !l.Same || l.Reads != l.Alone);
                 var light = onto(points).Zip(traced[each.Name].Own, (l, own) => CarriedLamp(each.Name) is null ? l.Light : l.Light + own).ToArray();
                 var (ratios, litLight) = ReadParts(scene, light, traced[each.Name].Light);
                 var far = ratios.Select(r => (r.Dim, Far: r.Dim ? 0 : MathF.Abs(MathF.Log(r.Value)))).ToArray();
@@ -104,6 +107,7 @@ public sealed partial class ProbeMergeTests
                 Assert.True(!whole || all.Average() <= (configuration == Configuration.Engine ? MeanAtEngine : Mean), $"{configuration}'s mean is {all.Average()}");
             }
             Assert.True(read.All(r => r.Holds), string.Join("; ", read.Where(r => !r.Holds).Select(r => r.Said)));
+            Assert.All(apart, places => Assert.Equal(0, places));
         }
 
         // The floor close behind a thin wall beside a lamp, the scene tipped among the cells and
@@ -119,7 +123,7 @@ public sealed partial class ProbeMergeTests
             const float Left = 0.29f, Margin = 0.01f;
             var each = FloorBehindAThinWall();
             var scene = each.AtEngine!();
-            var (_, onto) = SweptScene(scene, each.Name, Quaternion.CreateFromYawPitchRoll(0.3f, 0.6f, 0), new(0.583f, 0, 0));
+            var (_, onto, _) = SweptScene(scene, each.Name, Quaternion.CreateFromYawPitchRoll(0.3f, 0.6f, 0), new(0.583f, 0, 0));
             var past = scene.Parts.Single(p => p.Name == "the floor past it").Points;
             var lit = onto(past).Zip(past, (l, p) => l.Light + each.Traced(p.Item1, p.Item2)).Average();
             var behind = onto([(new(1.3f, 0.001f, 0), Vector3.UnitY)])[0].Light / lit;
@@ -167,11 +171,12 @@ public sealed partial class ProbeMergeTests
         }
 
         // A scene swept until it rests, with the rounds that took and the light onto places as
-        // lightOnto gives it to an eye, which lies at the field's middle if none is given. The
-        // volume is laid about that middle as the world's origin, so each cascade's corner lies
-        // whole cells from it whatever the scene's own middle is, and the scene may stand turned
-        // about it.
-        private static (int Rounds, Func<(Vector3 Place, Vector3 Normal)[], (float Light, float Open)[]> Onto) SweptScene(LadderScene scene, string name,
+        // lightOnto gives it to an eye, which lies at the field's middle if none is given, and as
+        // one call gives it along two ways. The volume is laid about that middle as the world's
+        // origin, so each cascade's corner lies whole cells from it whatever the scene's own middle
+        // is, and the scene may stand turned about it.
+        private static (int Rounds, Func<(Vector3 Place, Vector3 Normal)[], (float Light, float Open)[]> Onto,
+            Func<(Vector3 Place, Vector3 Normal)[], (float Light, float Mirrored, bool Same, int Reads, int Alone)[]> Along) SweptScene(LadderScene scene, string name,
             Quaternion? turned = null, Vector3 eye = default)
         {
             var (turn, back) = (turned ?? Quaternion.Identity, Quaternion.Inverse(turned ?? Quaternion.Identity));
@@ -197,7 +202,9 @@ public sealed partial class ProbeMergeTests
                 swept.Surfaces[2 * i + 1] = albedo;
             }
             swept.Change();
-            return (swept.Settle(bounce.Sky), at => swept.Onto(eye, [.. at.Select(p => (Vector3.Transform(bounce.From(p.Place) - middle, turn), Vector3.Transform(p.Normal, turn)))]));
+            (Vector3, Vector3)[] Placed((Vector3 Place, Vector3 Normal)[] at) =>
+                [.. at.Select(p => (Vector3.Transform(bounce.From(p.Place) - middle, turn), Vector3.Transform(p.Normal, turn)))];
+            return (swept.Settle(bounce.Sky), at => swept.Onto(eye, Placed(at)), at => swept.Along(eye, Placed(at)));
         }
     }
 }

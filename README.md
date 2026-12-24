@@ -140,7 +140,7 @@ library's functions, and the engine keeps its bindings, its threads and its atom
 | `IStoreLight` | Reads and keeps the store's light, each probe's light along each of its ways with the share let through, kept from frame to frame, and past it the light merged from the cascades above, the finest's first along the second cascade's ways, in five buffers on the least device, the own light and the coarse cascades' merged light each cut at `splitLightCut`, split where `splitLightFirst` at the cut and over every cascade ends and where `splitMergedFirst` at the second cascade and at the cut ends past it | the split cascades' passes |
 | `ISplitChanges` | Gives the boxes of the world whose surfaces or light changed at a frame, a build's box of the field plan grown by its cell, a lamp's place grown by its range, the field's extent for the sun or the sky, which `NoSplitChanges` gives none of | `keepSplitLight` |
 | `ISweepVolume` | Reads and keeps the swept volume's six buffers, the steps a surface stops about each cell, the light its surface sends along each set of the ways, the light a cell took toward each of the six axes along each set of the ways, the sum of those sets, the light blocks pass on and the last turn in which the light each cascade's surfaces send moved, the last by atomics, with the light that comes in past the coarsest cascade and where each cascade's corner lies and lay in its last turn | `sweepStops`, `sendLight`, `sweepBlock`, `sumSets` |
-| `ISweepLight` | Reads the two of those buffers that hold what a pixel takes, the steps a surface stops about each cell and the sum of the light a cell took toward each axis, so a pass that draws binds these two alone | `lightOnto` |
+| `ISweepLight` | Reads the two of those buffers that hold what a pixel takes, the steps a surface stops about each cell and the sum of the light a cell took toward each axis, so a pass that draws binds these two alone | `lightOnto`, `lightAlongBoth` |
 | `ISweepSurfaces` | Shades the surface nearest a cell, the light it sends of its own and the share of the light on it that it reflects | `sendLight` |
 | `ISweepGroup` | Gives a thread group's lanes, its barrier, its shared memory, 27,180 bytes, and the first thread's value to all of them, which WGSL reads through `workgroupUniformLoad` | `sendLight`, `sweepBlock`, `sumSets` |
 
@@ -161,15 +161,19 @@ one of 24 and four times the turns to answer a change. A frame works one, two or
 which `Deep` explains. `sweep_hand_kernel.slang` among the tests' kernels gives each interface over
 buffers.
 
-An engine lights a pixel by one call, `lightOnto`, in whichever pass it shades in, with the eye the
-cascades lie about, the place seen, the normal of its face, which places the read, and the way the
-light is taken about, the normal the pixel is shaded with, so a normal map shapes this light too. It
-gives the light and a 1 beside it, or a 0 where walls shut every cell about the place, and an engine
-takes a neighboring pixel's light there and nowhere else. A thin leaf's far side is asked with both
-normals turned about, and fog takes the light onto the six axes, added up over 6 pi. The call reads
-the field's distance once at most pixels, in each of the one or two cascades it reads. By an edge it
-reads it 15 times there and up to 20 more on the way back to the face, by readings not committed.
-`sweep_read_hand_kernel.slang` among the tests' kernels binds it.
+An engine lights a pixel by one call, `lightOnto` about one way or `lightAlongBoth` about two, in
+whichever pass it shades in, with the eye the cascades lie about, the place seen, the normal of its
+face, which places the read, and the way the light is taken about, the normal the pixel is shaded
+with, so a normal map shapes this light too. It gives the light and a 1 beside it, or a 0 where
+walls shut every cell about the place, and an engine takes a neighboring pixel's light there and
+nowhere else. A pixel that also mirrors takes it by `lightAlongBoth`, about that normal and about
+the way its view is mirrored along. The place is found once for both, so the field and the volume's
+two buffers are read as often as for one, and each light is to the bit what `lightOnto` gives about
+that way alone. A thin leaf's far side is asked with both normals turned about, and fog takes the
+light onto the six axes, added up over 6 pi. Either call reads the field's distance once at most
+pixels, in each of the one or two cascades it reads. By an edge it reads it 15 times there and up to
+20 more on the way back to the face, by readings not committed. `sweep_read_hand_kernel.slang` among
+the tests' kernels binds `lightAlongBoth`.
 
 The read has ten limits, in cells of the cascade a place is read from.
 

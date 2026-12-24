@@ -189,6 +189,22 @@ public sealed class SweepTests(ITestOutputHelper output)
             return [.. faces.Select((_, i) => (points[3 + 11 * i + 9], points[3 + 11 * i + 10]))];
         }
 
+        // The red of the light onto the same faces about their normals and about the ways an eye's
+        // view is mirrored along at them, both by one call (lightAlongBoth), whether each bit is
+        // the one a call for each way gives, and how often the one call and a call for the normal
+        // alone read the field.
+        public (float Light, float Mirrored, bool Same, int Reads, int Alone)[] Along(Vector3 eye, IReadOnlyList<(Vector3 Place, Vector3 Normal)> faces)
+        {
+            points = [eye.X, eye.Y, eye.Z, .. faces.SelectMany(f =>
+            {
+                var mirrored = Vector3.Reflect(Vector3.Normalize(f.Place - eye), f.Normal);
+                return new[] { f.Place, f.Normal, f.Normal, mirrored }.SelectMany(v => new[] { v.X, v.Y, v.Z }).Concat(new float[5]);
+            })];
+            setup[0] = 7;
+            CpuKernel.Run("sweep_cpu.slang", ((uint)faces.Count, 1, 1), setup, cells, seconds, Stops, Sent, Passed, Taken, shared, Total, Moved, Surfaces, corners, lamps, points);
+            return [.. points.Skip(3).Chunk(17).Select(p => (p[12], p[13], p[14] == 0, (int)p[15], (int)p[16]))];
+        }
+
         // The red of the light a uint packs (lightOf).
         public static float Red(uint light) => (light & 511) * MathF.Pow(2, (int)(light >> 27) - 24);
 
@@ -1054,6 +1070,38 @@ public sealed class SweepTests(ITestOutputHelper output)
         var said = FormattableString.Invariant($"{bright:P2} of the places on the wall take the light behind it, and {shut:P1} are shut");
         output.WriteLine(said);
         Assert.True(bright <= 0.001, said);
+    }
+
+    // One call for two ways gives a pixel the light a call for each does, to the bit, and reads the
+    // field as often as one of them, once in each cascade it reads where the wall is open. A box
+    // stands on the wall, so places by its foot are pushed off it, and the eye lies so far to a
+    // side that the far places read two cascades. Every face of a cell holds a light of its own, so
+    // no two ways read the same.
+    [CpuKernelFact]
+    public void One_Call_Gives_The_Light_Along_Two_Ways_As_A_Call_For_Each_Does_And_Reads_The_Field_Once()
+    {
+        const float Cell = 0.25f, Side = 0.6f, Wide = 2.4f, Open = 3 * Cell;
+        var random = new Random(5);
+        var scene = new Swept(new(32, 2, 24), Cascaded(2, scale =>
+            FieldReadTests.Quad(new(0, -Wide, -Wide), new(0, Wide, -Wide), new(0, Wide, Wide), new(0, -Wide, Wide))
+                .Concat(Outsides(new(0, -Side, -Side), new(0.75f, Side, Side)))
+                .Select(t => (scale * t.A, scale * t.B, scale * t.C, t.DoubleSided))));
+        for (int i = 0; i < scene.Total.Length; i++)
+            scene.Total[i] = Swept.Packed(random.NextSingle());
+        float FromBox(Vector3 p) => MathF.Max(MathF.Abs(p.Y), MathF.Abs(p.Z)) - Side;
+        var eye = new Vector3(1, -3, 0);
+        (Vector3 Place, Vector3 Normal)[] faces = [.. Enumerable.Range(0, 4000)
+            .Select(_ => (new Vector3(0.0005f, (Wide - Open) * (random.NextSingle() * 2 - 1), (Wide - Open) * (random.NextSingle() * 2 - 1)), Vector3.UnitX))
+            .Where(f => FromBox(f.Item1) > 0)];
+        var seen = scene.Along(eye, faces);
+        var open = seen.Zip(faces).Where(s => FromBox(s.Second.Place) > Open).ToArray();
+        var far = open.Count(s => s.Second.Place.Y - eye.Y > 16 * Cell);
+        output.WriteLine($"{seen.Count(s => !s.Same)} of {seen.Length} places read another light by one call, {open.Length} lie open and {far} of those read two cascades, "
+            + $"and by the box a call reads the field {seen.Max(s => s.Alone)} times at the most");
+        Assert.All(seen, s => Assert.True(s.Same && s.Reads == s.Alone, $"{s}"));
+        Assert.All(open, s => Assert.Equal(s.Second.Place.Y - eye.Y > 16 * Cell ? 2 : 1, s.First.Reads));
+        Assert.True(far > 100 && open.Length - far > 100 && seen.Max(s => s.Alone) > 10);
+        Assert.True(seen.Count(s => s.Light != s.Mirrored) > 0.9 * seen.Length);
     }
 
     // The foot of a wall takes none of the bright light under its floor, six tenths of a cell

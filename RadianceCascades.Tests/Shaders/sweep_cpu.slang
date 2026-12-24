@@ -2,7 +2,8 @@
 // the lanes a device gives a thread each. Passes 0 and 1 read the steps a surface stops from the
 // field, a thread a cell, pass 2 works out the light the surfaces of a turn send, pass 3 sweeps a
 // wave of it and pass 4 adds up what a pixel reads, a thread a block. Pass 5 reads the light onto a
-// face, a thread a place, and pass 6 finds the point of the surface by each cell, a thread a cell.
+// face, a thread a place, pass 6 finds the point of the surface by each cell, a thread a cell, and
+// pass 7 reads the light onto a face along two ways by one call and by one for each.
 import rc_sweep;
 
 // The pass, the cells along a side, the cascades, the ways, the cascade, the wave, the turn, the
@@ -37,7 +38,10 @@ RWStructuredBuffer<float> corners;
 RWStructuredBuffer<float> lamps;
 
 // The eye, and for each place read where it lies, the normal of its face, the way it takes light
-// about, and the light read there with the share that was open. In pass 6 the points it finds.
+// about, and the light read there with the share that was open. In pass 6 the points it finds. In
+// pass 7 each place keeps a second way after the first, and then the light along both by one call,
+// whether a bit of it is another than a call for each way gives, and how often the one call and a
+// call for the first way alone read the field.
 RWStructuredBuffer<float> points;
 float3 pointAt(int i) { return float3(points[i], points[i + 1], points[i + 2]); }
 
@@ -46,6 +50,9 @@ int3 cornerAt(int cascade, int which)
     int i = 9 * cascade + 3 * which;
     return int3(int(corners[i]), int(corners[i + 1]), int(corners[i + 2]));
 }
+
+// How often this thread has read the field's distance.
+static int asked = 0;
 
 struct BuiltField : IFieldVolume
 {
@@ -63,6 +70,7 @@ struct BuiltField : IFieldVolume
     }
     float4 between(int cascade, float3 at)
     {
+        asked++;
         float3 q = at - 0.5;
         int3 base = int3(floor(q));
         float3 f = q - float3(base);
@@ -176,6 +184,21 @@ void test(uint3 id : SV_DispatchThreadID)
         float3 found = surfaceBy(field, pass.cascade, at, stops[cellIndex(volume, pass, at)], normal);
         for (int a = 0; a < 3; a++)
             points[i + a] = found[a];
+    }
+    else if (setup[0] == 7.0)
+    {
+        int i = 3 + 17 * at.x;
+        float2x3 ways = float2x3(pointAt(i + 6), pointAt(i + 9));
+        int before = asked;
+        float2x4 both = lightAlongBoth(field, volume, pass, pointAt(0), pointAt(i), pointAt(i + 3), ways);
+        points[i + 15] = float(asked - before);
+        before = asked;
+        float4 first = lightOnto(field, volume, pass, pointAt(0), pointAt(i), pointAt(i + 3), ways[0]);
+        points[i + 16] = float(asked - before);
+        float4 second = lightOnto(field, volume, pass, pointAt(0), pointAt(i), pointAt(i + 3), ways[1]);
+        points[i + 12] = both[0].x;
+        points[i + 13] = both[1].x;
+        points[i + 14] = any(asuint(both[0]) != asuint(first)) || any(asuint(both[1]) != asuint(second)) ? 1.0 : 0.0;
     }
     else
     {

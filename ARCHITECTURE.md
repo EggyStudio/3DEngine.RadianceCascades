@@ -76,9 +76,10 @@ along the edge may be whole in one of them alone.
 ## What a pixel reads
 
 `lightOnto` gives a pixel its light, toward the normal the pixel is shaded with, out of two reads,
-half a cell off the pixel's face and a cell farther out. Each read lies between the middles of eight
-cells and mixes their light by how near each middle is, and the light goes on in a straight line
-from the two to the face itself.
+half a cell off the pixel's face and a cell farther out. `lightAlongBoth` gives it out of the same
+two reads toward a second way as well, the one the pixel's view is mirrored along. Each read lies
+between the middles of eight cells and mixes their light by how near each middle is, and the light
+goes on in a straight line from the two to the face itself.
 
 A cell holds the light onto six faces, one that looks up each axis and one that looks down it, and a
 pixel's face may lie between them. What a face takes over what its back does is the light's flow

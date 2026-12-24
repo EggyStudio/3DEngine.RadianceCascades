@@ -5,6 +5,49 @@ under its size.
 
 ## Items done
 
+87. **A read past a wall close to the face.** Done at `4d530cc9`, pushed on 2026-12-24, its run
+    green on every job. Written on 2026-12-24 after item 86, rewritten the same day. The README's
+    first limit has a face closer than three quarters of a cell to a wall take the light behind it.
+    In an engine's closed room with boxes 771 texels read black with 1 in w, and at every one the
+    point they are read from has left the room, well clear, by one push or two.
+
+    No surface lies between such a point and its cell's middle, so the cell asked is not the fault.
+    The way back ends `SweepBack` before the face, and 462 of 772 pass a wall 0.56 of a cell off it.
+    At 182 the straight way back meets nothing, and at 125 only what lies under 0.3 off the face, as
+    a good read's does. So a longer way back finds 6 in 10 at the most. Beside the same box 582
+    texels read 2.9 times too bright, their point pushed along the gap into the open.
+
+    A walk along the point's own path, the lift and then each push, is out. Counted in an engine's
+    two rooms it catches 53 and 68 in 100 of the dark reads and shuts 4.7 and 3.8 in 100 of the good
+    ones. No form reads the field more.
+
+    **Two ways lead through**, read on 2026-12-24 in four pairings of walls. A thin wall that faces
+    a solid box has its point lifted into the box and pushed back through the face's own wall, at 73
+    to 76 in 100 places at gaps of 0.3 to 0.7 of a cell with the wall on a seam, at 65 to 36 with
+    the scene turned. A solid face before a thin wall has its point lifted past that wall and pushed
+    on, at 100 in 100 places at a gap of 0.3 and at 92 to 85 from 0.4 to 0.56 with the wall in a
+    cell's middle. Two solid walls never do either. Points pushed out along the gap into the open
+    are a third kind, and the bright square is one of them.
+
+    **One sign goes in**, ruled on 2026-12-24. The end of the pushes behind the face's plane shuts
+    the read, at under 1 in 1,000 good reads lost and no black pixel more in any of an engine's four
+    rooms. A shut read gives 0 in all four, as today.
+
+    The others are out, tried in those rooms one on top of the other. A push along the normal by
+    more than 0.7, with the field under 0 after the lift, tells most of the gaps' dark reads, yet it
+    nearly doubles one room's black pixels, since a texel it shuts often takes a neighbor's light
+    that is black itself. An open share of the near read under 0.06 doubles them again. Two pushes
+    against each other bring a room further from the trace. A shut read that keeps its light for a
+    host with no lit neighbor is worth 15 pixels in one room and nothing in the rest. A push along
+    the normal by itself loses 17 to 21 in 100 good reads, and a cell that holds no light is no sign
+    to go by, since by day the cells outside a room are lit.
+
+    It holds when an open wall reads the field no more often than today, the ladder's mean and worst
+    part are no worse, an inner edge, the inside of a round pillar and a bowl lose nothing by it,
+    and the shader and `SweepShape` stay under 1,000 lines. The gaps between two walls stay a limit.
+    The README's first limit is written anew with the share of places that read past the wall at
+    each gap as the sign leaves it.
+
 86. **The finer cascade's light goes over later.** Done at `ae82396d`, pushed on 2026-12-24, its run
     green on every job. Written on 2026-12-24 from an engine's four rooms at `76ddfe37`. `SweepFade`
     goes from 11 to 16 cells, `SweepReach` stays at 21. At cells of 0.25 the mean distance to the
@@ -1727,6 +1770,56 @@ Done in `3f99457` on 2026-12-18, green in run 50369907097.
     whether that is grain or later light, and nothing is mended in the split for it.
 
 ## Replies archived
+
+Item 87's sign is in as ruled. A read whose pushes end behind the face's plane gives none, one
+condition in `lightIn` and no field read more.
+
+- **The row.** A wall without thickness stands 0.3 to 0.9 of a cell before a box, in line with the
+  cells and turned, with light behind the wall alone. Without the sign 44.62 percent of the places
+  on it take that light and 28.1 percent are shut. With it none takes any and 73.5 percent are shut.
+- **What the sign finds**, in percent of all places on a thin wall before a box three cells deep.
+
+  | Gap in cells | 0.3 | 0.4 | 0.5 | 0.6 | 0.7 | 0.8 | 0.9 | 1.0 |
+  |---|---|---|---|---|---|---|---|---|
+  | The box's face between two cells, without it | 73.2 | 74.4 | 75.4 | 76.3 | 76.2 | 0.4 | 0 | 0 |
+  | In a cell's middle | 68.6 | 15.8 | 0 | 0 | 0 | 0 | 0 | 1.9 |
+  | Turned | 64.5 | 64.3 | 59.9 | 54.4 | 47.5 | 36.4 | 13.8 | 0.1 |
+  | With it, at the most of the three | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+
+  A wall half a cell thick reads the same way, 54.3 percent at 0.3 and 23.7 at 0.6 turned, and one
+  a cell thick 19.6 at 0.3. The sign leaves 0.2 percent of them at the most.
+- **What it costs.** It shuts no place at inner edges of 90 to 150 degrees, in a round pillar or in
+  a bowl of 1.5 to 6 cells across the radius, thin or solid, in line or turned. In the gaps it shuts
+  0.1 percent of all places at the most that read rightly.
+- **What stays**, the README's first limit, a box's face before a wall without thickness.
+
+  | Gap in cells | 0.3 | 0.4 | 0.5 | 0.6 | 0.7 | 0.8 | 0.9 | 1.0 |
+  |---|---|---|---|---|---|---|---|---|
+  | The wall between two cells | 100 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+  | In a cell's middle | 100 | 90.2 | 85.3 | 17.1 | 0 | 0 | 0 | 0 |
+  | Turned | 72.1 | 62.5 | 4.8 | 2.2 | 1.4 | 0.4 | 0.2 | 0 |
+
+  The sign finds none of these. A wall half a cell thick or thicker lets 0.1 percent through at the
+  most, and one-sided walls none.
+- **The ladder** reads the same in every scene, 0.0152 on the mean and 0.0630 at the most at the
+  module's placing, 0.0176 and 0.0630 at an engine's.
+- **The other rows.** Only the rooms with thin walls move. With walls of six tenths of a cell 1.55
+  percent of the places take no light where 1.52 did, and 0.20 take light from outside where 0.23
+  did. With walls of a fifth it is 24.96 and 24.90 percent, 1.90 and 1.96. By the edges of a closed
+  room of sheets 0.53 percent of the places are shut where 0.45 were.
+- **The row of two sheets** keeps its eye at 16 cells. The sign changes none of its figures at
+  either eye. They are the places between the sheets that take the room's light, in percent.
+
+  | Gap in cells, the room turned | Bound | Eye at 16 cells | At 18.5 |
+  |---|---|---|---|
+  | 0.5, by 1.7 | 8 | 6.80 | 15.11 |
+  | 0.75, by 0.4 | 0.5 | 0.40 | 0.94 |
+  | 1, in line | 0.1 | 0.00 | 0.00 |
+  | 1.25, in line | 0.1 | 0.00 | 0.00 |
+  | 1.25, by 0.4 | 0.1 | 0.00 | 0.01 |
+  | 1.5, by 1.7 | 0.2 | 0.11 | 0.15 |
+- **The whole suite** passes 397 of its 402 tests and skips the five it skips by name. The shader
+  has 890 lines and `SweepShape` 88.
 
 Item 86 is in as ruled. `SweepFade` is 16, `SweepReach` stays at 21, and `lightIn` is as it was.
 
