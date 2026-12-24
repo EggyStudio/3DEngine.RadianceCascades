@@ -164,8 +164,9 @@ public uint cellCode(float3 p, float3 a, float3 b, float3 c, bool3 openEdges, bo
 // its distance, its plane kept beside it (sheetOf). A cell in front of one face and straight behind
 // another that looks the other way, less than a cell beyond it, lies against a wall thinner than a
 // cell, held as a sheet is at thinHold either side of the wall's middle, so a ray between the cells
-// on either side meets it, where the faces of a box's edge, which meet square, do not make one. A
-// cell behind its nearest face lies inside and is below zero.
+// on either side meets it, where the faces of a box's edge, which meet square, do not make one.
+// thinHold is half a cell, since with less a march may pass a thin wall that stands at a slant to
+// the cells. A cell behind its nearest face lies inside and is below zero.
 public float resolvedDistance(uint code, uint behind, float cell, float band, float thinHold)
 {
     float d = min(float(code >> DistanceShift) / 1024.0, band) * cell;
@@ -215,7 +216,9 @@ static const float PinchStep = 1.0 + 1.0 / 64.0;
 //
 // A room's corner leaves the pattern too, and its cell, held inside, would send a read of the light
 // there out through the wall or the floor. Between walls thinner than a cell, whose cells read a
-// hair inside, the cell across from the room's lies next to both walls, so it is the one held.
+// hair inside, the cell across from the room's lies next to both walls, so it is the one held as a
+// rule. Where the walls lie so among the cells that the room's own is as near or nearer, that one
+// is held and the corner takes no light.
 // Between walls of single faces it is nearest to their open edges, which it reads as in front of
 // it, and may lie farther off than the room's. It then differs from a cell behind the faces by more
 // than the way between the two, which no distance to a solid does (PinchStep).

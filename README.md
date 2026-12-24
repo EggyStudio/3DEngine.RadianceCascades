@@ -171,7 +171,7 @@ the field's distance once at most pixels, in each of the one or two cascades it 
 reads it 15 times there and up to 20 more on the way back to the face, by readings not committed.
 `sweep_read_hand_kernel.slang` among the tests' kernels binds it.
 
-The read has eight limits, in cells of the cascade a place is read from.
+The read has nine limits, in cells of the cascade a place is read from.
 
 - A face closer than three quarters of a cell to a wall may take the light behind that wall, 1 place
   in 150 at six tenths of a cell, 1 in 60 at half a cell, 1 in 6 at four tenths and most of them at
@@ -180,7 +180,16 @@ The read has eight limits, in cells of the cascade a place is read from.
   the cells' stops miss it. On a floor a quarter of a cell thick 1 place in 200 of the wall's lowest
   three cells takes some, by readings not committed. A wall whose face runs on down through its
   floor leaves the floor's inside open beside it, and there light comes to the wall's foot through a
-  floor of nearly a cell too.
+  floor of nearly a cell too. Over a floor thinner than a cell whose top lies 0.3 to 0.65 of the way
+  up its cell, some places at a wall's foot take light from under the floor. They are 820 of 12,000
+  places on the walls of a room at the most, by readings not committed.
+- In a room whose walls are thinner than a cell some places take no light, most of them near its
+  edges, and an engine gives them a neighbor's. A cell of the room beside such a wall may count as
+  inside it, and the way from the point that is read back to the face may come too near the wall. Of
+  the places on the walls, the floor and the ceiling about 1 in 80 takes none with walls of six
+  tenths of a cell and 1 in 6 with walls of a fifth, by where the walls lie among the cells. About 1
+  in 600 and 1 in 50 take some light from outside. With walls of a cell every place takes light and
+  none from outside (`Walls_A_Cell_Thick_Leave_No_Place_Of_A_Room_Without_Light`).
 - A wall one or two cells high and no thicker than a cell lets light into its shadow where it
   stands turned or tilted among the cells, since the middle of a cell beside it may see over the
   wall where the floor under that cell does not. The floor behind such a wall beside a lamp takes up

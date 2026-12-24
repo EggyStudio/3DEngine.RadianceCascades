@@ -5,6 +5,135 @@ under its size.
 
 ## Items done
 
+82. **Light from under a thin floor in the room over it.** Done at `88981a89`, pushed on 2026-12-24,
+    its run green on every job. Written on 2026-12-24 from an engine's reading of a threshold, and
+    corrected the same day by the module's own. Two faults may lie in the figures. In the first the
+    whole room over the floor is lit: at 0.6 of a cell with the floor's top at 0, 712 of 720 places
+    at the wall's foot, 695 of 714 on the wall 1.5 to 3 cells up and 1,073 of 1,078 on the floor.
+    That is light held in the cells over the floor and no matter of the read. In the second some
+    tens of places at the foot alone take it, which a push of `lightIn` that lands under the floor
+    would explain, since the way back ends `SweepBack` of a cell before the face.
+
+    The module's kernels alone, with light of 1 in the cells under the floor and none elsewhere, no
+    lamp and nothing swept, read none in 16 of the 20 scenes and 6, 4, 4 and 3 of 720 with the top
+    at half a cell, at 0.2, 0.4, 0.5 and 0.6 of a cell, all within 0.15 of a cell over the floor.
+
+    The scene is three cascades from cells of 0.5 about (1, 1.5, 1), every face at 200 of 255. All
+    of it stands on the floor's top T, at y 0.125, 0.25, 0.375 and 0.5, which is a quarter, a half,
+    three quarters and 0 of a cell. Of thickness D, the floor lies from T - D to T and the ground
+    from T - D - 1.9 to T - D - 1.5, both 16 wide. The walls' inner faces stand at x and z -0.85 and
+    2.85, 0.3 thick, from T to T + 3, with the ceiling 0.6 thick on them. White lamps stand at (1, T
+    - D - 0.7, 1), power 25, range 10, with shadows, and at (1, T + 2.2, 1), power 0.6, range 8. The
+    eye is at (-0.4, T + 1.6, 2.4). The east wall is read at x 2.84 from 0.03 to 0.72 over the
+    floor. A place takes the lower lamp's light where it reads over 1.5 times what it reads with
+    that lamp gone, and 0.01 more.
+
+    At the wall's foot these took it, of 720, with the top at 0, a quarter, a half and three
+    quarters. At 0.2 of a cell 0, 537, 59 and 709. At 0.4 72, 121, 81 and 712. At 0.5 36, 9, 79 and
+    22. At 0.6 712, 35, 79 and 33. At 0.8 0, 62, 0 and 40. The split takes some in 4 of the 20. The
+    figures are older than a mend of the engine's own lamps' pass, in which the middle of a cell
+    that lay inside a wall stepped out of it toward the lamp, and that is the likely cause of the
+    first fault, not yet read. The 20 are read again with the mend.
+
+    What leaks then is worked here from one place's height, field, stops and six sums. The mend is
+    the simplest form that passes. It holds when no height of the 20 takes more than the split does
+    there, the rows on a wall's foot, on gaps, corners and closed rooms stand, and the ladder's mean
+    and worst part are no worse. The share of places that are shut is given before and after, since
+    a mend may trade a leak for a dark edge. The scene is a row, and the README's second limit gives
+    the shares read then.
+
+    **The 20 read again on 2026-12-24 with the lamps' pass mended.** 18 of them still leak, so the
+    lamps' pass was not the cause. The field is, in most of them. With the floor 0.4 of a cell thick
+    and its top a quarter up its cell, the open cells of the room's corner are held inside, two of
+    them at -0.325 and -0.600 where the surface is 0.375 and 0.60 away. The read starts inside, and
+    its two pushes take it down through the floor. The cells are turned by `pinched`. In a room's
+    corner the wall's cells on either side read about 0, a hair inside, and the two on the diagonal
+    are open, which is the pattern of two blocks that meet along an edge. With the pinch off 8 of
+    the 18 are clean, the 2 clean ones stay clean, and in the other ten the brightest place falls
+    from between 3.7 and 5.8 to between 0.4 and 3.8.
+
+    **The pinch's mend is in at `88981a89`.** A cell is held inside only where it lies no farther
+    from its surface than the cell across the diagonal does, and only where that one lies within a
+    cell and 1/64 of both cells inside. So the open cell of a room's corner stays open, between
+    blocks and between single faces, and the edge two blocks meet along stays shut, a slanted one a
+    little less surely than before. The forms read, their counts and the rows stand in
+    REVIEW-ARCHIVE.md under Items done.
+
+    **The ten that stay are two faults.** Six of them, the top three quarters up its cell with the
+    floor 0.2, 0.4 and 0.5 of a cell thick and at 0 with it 0.4, 0.5 and 0.6 thick, read nothing of
+    the lamp below in the module, while the engine's cells hold it. In the one looked at the place
+    reads 0.847 against 0.241 without that lamp, the sums are largest on the faces that look up and
+    grow with the height, so the light comes off the walls and the ceiling. The cause is inferred to
+    be the light the cells are given to send, and the engine writes that out for one room with the
+    lamp and without it.
+
+    The other four, the top half up its cell with the floor 0.2, 0.4, 0.5 and 0.6 thick, are the
+    read of a pixel. In a corner of the room, at the wall's foot, the second push of `lightIn` goes
+    down through the floor. The way back to the face is asked for a surface, but it ends by the
+    height off the wall and covers 0.47, 0.63, 0.67 and 0.44 of a cell, where the slab begins at
+    1.10, 1.16, 0.98 and 0.78.
+
+    **The corner's read is a limit.** Read on 2026-12-24 over 25 rooms with a lamp below the floor
+    alone, 7,200 places on the floor and 12,000 on the walls of each. No place on a floor is lit
+    from under. Over a floor 0.2 of a cell thick the walls' foot takes it with the floor's top 0.3
+    to 0.65 up its cell, 130, 820, 584, 348, 100, 140, 48 and 36 places in steps of 0.05, and none
+    at any other top. Of the forms read, the way back ended by what is left to the face, the way of
+    the push asked for a surface and a push refused where the field falls along it each either lose
+    hundreds of right places or refuse next to nothing. The last one turned the push's slope toward
+    the eye and took up to three pushes. It brings all 13 rooms with more than 20 such places to 0,
+    but in 11 of the 25 more places go without light than one in 200, in 7 a place changes sides
+    with the eye, and in all 25 some have light from one eye and none from another, where today none
+    do. The blended field is least at the middle of the floor's cell and not of the floor, so it
+    does not hold on which side a place lies. No further form is tried, and the README's second
+    limit gives the range and the worst figure.
+
+82, in part. **The pinch of a room's corner**, from item 82. Pushed at `88981a89` on 2026-12-24.
+
+    **The pinch's mend.** A cell is held inside only where it lies no farther from the surface than
+    the cell across the diagonal does. In a room's corner the cell across lies next to both walls,
+    so the open cell of the room keeps its sign, and what is held inside is the corner's own cell,
+    at most as deep as the field was off there. For two blocks that meet along an edge parallel to
+    an axis it is enough: sampled at every tenth of a cell both ways, 40 of 100 edges are open with
+    no pinch and none with either rule. For a slanted edge it is a little weaker than holding both,
+    since the nearer cell changes sides from one layer of cells to the next and a gap can open
+    between the two. At 45 degrees 180 of 300 sampled edges are open against 112, and 296 with no
+    pinch, and of 60,000 marches 824 pass against 275, and 13,105 with none.
+
+    **The plain form goes in.** An addition that also held every cell within half a cell of the
+    surface was sampled and is out. It brings the slanted edges back nearly to today's counts, and
+    it takes the room's own cell wherever the floor or the ceiling lies that near. Over the fields
+    of the 20 rooms the finest cascade has 258 cells of the room held inside by today's rule, 38
+    with the addition and 4 by the plain form. The 4 stand at a corner's foot, where the widened
+    floor is nearer to them than the walls are to the corner's own cell, and they are held no deeper
+    than 0.15 of a cell. The slanted edge costs the library's own march nothing at 34 and 45
+    degrees, where none of 60,000 passes by either rule. With blocks turned at random 1,441 pass
+    against 1,219, and 1,739 with no pinch. The comment above `pinched` names the slanted edge.
+
+    Two rows come with it, each on cells written by hand, beside the row on two blocks, which
+    stands. In one the edge lies at every tenth of a cell between the four cells along both axes,
+    and a march through it is stopped from both sides. In the other the two walls' cells of a room's
+    corner read a hair inside, and the room's cell stays open, which fails before the mend. The
+    comment above `pinched` says both cases. It is a commit of its own, and the engine reads its 20
+    scenes and its rows on it.
+
+    **A corner of two single faces needs one condition more.** Four rooms from outside files, read
+    by an engine, have walls that are single quads with no thickness. There the cell across the
+    corner has its nearest point on the walls' open edges and counts as in front. With the walls on
+    the cells' planes the room's cell reads 0.5, the two behind the walls -0.5 and the one across
+    0.707, so the plain form still holds the room's cell inside. This is worked from the code and
+    not yet run in the module.
+
+    A signed distance changes by no more than the way between two cells. Beside two blocks the cell
+    across lies at most one cell above either of the two inside. In a corner of single faces one of
+    the two is over a cell wherever the plain form holds the room's cell. So the cell is held only
+    where it also lies within a cell and 1/64 of both. In a model of two dimensions with 20,000
+    random placings the share that holds a cell of the room falls from 0.783 to 0.007 with the walls
+    along the cells, from 0.541 to 0.011 at 10 degrees and from 0.234 to 0.011 at 25, and no edge
+    between two blocks opens. Its row is the inside corner of two single quads on the cells' planes,
+    whose room cell must stay open and fails before, and the rows on two blocks keep their figures.
+    It goes into the pinch's commit where the suite has to start again anyway, and else is the next
+    commit, before item 83.
+
 80. **A thin wall turned out of line lets a lamp's light through.** Read on 2026-12-24. Done at
     `fe2980b6`, pushed on 2026-12-24, its run green on every job. Behind a thin wall half a unit
     high the shadow takes light where the wall is turned or tilted. As shares of the lit light at
@@ -100,7 +229,8 @@ under its size.
     set and every later frame builds on the lifted budget. It says what holds in the frame instead,
     with a row that jumps for one frame, comes back, rests and moves one step. The comments at
     `ShiftOf` and at the plan's head change with both. One commit, in the form that passed in an
-    engine on 2026-12-24. Done at `080570f1`, pushed on 2026-12-24, its run green on every job.
+    engine on 2026-12-24. Done at `080570f1`, pushed on 2026-12-24, its run green on every job. The
+    jump's mark was done at `00f2c422`, pushed on 2026-12-24, its run green on every job.
 
     It also takes a lower cap on the raise. The budget rises to 16 times its base today, and single
     frames then take several times what the rest take. `MostRaise` becomes 4, and the lift after a
@@ -1063,7 +1193,6 @@ Items closed with their notes as they stood on the review's page when they moved
     (class 4) or of its steps (class 8), each alone. No one class's mend clears it, and the steps'
     mend alone costs pass 4 5.5%, so neither is taken; the Origins bound stays as written.
 
-
 56. **A part's start held to its point's height off the surface.** Written on 2026-12-06 from item
     55's reading. `splitPartStart` raises a start that sinks toward its point's surface back to the
     point's height, but lets a start whose probe's place stands in front of the surface rise off
@@ -1368,6 +1497,103 @@ Done in `3f99457` on 2026-12-18, green in run 50369907097.
     whether that is grain or later light, and nothing is mended in the split for it.
 
 ## Replies archived
+
+Item 82's pinch is mended, in the plain form with the condition on single faces. Where two cells
+beside an open one are inside and the one across the diagonal is open, the open cell is held inside
+only where it lies no farther from its surface than the one across, and where the one across differs
+from neither of the two inside by more than a cell and a 64th. Before, both open cells were held in
+every such place, the ones in a room's corners among them.
+
+`pinched` takes the cell's length as its third argument, so a caller of it changes with this commit.
+
+Two blocks that meet along an edge were drawn at random by readings not committed. The first table
+counts the edges at which the open cells on the two sides stay joined, the second the marches of
+60,000 a row that pass through the edge with the library's own steps.
+
+| The two sides stay joined | No pinch | The rule before | Plain | With the condition |
+|---|---|---|---|---|
+| Edge along an axis, of 100 | 36 | 0 | 0 | 0 |
+| Tilted by 3, 11 and 23 degrees, of 900 | 844 | 60 | 62 | 62 |
+| Tilted by 34 degrees, of 300 | 298 | 61 | 69 | 69 |
+| Tilted by 45 degrees, of 300 | 294 | 110 | 180 | 180 |
+| Turned at random, of 300 | 296 | 242 | 252 | 252 |
+
+| Marches that pass | No pinch | The rule before | Plain | With the condition |
+|---|---|---|---|---|
+| Tilted by 23 degrees | 2 | 0 | 0 | 0 |
+| Tilted by 34 degrees | 45 | 0 | 0 | 0 |
+| Tilted by 45 degrees | 178 | 0 | 0 | 0 |
+| Turned at random | 1,739 | 1,219 | 1,441 | 1,426 |
+
+No march passes at an edge along an axis, of 20,000, or at one tilted by 3 or 11 degrees, with a
+pinch or without. The last two figures differ by the marches drawn, which are others for each rule.
+
+In the engine's 20 rooms the rule before held 258 of the rooms' own cells inside in the finest
+cascade and 88 in the next. With the condition and without it 4 are left in each, at the foot of a
+corner over the floors 0.6 and 0.8 of a cell thick with the top a quarter up. The addition for a
+cell within half a cell of its surface left 38 and 14, and it is out.
+
+Three rows hold it.
+
+- The open cells of a room's corner stay open between walls of three single faces on the cells'
+  planes, whose codes are made by the library. The plain form fails it, and so does the rule before.
+- They stay open beside walls whose cells read a hair inside. The rule before fails it.
+- A march through the edge two blocks meet along is stopped from both sides at every tenth of a cell
+  along both axes. It passes on the rule before and without a pinch as well, since the field falls
+  to zero along each of its lines, and is kept against a later form that loses the edge.
+
+The whole suite ran on this change and the jump's mark together, 389 tests passing and three
+failing. One of the three asks git for the tracked files, which the copy it ran in has no record of,
+and passes in the commit's own tree. The other two, the split store's layout and the gather handed
+the corner sights, were refused memory by the runtime while the whole suite's peak was 9.8 GB of the
+16 GB it is given, and each passes when it runs alone. The runtime caps its own heap at three
+quarters of a memory limit, 12 of the 16 GB, by a reading in the suite's scope, so the suite runs
+under 20 GB after this one.
+
+After that run the pinch was made to ask the two cells inside before the one across, each only where
+the last leaves the answer open. The answer is the same, and the rows above pass on it.
+
+The jump's mark is in, item 79's small commit, in the engine's form. A cascade lifts the builds'
+budgets where the eye has gone past it by its whole box along one axis, or where it is to be built
+whole and the eye's way in this one frame is as long, the cells along the three axes added up.
+`GoesWhole` is asked by the shift and by the mark. No public member changes.
+
+Two rows hold it. A move of 24, 16 and 24 cells in one frame builds the finest cascade in that
+frame, and a move one snap shorter keeps the budget. The first half fails on the plan before. A
+cascade that falls 64 cells behind a walk along the three axes together keeps the budget, which
+passes on the plan before too and is held against the form that asked the whole way left.
+
+The whole suite ran on this change and the pinch's mend together. Its count and its three failures
+are in the pinch's reply above.
+
+The streaks row of item 75 is in. A bright square in the middle of one wall of a black room is read
+on the wall across from it, 24 cells away, at 96 ways. A square 4 cells wide strays by 0.482 from
+its own mean, as a root mean square, and one 12 cells wide by 0.106, under bounds of 0.49 and 0.11
+with 0.02 of margin each. The scratch reading before it had 0.49 for the first, over the light's
+mean and not the shares'.
+
+| Square | Read by | Mean, times the exact light | Strays from its mean | Least and most |
+|---|---|---|---|---|
+| 4 cells wide | The split, engine's configuration | 1.07 | 0.145 | 0.69 to 1.52 |
+| | The sweep, engine's configuration | 1.52 | 0.459 | 0.13 to 2.76 |
+| | The sweep, one cascade, the row | 1.52 | 0.482 | 0.07 to 2.86 |
+| | The trace | 1.00 | 0.035 | 0.86 to 1.19 |
+| 12 cells wide | The split, engine's configuration | 1.04 | 0.048 | 0.83 to 1.18 |
+| | The sweep, engine's configuration | 1.33 | 0.105 | 0.79 to 1.47 |
+| | The sweep, one cascade, the row | 1.33 | 0.106 | 0.80 to 1.48 |
+| | The trace | 1.00 | 0.007 | 0.98 to 1.02 |
+
+So where a small bright patch is the only light, the split is nearer the exact light than the sweep,
+in the pattern and in the amount. The split's reading is taken as sound, since its light comes to
+the exact amount within 7% and nothing in the scene is turned. A room with such a patch and walls
+that reflect was not read.
+
+The pattern is gone to the eye at 96 ways where the square is half as wide as its distance, which
+was judged from the sheet. A third of the distance shows it plainly. The sweep itself is unchanged.
+
+The whole suite passes with the row, 386 tests, at a peak of 10.9 GB of memory. An earlier run,
+which had another reading beside it, ended with one test of the split's store out of memory under
+the limit of 16 GB, and the run after it did not repeat that.
 
 Item 80 is in and closes with this commit. A surface sends its light only along the ways it faces,
 by the way out from the steps it stops. Along the others the cells left open stand in by their
@@ -4777,7 +5003,6 @@ where it chooses; `gatherAt` stands unchanged.
     where cascade 1's part behind a wall is read by cascade before any other move of it. The cost
     count follows the commit.
 
-
 The sky's share beside the light, at 3DEngine's second merge pass, which merged every texel again
 under a sky of 1 with every surface unlit and cost it 1.4 of 6.46 ms. The merge keeps the share in
 the same pass: a ray that takes the sky brings the share it carries there (`lastCascadeSkyShare`),
@@ -6918,7 +7143,6 @@ to its pinned suite comes to about 34 minutes under the job's limit of 60.
 The back face's hits reading probes on a face's plane stand as the host's test judges them with the
 march in. The wick at 2.4 percent, the grazing floor at 0.129 and the walk at High at 1.159 are read
 for cause under this item after the host's reading, with the door's part under the seeds' sight.
-
 
 Each ask counts the hits asking for its seed in a fifth uint (`askHitProbe`), and the finest pool
 takes its seeds by the level of that count, 7 for one hit and one less for each doubling to 0 at 128
@@ -9641,9 +9865,6 @@ changed, and so is `traceSeenRays`' comment.
 
 The library builds with warnings failing it, and the suite passes 282 of its 284 tests and skips
 the 2 marked to skip, in 17 minutes on 16 threads.
-
-
-
 
 Item 63's first form timed against its parent by one engine at 1080p on its Sponza scene, at
 engine ca261661 with twelve paired profiles at each of three views (first view, door, gallery), by

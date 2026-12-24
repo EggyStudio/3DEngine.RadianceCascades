@@ -15,11 +15,19 @@ sweep at 24, 48 and 96 ways, for squares of 2 to 16 cells with the walls 24 cell
 
 Done that day
 
-- Item 79 at `080570f1`. A cascade shifts where its steps together are short of its width.
+- Item 79 at `00f2c422`. A cascade shifts where its steps together are short of its width.
 - Item 80 at `fe2980b6`. A thin wall turned out of line lets a lamp's light through.
 
 Commits that day
 
+- `00f2c42` A move in one frame that is too far to shift a cascade lifts the budget of the field's
+  builds as a cut does, so the cascade about the eye is built in that frame.
+- `88981a8` The open cells in a room's corners stay open beside thin walls and between single faces,
+  for which pinched takes the cell's length as its third argument, so a host that calls it has to
+  pass it.
+- `d8fd072` A test holds how unevenly a small bright square lights the wall across from it by the
+  light sweep, and the README says when the pattern shows, with a picture of it beside the exact
+  light.
 - `fe2980b` A surface sends its light only along the ways it faces, which takes most of the light a
   lit wall's top sent down behind a tilted wall out of the shadow, and the README names what a wall
   one or two cells high lets over.
@@ -296,6 +304,10 @@ Commits that day
   or a half along z steps no more than its mirror.
 
 ## 2026-12-06
+
+Done that day
+
+- Item 56 at `fe9b68d`. A part's start held to its point's height off the surface.
 
 Commits that day
 

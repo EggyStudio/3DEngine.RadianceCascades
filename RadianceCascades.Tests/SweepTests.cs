@@ -915,6 +915,53 @@ public sealed class SweepTests(ITestOutputHelper output)
         Assert.InRange(seen, 0.9f, 1.1f);
     }
 
+    // In a room of 10 by 10 by 6 cells about a box every place takes light where the walls are a
+    // cell thick, and none takes it from outside. With thinner walls some take none and fewer take
+    // light from outside, the limit README gives for such walls.
+    [CpuKernelTheory]
+    [InlineData(1f, 0f, 0f)]
+    [InlineData(0.6f, 0.017f, 0.003f)]
+    [InlineData(0.2f, 0.26f, 0.022f)]
+    public void Walls_A_Cell_Thick_Leave_No_Place_Of_A_Room_Without_Light(float thick, float dark, float outside)
+    {
+        const float Cell = 0.25f, Off = 0.002f;
+        const int Across = 32 * 32 * 32;
+        Vector3 At(float x, float y, float z) => Cell * (new Vector3(x, y, z) + new Vector3(0.5f, 0, 0.75f));
+        var w = 5 + thick;
+        (Vector3 Low, Vector3 High)[] boxes = [
+            (At(-w, -3 - thick, -w), At(w, -3, w)), (At(-w, 3, -w), At(w, 3 + thick, w)),
+            (At(-w, -3, -w), At(-5, 3, w)), (At(5, -3, -w), At(w, 3, w)),
+            (At(-5, -3, -w), At(5, 3, -5)), (At(-5, -3, 5), At(5, 3, w)), (At(-1.7f, -3, -1.7f), At(1.7f, 0.4f, 1.7f))];
+        var field = Cascaded(2, scale => boxes.SelectMany(b => Outsides(b.Low * scale, b.High * scale)));
+        for (int c = 0; c < 2; c++)
+        {
+            var pinched = new float[Across];
+            CpuKernel.Run("pinch_cpu.slang", (8, 8, 8), Enumerable.Range(0, Across).Select(i => field.Cells[4 * (c * Across + i)] / (1 << c)).ToArray(), pinched);
+            for (int i = 0; i < Across; i++)
+                field.Cells[4 * (c * Across + i)] = pinched[i] * (1 << c);
+        }
+        var scene = new Swept(new(32, 2, 24), field);
+        for (int i = 0; i < 6 * scene.Shape.Cells; i++)
+            scene.Total[6 * scene.Stored(i / 6) + i % 6] = Swept.Packed(Vector3.Clamp(scene.MiddleOf(i / 6), At(-5, -3, -5), At(5, 3, 5)) != scene.MiddleOf(i / 6) ? 1 : 0);
+        var places = new List<(Vector3, Vector3)>();
+        for (int i = 0; i < 6400; i++)
+        {
+            var (x, z) = ((i % 80 + 0.5f) / 8 - 5, (i / 80 + 0.5f) / 8 - 5);
+            places.Add((At(x, 3 - Off, z), -Vector3.UnitY));
+            if (MathF.Max(MathF.Abs(x), MathF.Abs(z)) > 1.7f)
+                places.Add((At(x, Off - 3, z), Vector3.UnitY));
+            for (int side = -1; side < 2 && z < 1; side += 2)
+            {
+                places.Add((At(side * (5 - Off), z + 2, x), -side * Vector3.UnitX));
+                places.Add((At(x, z + 2, side * (5 - Off)), -side * Vector3.UnitZ));
+            }
+        }
+        var seen = scene.Onto(At(0, 2, 0), places);
+        var (none, lit) = (seen.Count(s => s.Open == 0) / (float)places.Count, seen.Count(s => s.Light > 0.01f) / (float)places.Count);
+        output.WriteLine($"{none:0.0000} of {places.Count} places take no light and {lit:0.0000} take light from outside");
+        Assert.True(none <= dark && lit <= outside, $"{none} of the places take no light and {lit} take light from outside");
+    }
+
     // A wall across from the middle of a room lit at one end takes more light about a way tilted
     // toward that end than about its own normal, and less about one tilted away.
     [CpuKernelFact]
@@ -1089,6 +1136,15 @@ public sealed class SweepTests(ITestOutputHelper output)
 
         // How far off a face the light is read, in cells.
         static float Out(Vector3 v) => 0.5f * (MathF.Abs(v.X) + MathF.Abs(v.Y) + MathF.Abs(v.Z)) + 0.02f;
+    }
+
+    // The faces of a box between two corners, which look out of it.
+    private static IEnumerable<(Vector3 A, Vector3 B, Vector3 C, bool DoubleSided)> Outsides(Vector3 low, Vector3 high)
+    {
+        Vector3 Corner(int k) => new((k & 1) != 0 ? high.X : low.X, (k & 2) != 0 ? high.Y : low.Y, (k & 4) != 0 ? high.Z : low.Z);
+        return new[] { (0, 1, 3, 2), (4, 5, 7, 6), (0, 1, 5, 4), (2, 3, 7, 6), (0, 2, 6, 4), (1, 3, 7, 5) }
+            .SelectMany(s => FieldReadTests.Quad(Corner(s.Item1), Corner(s.Item2), Corner(s.Item3), Corner(s.Item4)))
+            .Select(t => Vector3.Dot(Vector3.Cross(t.B - t.A, t.C - t.A), (low + high) / 2 - t.A) < 0 ? (t.A, t.B, t.C, false) : (t.A, t.C, t.B, false));
     }
 
     // The faces of a box of six sheets, half as wide as given, off the cascades' middle and turned
