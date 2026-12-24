@@ -307,8 +307,6 @@ pointer. One commit an engine, after item 3's first part.
 
 
 
-
-
 49. **Small emitters sampled by too few rays at a hit.** Written on 2026-12-04 from a host's
     reading. Where a host carries its glow lights' light at the split's hits through rays that trace
     meshes, emitters no wider than twice the finest spacing are sampled by too few rays at the
@@ -890,10 +888,73 @@ pointer. One commit an engine, after item 3's first part.
     comment above `pinched` says both cases. It is a commit of its own, and the engine reads its 20
     scenes and its rows on it.
 
-    **The ten that stay.** Their cells stand beside the first ones, read with the pinch off. The
-    cause is found from one of them, the floor 0.1 thick with its top three quarters up its cell,
-    whose wall and floor leak whole. What it is decides who mends it, and no mend is tried before it
-    is named.
+    **A corner of two single faces needs one condition more.** Four rooms from outside files, read
+    by an engine, have walls that are single quads with no thickness. There the cell across the
+    corner has its nearest point on the walls' open edges and counts as in front. With the walls on
+    the cells' planes the room's cell reads 0.5, the two behind the walls -0.5 and the one across
+    0.707, so the plain form still holds the room's cell inside. This is worked from the code and
+    not yet run in the module.
+
+    A signed distance changes by no more than the way between two cells. Beside two blocks the cell
+    across lies at most one cell above either of the two inside. In a corner of single faces one of
+    the two is over a cell wherever the plain form holds the room's cell. So the cell is held only
+    where it also lies within a cell and 1/64 of both. In a model of two dimensions with 20,000
+    random placings the share that holds a cell of the room falls from 0.783 to 0.007 with the walls
+    along the cells, from 0.541 to 0.011 at 10 degrees and from 0.234 to 0.011 at 25, and no edge
+    between two blocks opens. Its row is the inside corner of two single quads on the cells' planes,
+    whose room cell must stay open and fails before, and the rows on two blocks keep their figures.
+    It goes into the pinch's commit where the suite has to start again anyway, and else is the next
+    commit, before item 83.
+
+    **The ten that stay are two faults.** Six of them, the top three quarters up its cell with the
+    floor 0.2, 0.4 and 0.5 of a cell thick and at 0 with it 0.4, 0.5 and 0.6 thick, read nothing of
+    the lamp below in the module, while the engine's cells hold it. In the one looked at the place
+    reads 0.847 against 0.241 without that lamp, the sums are largest on the faces that look up and
+    grow with the height, so the light comes off the walls and the ceiling. The cause is inferred to
+    be the light the cells are given to send, and the engine writes that out for one room with the
+    lamp and without it.
+
+    The other four, the top half up its cell with the floor 0.2, 0.4, 0.5 and 0.6 thick, are the
+    read of a pixel. In a corner of the room, at the wall's foot, the second push of `lightIn` goes
+    down through the floor. The way back to the face is asked for a surface, but it ends by the
+    height off the wall and covers 0.47, 0.63, 0.67 and 0.44 of a cell, where the slab begins at
+    1.10, 1.16, 0.98 and 0.78.
+
+    **The forms read, and how wide the fault is.** Read on 2026-12-24 over 11 rooms with a lamp
+    below the floor alone, 7,200 places on the floor and 12,000 on the walls of each. Every top from
+    0.3 to 0.6 up its cell leaks at the walls' foot. By the floor's thickness and its top's height,
+    in cells, the places lit from below are 100 at 0.2 and 0.5, 72 at 0.4 and 0.5, 52 at 0.6 and
+    0.5, 584 at 0.2 and 0.4, 528 at 0.1 and 0.45, 130 at 0.2 and 0.3, 140 at 0.2 and 0.55, and 48 at
+    0.2 and 0.6. The way back ended by what is left to the face, at 0.6, refuses all of the first
+    five, 110 of the 130, 16 of the 140 and 8 of the 48, and loses 220 to 1,940 right places on the
+    walls. Ended at 0.4 it loses 1,059 to 4,140. The way of the push itself asked for a surface
+    refuses none, since its start lies in the thin floor's hold. A push refused where the field
+    falls along it refuses 12 at most. None of them goes in.
+
+    They all ask the blended field alone, and over a floor thinner than a cell it does not hold on
+    which side a place lies: it is least at the middle of the floor's cell and not of the floor.
+    What a pixel knows beside it is that the eye sees its face. So one last form is read: where the
+    push's slope leads away from the eye it is turned round, whole, and up to three pushes are
+    taken. In the review's model of one inside corner, 2,304 places on the wall, it leaves 0 to 3
+    places lit from below in rooms where today's form leaves 16 to 160.
+
+    It goes in where the places lit from below fall to a tenth in every room with more than 20 of
+    them, no room gains more places without light than one in 200, a place read from eight eyes
+    takes its light from one side of floor and wall each time, and the ladder, the openings, the
+    closed rooms and the suite hold with no bound raised. The same run reads tops from 0 to 0.95 in
+    steps of 0.05 over a floor of 0.2, today's form beside it. Its row is the wall's foot in a
+    corner over a thin floor with its top half up a cell, which fails before, and it is a commit of
+    its own. If it misses one of these no further form is tried, and that run's figures are written
+    down as the limit.
+
+    The pinch with the single faces' condition needs the cell's length, so `pinched` takes it as a
+    third argument, and a host that calls it passes it from the commit on. The commit's body says
+    so.
+
+    With the pinch off, those four rooms show two more things of the pixel's read: black at the feet
+    of boxes and in a room's corner points, and brighter and darker patches with hard edges on flat
+    walls. The cause of the patches is not read. The engine reads one such edge, a pixel on each
+    side, and sends the values.
 
 83. **The ways' own error, and a table that may make less of it.** Written on 2026-12-24 from the
     reading of a bright square on a black wall. The wall across takes 1.52 times its light on the
@@ -908,20 +969,13 @@ pointer. One commit an engine, after item 3's first part.
     across that cap is balanced near 23 degrees, so a wall that fills the middle of the view takes
     too much of them and one that fills more takes too little.
 
-    **One other table is read.** It is of the same form, four sets of 24, each pair of sets a
-    mirror, the reaches adding up to 3/2 on the mean, so it costs nothing at run time. The first
-    set's reaches are 0.932, 0.0945 and 0.350, the third's 0.7635, 0.585 and 0.2735, each scaled to
-    a length of 1 and the last figures set so that the sum holds. By hand it gives 1.06 and 1.04 in
-    the room of 24, and between 1.04 and 1.13 in the room of 48. Over 60 rooms of random sizes its
-    error on the wall across is 0.107 on the root of the mean square, where today's is 0.162. It is
-    worse in some, 0.75 against 0.93 in a room 13 cells high and 45 wide. The direction farthest
-    from any way lies 20.4 degrees off instead of 17.9, so light through a small opening may fall
-    between two ways more often.
-
-    It goes in where the ladder's mean and worst part, the rows on openings and small holes, the
-    closed rooms and the streaks' row are none of them worse than today's, no bound raised. The
-    comment above `sweepReach` says what the table was chosen for. If one of them is worse, today's
-    table stays and the figures go into the Reply. No third table is tried.
+    **One other table was read and stays out.** It was of the same form and cost, the first set's
+    reaches 0.932, 0.0945 and 0.350 and the third's 0.7635, 0.584 and 0.276. Read on 2026-12-24,
+    today's figure first: the squares' light on the mean 1.52 and 1.19 for 4 cells, 1.33 and 1.11
+    for 12, and the ladder's worst part 0.0630 and 0.0341 at the module's setting, 0.0738 and 0.0587
+    at an engine's. But the ladder's mean goes from 0.0147 to 0.0155 and from 0.0212 to 0.0227, the
+    streaks from 0.482 to 0.745 and from 0.106 to 0.180, and the floor behind the tipped wall from
+    0.289 to 0.377, over its bound. Today's table stays, and no third one is tried.
 
     **The same square in a room that reflects.** The black room is the worst case, since nothing
     fills the gaps between the ways. The room is read once more with walls that send half of the
@@ -1088,3 +1142,58 @@ was judged from the sheet. A third of the distance shows it plainly. The sweep i
 The whole suite passes with the row, 386 tests, at a peak of 10.9 GB of memory. An earlier run,
 which had another reading beside it, ended with one test of the split's store out of memory under
 the limit of 16 GB, and the run after it did not repeat that.
+
+Item 82's pinch is mended, in the plain form with the condition on single faces. Where two cells
+beside an open one are inside and the one across the diagonal is open, the open cell is held inside
+only where it lies no farther from its surface than the one across, and where the one across differs
+from neither of the two inside by more than a cell and a 64th. Before, both open cells were held in
+every such place, the ones in a room's corners among them.
+
+`pinched` takes the cell's length as its third argument, so a caller of it changes with this commit.
+
+Two blocks that meet along an edge were drawn at random by readings not committed. The first table
+counts the edges at which the open cells on the two sides stay joined, the second the marches of
+60,000 a row that pass through the edge with the library's own steps.
+
+| The two sides stay joined | No pinch | The rule before | Plain | With the condition |
+|---|---|---|---|---|
+| Edge along an axis, of 100 | 36 | 0 | 0 | 0 |
+| Tilted by 3, 11 and 23 degrees, of 900 | 844 | 60 | 62 | 62 |
+| Tilted by 34 degrees, of 300 | 298 | 61 | 69 | 69 |
+| Tilted by 45 degrees, of 300 | 294 | 110 | 180 | 180 |
+| Turned at random, of 300 | 296 | 242 | 252 | 252 |
+
+| Marches that pass | No pinch | The rule before | Plain | With the condition |
+|---|---|---|---|---|
+| Tilted by 23 degrees | 2 | 0 | 0 | 0 |
+| Tilted by 34 degrees | 45 | 0 | 0 | 0 |
+| Tilted by 45 degrees | 178 | 0 | 0 | 0 |
+| Turned at random | 1,739 | 1,219 | 1,441 | 1,426 |
+
+No march passes at an edge along an axis, of 20,000, or at one tilted by 3 or 11 degrees, with a
+pinch or without. The last two figures differ by the marches drawn, which are others for each rule.
+
+In the engine's 20 rooms the rule before held 258 of the rooms' own cells inside in the finest
+cascade and 88 in the next. With the condition and without it 4 are left in each, at the foot of a
+corner over the floors 0.6 and 0.8 of a cell thick with the top a quarter up. The addition for a
+cell within half a cell of its surface left 38 and 14, and it is out.
+
+Three rows hold it.
+
+- The open cells of a room's corner stay open between walls of three single faces on the cells'
+  planes, whose codes are made by the library. The plain form fails it, and so does the rule before.
+- They stay open beside walls whose cells read a hair inside. The rule before fails it.
+- A march through the edge two blocks meet along is stopped from both sides at every tenth of a cell
+  along both axes. It passes on the rule before and without a pinch as well, since the field falls
+  to zero along each of its lines, and is kept against a later form that loses the edge.
+
+The whole suite ran on this change and the jump's mark together, 389 tests passing and three
+failing. One of the three asks git for the tracked files, which the copy it ran in has no record of,
+and passes in the commit's own tree. The other two, the split store's layout and the gather handed
+the corner sights, were refused memory by the runtime while the whole suite's peak was 9.8 GB of the
+16 GB it is given, and each passes when it runs alone. The runtime caps its own heap at three
+quarters of a memory limit, 12 of the 16 GB, by a reading in the suite's scope, so the suite runs
+under 20 GB after this one.
+
+After that run the pinch was made to ask the two cells inside before the one across, each only where
+the last leaves the answer open. The answer is the same, and the rows above pass on it.

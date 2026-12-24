@@ -4,8 +4,8 @@
 // the field holds. The last uint of the triangles' corners says how many triangles there are.
 import rc_field_code;
 
-// Each triangle's three corners, nine floats, then its instance and whether it is double-sided,
-// eleven floats a triangle.
+// Each triangle's three corners, nine floats, then its instance and its bits, 1 where it is
+// double-sided and 2, 4 and 8 where its edges ab, bc and ca are open, eleven floats a triangle.
 RWStructuredBuffer<float> triangles;
 
 // For each cell, the distance it resolves to, then the code it kept as its low and its high 16
@@ -36,7 +36,9 @@ void test(uint3 id : SV_DispatchThreadID)
             continue;
         float d;
         uint back;
-        uint given = cellCode(p, a, b, c, bool3(false), triangles[at + 10] > 0.5, uint(triangles[at + 9]), Cell, d, back);
+        uint bits = uint(triangles[at + 10]);
+        bool3 open = bool3((bits & 2u) != 0u, (bits & 4u) != 0u, (bits & 8u) != 0u);
+        uint given = cellCode(p, a, b, c, open, (bits & 1u) != 0u, uint(triangles[at + 9]), Cell, d, back);
         if (d >= Band * Cell)
             continue;
         // The way of the sheet whose code the cell keeps, the least of the ways of the sheets that

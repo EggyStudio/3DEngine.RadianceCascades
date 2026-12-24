@@ -197,16 +197,33 @@ int3 axisOf(int a)
     return int3(a == 0 ? 1 : 0, a == 1 ? 1 : 0, a == 2 ? 1 : 0);
 }
 
+// How far apart the distances of two cells beside each other may lie at the most, in cells, where
+// both are to one solid, their middles a cell apart, with room for what the codes round.
+static const float PinchStep = 1.0 + 1.0 / 64.0;
+
 // Whether a cell outside every surface lies between two cells beside it along two axes that lie
-// inside one while the cell across the diagonal from it lies outside, the pattern two blocks that
-// meet along an edge leave in the cells about it, which no single face makes. Such a cell is held
+// inside one, while the cell across the diagonal from it lies outside and no nearer a surface. Two
+// blocks that meet along an edge leave that pattern in the cells about it. Such a cell is held
 // inside at its distance, so a march through the edge between the two blocks meets the field there,
 // where between the four cells about the edge the distance never falls below zero, and a march
 // from the floor on one side of a wall whose halves meet along one edge would see part of a lamp on
 // the other side and light the floor about the edge, which no light reaches.
-public bool pinched<R : IResolvedCells>(R cells, int3 c)
+//
+// The nearer of the two open cells closes the edge with the two inside, and two as near as each
+// other are both held. Where an edge runs steeply across the cells the nearer one changes sides
+// from layer to layer, and a few marches pass between.
+//
+// A room's corner leaves the pattern too, and its cell, held inside, would send a read of the light
+// there out through the wall or the floor. Between walls thinner than a cell, whose cells read a
+// hair inside, the cell across from the room's lies next to both walls, so it is the one held.
+// Between walls of single faces it is nearest to their open edges, which it reads as in front of
+// it, and may lie farther off than the room's. It then differs from a cell behind the faces by more
+// than the way between the two, which no distance to a solid does (PinchStep).
+public bool pinched<R : IResolvedCells>(R cells, int3 c, float cell)
 {
     int size = cells.size();
+    float most = PinchStep * cell;
+    float own = cells.resolvedAt(c);
     [loop]
     for (int a = 0; a < 3; a++)
         [loop]
@@ -219,7 +236,16 @@ public bool pinched<R : IResolvedCells>(R cells, int3 c)
                 int3 across = one + other - c;
                 if (any(min(min(one, other), across) < 0) || any(max(max(one, other), across) >= size))
                     continue;
-                if (cells.resolvedAt(one) < 0.0 && cells.resolvedAt(other) < 0.0 && cells.resolvedAt(across) > 0.0)
+                // The two that must lie inside are asked first and one by one, so an open cell far
+                // from every surface, as most are, reads one cell a pair.
+                float first = cells.resolvedAt(one);
+                if (first >= 0.0)
+                    continue;
+                float second = cells.resolvedAt(other);
+                if (second >= 0.0)
+                    continue;
+                float past = cells.resolvedAt(across);
+                if (past > 0.0 && own <= past && past - min(first, second) <= most)
                     return true;
             }
     return false;

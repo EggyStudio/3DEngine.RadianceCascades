@@ -8,6 +8,7 @@ RWStructuredBuffer<float> distances;
 RWStructuredBuffer<float> pinchedDistances;
 
 static const int Size = 32;
+static const float Cell = 0.25;
 
 // The resolved cells as the pinch reads them.
 struct Resolved : IResolvedCells
@@ -22,5 +23,5 @@ void test(uint3 id : SV_DispatchThreadID)
 {
     Resolved cells;
     float d = cells.resolvedAt(int3(id));
-    pinchedDistances[(id.z * Size + id.y) * Size + id.x] = d > 0.0 && pinched(cells, int3(id)) ? -d : d;
+    pinchedDistances[(id.z * Size + id.y) * Size + id.x] = d > 0.0 && pinched(cells, int3(id), Cell) ? -d : d;
 }

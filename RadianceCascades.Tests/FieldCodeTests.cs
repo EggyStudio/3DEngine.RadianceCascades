@@ -98,6 +98,104 @@ public sealed class FieldCodeTests
         Assert.True(pinched[(16 * Size + 30) * Size + 30] > 0, "a cell far from both stays outside");
     }
 
+    // The distances after the pinch of cells written by hand, alike in every layer along z.
+    private static float[] Pinched(Func<int, int, float> cells)
+    {
+        var (distances, pinched) = (new float[Size * Size * Size], new float[Size * Size * Size]);
+        for (int i = 0; i < distances.Length; i++)
+            distances[i] = Cell * cells(i % Size, i / Size % Size);
+        CpuKernel.Run("pinch_cpu.slang", (Size / 4, Size / 4, Size / 4), distances, pinched);
+        return pinched;
+    }
+
+    [CpuKernelFact]
+    public void A_March_Through_The_Edge_Two_Blocks_Meet_Along_Is_Stopped_From_Both_Sides_Wherever_Between_The_Cells_The_Edge_Lies()
+    {
+        // The edge lies at every tenth of a cell between the middles of cells 15 and 16 along x and
+        // y, one block below it along both and the other above. A march goes from one of the two
+        // open sides to the other, at five angles and up to a fifth of a cell beside the edge. A
+        // march ends a tenth of a cell short of a surface, so the field itself is read too, and
+        // falls to zero somewhere along each.
+        const int Reads = 61;
+        List<string> passed = [];
+        for (int at = 0; at < 100; at++)
+        {
+            var (x, y) = (15 + at % 10 / 10f, 15 + at / 10 / 10f);
+            var cells = Pinched((i, j) => MathF.Min(MathF.Abs(i - x), MathF.Abs(j - y)) * ((i < x) == (j < y) ? -1 : 1))
+                .SelectMany(d => new[] { d, 0, 0, 0 }).ToArray();
+            var edge = Middle(0, 0, 16) + Cell * new Vector3(x, y, 0);
+            List<float> rays = [30], points = [30 * Reads];
+            foreach (var side in new[] { 1, -1 })
+                foreach (var degrees in new[] { 15, 30, 45, 60, 75 })
+                    foreach (var beside in new[] { -0.2f, 0, 0.2f })
+                    {
+                        var (sin, cos) = MathF.SinCos(degrees * MathF.PI / 180);
+                        var way = side * new Vector3(-cos, sin, 0);
+                        var from = edge + Cell * (beside * new Vector3(sin, cos, 0) - 4 * way);
+                        rays.AddRange([from.X, from.Y, from.Z, way.X, way.Y, way.Z, 0, 8 * Cell]);
+                        for (int k = 0; k < Reads; k++)
+                        {
+                            var p = from + Cell * (2.5f + 3f * k / (Reads - 1)) * way;
+                            points.AddRange([p.X, p.Y, p.Z]);
+                        }
+                    }
+            var (hits, steps, reads) = (new float[60], new float[60 * 64], new float[60 * Reads]);
+            CpuKernel.Run("field_read_cpu.slang", (30 * Reads, 1, 1), cells, points.ToArray(), reads, rays.ToArray(), hits, steps);
+            passed.AddRange(hits.Select((t, i) => (t, i)).Where(h => h.t < 0).Select(h => $"ray {h.i / 2} by read {h.i % 2} with the edge at ({x}, {y})"));
+            passed.AddRange(reads.Chunk(2 * Reads).Select((line, i) => (Least: line.Min(), i)).Where(l => l.Least > 1e-4f)
+                .Select(l => $"line {l.i}, {l.Least / Cell} of a cell at the least, with the edge at ({x}, {y})"));
+        }
+        Assert.True(passed.Count == 0, $"{passed.Count} pass the edge, the first {passed.FirstOrDefault()}");
+    }
+
+    [CpuKernelFact]
+    public void The_Open_Cells_Of_A_Rooms_Corner_Stay_Open_Beside_Walls_Whose_Cells_Read_A_Hair_Inside()
+    {
+        // Two walls less than a cell thick meet a fifth of a cell past the middle of cell 16 along
+        // x and y. Their cells on either side read a hair inside, and the two in line with the
+        // corner, one in the room and one past both walls, lie outside. The room is below 16.
+        var pinched = Pinched((x, y) => (Math.Max(x, y), Math.Min(x, y)) switch
+        {
+            ( < 16, _) => 16.2f - Math.Max(x, y),
+            (16, 16) => 0.2f,
+            (17, 17) => 0.28f,
+            ( < 18, _) => -0.001f,
+            _ => Math.Max(x, y) - 16.8f,
+        });
+        float At(int x, int y) => pinched[(16 * Size + y) * Size + x] / Cell;
+        Assert.True(At(15, 15) > 0, $"the room's cell 1.2 cells off both walls is held at {At(15, 15)}, where it is open");
+        for (int at = 0; at < 16 * 16; at++)
+            Assert.Equal(16.2f - Math.Max(at % 16, at / 16), At(at % 16, at / 16), 1e-4f);
+        Assert.True(At(16, 16) < 0, $"the corner's own cell, a fifth of a cell off both walls, is held at {At(16, 16)}, where it closes the corner");
+    }
+
+    [CpuKernelFact]
+    public void The_Open_Cells_Of_A_Rooms_Corner_Stay_Open_Between_Walls_Of_Single_Faces()
+    {
+        // Three square faces of no thickness on the cells' planes meet at the origin and look into
+        // the room below it on every axis, each a mesh of its own whose edges are all open. A cell
+        // past two of them is nearest their edges and reads as in front, 0.707 of a cell off, and
+        // the room's cell across from it lies 0.5 of a cell off.
+        List<float> faces = [6];
+        for (int axis = 0; axis < 3; axis++)
+        {
+            Vector3 u = default, v = default;
+            u[(axis + 1) % 3] = -2; v[(axis + 2) % 3] = -2;
+            foreach (var (a, b, c, open) in new[] { (Vector3.Zero, v, u + v, 2 + 4), (Vector3.Zero, u + v, u, 4 + 8) })
+                faces.AddRange([a.X, a.Y, a.Z, b.X, b.Y, b.Z, c.X, c.Y, c.Z, axis + 1, open]);
+        }
+        var (distances, _, _) = Build([.. faces]);
+        var pinched = new float[Size * Size * Size];
+        CpuKernel.Run("pinch_cpu.slang", (Size / 4, Size / 4, Size / 4), distances, pinched);
+        float At(float[] cells, int x, int y, int z) => cells[(z * Size + y) * Size + x] / Cell;
+        Assert.Equal((0.5f, -0.5f), (At(distances, 15, 15, 12), At(distances, 16, 15, 12)));
+        Assert.Equal(0.707f, At(distances, 16, 16, 12), 1e-3f);
+        for (int z = 9; z < 16; z++)
+            for (int y = 9; y < 16; y++)
+                for (int x = 9; x < 16; x++)
+                    Assert.True(At(pinched, x, y, z) > 0, $"the room's cell ({x}, {y}, {z}), {At(distances, x, y, z)} of a cell off its walls, is held at {At(pinched, x, y, z)}");
+    }
+
     [CpuKernelFact]
     public void A_Faces_Way_Read_Back_From_Its_Eight_Bits_Lies_Within_Fourteen_And_A_Half_Degrees_Of_It()
     {
