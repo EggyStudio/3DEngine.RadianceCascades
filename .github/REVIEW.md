@@ -808,51 +808,89 @@ pointer. One commit an engine, after item 3's first part.
     lights, and light indoors and out at every cascade. Rough reflection reads the same volume
     later, under item 10; a mirror's sharp reflection is outside it.
 
-79. **A cascade shifts where its steps together are short of its width.** Written on 2026-12-23
-    from an engine's reading of the same plan. `ShiftOf` builds a cascade whole where it moved half
-    its width or more along any axis. A move along three axes shifts one axis after another, each
-    bringing in a slab as thick as its steps, so what it costs is the sum of the steps: at 32 steps
-    along one axis and none along the others a shift builds half of the cells a whole build does.
-    The bound becomes the sum of the three axes' steps, short of `Resolution`, with a row on both
-    sides of it that fails before. The cascades' jump mark, which lifts the budget to its most, is
-    cleared by a whole build alone, so an eye that jumps and comes back within the bound leaves it
-    set and every later frame builds on the lifted budget. It says what holds in the frame instead,
-    with a row that jumps for one frame, comes back, rests and moves one step. The comments at
-    `ShiftOf` and at the plan's head change with both. One commit, in the form that passed in an
-    engine on 2026-12-24.
+80. **A thin wall turned out of line lets a lamp's light through.** Read on 2026-12-24. Behind a
+    thin wall half a unit high the shadow takes light where the wall is turned or tilted. As shares
+    of the lit light at four places behind it, at x 1.3, 1.5, 1.7 and 1.9, with the trace at about
+    0.005:
 
-    It also takes a lower cap on the raise. The budget rises to 16 times its base today, and single
-    frames then take several times what the rest take. `MostRaise` becomes 4, and the lift after a
-    jump keeps its 16 under a constant of its own, each with its reason. The row on the highest
-    budget and the line in CHEATSHEET.md change with it.
+    | Wall | Committed | A surface a step | Exact light in the cells |
+    |---|---|---|---|
+    | In line | 0.004 0.004 0.009 0.014 | 0.011 0.006 0.010 0.013 | not read |
+    | 45 degrees | 0.044 0.044 0.066 0.078 | 0.018 0.015 0.021 0.023 | not read |
+    | Askew | 0.213 0.149 0.077 0.092 | 0.132 0.081 0.078 0.123 | 0.028 0.015 0.012 0.021 |
+    | Tipped | 0.493 0.105 0.050 0.060 | 0.261 0.144 0.116 0.098 | 0.079 0.015 0.014 0.023 |
 
-80. **A thin wall turned out of line lets a lamp's light through.** Read on 2026-12-24. The
-    middle of the shadow behind a thin wall is at 0.05 of the lit light where the wall is turned by
-    45 degrees and at 0.16 where it stands askew, against 0.005 in the trace and 0.004 with the wall
-    in line. Both reads of the six sums show it. Three readings part the cause: the lamp's own sums
-    in the cells behind the wall with nothing swept, the swept light in those cells, and the pixel's
-    read against the cell it lies in. The split is read in the same scenes, since the new light may
-    leak no more than it does. The mend is the simplest form that brings the two turned walls to the
-    split's figure or to 0.01, whichever is higher, with both as rows, and the ladder's mean and
-    worst part no worse. Where the wall is thinner than the field's own cells can hold, the item
-    says at what thickness it holds and the README names that.
+    The cause has three parts. A cell sends one light for all its stopped steps, that of the surface
+    nearest its middle, so a bright front's light stands for steps that another surface stops. That
+    is most of it at 45 degrees. The cells at the field's middle are half a unit wide, as high as
+    the wall, so a cell's middle sees over a tilted wall where the floor under it does not, and
+    exact light in every cell still leaves up to 0.079. The rest is the pixel reading cells it can
+    not see and the sweep putting 0.02 to 0.09 more into the cells than exact light does. With the
+    eye at the place, where the cells are finest, the committed form reads 0.013 to 0.038 tipped,
+    0.047 to 0.077 askew and 0.007 to 0.090 at 45 degrees.
 
-    The cause of the main part, read on 2026-12-24: no light goes through the wall. The lamp stands
-    half a unit before it, two cells of the cascade read there. A cell between them has steps the
-    lamp's side stops, while the surface nearest its middle is the wall's front edge. A cell sends
-    one light for all its stopped steps, that of the nearest surface, so the front's light, some 5.5
-    times the lit floor's, sets out from the lamp's dark side and passes over the wall, two cells
-    high there, into the shadow. The rules that part the two are compared, with one among them that
-    sends a surface's light only along the ways its normal faces.
+    The bar of 0.01 is taken back, since the cells' size does not allow it here. A surface of its
+    own for each stopped step is not taken: five of the eight tilted places grow with it, four of
+    them clearly. What goes in is a surface's light sent only along the ways its normal faces, the
+    normal taken from the stops, which reads and stores nothing more in a cell. It reads at most
+    0.064 at 45 degrees, 0.181 askew and 0.289 tipped. It goes in as a gain where the ladder's mean
+    and worst part are no worse in both forms, the wall in line reads no more than it did beyond
+    what runs differ, and every row stands. Its row is the tipped wall at x 1.3, failing before,
+    with a small named margin over its reading.
 
-    Read on 2026-12-24, four rules in all and none within the bar. As shares of the lit light at
-    four places behind the wall, the committed form reads at most 0.078 at 45 degrees, 0.213 askew
-    and 0.493 with the wall tipped. The best of the rules, a surface's light sent only along the
-    ways its normal faces by the field's own normal, reads 0.066, 0.123 and 0.258. With the lamp's
-    sides black these stay at 0.056, 0.087 and 0.257, so the lamp's sides are the smaller part and
-    the cause above is not the main one. The split's figure waits for a control turned by a right
-    angle. Next the light of the worst place behind the tipped wall is followed back step by step,
-    to the cell and the surface that sent it, before another form is written.
+    The rule with its row meets the three: the wall in line reads 0.001 0.003 0.009 0.014, the
+    ladder goes from 0.0149 and 0.0649 to 0.0147 and 0.0630 in the module's form and from 0.0217 and
+    0.0836 to 0.0212 and 0.0738 in the engine's, and the row goes from 0.4925 to 0.2892. One place
+    of the twelve is worse, askew at x 1.7 by 0.005, which is taken.
+
+    With the eye at the place, where the wall is two cells high, the rule is about even. At 45
+    degrees it reads 0.010 0.031 0.074 0.091 against 0.007 0.017 0.069 0.090, the largest rise
+    0.013, askew 0.066 0.069 0.050 0.058 against 0.077 0.067 0.047 0.059, tipped 0.016 0.012 0.022
+    0.029 against 0.016 0.013 0.022 0.038, and in line the same. Its gain is in the coarser cells
+    farther off, where the leak is largest, and it goes in for that.
+
+    With the wall three units high and the rule in, as shares of the low wall's lit light at the
+    same turn:
+
+    | Wall | Half a unit high | Three units high |
+    |---|---|---|
+    | In line | 0.001 0.003 0.009 0.014 | 0.003 0.003 0.003 0.003 |
+    | 45 degrees | 0.007 0.017 0.045 0.064 | 0.007 0.007 0.007 0.006 |
+    | Askew | 0.181 0.149 0.082 0.089 | 0.014 0.008 0.013 0.017 |
+    | Tipped | 0.289 0.051 0.026 0.038 | 0.017 0.014 0.017 0.018 |
+
+    So the wall's height makes the large leak. The scene turns as one body, so what rightly comes
+    around the wall's ends is the same at every turn. The figures above mix two cascades, since a
+    place between them is read from both: the tipped place at x 1.3 takes 0.53 of its read from
+    cells of half a unit. With the eye moved so that each place is read from one cascade alone, the
+    rule in:
+
+    | Wall | One cell high, cells of a half | Two cells high, cells of a quarter |
+    |---|---|---|
+    | In line | 0.001 0.000 0.000 0.000 | 0.002 0.004 0.010 0.014 |
+    | 45 degrees | 0.003 0.001 0.001 0.001 | 0.010 0.031 0.074 0.097 |
+    | Askew | 0.510 0.185 0.096 0.118 | 0.148 0.145 0.081 0.085 |
+    | Tipped | 0.529 0.099 0.031 0.054 | 0.016 0.012 0.022 0.032 |
+
+    The README names it with the rule's commit, as a limit of its own: a wall one or two cells high
+    and no thicker than a cell lets light into its shadow when it is turned or tilted, up to 0.53 of
+    the lit light at one cell and up to 0.15 at two, by readings not committed. The row stays at
+    0.29, the mix a pixel reads there.
+
+    What the high wall leaves goes around its ends and not through it. Six units wide it reads
+    0.0000 in line and 0.0001 tipped at all four places, against 0.003 and 0.014 to 0.018 at two
+    units wide. And of the open steps with a cell or more of the high wall on them, none lies
+    farther from an end or the top edge than 0.56 cells at 45 degrees, 0.38 askew and 0.45 tipped.
+    So a turned wall acts up to about half a cell shorter at its ends, which is worked out from the
+    stops and the places and not tested by a change. The item closes with the rule's commit.
+
+    The split read in the same scenes gives 0.014 in the shadow's middle and 0.044 at its edge with
+    the wall in line, 0.017 and 0.057 with the wall moved by 1 along x, 0.034 and 0.175 moved by 2,
+    0.017 and 0.081 moved by 1 along x and z, and 0.016 and 0.316 turned by half a turn. Its
+    readings with the wall turned otherwise, 0.363 to 3.48, are not used as its figures. Whether the
+    new light brings a visible leak is ruled on from an engine's own views. The sweep's spread to
+    the sides, the read past the wall's top edge and the second reflection at 45 degrees are not
+    followed further.
 
 82. **Light from under a thin floor in the room over it.** Written on 2026-12-24 from an engine's
     reading of a threshold, and corrected the same day by the module's own. Two faults may lie in
@@ -1013,23 +1051,45 @@ under Replies archived.
 Item 75's mend of the read's pushed point, its bodies and its read of the six sums, item 77's shift
 and item 81's reading, closed, stand in REVIEW-ARCHIVE.md under Replies archived.
 
-Item 79 is in, both parts in one commit. A cascade shifts where its steps along the three axes come
-to fewer cells than it is wide, and the mark of a jump says which cascades lie their whole box from
-their place in the frame at hand. `MostRaise` is 4, and `CutRaise` is 16 for the lift after a cut.
+Item 79's shift by the steps together and its cap on the raise stand in REVIEW-ARCHIVE.md under
+Replies archived.
 
-| Row | On the code before | With this commit |
+Item 80 is in and closes with this commit. A surface sends its light only along the ways it faces,
+by the way out from the steps it stops. Along the others the cells left open stand in by their
+shares, which leaves an even room even. A cell reads and stores nothing more, and `rc_sweep.slang`
+has 852 lines.
+
+| Reading | On the code before | With this commit |
 |---|---|---|
-| A cascade moved by 32 cells on one axis and 16 on another | built whole | shifted by two slabs |
-| By 32 and 32 | built whole | built whole |
-| A walk of 0.2 units a frame beside heavy meshes | 2 whole builds | none |
-| A jump for a frame, a return, a rest and one step | 16,384 triangles a frame | 1,024, the budget |
-| A frame with room for more than the raise gives | 16 times the budget | 4 times |
+| The row, the tipped wall at x 1.3 | 0.4925, fails | 0.2892 |
+| The wall in line, at the four places | 0.0035 0.0040 0.0094 0.0144 | 0.0014 0.0034 0.0093 0.0141 |
+| The ladder in the module's form, mean and worst | 0.0149 0.0649 | 0.0147 0.0630 |
+| The ladder in the engine's form, mean and worst | 0.0217 0.0836 | 0.0212 0.0738 |
 
-Each row fails on the code before but the second, which holds the bound's other side on both.
+Two readings are worse. Askew at x 1.7 goes from 0.077 to 0.082, and with the eye at the place the
+45 degree wall rises by up to 0.013, at x 1.5 from 0.017 to 0.031.
 
-Two of the engine's rows are set anew for this grid of 16 cells a step. The return after the jump
-goes to 8 units and the step to 16, since at the engine's places the second cascade was built whole
-on the code before as well, which clears its mark. The walk goes at 0.2 units a frame in place of
-0.3, which leaves the finest cascade 48 cells behind. At 0.3 it falls its whole width behind and is
-rightly built whole. No page of the tree gave the raise as sixteen times but the line in
-CHEATSHEET.md.
+The README names the low wall's limit with other figures than the item has. The 0.29 and the 0.09
+each mix two cascades. Read from one cascade alone, a wall one cell high leaks up to 0.53, tipped at
+x 1.3, and one two cells high up to 0.15, askew at x 1.3.
+
+The high wall six units wide reads 0.0000 in line and 0.0001 tipped at the four places, so what the
+narrow one leaves is light around its ends. Its open steps with a cell or more of wall on them lie
+within 0.56 cells of an end or the top edge at all three turns. At 45 degrees they are the last
+column of cells at each end. A step across two axes is open where one order of its axes' steps is,
+and there the first of the two passes the wall's end and cuts the corner that the field between the
+cells rounds off. So a turned wall acts up to about half a cell shorter at its ends, which is worked
+out from the stops and the places and was not tested by a change.
+
+Three findings are not followed up. The sweep's own cells hold 0.018 to 0.092 more behind the tilted
+walls than exact light does. The line's sharing among four cells is taken for the cause and was not
+tested. With exact light in the cells the tipped wall leaves 0.079 at x 1.3, where the read goes
+past the wall's top edge, and 0.033 with the cells shut that do not see the place. At 45 degrees
+0.015 to 0.023 is left with a surface of its own for each stopped step, which is light reflected
+twice or more.
+
+The split's shadow, moved by 1 along x, by 1 along x and z, by 2 along x and turned by half a turn,
+reads 0.017, 0.017, 0.034 and 0.016 in the middle and 0.057, 0.081, 0.175 and 0.316 at the edge,
+against 0.014 and 0.044 as the ladder has it. Turned by 5 and by 45 degrees, askew and tipped it
+reads 0.62, 1.80, 3.48 and 11.4 in the middle. That is more light than the lit floor has at three of
+the four turns, so those are taken for a fault of the reading and say nothing of the split.

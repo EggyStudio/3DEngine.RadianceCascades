@@ -405,9 +405,17 @@ float3 lightBefore<V : ISweepVolume>(V volume, SweepPass pass, int way, int3 sig
     return lightOf(volume.passedAt(edgeIndex(pass, pass.cascade, way, edge, place >> 1)));
 }
 
+// The way out from the surfaces that stop a cell's steps, from the steps they stop.
+float3 wayOut(uint stops)
+{
+    return float3(countbits(stops & uint3(0x1249249u, 0x1C0E07u, 0x1FFu))) - float3(countbits(stops & uint3(0x4924924u, 0x70381C0u, 0x7FC0000u)));
+}
+
 // Carries the light along one way into the cell a lane works in a slice of its block. The way's
 // line crosses the slice before between four cells, each taken by how near it passes, and where a
-// surface stops the step from one, the light that surface sends stands in for that cell's.
+// surface stops the step from one, the light that surface sends stands in for that cell's. A
+// surface sends none behind itself. Along a way it looks away from, the cells left open stand in
+// by their shares, which leaves an even light as it is. Where none is open, its own light does.
 void sweepCell<V : ISweepVolume, G : ISweepGroup>(V volume, G group, SweepPass pass, int3 signs, int3 first, int axis, float2 across,
     int slice, int lane)
 {
@@ -426,7 +434,9 @@ void sweepCell<V : ISweepVolume, G : ISweepGroup>(V volume, G group, SweepPass p
         else
             light += share * group.lightAt(groupIndex(at - step));
     }
-    if (stopped > 0.0)
+    if (stopped > 0.0 && stopped < 0.999 && dot(float3(signs) * turned(axis, float3(1.0, across)), wayOut(stops)) <= 0.0)
+        light /= 1.0 - stopped;
+    else if (stopped > 0.0)
         light += stopped * lightOf(volume.sentAt(sentIndex(pass, cell)));
     group.keepLight(groupIndex(at), light);
 }
@@ -640,8 +650,7 @@ void sendFrom<F : IFieldVolume, S : ISweepSurfaces, V : ISweepVolume>(F field, S
     // other the field's distance is flat, so its normal is none or points anywhere, and the cell
     // would take no light to reflect.
     float3 normal = fieldNormalIn(field, pass.cascade, place);
-    float3 away = float3(countbits(stops & uint3(0x1249249u, 0x1C0E07u, 0x1FFu)))
-        - float3(countbits(stops & uint3(0x4924924u, 0x70381C0u, 0x7FC0000u)));
+    float3 away = wayOut(stops);
     if (dot(normal, away) < SweepAstray * length(away))
         normal = normalize(away);
     int sets = pass.ways / SweepSet;

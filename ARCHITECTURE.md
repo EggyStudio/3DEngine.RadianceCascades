@@ -24,7 +24,8 @@ A way's line through the cell's middle crosses the slice before between A and B,
 the light of both, each by how near the line passes. In three dimensions they are four cells
 (`sweepCell`). Where a surface stands between the cell and one of the four, that one's light is
 stopped, and the light the surface sends stands in for it. That one rule gives shadows, light
-through doors and the light of walls.
+through doors and the light of walls. A surface sends none behind itself. Along a way it looks away
+from, the cells left open stand in by their shares.
 
 Nothing is drawn at random, so two runs give the same light and none of it flickers.
 

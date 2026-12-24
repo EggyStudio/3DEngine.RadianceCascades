@@ -5,6 +5,24 @@ under its size.
 
 ## Items done
 
+79. **A cascade shifts where its steps together are short of its width.** Written on 2026-12-23 from
+    an engine's reading of the same plan. `ShiftOf` builds a cascade whole where it moved half its
+    width or more along any axis. A move along three axes shifts one axis after another, each
+    bringing in a slab as thick as its steps, so what it costs is the sum of the steps: at 32 steps
+    along one axis and none along the others a shift builds half of the cells a whole build does.
+    The bound becomes the sum of the three axes' steps, short of `Resolution`, with a row on both
+    sides of it that fails before. The cascades' jump mark, which lifts the budget to its most, is
+    cleared by a whole build alone, so an eye that jumps and comes back within the bound leaves it
+    set and every later frame builds on the lifted budget. It says what holds in the frame instead,
+    with a row that jumps for one frame, comes back, rests and moves one step. The comments at
+    `ShiftOf` and at the plan's head change with both. One commit, in the form that passed in an
+    engine on 2026-12-24. Done at `080570f1`, pushed on 2026-12-24, its run green on every job.
+
+    It also takes a lower cap on the raise. The budget rises to 16 times its base today, and single
+    frames then take several times what the rest take. `MostRaise` becomes 4, and the lift after a
+    jump keeps its 16 under a constant of its own, each with its reason. The row on the highest
+    budget and the line in CHEATSHEET.md change with it.
+
 81. **A lamp's light on a flat wall goes by where the wall lies among the cells.** Read on
     2026-12-24. A wall in line with the axes, 8 cells from a small lamp, reads 1.00 to 1.27 of its
     light over the placings an eighth of a cell apart. Where the layer of cells nearest the wall is
@@ -1266,6 +1284,27 @@ Done in `3f99457` on 2026-12-18, green in run 50369907097.
     whether that is grain or later light, and nothing is mended in the split for it.
 
 ## Replies archived
+
+Item 79 is in, both parts in one commit. A cascade shifts where its steps along the three axes come
+to fewer cells than it is wide, and the mark of a jump says which cascades lie their whole box from
+their place in the frame at hand. `MostRaise` is 4, and `CutRaise` is 16 for the lift after a cut.
+
+| Row | On the code before | With this commit |
+|---|---|---|
+| A cascade moved by 32 cells on one axis and 16 on another | built whole | shifted by two slabs |
+| By 32 and 32 | built whole | built whole |
+| A walk of 0.2 units a frame beside heavy meshes | 2 whole builds | none |
+| A jump for a frame, a return, a rest and one step | 16,384 triangles a frame | 1,024, the budget |
+| A frame with room for more than the raise gives | 16 times the budget | 4 times |
+
+Each row fails on the code before but the second, which holds the bound's other side on both.
+
+Two of the engine's rows are set anew for this grid of 16 cells a step. The return after the jump
+goes to 8 units and the step to 16, since at the engine's places the second cascade was built whole
+on the code before as well, which clears its mark. The walk goes at 0.2 units a frame in place of
+0.3, which leaves the finest cascade 48 cells behind. At 0.3 it falls its whole width behind and is
+rightly built whole. No page of the tree gave the raise as sixteen times but the line in
+CHEATSHEET.md.
 
 Item 75's mend of the read's pushed point is the commit with this reply, for that alone, and
 `rc_sweep.slang` is 817 lines and `SweepShape` 88 with it. The figures below are by readings not

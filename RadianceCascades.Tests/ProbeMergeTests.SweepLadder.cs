@@ -106,11 +106,37 @@ public sealed partial class ProbeMergeTests
             Assert.True(read.All(r => r.Holds), string.Join("; ", read.Where(r => !r.Holds).Select(r => r.Said)));
         }
 
+        // The floor close behind a thin wall beside a lamp, the scene tipped among the cells and
+        // read from so far off that half of its light comes from cells as high as the wall. A cell
+        // over the wall's edge keeps the light of the wall's lit top, which goes down behind the
+        // wall where the cell sends it along every way. Cells of that size let some light there
+        // whatever a surface sends.
+        [CpuKernelFact]
+        public void The_Floor_Behind_A_Tipped_Wall_Takes_No_Light_The_Walls_Top_Sends_Behind_Itself()
+        {
+            // The share of the lit floor's light left there, and what another machine's rounding
+            // may add to it.
+            const float Left = 0.29f, Margin = 0.01f;
+            var each = FloorBehindAThinWall();
+            var scene = each.AtEngine!();
+            var (_, onto) = SweptScene(scene, each.Name, Quaternion.CreateFromYawPitchRoll(0.3f, 0.6f, 0));
+            var past = scene.Parts.Single(p => p.Name == "the floor past it").Points;
+            var lit = onto(past).Zip(past, (l, p) => l.Light + each.Traced(p.Item1, p.Item2)).Average();
+            var behind = onto([(new(1.3f, 0.001f, 0), Vector3.UnitY)])[0].Light / lit;
+            var said = $"the floor behind the wall takes {Invariant(behind, "0.0000")} of the light past its shadow";
+            output.WriteLine(said);
+            Assert.True(behind <= Left + Margin, said);
+        }
+
         // A scene swept until it rests, with the rounds that took and the light onto places as
         // lightOnto gives it. The volume is laid about the field's middle as the world's origin,
-        // so each cascade's corner lies whole cells from it whatever the scene's own middle is.
-        private static (int Rounds, Func<(Vector3 Place, Vector3 Normal)[], (float Light, float Open)[]> Onto) SweptScene(LadderScene scene, string name)
+        // so each cascade's corner lies whole cells from it whatever the scene's own middle is, and
+        // the scene may stand turned about that middle.
+        private static (int Rounds, Func<(Vector3 Place, Vector3 Normal)[], (float Light, float Open)[]> Onto) SweptScene(LadderScene scene, string name,
+            Quaternion? turned = null)
         {
+            var (turn, back) = (turned ?? Quaternion.Identity, Quaternion.Inverse(turned ?? Quaternion.Identity));
+            var built = turned is null ? scene.Cells : scene.Turned!(turn);
             var bounce = scene.Bounce!;
             Vector4[] field = scene.Setting.FieldCascades ?? [new(Corner, Cell)];
             var (count, finest) = (Size * Size * Size, field[0].W);
@@ -118,7 +144,7 @@ public sealed partial class ProbeMergeTests
             Assert.All(field, (f, c) => Assert.Equal(new Vector4(middle - new Vector3(Size / 2 * f.W), finest * (1 << c)), f));
             var (cells, seconds) = (new float[4 * count * field.Length], new float[3 * count * field.Length]);
             for (int i = 0; i < count * field.Length; i++)
-                Array.Copy(scene.Cells, 5 * i, cells, 4 * i, 4);
+                Array.Copy(built, 5 * i, cells, 4 * i, 4);
             var swept = new SweepTests.Swept(new(Size, field.Length, 96), (cells, seconds), finest: finest);
             var lamp = CarriedLamp(name);
             for (int i = 0; i < count * field.Length; i++)
@@ -126,13 +152,13 @@ public sealed partial class ProbeMergeTests
                 // The surface nearest the cell, which none but a cell that a surface stops has.
                 if (swept.Stops[swept.Stored(i)] == 0)
                     continue;
-                var (surface, normal) = bounce.Nearest(swept.MiddleOf(i) + middle);
+                var (surface, normal) = bounce.Nearest(Vector3.Transform(swept.MiddleOf(i), back) + middle);
                 var albedo = bounce.AlbedoAt(surface);
                 swept.Surfaces[2 * i] = lamp is null ? bounce.OwnAt(surface + normal * 0.01f) : albedo * LampOnto(lamp.Value, surface + normal * 0.002f, normal) / MathF.PI;
                 swept.Surfaces[2 * i + 1] = albedo;
             }
             swept.Change();
-            return (swept.Settle(bounce.Sky), at => swept.Onto(default, [.. at.Select(p => (bounce.From(p.Place) - middle, p.Normal))]));
+            return (swept.Settle(bounce.Sky), at => swept.Onto(default, [.. at.Select(p => (Vector3.Transform(bounce.From(p.Place) - middle, turn), Vector3.Transform(p.Normal, turn)))]));
         }
     }
 }

@@ -8,8 +8,15 @@ names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit 
 
 ## 2026-12-24
 
+Done that day
+
+- Item 79 at `080570f1`. A cascade shifts where its steps together are short of its width.
+
 Commits that day
 
+- `080570f` A cascade shifts where its steps along the three axes come to fewer cells than it is
+  wide, a jump lifts the budget in the frames it holds alone, and a frame with room raises the
+  triangle budget to 4 times its base and one after a cut to 16.
 - `fe0948a` A pixel takes the light on a face turned between the axes from all six sums of a cell by
   `lightOnFace`, which a host calls for its own lamps too, and rows read a small lamp on walls
   turned three ways, the edge of its shadow and a tilted wall under a sky.

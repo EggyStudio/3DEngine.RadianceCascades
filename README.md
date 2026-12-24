@@ -171,7 +171,7 @@ the field's distance once at most pixels, in each of the one or two cascades it 
 reads it 15 times there and up to 20 more on the way back to the face, by readings not committed.
 `sweep_read_hand_kernel.slang` among the tests' kernels binds it.
 
-The read has seven limits, in cells of the cascade a place is read from.
+The read has eight limits, in cells of the cascade a place is read from.
 
 - A face closer than three quarters of a cell to a wall may take the light behind that wall, 1 place
   in 150 at six tenths of a cell, 1 in 60 at half a cell, 1 in 6 at four tenths and most of them at
@@ -181,6 +181,11 @@ The read has seven limits, in cells of the cascade a place is read from.
   three cells takes some, by readings not committed. A wall whose face runs on down through its
   floor leaves the floor's inside open beside it, and there light comes to the wall's foot through a
   floor of nearly a cell too.
+- A wall one or two cells high and no thicker than a cell lets light into its shadow where it
+  stands turned or tilted among the cells, since the middle of a cell beside it may see over the
+  wall where the floor under that cell does not. The floor behind such a wall beside a lamp takes up
+  to 0.53 of the light past the shadow at one cell's height and up to 0.15 at two, by readings not
+  committed.
 - A wall with no thickness gives the field no side, so within a few hundredths of a cell of the edge
   two such walls meet along, and in a corner of three, a place may read the light of the wall's
   other side. Among walls with an inside none does.

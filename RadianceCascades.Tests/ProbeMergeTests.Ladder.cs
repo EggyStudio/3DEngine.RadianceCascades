@@ -26,6 +26,9 @@ public sealed partial class ProbeMergeTests
         (Vector3, Vector3)[]? Dark = null)
     {
         public Func<LadderScene>? AtEngine { get; init; }
+
+        // The cells of the scene turned about its eye, for an engine's field.
+        public Func<Quaternion, float[]>? Turned { get; init; }
         public Bounce? Bounce { get; init; }
         public Vector3 Eye { get; init; } = new(0, 2, 0);
         public string[] Shaded { get; init; } = [];
@@ -205,7 +208,15 @@ public sealed partial class ProbeMergeTests
             dark)
         {
             AtEngine = () => new(name, EngineCells(triangles, about), EngineSetting(setting with { LightByPlace = true }, about), EngineLevels(about), Floor,
-                parts, (p, n) => TracedAmongBoxes(boxes, p, n, light, sky), heldOut, dark) { Bounce = bounce, Eye = about, Shaded = shaded ?? [] },
+                parts, (p, n) => TracedAmongBoxes(boxes, p, n, light, sky), heldOut, dark)
+            {
+                Bounce = bounce, Eye = about, Shaded = shaded ?? [],
+                Turned = turn =>
+                {
+                    Vector3 At(Vector3 p) => about + Vector3.Transform(p - about, turn);
+                    return EngineCells(triangles.Select(t => t with { A = At(t.A), B = At(t.B), C = At(t.C) }), about);
+                },
+            },
             Bounce = bounce,
             Eye = about,
             Shaded = shaded ?? [],
