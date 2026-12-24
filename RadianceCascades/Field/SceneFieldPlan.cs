@@ -15,12 +15,12 @@ namespace RadianceCascades;
 /// A cascade is <see cref="Resolution"/> cells a side, each cascade's cells twice as wide as the
 /// one before's, and lies around the eye, with its corner on a grid of <see cref="SnapCells"/> of
 /// its cells, so it moves only when the eye has gone that far, a turn moving none, and the cells it
-/// keeps stay where they were. A cascade the eye moved by less than half its width shifts as a
-/// clipmap does, the slab it brings in built alone and the cells it keeps moved on the GPU as that
-/// build ends, one axis at a time (SceneFieldPlan.Shifts.cs). One moved farther, or that a still
-/// mesh came into or left, is built again whole, the finest first, as many a frame as the budget
-/// says, and until then keeps the place and the meshes it was built with, which the info the passes
-/// read says.
+/// keeps stay where they were. A cascade the eye moved by fewer cells than it is wide, those along
+/// the three axes taken together, shifts as a clipmap does, the slab it brings in built alone and
+/// the cells it keeps moved on the GPU as that build ends, one axis at a time
+/// (SceneFieldPlan.Shifts.cs). One moved farther, or that a still mesh came into or left, is built
+/// again whole, the finest first, as many a frame as the budget says, and until then keeps the
+/// place and the meshes it was built with, which the info the passes read says.
 /// </para>
 /// <para>
 /// The eye so stands 23 to 41 cells from each side of each cascade, past the outer bands the passes
@@ -224,8 +224,9 @@ public sealed partial class SceneFieldPlan<TMesh, TTag> where TMesh : notnull wh
     private readonly Vector3?[] _built;
     private readonly long[] _builtFrame;
     private readonly bool[] _dirty;
-    // The cascades the eye has gone past by their whole box since they were last built, as a cut
-    // takes it, each until its whole build ends, which the builds' budgets are lifted for (Splat).
+    // The cascades that lie their whole box or more from their place about the eye this frame, as a
+    // cut leaves them, each until its whole build ends, which the builds' budgets are lifted for
+    // (Splat).
     private readonly bool[] _jumped;
     // The box around the meshes that came or went within each cascade since it was last built.
     private readonly FieldBox?[] _changed;
@@ -661,6 +662,7 @@ public sealed partial class SceneFieldPlan<TMesh, TTag> where TMesh : notnull wh
         }
         for (int c = 0; c < Cascades; c++)
         {
+            _jumped[c] = false;
             var around = OriginAround(c, eye, _ahead);
             // A shift that runs to the same corner brings the cascade there as it ends. Marked
             // again, the whole cascade would be built after its slab.

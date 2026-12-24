@@ -170,4 +170,94 @@ public sealed partial class SceneFieldPlanTests
         slabs.Should().Be(2, "each cascade shifts once");
         whole.Should().Be(0, "a cascade that shifted holds the field at its new corner");
     }
+
+    [Theory]
+    [Trait("Category", "Unit")]
+    [InlineData(32 - SceneFieldPlan.SnapCells, true)]
+    [InlineData(32, false)]
+    public void A_Cascade_Shifts_Where_Its_Steps_Along_The_Axes_Together_Are_Short_Of_Its_Width(int alongZ, bool shifts)
+    {
+        // The first cascade moved by 32 cells along x and by a step of its grid less, or as many,
+        // along z. The slabs of 32 cells along two axes hold as many cells as the cascade does.
+        var plan = NewPlan(2, 0.25f, 2, triangles: _ => SectionTriangles);
+        var drawn = AllSections();
+        for (int frame = 0; frame < 400 && !plan.Built; frame++) plan.Update(new Vector3(0, 2, 0), drawn);
+        plan.Built.Should().BeTrue();
+
+        List<(int Axis, int Cells)> builds = [];
+        for (int frame = 0; frame < 400 && (frame == 0 || !plan.Built); frame++)
+        {
+            plan.Update(new Vector3(32 * 0.25f, 2, alongZ * 0.25f), drawn);
+            builds.AddRange(plan.Builds.Where(build => build.Cascade == 0 && build.Last).Select(build => (build.ShiftAxis, build.ShiftCells)));
+        }
+        (int, int)[] asked = shifts ? [(0, 32), (2, alongZ)] : [(-1, 0)];
+        Assert.Equal(asked, builds);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void A_Fast_Walk_Beside_Heavy_Meshes_Builds_No_Cascade_Whole()
+    {
+        // Light sections along the way and heavy ones only the coarsest cascade reaches, whose slab
+        // takes so many frames that the finer cascades lie more than half their width behind the
+        // eye when their turn comes.
+        const int light = 256, heavy = 1024;
+        var (near, far) = (Section, new TestMesh([.. Section.Positions]));
+        List<(SceneFieldPlan.Instance, bool)> drawn = [];
+        void Add(TestMesh section, float x, float z) =>
+            drawn.Add((new SceneFieldPlan.Instance(ReferenceEquals(section, near) ? 1 : 2, section, Matrix4x4.CreateTranslation(x, 0, z), false), false));
+        for (int x = -100; x < 140; x += 4)
+        {
+            for (int z = -8; z <= 8; z += 4) Add(near, x, z);
+            for (int z = 40; z <= 60; z += 4)
+            {
+                Add(far, x, z);
+                Add(far, x, -z - 4);
+            }
+        }
+        var plan = NewPlan(4, 0.25f, 4, triangleBudget: 4096, triangles: mesh => ReferenceEquals(mesh, near) ? light : heavy);
+        for (int frame = 0; frame < 4000 && !plan.Built; frame++) plan.Update(new Vector3(-20, 2, 0), drawn);
+        plan.Built.Should().BeTrue();
+
+        var (behind, whole) = (0f, 0);
+        for (int frame = 1; frame <= 200; frame++)
+        {
+            var eye = new Vector3(-20 + 0.2f * frame, 2, 0);
+            plan.Update(eye, drawn);
+            behind = MathF.Max(behind, (plan.OriginAround(0, eye) - plan.BuiltOrigin(0)!.Value).X / plan.CellOf(0));
+            whole += plan.Builds.Count(build => build.Last && build.Cells is null);
+        }
+        Assert.True(behind > SceneFieldPlan.Resolution / 2, $"the finest cascade falls {behind} cells behind, more than half its width");
+        whole.Should().Be(0, "a cascade the eye has not left by its whole width shifts, and its slab costs less than all of it");
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void A_Jump_And_A_Return_Leave_The_Builds_At_Their_Budget()
+    {
+        // A section a frame, and sixteen while a cascade lies its whole width from its place. The
+        // second cascade is left that far behind for a frame and shifts once the eye is back near
+        // it.
+        var plan = NewPlan(2, 0.25f, 2, triangleBudget: SectionTriangles, triangles: _ => SectionTriangles);
+        var drawn = AllSections();
+        void Settle(Vector3 eye)
+        {
+            for (int frame = 0; frame < 4000 && (frame == 0 || !plan.Built); frame++) plan.Update(eye, drawn);
+            plan.Built.Should().BeTrue();
+        }
+        Settle(new Vector3(0, 2, 0));
+        plan.Update(new Vector3(40, 2, 0), drawn);
+        Settle(new Vector3(8, 2, 0));
+        for (int frame = 0; frame <= SceneFieldPlan.CutLiftFrames; frame++) plan.Update(new Vector3(8, 2, 0), drawn);
+
+        var (most, parts) = (0L, 0);
+        for (int frame = 0; frame < 4000 && (frame == 0 || !plan.Built); frame++)
+        {
+            plan.Update(new Vector3(16, 2, 0), drawn);
+            most = Math.Max(most, plan.Spent);
+            parts += plan.Builds.Count;
+        }
+        Assert.True(parts > 2, $"the move's slabs are built in {parts} parts, more than a frame's budget each");
+        Assert.True(most <= SectionTriangles, $"a frame builds {most} triangles, past the {SectionTriangles} of the budget, once each cascade lies about the eye");
+    }
 }

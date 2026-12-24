@@ -8,7 +8,8 @@ text around it is written by hand.
 <!-- written by Cheatsheet.Write from the built library -->
 ```csharp
 class SceneFieldPlan<TMesh, TTag>                        // What the scene's distance field is built from each frame and where, worked out on the CPU from the meshes drawn that cast shadows, which says where each cascade lies around the eye, which cascades are built again this frame and from which still meshes, and which meshes are stamped as boxes because they moved
-int MostRaise = 16;                                      // The most the triangle budget is raised to, as a multiple of BaseTriangleBudget
+int MostRaise = 4;                                       // The most the triangle budget is raised to where the frame has room, as a multiple of BaseTriangleBudget
+int CutRaise = 16;                                       // The triangles a frame builds while a cut lifts the budgets, as a multiple of BaseTriangleBudget
 int CutQuietFrames = 30;                                 // The frames running that bring no mesh and leave nothing to build after which the lift a cut gave the builds' budgets ends
 int CutLiftFrames = 300;                                 // The most frames after a cut the builds' budgets are lifted for
 int RaiseFrames = 30;                                    // The frames over which the budget is set again from the room the frame has

@@ -826,29 +826,70 @@ pointer. One commit an engine, after item 3's first part.
     jump keeps its 16 under a constant of its own, each with its reason. The row on the highest
     budget and the line in CHEATSHEET.md change with it.
 
-80. **A thin wall turned out of line lets a lamp's light through.** Read on 2026-12-24. The middle
-    of the shadow behind a thin wall is at 0.05 of the lit light where the wall is turned by 45
-    degrees and at 0.16 where it stands askew, against 0.005 in the trace and 0.004 with the wall in
-    line. Both reads of the six sums show it. Three readings part the cause: the lamp's own sums in
-    the cells behind the wall with nothing swept, the swept light in those cells, and the pixel's
+80. **A thin wall turned out of line lets a lamp's light through.** Read on 2026-12-24. The
+    middle of the shadow behind a thin wall is at 0.05 of the lit light where the wall is turned by
+    45 degrees and at 0.16 where it stands askew, against 0.005 in the trace and 0.004 with the wall
+    in line. Both reads of the six sums show it. Three readings part the cause: the lamp's own sums
+    in the cells behind the wall with nothing swept, the swept light in those cells, and the pixel's
     read against the cell it lies in. The split is read in the same scenes, since the new light may
     leak no more than it does. The mend is the simplest form that brings the two turned walls to the
     split's figure or to 0.01, whichever is higher, with both as rows, and the ladder's mean and
     worst part no worse. Where the wall is thinner than the field's own cells can hold, the item
-    says at what thickness it holds and the README names that. It comes before item 81.
+    says at what thickness it holds and the README names that.
 
-81. **A lamp's light on a flat wall goes by where the wall lies among the cells.** Read on
-    2026-12-24. A wall in line with the axes, 8 cells from a small lamp, reads 1.00 to 1.27 of its
-    light over the placings an eighth of a cell apart. Where the layer of cells nearest the wall is
-    shut the near read takes the next layer's light, up to 1.1 cells off, and the line back to the
-    face counts for less. A wall a few degrees out of line goes through all those placings along its
-    length, so it shows as bands. The mend draws the line from where the cells read lie, with the
-    rise toward the wall bounded. It goes in as a commit of its own, after item 80, on three
-    conditions. The ladder's mean is no worse and its worst part no more than 0.001 up, in both
-    placings and with what a surface reflects as it is. A wall turned by 5 degrees, 8 cells from the
-    lamp, reads with a smaller spread along its length than before, as a row. Beside a lamp's shadow
-    that falls aslant, no place wider than a cell reads above the 1.50 it has today. Where one
-    fails, the README names the limit and no other form is tried.
+    The cause of the main part, read on 2026-12-24: no light goes through the wall. The lamp stands
+    half a unit before it, two cells of the cascade read there. A cell between them has steps the
+    lamp's side stops, while the surface nearest its middle is the wall's front edge. A cell sends
+    one light for all its stopped steps, that of the nearest surface, so the front's light, some 5.5
+    times the lit floor's, sets out from the lamp's dark side and passes over the wall, two cells
+    high there, into the shadow. The rules that part the two are compared, with one among them that
+    sends a surface's light only along the ways its normal faces.
+
+    Read on 2026-12-24, four rules in all and none within the bar. As shares of the lit light at
+    four places behind the wall, the committed form reads at most 0.078 at 45 degrees, 0.213 askew
+    and 0.493 with the wall tipped. The best of the rules, a surface's light sent only along the
+    ways its normal faces by the field's own normal, reads 0.066, 0.123 and 0.258. With the lamp's
+    sides black these stay at 0.056, 0.087 and 0.257, so the lamp's sides are the smaller part and
+    the cause above is not the main one. The split's figure waits for a control turned by a right
+    angle. Next the light of the worst place behind the tipped wall is followed back step by step,
+    to the cell and the surface that sent it, before another form is written.
+
+82. **Light from under a thin floor in the room over it.** Written on 2026-12-24 from an engine's
+    reading of a threshold, and corrected the same day by the module's own. Two faults may lie in
+    the figures. In the first the whole room over the floor is lit: at 0.6 of a cell with the
+    floor's top at 0, 712 of 720 places at the wall's foot, 695 of 714 on the wall 1.5 to 3 cells up
+    and 1,073 of 1,078 on the floor. That is light held in the cells over the floor and no matter of
+    the read. In the second some tens of places at the foot alone take it, which a push of `lightIn`
+    that lands under the floor would explain, since the way back ends `SweepBack` of a cell before
+    the face.
+
+    The module's kernels alone, with light of 1 in the cells under the floor and none elsewhere, no
+    lamp and nothing swept, read none in 16 of the 20 scenes and 6, 4, 4 and 3 of 720 with the top
+    at half a cell, at 0.2, 0.4, 0.5 and 0.6 of a cell, all within 0.15 of a cell over the floor.
+
+    The scene is three cascades from cells of 0.5 about (1, 1.5, 1), every face at 200 of 255. All
+    of it stands on the floor's top T, at y 0.125, 0.25, 0.375 and 0.5, which is a quarter, a half,
+    three quarters and 0 of a cell. Of thickness D, the floor lies from T - D to T and the ground
+    from T - D - 1.9 to T - D - 1.5, both 16 wide. The walls' inner faces stand at x and z -0.85 and
+    2.85, 0.3 thick, from T to T + 3, with the ceiling 0.6 thick on them. White lamps stand at (1, T
+    - D - 0.7, 1), power 25, range 10, with shadows, and at (1, T + 2.2, 1), power 0.6, range 8. The
+    eye is at (-0.4, T + 1.6, 2.4). The east wall is read at x 2.84 from 0.03 to 0.72 over the
+    floor. A place takes the lower lamp's light where it reads over 1.5 times what it reads with
+    that lamp gone, and 0.01 more.
+
+    At the wall's foot these took it, of 720, with the top at 0, a quarter, a half and three
+    quarters. At 0.2 of a cell 0, 537, 59 and 709. At 0.4 72, 121, 81 and 712. At 0.5 36, 9, 79 and
+    22. At 0.6 712, 35, 79 and 33. At 0.8 0, 62, 0 and 40. The split takes some in 4 of the 20. The
+    figures are older than a mend of the engine's own lamps' pass, in which the middle of a cell
+    that lay inside a wall stepped out of it toward the lamp, and that is the likely cause of the
+    first fault, not yet read. The 20 are read again with the mend.
+
+    What leaks then is worked here from one place's height, field, stops and six sums. The mend is
+    the simplest form that passes. It holds when no height of the 20 takes more than the split does
+    there, the rows on a wall's foot, on gaps, corners and closed rooms stand, and the ladder's mean
+    and worst part are no worse. The share of places that are shut is given before and after, since
+    a mend may trade a leak for a dark edge. The scene is a row, and the README's second limit gives
+    the shares read then.
 
 ## Verdicts
 
@@ -969,168 +1010,26 @@ Item 72's carried lamp, its forms and readings, stands in REVIEW-ARCHIVE.md unde
 Item 73's reading, closed, item 74's mend and item 75's first six commits stand in REVIEW-ARCHIVE.md
 under Replies archived.
 
-Item 75's mend of the read's pushed point is the commit with this reply, for that alone, and
-`rc_sweep.slang` is 817 lines and `SweepShape` 88 with it. The figures below are by readings not
-committed but where a row is named.
+Item 75's mend of the read's pushed point, its bodies and its read of the six sums, item 77's shift
+and item 81's reading, closed, stand in REVIEW-ARCHIVE.md under Replies archived.
 
-- **The causes are two.** In a gap of a cell or less the lift alone lands past the far sheet. At a
-  wall's foot the coarser cascade's field takes a place a little over a thin floor for one under it,
-  and the push goes on down. So `lightIn` reads the field in the place's own cascade also where it
-  finds a cell of the coarser one, at the same number of reads, and from a pushed point it walks the
-  way back to the face in steps of twice `MarchHit` and reads nothing where a surface lies on it. A
-  point that was not pushed walks nothing back.
-- **A point behind the surface it was pushed off, refused without a read, did not stand.** It closes
-  the gaps as well, but by the edges of a room it shuts places that read rightly, up to 33 in 100 of
-  those within 0.4 of a cell of an edge at half a cell of slack and 15 at 0.6, since the slope
-  strays there. `The_Light_On_A_Closed_Rooms_Faces_Reads_Whole_To_Their_Edges` fails with it and
-  passes with the walk, 0 in 100 shut in the solid rooms and 0.45 to 0.63 among sheets, where 0.10
-  to 0.60 were. The ladder has no place so near an edge, so it is blind to this.
-- **The gap's row.** `The_Light_Read_Between_Two_Sheets_In_A_Lit_Room_Is_None_Of_The_Rooms` holds
-  six gaps from two eyes, the second 16 cells off, and counts the places that read under a tenth of
-  the light on their own side beside those that take the far side's.
+Item 79 is in, both parts in one commit. A cascade shifts where its steps along the three axes come
+to fewer cells than it is wide, and the mark of a jump says which cascades lie their whole box from
+their place in the frame at hand. `MostRaise` is 4, and `CutRaise` is 16 for the lift after a cut.
 
-  | Gap in cells | Take the far side's light before and after | Read dark before and after |
-  |---|---|---|
-  | 0.5, turned | 100% and 6.8% | 100% and 6.8% |
-  | 0.75, turned | 100% and 0.40% | 100% and 0.40% |
-  | 1 | 50% and 0% | 50% and 0% |
-  | 1.25 | 50% and 0% | 50% and 0% |
-  | 1.25, turned | 50% and 0% | 45% and 0% |
-  | 1.5, turned | 46% and 0.11% | 36% and 0.11% |
+| Row | On the code before | With this commit |
+|---|---|---|
+| A cascade moved by 32 cells on one axis and 16 on another | built whole | shifted by two slabs |
+| By 32 and 32 | built whole | built whole |
+| A walk of 0.2 units a frame beside heavy meshes | 2 whole builds | none |
+| A jump for a frame, a return, a rest and one step | 16,384 triangles a frame | 1,024, the budget |
+| A frame with room for more than the raise gives | 16 times the budget | 4 times |
 
-  Over 48 placings from 16 cells off 1.7% remain at 0.5, 0.64 at 0.6, 0.13 at 0.75 and 0.01 at 1,
-  where the field keeps no plane of one of the two sheets. At 0.4 it is 16% and at 0.3 86%, and the
-  README says so. No place on the sheets' outer sides reads dark or is shut. The specks fit the
-  second column, and the engine's two places say whether they are it.
-- **The foot's row.** `The_Foot_Of_A_Wall_On_A_Thin_Floor_Takes_None_Of_The_Light_Under_It` reads
-  the wall's lowest eighth of a cell on a floor 0.6 of a cell thick at 24 placings. Before, 3.1% of
-  the places take light from under the floor, all of them at the worst placing. After, none does,
-  none reads dark and none is shut.
-- **What stays comes through the stops.** On a floor a quarter of a cell thick 0.55% of the places
-  in the wall's lowest three cells take some light from under it with the cell they ask on the right
-  side, 0.05% at half a cell and none from three quarters. Where a wall's face runs on down through
-  its floor the floor's inside lies before that face, and a turned floor 0.9 of a cell thick lets
-  light to up to 30% of the places in the lowest eighth of a cell. The README names both.
-- **A shut cascade.** Where the place's own cascade is shut the light is 0 in all four, and where
-  the coarser one alone is, the own cascade's light stands in whole. So w is 1 or 0, and the comment
-  on `lightOnto` says that a caller takes a neighbor's light where it is 0.
-- **The ladder.** Every light in it is the same before and after, 0.0217 from the trace on the mean
-  and 0.0836 at the most at the engine configuration, 0.0149 and 0.0649 at the module's. The share
-  that reads 0 goes from 4 of 1,640 places to 32 at the first and from none to 32 at the second.
-  They are the dark room's 32 places a thousandth before the wall it shares with the lit one, which
-  read 0.88 and 1.01 of the lit room's light before. The ladder's check of the dark room holds them
-  too from this commit on.
-- **The cost.** 2.94 reads of the field a place on the mean at the engine configuration, where it
-  was 2.95, and 1.43 at the module's, where it was 1.31. In the open it is one read a cascade as
-  before. By an edge it is 15 in a cascade and up to 20 more for the walk, 50 at the most over both
-  cascades in the rows.
-- **The build.** The run of `71b769b` took 50 minutes on Ubuntu, so the court's row stays as it is.
-  The new cases take about 14 seconds together.
-- **A test's memory.** Beside the new rows the suite ran out of memory twice in
-  `The_Lamp_Room_Handed_Against_The_Frames_Origin_Reads_Far_From_The_Worlds_Origin_And_Across_A_Step_As_At_It`,
-  where it did not at `71b769b` in as many minutes. A debug build kept each copy of the split's
-  store until the run that made them ended. Each read makes its copy in a call of its own, the
-  room alone holds 4.9 GB at the most where it held 7.9, and the suite passes with item 78's commit
-  under it.
+Each row fails on the code before but the second, which holds the bound's other side on both.
 
-Item 77's shift is the commit with this reply.
-
-- **The fault.** `No_Cell_Of_A_Cascades_Window_Is_Unbuilt_Over_A_Walk` moves and builds the cells an
-  engine holds as the plan's builds say, over 400 frames of a walk along all three axes with three
-  cascades. Before, 261 of the frames hold cells that are not built, 65,536 at the most, a whole
-  slab. After, none does.
-- **The move.** Every part of a shift's build gives as its `Origin` the corner the cascade moves to,
-  and the last part alone gives `ShiftAxis` and `ShiftCells`, where the parts before hold -1 and 0.
-  `BuiltOrigin` answers the old corner until then, and
-  `A_Shift_Built_Over_Frames_Leaves_Its_Cascade_Where_It_Was_Until_Its_Last_Part` holds it to that.
-- **The layer more.** The slab of a move by 16 cells is 17 layers, a sixteenth more cells to turn
-  into distances and the triangles near one layer more to splat.
-  `A_Cascade_Shifted_Past_A_Sheets_Foot_In_Its_Outermost_Layer_Keeps_The_Planes_A_Whole_Build_Keeps`
-  stands a sheet on a ground a cell under the window's top and raises the eye by 16 cells. Before,
-  the cells by the foot keep no plane once the cascade has moved. After, every kept cell keeps the
-  plane a whole build gives it.
-- **What goes.** `Unbuilt`, and the exception in `Whole` for the last cascade, whose slab does not
-  stand empty at the field's edge. Neither the README nor a shader said anything of cells that
-  wait. The README's row of `Builds` says when a shift moves its cascade.
-- **What an engine does.** It moves the kept cells in the part whose `ShiftAxis` is 0 or more and
-  then turns the slab's codes into distances, both in the last part. One that read `Unbuilt` drops
-  that.
-- **As before.** A shift under way is not put off for a finer cascade's build, as a region's is. Its
-  reason was the empty slab, and without that it is that a slab is a small part of a cascade. No
-  reading asks for the other order.
-
-Item 75's bodies are read, and no mend is proposed. The commit with this reply names the limit in
-the README and changes no code. All figures are light over the traced light, by readings not
-committed.
-
-- **The square** sends 0.993 of its light over the room by the sweep and 1.026 by the split. The
-  README says that it is right over the room and uneven by place.
-- **The cube on the cells** sends 1.654 of its light by the sweep and 0.802 by the split. The two
-  placings off the cells send 0.924 and 1.054 against 0.824 and 0.771.
-- **The white body** has no excess. By the same cube, white and in the sun, the wall takes 0.983 by
-  the sweep and 0.969 by the split, and the shaded floor 0.899 and 0.755.
-- **The court's high wall** takes 1.072 on the mean by the sweep as it is drawn, 0.69 to 1.61 by
-  place, and 0.939 by the split, 0.76 to 1.19 by place. By one cascade alone the sweep reads 0.937,
-  1.208 and 0.840 from the second to the fourth, and the third's 2.10 is the most of any place.
-- **The body moving** pulses. The cube at eight placings an eighth of the second cascade's cell
-  apart along each axis, over the whole room.
-
-  | Placing | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
-  |---|---|---|---|---|---|---|---|---|
-  | The split | 0.83 | 0.81 | 1.13 | 0.79 | 0.83 | 0.79 | 1.17 | 0.82 |
-  | The sweep | 1.88 | 0.68 | 1.22 | 0.66 | 0.70 | 0.70 | 1.22 | 0.68 |
-  | The sweep, weighed | 1.74 | 0.43 | 1.01 | 0.34 | 0.26 | 0.34 | 0.94 | 0.36 |
-
-- **The cause is the stops alone.** In every cascade and at every placing the light over the room
-  lies within 7% of the outline the 26 steps give the cube, which goes from 0.56 to 3.03 of its own.
-- **The mend tried and left out.** A cell's light weighed by the share of its side the surface
-  covers, by four reads of the field at quarters of a cell on the surface's plane and one for its
-  distance, 11 lines in `sendFrom` and no store or pass more. The third row takes 7% off the
-  brightest placing and leaves the dark ones 0.37 to 0.64 of what they had, so the light pulses
-  more. Of two other forms one leaves 0.06 to 0.85 of the light, and one 0.21 to 0.93 over the four
-  placings it was read at, two of them along x. The field's blended distance rounds a body a cell
-  wide away, so it does not hold the share. The splat knows it, and keeping it asks for a store
-  more, which is out.
-- **What stands for such a body** is the part of item 75 on small lamps, an emitter an engine
-  carries lit in closed form, which sends nothing into the ways.
-
-Item 75's read of the six sums is in, for the pixel and for a host's `ownLight`. `lightOnFace` takes
-the light's flow along the normal whole, and of what both sides of a face take alike the mix of the
-three axes by the squares of the normal. `sendFrom` reads as before. The kernel has 843 lines, 931
-with `SweepShape`. A pixel reads six sums a cell in place of three, which a host can time by this
-function alone. All figures but the ladder's are by readings not committed.
-
-- **The ladder** reads as before in all its parts and both placings, 0.0149 on the mean and 0.0649
-  at the most at the module's (the court's high wall) and 0.0217 and 0.0836 at an engine's (the
-  hall's far end). With `sendFrom` by the new read too it was 0.0161 and 0.0690, and 0.0236 and
-  0.0890, the same two parts the worst.
-- **The rows** take a lamp a cell wide, its sums worked out by the tests' host. The first reads the
-  light through `ownLight` as well, in all three facings, by what the wall sends of it.
-
-  | Row | Before | With `lightOnFace` |
-  |---|---|---|
-  | A wall 8 cells off, in line, the mean of a placing | 1.00 to 1.26 | 1.01 to 1.27 |
-  | The same halfway between two axes | 0.77 to 0.82 | 0.92 to 0.98 |
-  | The same halfway between three axes | 0.64 to 0.68 | 0.83 to 0.88 |
-  | A shadow's edge on a wall in line, cells off its place | -0.38 to 0.56 | -0.38 to 0.56 |
-  | The same halfway between two axes | -0.06 to 0.75 | -0.25 to 0.56 |
-  | A wall tilted 45 degrees under half a sky, less what it hides | 0.79 | 1.09 |
-
-- **Beside a shadow that falls aslant** a place reads up to 1.50 times the lamp's light on a wall in
-  line, as before, and up to 1.58 on one halfway between two axes, where it read 1.11. The README
-  names it.
-- **The box scenes turned in the field** lie nearer their trace, by the 24 parts of each turn.
-
-  | Turn | Before, the mean and the worst | The new read in both | It for the pixel alone |
-  |---|---|---|---|
-  | 45 degrees | 0.060, 0.319 | 0.039, 0.123 | 0.036, 0.128 |
-  | Askew | 0.061, 0.181 | 0.058, 0.238 | 0.051, 0.221 |
-
-  The worst part of both is the court's high wall but for the second reading at 45 degrees, where it
-  is the floor past the thin wall. Askew that part is farther off than before.
-
-Item 81 is read, and by its first condition the mend stays out. With the line drawn from where the
-cells read lie and the rise bounded, the ladder's worst part goes from 0.0649 to 0.0696 at the
-module's placing, where 0.001 was the bound, and from 0.0836 to 0.0840 at an engine's. The means go
-from 0.0149 to 0.0150 and from 0.0217 to 0.0215. The README names the limit, and no other form is
-tried.
+Two of the engine's rows are set anew for this grid of 16 cells a step. The return after the jump
+goes to 8 units and the step to 16, since at the engine's places the second cascade was built whole
+on the code before as well, which clears its mark. The walk goes at 0.2 units a frame in place of
+0.3, which leaves the finest cascade 48 cells behind. At 0.3 it falls its whole width behind and is
+rightly built whole. No page of the tree gave the raise as sixteen times but the line in
+CHEATSHEET.md.

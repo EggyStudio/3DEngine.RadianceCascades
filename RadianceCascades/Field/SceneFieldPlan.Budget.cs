@@ -5,10 +5,25 @@ namespace RadianceCascades;
 public sealed partial class SceneFieldPlan<TMesh, TTag> where TMesh : notnull where TTag : IEquatable<TTag>
 {
     /// <summary>
-    /// The most the triangle budget is raised to, as a multiple of
+    /// The most the triangle budget is raised to where the frame has room, as a multiple of
     /// <see cref="BaseTriangleBudget"/>.
     /// </summary>
-    public const int MostRaise = 16;
+    /// <remarks>
+    /// The raise goes by what a triangle costs on the mean, and the triangles of one frame may cost
+    /// two to four times that, so a budget that takes half the wait on the mean may take all of it
+    /// in one frame. At a lower multiple the builds fall behind an eye that moves fast.
+    /// </remarks>
+    public const int MostRaise = 4;
+
+    /// <summary>
+    /// The triangles a frame builds while a cut lifts the budgets, as a multiple of
+    /// <see cref="BaseTriangleBudget"/>.
+    /// </summary>
+    /// <remarks>
+    /// The view a cut brings lies in coarser cascades, which hold none of the walls about it, until
+    /// the finer ones are built, so those are built over the fewest frames, though each takes long.
+    /// </remarks>
+    public const int CutRaise = 16;
 
     /// <summary>
     /// The frames running that bring no mesh and leave nothing to build after which the lift a cut
@@ -44,12 +59,12 @@ public sealed partial class SceneFieldPlan<TMesh, TTag> where TMesh : notnull wh
     {
         Budget = Math.Max(1, cascades);
         BaseTriangleBudget = Math.Max(1, triangles);
-        TriangleBudget = Math.Clamp(TriangleBudget, BaseTriangleBudget, MostBudget);
+        TriangleBudget = Math.Clamp(TriangleBudget, BaseTriangleBudget, TimesBase(MostRaise));
     }
 
-    // The most the triangle budget is raised to, MostRaise times the base worked out in a long and
-    // held to the most an int holds, since an engine may give int.MaxValue for a budget of none.
-    private int MostBudget => (int)Math.Min((long)BaseTriangleBudget * MostRaise, int.MaxValue);
+    // A multiple of the base budget, worked out in a long and held to the most an int holds, since
+    // an engine may give int.MaxValue for a budget of none.
+    private int TimesBase(int times) => (int)Math.Min((long)BaseTriangleBudget * times, int.MaxValue);
 
     // The triangles the builds splatted since the budget was last set, and over how many frames.
     private long _splattedSince;

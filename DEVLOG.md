@@ -6,6 +6,14 @@ kept under `.github/assets/readings` as WebP files named by their day, each on t
 says, and the notes written beside them as Markdown files named the same way. A line under Done
 names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit that closed it.
 
+## 2026-12-24
+
+Commits that day
+
+- `fe0948a` A pixel takes the light on a face turned between the axes from all six sums of a cell by
+  `lightOnFace`, which a host calls for its own lamps too, and rows read a small lamp on walls
+  turned three ways, the edge of its shadow and a tilted wall under a sky.
+
 ## 2026-12-23
 
 ![](.github/assets/readings/2026-12-23-item-75-pixel-read.webp)
@@ -19,6 +27,7 @@ light falls, with the last three over the true light beside them.
 Done that day
 
 - Item 76 at `b6ab844`. The origins test measures the memory it needs, not once at its start.
+- Item 77 at `b3d8252`. A shifted cascade moves with its build's last part.
 
 Commits that day
 
@@ -303,6 +312,10 @@ Commits that day
 
 ## 2026-12-04
 
+Done that day
+
+- Item 46 at `0364ff3`. The hit's light read at the finest's own ways.
+
 Commits that day
 
 - `4902be5` A ray leaving a face ends where its step crosses the plane a cell keeps of another sheet
@@ -317,8 +330,7 @@ Commits that day
 
 Done that day
 
-- Item 44 at `15b4624`. The horizon ways.
-- Item 46 at `eb8ea94`. The hit's light read at the finest's own ways.
+- Item 44 at `589a4bc`. The horizon ways.
 
 Commits that day
 

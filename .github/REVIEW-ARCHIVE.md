@@ -5,6 +5,23 @@ under its size.
 
 ## Items done
 
+81. **A lamp's light on a flat wall goes by where the wall lies among the cells.** Read on
+    2026-12-24. A wall in line with the axes, 8 cells from a small lamp, reads 1.00 to 1.27 of its
+    light over the placings an eighth of a cell apart. Where the layer of cells nearest the wall is
+    shut the near read takes the next layer's light, up to 1.1 cells off, and the line back to the
+    face counts for less. A wall a few degrees out of line goes through all those placings along its
+    length, so it shows as bands. The mend draws the line from where the cells read lie, with the
+    rise toward the wall bounded. It goes in as a commit of its own, after item 80, on three
+    conditions. The ladder's mean is no worse and its worst part no more than 0.001 up, in both
+    placings and with what a surface reflects as it is. A wall turned by 5 degrees, 8 cells from the
+    lamp, reads with a smaller spread along its length than before, as a row. Beside a lamp's shadow
+    that falls aslant, no place wider than a cell reads above the 1.50 it has today. Where one
+    fails, the README names the limit and no other form is tried.
+
+    Closed on 2026-12-24 by its first condition. The ladder's worst part goes from 0.0649 to 0.0696
+    at the module's placing, where 0.001 more was the bound. The limit stands in the README, and the
+    other two conditions were not read.
+
 77. **A shifted cascade moves with its build's last part.** Written on 2026-12-23 from an engine's
     walk with the sweep, where the slab a shift brings in, held empty until its build ends, showed
     as flashes over 0.1 to 0.23 of the pixels in the median frame and over most of them in the
@@ -15,9 +32,8 @@ under its size.
     the cells kept, since the seam and the pinch read the cells beside a cell and the outermost
     layer was resolved with nothing past it, with a row for a sheet's foot in that layer. After item
     75's mend of the read, in a commit of its own, with a row over a walk in which no cell of the
-    window is unbuilt, failing before.
-
-    Done at `b3d8252`, pushed on 2026-12-23, its run green on every job.
+    window is unbuilt, failing before. Done at `b3d8252`, pushed on 2026-12-23, its run green on
+    every job.
 
 78. **`seamSheet` lends a plane that lies half a cell off to the last bit.** Written on 2026-12-23
     from an engine's build, whose row of a sheet standing on a solid ground, both on the cells'
@@ -79,7 +95,14 @@ Items closed with their notes as they stood on the review's page when they moved
     those ways at a cosine of 0.2 in `splitProbeLight` reads 0.9995 to 1.0000 and mends a ledge hung
     in the air and six emitters. The shape is read here, whether the grazing children take their
     parent's light, are weighed out by their cosine, or are read from the probe above, with the
-    ladder before and after and the host's three readings in the reply. After items 41 to 43.
+    ladder before and after and the host's three readings in the reply. After items 41 to 43. Done
+    at `589a4bc`, closed with the commit carrying this line. What remains is a lender's part
+    starting within a quarter cell of the point, which sees a different share of a low opening along
+    a grazing way than the point does, and the probes' spacing cannot resolve it; the reach along
+    grazing ways was read at the knee and taken out, since it lifted a host's door wall by 0.022
+    with a third of that an overshoot while it raised the still eye's noise, worsened the ladder's
+    mean and failed two of the host's floor tests, and its figures stand in the reply as the record
+    of what a reach does and costs; the thin wall's gain under it is item 47's lead.
 
     Moved ahead of items 42 and 43 on 2026-12-03 at 05:20: at a host's pin move to `15b4624`
     Sponza's door's left wall reads 0.65 of its reference against 1.03 at the pin while the far
@@ -128,14 +151,6 @@ Items closed with their notes as they stood on the review's page when they moved
     bound naming that cause, item 47's ground; the host's door wall at its pin move decides whether
     the knee stays.
 
-    Done at `589a4bc`, closed with the commit carrying this line. What remains is a lender's part
-    starting within a quarter cell of the point, which sees a different share of a low opening along
-    a grazing way than the point does, and the probes' spacing cannot resolve it; the reach along
-    grazing ways was read at the knee and taken out, since it lifted a host's door wall by 0.022
-    with a third of that an overshoot while it raised the still eye's noise, worsened the ladder's
-    mean and failed two of the host's floor tests, and its figures stand in the reply as the record
-    of what a reach does and costs; the thin wall's gain under it is item 47's lead.
-
 45. **The grazing face.** Written on 2026-12-03 from the same take. A ray leaving its face at a
     grazing angle meets that plane again in a coarser cascade's wider band and reads blocked, since
     the band is read against that cascade's cell; the shape reads the band against the finest cell
@@ -162,7 +177,15 @@ Items closed with their notes as they stood on the review's page when they moved
     at 32, the trace 74.4 against 20.0. The shape reads the hit's light (the bounce) at the finest's
     own 32 ways, the mean of each way's four children kept beside them or formed on the read, while
     the gather of seen points keeps the 128; read on the ladder's bounce scenes and the walk, with
-    the hit light's reads a point before and after. After item 44.
+    the hit light's reads a point before and after. After item 44. Done at `0364ff3`, pending its
+    run. The finest keeps 160 float4 a probe, the 128 merged ways and then the mean of each own
+    way's four children, `splitMergedSlots` and `SplitStoreShape.MergedSlots` the stride,
+    `splitHitLight` reading the 32 means weighed by the cosine at each way's middle, the gather and
+    its fallback on the 128; the reads at a hit 65 to 17 a probe; the ladder's mean 0.053 to 0.058
+    at the module's configuration and 0.063 to 0.069 at an engine's, the court's high wall 0.993 to
+    0.963, the closed box's walls 0.746 to 0.724 as the cost, the lamp wall's over parts 1.112 to
+    1.096 and the held-out room 0.013 to 0.006 as the gains, the walk unchanged; the store 532.0 MB
+    at the default shape. The engine's pin moves to it when its run is green.
 
     Read on 2026-12-04 at 00:40, by readings not committed. The finest's merged light keeping the
     mean of each own way's four children beside its 128 (160 slots a probe) and the hit's light read
@@ -176,16 +199,6 @@ Items closed with their notes as they stood on the review's page when they moved
     the bounce's angular detail the right trade for the reads on the pass that carries most of a
     host's frame, the stride declared as splitMergedSlots beside splitMergedWays so a host looping
     the ways keeps 128.
-
-    Done at `0364ff3`, pending its run. The finest keeps 160 float4 a probe, the 128 merged ways and
-    then the mean of each own way's four children, `splitMergedSlots` and
-    `SplitStoreShape.MergedSlots` the stride, `splitHitLight` reading the 32 means weighed by the
-    cosine at each way's middle, the gather and its fallback on the 128; the reads at a hit 65 to 17
-    a probe; the ladder's mean 0.053 to 0.058 at the module's configuration and 0.063 to 0.069 at an
-    engine's, the court's high wall 0.993 to 0.963, the closed box's walls 0.746 to 0.724 as the
-    cost, the lamp wall's over parts 1.112 to 1.096 and the held-out room 0.013 to 0.006 as the
-    gains, the walk unchanged; the store 532.0 MB at the default shape. The engine's pin moves to it
-    when its run is green.
 
 48. **The leaving march's band ends at a second face within it.** Written on 2026-12-04 from a
     host's reading at its pin move. `traceLeavingSheets` marches on through the band about a ray's
@@ -1253,6 +1266,172 @@ Done in `3f99457` on 2026-12-18, green in run 50369907097.
     whether that is grain or later light, and nothing is mended in the split for it.
 
 ## Replies archived
+
+Item 75's mend of the read's pushed point is the commit with this reply, for that alone, and
+`rc_sweep.slang` is 817 lines and `SweepShape` 88 with it. The figures below are by readings not
+committed but where a row is named.
+
+- **The causes are two.** In a gap of a cell or less the lift alone lands past the far sheet. At a
+  wall's foot the coarser cascade's field takes a place a little over a thin floor for one under it,
+  and the push goes on down. So `lightIn` reads the field in the place's own cascade also where it
+  finds a cell of the coarser one, at the same number of reads, and from a pushed point it walks the
+  way back to the face in steps of twice `MarchHit` and reads nothing where a surface lies on it. A
+  point that was not pushed walks nothing back.
+- **A point behind the surface it was pushed off, refused without a read, did not stand.** It closes
+  the gaps as well, but by the edges of a room it shuts places that read rightly, up to 33 in 100 of
+  those within 0.4 of a cell of an edge at half a cell of slack and 15 at 0.6, since the slope
+  strays there. `The_Light_On_A_Closed_Rooms_Faces_Reads_Whole_To_Their_Edges` fails with it and
+  passes with the walk, 0 in 100 shut in the solid rooms and 0.45 to 0.63 among sheets, where 0.10
+  to 0.60 were. The ladder has no place so near an edge, so it is blind to this.
+- **The gap's row.** `The_Light_Read_Between_Two_Sheets_In_A_Lit_Room_Is_None_Of_The_Rooms` holds
+  six gaps from two eyes, the second 16 cells off, and counts the places that read under a tenth of
+  the light on their own side beside those that take the far side's.
+
+  | Gap in cells | Take the far side's light before and after | Read dark before and after |
+  |---|---|---|
+  | 0.5, turned | 100% and 6.8% | 100% and 6.8% |
+  | 0.75, turned | 100% and 0.40% | 100% and 0.40% |
+  | 1 | 50% and 0% | 50% and 0% |
+  | 1.25 | 50% and 0% | 50% and 0% |
+  | 1.25, turned | 50% and 0% | 45% and 0% |
+  | 1.5, turned | 46% and 0.11% | 36% and 0.11% |
+
+  Over 48 placings from 16 cells off 1.7% remain at 0.5, 0.64 at 0.6, 0.13 at 0.75 and 0.01 at 1,
+  where the field keeps no plane of one of the two sheets. At 0.4 it is 16% and at 0.3 86%, and the
+  README says so. No place on the sheets' outer sides reads dark or is shut. The specks fit the
+  second column, and the engine's two places say whether they are it.
+- **The foot's row.** `The_Foot_Of_A_Wall_On_A_Thin_Floor_Takes_None_Of_The_Light_Under_It` reads
+  the wall's lowest eighth of a cell on a floor 0.6 of a cell thick at 24 placings. Before, 3.1% of
+  the places take light from under the floor, all of them at the worst placing. After, none does,
+  none reads dark and none is shut.
+- **What stays comes through the stops.** On a floor a quarter of a cell thick 0.55% of the places
+  in the wall's lowest three cells take some light from under it with the cell they ask on the right
+  side, 0.05% at half a cell and none from three quarters. Where a wall's face runs on down through
+  its floor the floor's inside lies before that face, and a turned floor 0.9 of a cell thick lets
+  light to up to 30% of the places in the lowest eighth of a cell. The README names both.
+- **A shut cascade.** Where the place's own cascade is shut the light is 0 in all four, and where
+  the coarser one alone is, the own cascade's light stands in whole. So w is 1 or 0, and the comment
+  on `lightOnto` says that a caller takes a neighbor's light where it is 0.
+- **The ladder.** Every light in it is the same before and after, 0.0217 from the trace on the mean
+  and 0.0836 at the most at the engine configuration, 0.0149 and 0.0649 at the module's. The share
+  that reads 0 goes from 4 of 1,640 places to 32 at the first and from none to 32 at the second.
+  They are the dark room's 32 places a thousandth before the wall it shares with the lit one, which
+  read 0.88 and 1.01 of the lit room's light before. The ladder's check of the dark room holds them
+  too from this commit on.
+- **The cost.** 2.94 reads of the field a place on the mean at the engine configuration, where it
+  was 2.95, and 1.43 at the module's, where it was 1.31. In the open it is one read a cascade as
+  before. By an edge it is 15 in a cascade and up to 20 more for the walk, 50 at the most over both
+  cascades in the rows.
+- **The build.** The run of `71b769b` took 50 minutes on Ubuntu, so the court's row stays as it is.
+  The new cases take about 14 seconds together.
+- **A test's memory.** Beside the new rows the suite ran out of memory twice in
+  `The_Lamp_Room_Handed_Against_The_Frames_Origin_Reads_Far_From_The_Worlds_Origin_And_Across_A_Step_As_At_It`,
+  where it did not at `71b769b` in as many minutes. A debug build kept each copy of the split's
+  store until the run that made them ended. Each read makes its copy in a call of its own, the
+  room alone holds 4.9 GB at the most where it held 7.9, and the suite passes with item 78's commit
+  under it.
+
+Item 77's shift is the commit with this reply.
+
+- **The fault.** `No_Cell_Of_A_Cascades_Window_Is_Unbuilt_Over_A_Walk` moves and builds the cells an
+  engine holds as the plan's builds say, over 400 frames of a walk along all three axes with three
+  cascades. Before, 261 of the frames hold cells that are not built, 65,536 at the most, a whole
+  slab. After, none does.
+- **The move.** Every part of a shift's build gives as its `Origin` the corner the cascade moves to,
+  and the last part alone gives `ShiftAxis` and `ShiftCells`, where the parts before hold -1 and 0.
+  `BuiltOrigin` answers the old corner until then, and
+  `A_Shift_Built_Over_Frames_Leaves_Its_Cascade_Where_It_Was_Until_Its_Last_Part` holds it to that.
+- **The layer more.** The slab of a move by 16 cells is 17 layers, a sixteenth more cells to turn
+  into distances and the triangles near one layer more to splat.
+  `A_Cascade_Shifted_Past_A_Sheets_Foot_In_Its_Outermost_Layer_Keeps_The_Planes_A_Whole_Build_Keeps`
+  stands a sheet on a ground a cell under the window's top and raises the eye by 16 cells. Before,
+  the cells by the foot keep no plane once the cascade has moved. After, every kept cell keeps the
+  plane a whole build gives it.
+- **What goes.** `Unbuilt`, and the exception in `Whole` for the last cascade, whose slab does not
+  stand empty at the field's edge. Neither the README nor a shader said anything of cells that
+  wait. The README's row of `Builds` says when a shift moves its cascade.
+- **What an engine does.** It moves the kept cells in the part whose `ShiftAxis` is 0 or more and
+  then turns the slab's codes into distances, both in the last part. One that read `Unbuilt` drops
+  that.
+- **As before.** A shift under way is not put off for a finer cascade's build, as a region's is. Its
+  reason was the empty slab, and without that it is that a slab is a small part of a cascade. No
+  reading asks for the other order.
+
+Item 75's bodies are read, and no mend is proposed. The commit with this reply names the limit in
+the README and changes no code. All figures are light over the traced light, by readings not
+committed.
+
+- **The square** sends 0.993 of its light over the room by the sweep and 1.026 by the split. The
+  README says that it is right over the room and uneven by place.
+- **The cube on the cells** sends 1.654 of its light by the sweep and 0.802 by the split. The two
+  placings off the cells send 0.924 and 1.054 against 0.824 and 0.771.
+- **The white body** has no excess. By the same cube, white and in the sun, the wall takes 0.983 by
+  the sweep and 0.969 by the split, and the shaded floor 0.899 and 0.755.
+- **The court's high wall** takes 1.072 on the mean by the sweep as it is drawn, 0.69 to 1.61 by
+  place, and 0.939 by the split, 0.76 to 1.19 by place. By one cascade alone the sweep reads 0.937,
+  1.208 and 0.840 from the second to the fourth, and the third's 2.10 is the most of any place.
+- **The body moving** pulses. The cube at eight placings an eighth of the second cascade's cell
+  apart along each axis, over the whole room.
+
+  | Placing | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+  |---|---|---|---|---|---|---|---|---|
+  | The split | 0.83 | 0.81 | 1.13 | 0.79 | 0.83 | 0.79 | 1.17 | 0.82 |
+  | The sweep | 1.88 | 0.68 | 1.22 | 0.66 | 0.70 | 0.70 | 1.22 | 0.68 |
+  | The sweep, weighed | 1.74 | 0.43 | 1.01 | 0.34 | 0.26 | 0.34 | 0.94 | 0.36 |
+
+- **The cause is the stops alone.** In every cascade and at every placing the light over the room
+  lies within 7% of the outline the 26 steps give the cube, which goes from 0.56 to 3.03 of its own.
+- **The mend tried and left out.** A cell's light weighed by the share of its side the surface
+  covers, by four reads of the field at quarters of a cell on the surface's plane and one for its
+  distance, 11 lines in `sendFrom` and no store or pass more. The third row takes 7% off the
+  brightest placing and leaves the dark ones 0.37 to 0.64 of what they had, so the light pulses
+  more. Of two other forms one leaves 0.06 to 0.85 of the light, and one 0.21 to 0.93 over the four
+  placings it was read at, two of them along x. The field's blended distance rounds a body a cell
+  wide away, so it does not hold the share. The splat knows it, and keeping it asks for a store
+  more, which is out.
+- **What stands for such a body** is the part of item 75 on small lamps, an emitter an engine
+  carries lit in closed form, which sends nothing into the ways.
+
+Item 75's read of the six sums is in, for the pixel and for a host's `ownLight`. `lightOnFace` takes
+the light's flow along the normal whole, and of what both sides of a face take alike the mix of the
+three axes by the squares of the normal. `sendFrom` reads as before. The kernel has 843 lines, 931
+with `SweepShape`. A pixel reads six sums a cell in place of three, which a host can time by this
+function alone. All figures but the ladder's are by readings not committed.
+
+- **The ladder** reads as before in all its parts and both placings, 0.0149 on the mean and 0.0649
+  at the most at the module's (the court's high wall) and 0.0217 and 0.0836 at an engine's (the
+  hall's far end). With `sendFrom` by the new read too it was 0.0161 and 0.0690, and 0.0236 and
+  0.0890, the same two parts the worst.
+- **The rows** take a lamp a cell wide, its sums worked out by the tests' host. The first reads the
+  light through `ownLight` as well, in all three facings, by what the wall sends of it.
+
+  | Row | Before | With `lightOnFace` |
+  |---|---|---|
+  | A wall 8 cells off, in line, the mean of a placing | 1.00 to 1.26 | 1.01 to 1.27 |
+  | The same halfway between two axes | 0.77 to 0.82 | 0.92 to 0.98 |
+  | The same halfway between three axes | 0.64 to 0.68 | 0.83 to 0.88 |
+  | A shadow's edge on a wall in line, cells off its place | -0.38 to 0.56 | -0.38 to 0.56 |
+  | The same halfway between two axes | -0.06 to 0.75 | -0.25 to 0.56 |
+  | A wall tilted 45 degrees under half a sky, less what it hides | 0.79 | 1.09 |
+
+- **Beside a shadow that falls aslant** a place reads up to 1.50 times the lamp's light on a wall in
+  line, as before, and up to 1.58 on one halfway between two axes, where it read 1.11. The README
+  names it.
+- **The box scenes turned in the field** lie nearer their trace, by the 24 parts of each turn.
+
+  | Turn | Before, the mean and the worst | The new read in both | It for the pixel alone |
+  |---|---|---|---|
+  | 45 degrees | 0.060, 0.319 | 0.039, 0.123 | 0.036, 0.128 |
+  | Askew | 0.061, 0.181 | 0.058, 0.238 | 0.051, 0.221 |
+
+  The worst part of both is the court's high wall but for the second reading at 45 degrees, where it
+  is the floor past the thin wall. Askew that part is farther off than before.
+
+Item 81 is read, and by its first condition the mend stays out. With the line drawn from where the
+cells read lie and the rise bounded, the ladder's worst part goes from 0.0649 to 0.0696 at the
+module's placing, where 0.001 was the bound, and from 0.0836 to 0.0840 at an engine's. The means go
+from 0.0149 to 0.0150 and from 0.0217 to 0.0215. The README names the limit, and no other form is
+tried.
 
 **Item 75, where the field trails the eye.** `lightOnto` takes a place's distance in a cascade as the
 larger of that from the eye and that from the cascade's middle less 9 cells (`SweepTrail`), so it
