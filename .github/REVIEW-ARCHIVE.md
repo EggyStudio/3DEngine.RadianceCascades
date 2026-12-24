@@ -5,6 +5,36 @@ under its size.
 
 ## Items done
 
+89. **The tables of ways the shader need not hold.** Done at `6b74128f`, pushed on 2026-12-24, its
+    run green on every job. Written on 2026-12-24 after item 88, from a count of what could leave.
+    The 48 ways go. No host asks for them, the pixel reads 96 in four sets by turns or 24, and they
+    stand in five tests alone. Their lines go out of the shader, their cases out of the tests, and
+    README, ARCHITECTURE.md and the shader's comments name 24 and 96.
+
+    It holds when no figure of 24 or 96 moves on the ladder or in a row. It is a commit of its own
+    after item 88's.
+
+    Two cascades swept in one frame stay for now. The table read at the binding settles them, and
+    where no size asks for two they go too, about ten lines. `lightOnto` stays for a host with one
+    way.
+
+88. **One place, the light along two ways.** Done at `6e8bff0c`, pushed on 2026-12-24, its run green
+    on every job. Written on 2026-12-24 after item 87. A host asks `lightOnto` twice a pixel, along
+    the face's normal and along the mirrored way for the sky's share of a reflection. Both calls
+    find the same place in the field, by the same lift, pushes, way back and stops, and only `way`
+    differs. One call finds the place once and gives the light along both, each equal to the bit to
+    what `lightOnto` gives for it alone.
+
+    The form is RadianceCascades' choice, the one with the fewest new lines, either the place found
+    by one function and read by another or the ways handed in as an array. `lightOnto` stays for a
+    host with one way and shares the code, so no second copy of the read stands.
+
+    It holds when a row reads both ways of the ladder's pixels by the new call and by two old ones
+    with no difference, when a count of the field's reads at an open wall is that of one call and
+    not of two, and when the shader and `SweepShape` stay under 1,000 lines. The README's call names
+    it. The engine reads its time at the binding, where a read of every pixel may then cost no more
+    than a read at half the size with its join.
+
 87. **A read past a wall close to the face.** Done at `4d530cc9`, pushed on 2026-12-24, its run
     green on every job. Written on 2026-12-24 after item 86, rewritten the same day. The README's
     first limit has a face closer than three quarters of a cell to a wall take the light behind it.
@@ -1770,6 +1800,47 @@ Done in `3f99457` on 2026-12-18, green in run 50369907097.
     whether that is grain or later light, and nothing is mended in the split for it.
 
 ## Replies archived
+
+Item 89's 48 ways are gone in this commit, from `sweepReach`, from five rows of the tests and from
+ARCHITECTURE.md, the cheat sheet and the comments. The README and the ladder named none.
+
+- **No figure moves.** All 22 lines of the whole ladder read the same in every digit, 0.0152 and
+  0.0630 at the module's placing and 0.0176 and 0.0630 at an engine's. So do the sweep's 76 rows,
+  which pass, at 24 and at 96 ways.
+- **The guard.** `SweepShape` throws where its `Ways` are neither 24 nor 96, as it does for a `Size`
+  that is no power of two. A new row holds it with 24 and 96 taken and 0, 48, 72 and 192 refused, and
+  fails on the shape without the guard, which took 48 with no word said.
+- **The lines.** The shader has 904 and `SweepShape` 92, so 996 of the 1,000.
+
+Item 88's call is in this commit, as `lightAlongBoth` in `rc_sweep.slang`.
+
+- **The form.** The two ways go in as the rows of a `float2x3` and the light comes back as those of
+  a `float2x4`, each with its 1 or 0 beside it. The place, the pushes, the way back, the stops and
+  the six sums of each cell are found once, and the last arithmetic alone is done for each way.
+  `lightOnto` keeps its signature and is the same call with one way in both rows, so the read stands
+  once. The shader has 906 lines and `SweepShape` 88.
+- **Equal to the bit.** At every place of the ladder's 22 readings and at the 3,466 of the new row
+  both lights are to the bit those the read of `4d530cc9` gives, and the field is read as often as
+  by it for one way, by readings not committed. The ladder's distances are the same, 0.0152 and
+  0.0630 at the module's placing and 0.0176 and 0.0630 at an engine's. The ladder's row holds the
+  new call to a call for each way from here on, on the court in the build's run and on every scene
+  with `RC_LADDER`.
+- **The field's reads.** A new row counts them in the test's own field, over a wall with a box
+  standing on it and a light of its own on every face of every cell. The one call reads the field as
+  often as a call for one way at each of 3,466 places, once where the wall is open, twice where two
+  cascades are read, and up to 18 times by the box. The row fails where the second way is read from
+  the field anew and where both rows are given the first way's light.
+- **Compiled.** The call for two ways holds 26 reads of the buffers where two calls hold 52, and 574
+  operations on floats where they hold 1,014, by readings not committed. A host with one way pays
+  for part of the second, 572 operations where it had 516, with no read more. The compiler does not
+  see that both rows are one, and it does not where the loops over them are unrolled either.
+- **Lines to take out first.** None of the shader's functions is unused. Three things could go. The
+  48 ways, which are out as a setting, are two lines of `sweepReach` with their cases in five rows.
+  A turn that works two cascades at once is about ten lines in both files, in `takeTurn`,
+  `blockIndex` and `SweepShape.Deep`, but how many a frame works is the host's number. `lightOnto`
+  is eight lines, once no host asks about one way. Past those a function has to give way to
+  another.
+- **The whole suite** passes 398 of its 403 tests and skips the five it skips by name.
 
 Item 87's sign is in as ruled. A read whose pushes end behind the face's plane gives none, one
 condition in `lightIn` and no field read more.

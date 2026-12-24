@@ -22,9 +22,13 @@ Done that day
   it.
 - Item 86 at `ae82396d`. The finer cascade's light goes over later.
 - Item 87 at `4d530cc9`. A read past a wall close to the face.
+- Item 88 at `6e8bff0c`. One place, the light along two ways.
+- Item 89 at `6b74128f`. The tables of ways the shader need not hold.
 
 Commits that day
 
+- `6b74128` The sweep carries light along 24 or 96 ways, and its shape refuses any other count,
+  since the 48 that no engine sets are gone.
 - `6e8bff0` A pixel gets its light along two ways by one call, to the bit what a call for each way
   gives, which reads the field and the volume once for both.
 - `4d530cc` A pixel on a thin wall close to a box takes none of the light behind that wall, since a
