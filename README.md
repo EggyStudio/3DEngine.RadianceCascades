@@ -191,8 +191,10 @@ The read has eight limits, in cells of the cascade a place is read from.
   other side. Among walls with an inside none does.
 - A small bright patch lights a wall unevenly, since the ways lie far apart for it. A square of
   light 4 cells wide sends 0.99 of its light over a whole room, while a wall 24 cells across from it
-  takes 1.5 times the light it should on the mean and from 0.13 to 2.7 times it by place, by
-  readings not committed.
+  takes 1.5 times the light it should on the mean and from 0.07 to 2.9 times it by place, least
+  right across from the square. Where the square is half as wide as its distance no pattern is left
+  to see, and the wall takes 0.80 to 1.48 times the light it should. Finer cells make it more
+  uneven. The figures are by readings not committed.
 - A bright body a cell or two wide sends more or less light than it has by how it lies among the
   cells, since their stops give it an outline of whole cells. A cube of light 2 cells of the finest
   cascade wide, moved through a room by a quarter of such a cell along each axis at a time, sends

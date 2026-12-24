@@ -128,6 +128,44 @@ public sealed partial class ProbeMergeTests
             Assert.True(behind <= Left + Margin, said);
         }
 
+        // A small bright square on one wall of a black room lights the wall across from it in lobes
+        // about a dark middle, since the ways lie far apart for it. The more of its distance it is
+        // wide, the more ways meet it, and at half of it the wall is even to the eye. How far the
+        // light strays is the root mean square of its share of the square's own integral, as that
+        // share's mean has it, over the wall but its outermost cell and a half.
+        [CpuKernelTheory]
+        [InlineData(4, 0.49f)]
+        [InlineData(12, 0.11f)]
+        public void A_Bright_Square_Lights_The_Wall_Across_From_It_No_More_Unevenly(int wide, float stray)
+        {
+            const float Margin = 0.02f, Far = 12 * Cell, Top = 16 * Cell;
+            const int Across = 43, Up = 27, Parts = 64;
+            var half = wide * Cell / 2;
+            const float Out = Far + 2 * Cell;
+            (Vector3, Vector3)[] boxes =
+            [
+                (new(-Out, -2 * Cell, -Out), new(Out, 0, Out)), (new(-Out, Top, -Out), new(Out, Top + 2 * Cell, Out)),
+                (new(-Out, 0, -Out), new(-Far, Top, Out)), (new(Far, 0, -Out), new(Out, Top, Out)),
+                (new(-Far, 0, -Out), new(Far, Top, -Far)), (new(-Far, 0, Far), new(Far, Top, Out)),
+            ];
+            // The scene lights whole cells, each as its middle is.
+            float Light(Vector3 p) => MathF.Abs(p.X + Far) < Cell && MathF.Max(MathF.Abs(p.Z), MathF.Abs(p.Y - Top / 2)) < half ? 1 : 0;
+            float Exact(Vector3 place) => Enumerable.Range(0, Parts * Parts).Sum(i =>
+            {
+                var to = new Vector3(-Far, Top / 2 + half * ((2 * (i % Parts) + 1f) / Parts - 1), half * ((2 * (i / Parts) + 1f) / Parts - 1)) - place;
+                return to.X * to.X / (to.LengthSquared() * to.LengthSquared());
+            }) * 4 * half * half / (Parts * Parts);
+            var places = Enumerable.Range(0, Across * Up).Select(i => (new Vector3(Far - 0.001f, Cell * (1.5f + i / Across / 2f), Cell * (1.5f + i % Across / 2f) - Far), -Vector3.UnitX)).ToArray();
+            var scene = BoxScene("a bright square", boxes, Light, 0, new Level(new(-3.5f, 0.5f, -3.5f), 1, 8, 4, 8, NearTexels, 2), [("the wall across", places)], albedo: _ => 0);
+            var shares = SweptScene(scene, scene.Name).Onto(places).Zip(places, (l, p) => l.Light / Exact(p.Item1)).ToArray();
+            var mean = shares.Average();
+            var strays = MathF.Sqrt(shares.Average(s => (s / mean - 1) * (s / mean - 1)));
+            var said = $"a square {wide} cells wide lights the wall 24 cells across with {Invariant(shares.Min(), "0.00")} to {Invariant(shares.Max(), "0.00")} of its light, "
+                + $"{Invariant(mean, "0.00")} on the mean, and strays from that by {Invariant(strays, "0.000")}";
+            output.WriteLine(said);
+            Assert.True(strays <= stray + Margin, said);
+        }
+
         // A scene swept until it rests, with the rounds that took and the light onto places as
         // lightOnto gives it. The volume is laid about the field's middle as the world's origin,
         // so each cascade's corner lies whole cells from it whatever the scene's own middle is, and

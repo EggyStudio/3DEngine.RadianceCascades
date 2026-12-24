@@ -8,12 +8,21 @@ names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit 
 
 ## 2026-12-24
 
+![](.github/assets/readings/2026-12-24-item-75-bright-square.webp)
+The light of a bright square on the wall of a black room across from it, exact and by the light
+sweep at 24, 48 and 96 ways, for squares of 2 to 16 cells with the walls 24 cells apart and of 4 to
+32 cells with cells half as wide, each panel over its own mean.
+
 Done that day
 
 - Item 79 at `080570f1`. A cascade shifts where its steps together are short of its width.
+- Item 80 at `fe2980b6`. A thin wall turned out of line lets a lamp's light through.
 
 Commits that day
 
+- `fe2980b` A surface sends its light only along the ways it faces, which takes most of the light a
+  lit wall's top sent down behind a tilted wall out of the shadow, and the README names what a wall
+  one or two cells high lets over.
 - `080570f` A cascade shifts where its steps along the three axes come to fewer cells than it is
   wide, a jump lifts the budget in the frames it holds alone, and a frame with room raises the
   triangle budget to 4 times its base and one after a cut to 16.
