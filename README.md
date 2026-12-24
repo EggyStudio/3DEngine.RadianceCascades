@@ -171,7 +171,7 @@ the field's distance once at most pixels, in each of the one or two cascades it 
 reads it 15 times there and up to 20 more on the way back to the face, by readings not committed.
 `sweep_read_hand_kernel.slang` among the tests' kernels binds it.
 
-The read has nine limits, in cells of the cascade a place is read from.
+The read has ten limits, in cells of the cascade a place is read from.
 
 - A face closer than three quarters of a cell to a wall may take the light behind that wall, 1 place
   in 150 at six tenths of a cell, 1 in 60 at half a cell, 1 in 6 at four tenths and most of them at
@@ -213,15 +213,24 @@ The read has nine limits, in cells of the cascade a place is read from.
   middle and the lamp may lie between two. An engine lights by such a lamp itself and gives the
   volume, as the light a surface sends of its own, what that light leaves there. To have the pixels
   and the fog read a lamp too, it adds the lamp's light onto a face up and one down each axis, its
-  shadow taken off, to the sums a cell keeps in `keepTotal`, and gives in `ownLight` the surface's
-  share of what `lightOnFace` makes of the same six. `sendLight` reads the swept light another way,
-  since the normal slants in the cells at an edge and what they send too much comes back at every
-  bounce.
+  shadow taken off, to the sums a cell keeps in `keepTotal`, worked out at the cell's middle. In
+  `ownLight` it gives the surface's share of what `lightOnFace` makes of such six worked out at the
+  surface's point, which `surfaceBy` finds, since the middle lies nearer to the lamp and the surface
+  would send more than it takes. The shadow of the middle serves for both. `sendLight` reads the
+  swept light another way than `lightOnFace`, since the normal slants in the cells at an edge and
+  what they send too much comes back at every bounce.
+- A cell by a box's edge looks at two faces and sends one light for both, a mix of the two. In a
+  room that is few cells wide such cells are many. One 4 cells across with a lamp and two turned
+  boxes reads 0.98 or 1.30 times its light on the mean by where it lies among the cells, and one 8
+  cells across 1.02 or 1.13 times, by readings not committed.
 - Such a lamp's light is read uneven near the lamp. A wall 8 cells from it in line with the axes
   takes 1 to 1.3 times it by where the wall lies among the cells, so a wall a few degrees out of
-  line may show bands of it. A wall halfway between two axes takes 0.92 to 0.98 of it and one
-  halfway between three 0.83 to 0.88. Beside a shadow that falls aslant a place may take 1.6 times
-  it, by readings not committed.
+  line may show bands of it. A wall halfway between two axes takes 0.92 to 0.97 of it and one
+  halfway between three 0.84 to 0.89. Beside a shadow that falls aslant a place may take 1.6 times
+  it, by readings not committed. Other light on a wall between the axes may be read too bright or
+  too dark as well, 1.349 times what it is on the mean of a court's high wall that stands askew, and
+  0.632 of it on a tilted wall where light from behind crosses only the cells within one of the
+  wall, by readings not committed.
 
 The volume's cascades lie where the field's do and move with them. A cascade whose field the eye
 carries on moves in a turn of its own. The engine says its new corner from the turn before, the next

@@ -21,6 +21,8 @@ Done that day
 
 Commits that day
 
+- `39e08cc` A pixel on a turned face keeps its light where strong light crosses the cells from
+  behind the face, and a new row holds that on a tilted wall.
 - `665e7f2` Walls thinner than a cell stand among the limits of what a pixel reads, and a test
   bounds how many places of a room they leave without light or lit from outside.
 - `00f2c42` A move in one frame that is too far to shift a cascade lifts the budget of the field's

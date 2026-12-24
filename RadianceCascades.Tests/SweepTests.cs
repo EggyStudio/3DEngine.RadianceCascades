@@ -150,15 +150,24 @@ public sealed class SweepTests(ITestOutputHelper output)
         }
 
         // Has the engine carry a lamp, the light it brings a place onto faces that look up the
-        // three axes and down them given.
+        // three axes and down them given. A cell's sums are worked out at its middle and what the
+        // surface by it takes at the surface's point.
         public void Carry(Func<Vector3, (Vector3 Over, Vector3 Under)> lamp)
         {
-            lamps = new float[Shape.Total];
+            (lamps, points) = (new float[2 * Shape.Total], new float[3 * Shape.Cells]);
+            for (int c = 0; c < Shape.Cascades; c++)
+            {
+                (setup[0], setup[4]) = (6, c);
+                Run(Shape.Size, Shape.Size);
+            }
             Parallel.For(0, Shape.Cells, cell =>
             {
-                var (at, (over, under)) = (6 * Stored(cell), lamp(MiddleOf(cell)));
-                for (int a = 0; a < 3; a++)
-                    (lamps[at + 2 * a], lamps[at + 2 * a + 1]) = (over[a], under[a]);
+                foreach (var (at, place) in new[] { (6 * Stored(cell), MiddleOf(cell)), (Shape.Total + 6 * Stored(cell), new Vector3(points.AsSpan(3 * cell, 3))) })
+                {
+                    var (over, under) = lamp(place);
+                    for (int a = 0; a < 3; a++)
+                        (lamps[at + 2 * a], lamps[at + 2 * a + 1]) = (over[a], under[a]);
+                }
             });
             Change();
         }
@@ -824,7 +833,7 @@ public sealed class SweepTests(ITestOutputHelper output)
     public void A_Small_Lamps_Light_Comes_Onto_A_Wall_Whichever_Way_It_Faces(int axes, float least, float most, float bound)
     {
         const int Along = 33;
-        var (turn, reads) = (Between(axes), new List<float[]>());
+        var (turn, reads, sent) = (Between(axes), new List<float[]>(), new List<float>());
         var normal = Vector3.Transform(Vector3.UnitX, turn);
         for (int k = 0; k < 8; k++)
         {
@@ -840,12 +849,14 @@ public sealed class SweepTests(ITestOutputHelper output)
             var places = Enumerable.Range(0, Along * Along).Select(i => At(-1.9f, (i % Along - 16) / 16f, (i / Along - 16) / 16f)).ToArray();
             var seen = room.Onto(At(-1.5f, 0, 0), [.. places.Select(p => (p, normal))]);
             reads.Add([.. seen.Select((s, i) => s.Light / lamp.On(places[i], normal))]);
-            var sent = wall.Where(i => Vector3.Distance(room.MiddleOf(i), At(-1.9f, 0, 0)) < 1 && Swept.Red(room.Sent[room.Stored(i)]) > 0)
-                .Select(i => Swept.Red(room.Sent[room.Stored(i)]) * MathF.PI / 0.5f / lamp.On(room.MiddleOf(i), normal)).ToArray();
-            Assert.True(sent.Length > 0 && sent.Min() > 0.9f && sent.Max() < 1.2f, $"{sent.Length} cells send {sent.DefaultIfEmpty().Min()} to {sent.DefaultIfEmpty().Max()} of their share");
+            // The wall sends its share of the light that comes onto the wall itself.
+            Vector3 On(Vector3 p) => p - Vector3.Dot(p - At(-1.9f, 0, 0), normal) * normal;
+            sent.AddRange(wall.Where(i => Vector3.Distance(room.MiddleOf(i), At(-1.9f, 0, 0)) < 1 && Swept.Red(room.Sent[room.Stored(i)]) > 0)
+                .Select(i => Swept.Red(room.Sent[room.Stored(i)]) * MathF.PI / 0.5f / lamp.On(On(room.MiddleOf(i)), normal)));
         }
         var step = Enumerable.Range(0, 7).Max(k => reads[k].Zip(reads[k + 1], (a, b) => MathF.Abs(a - b)).Max());
-        output.WriteLine($"{reads.Min(r => r.Min()):0.000} to {reads.Max(r => r.Max()):0.000} of the lamp's light, {reads.Min(r => r.Average()):0.000} to {reads.Max(r => r.Average()):0.000} on the mean of a placing, and a step of {step:0.000} at the most");
+        output.WriteLine($"{reads.Min(r => r.Min()):0.000} to {reads.Max(r => r.Max()):0.000} of the lamp's light, {reads.Min(r => r.Average()):0.000} to {reads.Max(r => r.Average()):0.000} on the mean of a placing, and a step of {step:0.000} at the most, sent {sent.Min():0.000} to {sent.Max():0.000}");
+        Assert.True(sent.Count > 0 && sent.Min() > 0.9f && sent.Max() < 1.15f, $"the wall sends {sent.Min()} to {sent.Max()} of its share");
         Assert.True(reads.All(r => r.Min() > least && r.Max() < most) && step < bound, $"{reads.Min(r => r.Min())} to {reads.Max(r => r.Max())} of the lamp's light, a step of {step}");
     }
 

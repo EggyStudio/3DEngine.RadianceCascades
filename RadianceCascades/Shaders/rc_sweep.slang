@@ -100,7 +100,7 @@ public interface ISweepSurfaces
 {
     // The light the surface nearest a cell sends of its own at place, its glow and what it reflects
     // of the sun, the sky and the lamps, and in color the share of the light on it that it
-    // reflects.
+    // reflects. The place is the surface's own and not the cell's middle (surfaceBy).
     float3 ownLight(int cascade, int3 cell, float3 place, float3 normal, out float3 color);
 }
 
@@ -629,6 +629,28 @@ void takeCoarser<V : ISweepVolume>(V volume, SweepPass pass, int3 cell)
             volume.keepTaken(takenIndex(pass, set, index) + face, none ? uint2(0u) : volume.takenAt(takenIndex(pass, set, from) + face));
 }
 
+// The point of the surface by a cell and in normal its normal there, from the cell's stops, which
+// are not 0. It lies as far from the cell's middle, against the normal, as the distance the field
+// keeps for the cell.
+//
+// An engine that keeps its lamps' light works out here what the surface sends of it. The middle
+// lies nearer to a lamp than the surface does, so from there a surface would send more light than
+// it takes. Whether a lamp is seen may be asked from the middle, which is clear of the surface.
+public float3 surfaceBy<F : IFieldVolume>(F field, int cascade, int3 cell, uint stops, out float3 normal)
+{
+    float4 oc = field.cornerAndCell(cascade);
+    float3 middle = oc.xyz + (float3(cell) + 0.5) * oc.w;
+    // The field's normal, or the way out from the steps the surface stops where the two lie
+    // farther apart than one wall leaves them. By the edge of two sheets as near the middle as each
+    // other the field's distance is flat, so its normal is none or points anywhere, and the cell
+    // would take no light to reflect.
+    normal = fieldNormalIn(field, cascade, middle);
+    float3 away = wayOut(stops);
+    if (dot(normal, away) < SweepAstray * length(away))
+        normal = normalize(away);
+    return middle - field.cellAt(cascade, cell).x * normal;
+}
+
 // Works out the light the surface by a cell sends into it, its own and its color's share of the
 // light the cell last took toward it, and has the cascade swept where it moved past SweepBound.
 //
@@ -648,16 +670,8 @@ void sendFrom<F : IFieldVolume, S : ISweepSurfaces, V : ISweepVolume>(F field, S
     // either side of it send for it.
     if (stops == 0u || (stops & SweepInside) != 0u)
         return;
-    float4 oc = field.cornerAndCell(pass.cascade);
-    float3 place = oc.xyz + (float3(cell) + 0.5) * oc.w;
-    // The field's normal, or the way out from the steps the surface stops where the two lie
-    // farther apart than one wall leaves them. By the edge of two sheets as near the middle as each
-    // other the field's distance is flat, so its normal is none or points anywhere, and the cell
-    // would take no light to reflect.
-    float3 normal = fieldNormalIn(field, pass.cascade, place);
-    float3 away = wayOut(stops);
-    if (dot(normal, away) < SweepAstray * length(away))
-        normal = normalize(away);
+    float3 normal;
+    float3 place = surfaceBy(field, pass.cascade, cell, stops, normal);
     int sets = pass.ways / SweepSet;
     int last = (pass.set + sets - 1) % sets;
     float3 onto = float3(0.0);

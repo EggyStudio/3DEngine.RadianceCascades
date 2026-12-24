@@ -2,7 +2,7 @@
 // the lanes a device gives a thread each. Passes 0 and 1 read the steps a surface stops from the
 // field, a thread a cell, pass 2 works out the light the surfaces of a turn send, pass 3 sweeps a
 // wave of it and pass 4 adds up what a pixel reads, a thread a block. Pass 5 reads the light onto a
-// face, a thread a place.
+// face, a thread a place, and pass 6 finds the point of the surface by each cell, a thread a cell.
 import rc_sweep;
 
 // The pass, the cells along a side, the cascades, the ways, the cascade, the wave, the turn, the
@@ -33,11 +33,11 @@ RWStructuredBuffer<float> surfaces;
 RWStructuredBuffer<float> corners;
 
 // The light an engine's lamp brings each cell, onto the faces that look up and down x, y and z in
-// turn, or one float where it has none.
+// turn, and after all of those what it brings the surface by each, or one float where it has none.
 RWStructuredBuffer<float> lamps;
 
 // The eye, and for each place read where it lies, the normal of its face, the way it takes light
-// about, and the light read there with the share that was open.
+// about, and the light read there with the share that was open. In pass 6 the points it finds.
 RWStructuredBuffer<float> points;
 float3 pointAt(int i) { return float3(points[i], points[i + 1], points[i + 2]); }
 
@@ -118,7 +118,7 @@ struct GivenSurfaces : ISweepSurfaces
         if (lamps.getCount() <= 1)
             return float3(surfaces[i]);
         int3 at = (cell + cornerAt(cascade, 0)) & (size - 1);
-        int face = 6 * (((cascade * size + at.z) * size + at.y) * size + at.x);
+        int face = 6 * (((int(setup[2]) + cascade) * size + at.z) * size + at.y) * size + 6 * at.x;
         float3x3 over;
         float3x3 under;
         for (int a = 0; a < 3; a++)
@@ -169,6 +169,14 @@ void test(uint3 id : SV_DispatchThreadID)
         sweepBlock(volume, group, pass, at);
     else if (setup[0] == 4.0)
         sumSets(volume, group, pass, at);
+    else if (setup[0] == 6.0)
+    {
+        int i = 3 * (((pass.cascade * pass.size + at.z) * pass.size + at.y) * pass.size + at.x);
+        float3 normal;
+        float3 found = surfaceBy(field, pass.cascade, at, stops[cellIndex(volume, pass, at)], normal);
+        for (int a = 0; a < 3; a++)
+            points[i + a] = found[a];
+    }
     else
     {
         int i = 3 + 11 * at.x;
