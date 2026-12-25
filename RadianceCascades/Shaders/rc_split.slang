@@ -422,8 +422,14 @@ public static const uint SplitAgeBins = 32u;
 
 // The uints of an entry of a pool, its key, the frame it was last asked for, the frame it was
 // taken, the place of the seed a ray's hit gave it (askHitProbe), 0 where it holds none, its cell
-// along x, y and z, and the seed's normal.
-public static const uint SplitEntryUints = 8u;
+// along x, y and z, the seed's normal, the width of the finest cells of the field that have held
+// its place, 0 before any have, the frame finer ones last came to, and the most rays each of its
+// ways kept its light as the mean of there (splitWakeKept).
+public static const uint SplitEntryUints = 11u;
+
+// The most rays a way keeps its light as the mean of at the frame finer cells of the field come to
+// hold its probe, where the cells before were as wide as its cascade's spacing (splitWakeKept).
+public static const float SplitWakeRays = 32.0;
 
 // How many slots of the table a key's search passes along from its own before it gives up, which
 // at a table eight times the finest pool's slots is past any run a key meets but one built to meet
@@ -973,6 +979,9 @@ void splitTakeEntry<W : IStoreUints>(W uints, SplitFrame frame, SplitStore shape
     uints.store(at + 5u, asuint(cell.y));
     uints.store(at + 6u, asuint(cell.z));
     uints.store(at + 7u, normal);
+    uints.store(at + 8u, 0u);
+    uints.store(at + 9u, 0u);
+    uints.store(at + 10u, 0u);
     uints.add(4u * splitCascadeOfKey(key) + 2u, 1u);
 }
 
@@ -1111,9 +1120,66 @@ uint splitKeptBins<W : IStoreUints>(W uints, SplitFrame frame, SplitStore shape,
 // entry.
 public void keepSplitProbes<W : IStoreUints>(W uints, SplitFrame frame, SplitStore shape, uint entry)
 {
+    splitKeepProbe(uints, frame, splitLaidOut(shape), entry);
+}
+
+// The same for a store whose rays march the field given, where the ways of a probe kept let go
+// most of the rays they hold at the frame finer cells of the field come to hold its place than any
+// that have (splitWakeProbe). A host whose rays march no field takes the one without.
+public void keepSplitProbes<F : IFieldVolume, W : IStoreUints>(F field, W uints, SplitFrame frame, SplitStore shape, uint entry)
+{
     shape = splitLaidOut(shape);
-    if (entry >= splitEntries(shape))
+    if (splitKeepProbe(uints, frame, shape, entry))
+        splitWakeProbe(field, uints, frame, shape, entry);
+}
+
+// The most rays a way of a probe of cascade keeps its light as the mean of at the frame finer cells
+// of the field come to hold the probe, where the finest before were width wide. The faces a field
+// gives lie off the world's by a share of its cells, so rays marched through cells of width lie
+// off by that share of width over the cascade's spacing, and a mean of rays off by a share is worth
+// about as many true rays as the square of one over it. So the count is SplitWakeRays, for cells
+// as wide as the spacing, times the square of the spacing over width, up to SplitKeptRays, and rays
+// taken through cells many times the spacing go whole. A mean started anew at every such frame
+// would flash as the eye walks, a way's light its first ray's alone where the rays before were
+// near right, so those taken through cells near the spacing stay in part.
+uint splitWakeKept(SplitStore shape, uint cascade, float width)
+{
+    float share = splitSpacing(shape, cascade) / width;
+    return uint(min(SplitWakeRays * share * share, float(SplitKeptRays)));
+}
+
+// Has the ways of the probe of entry let go most of the rays they hold where finer cells of the
+// field hold its place than any that have. A probe seen from far off fills its ways with rays
+// marched through the wide cells of a coarse cascade, and a mean over SplitKeptRays rays would
+// carry that light through the hundreds of frames after the eye has come near. The entry keeps the
+// frame and the count its ways keep there (splitWakeKept), which keepSplitLight reads. It keeps the
+// width of the finest cells that have held it, so an eye walking to and fro over a cascade's edge
+// lets the rays go once. The width and not the cascade's number is kept, since a host may lay its
+// field out anew with cells of another width.
+void splitWakeProbe<F : IFieldVolume, W : IStoreUints>(F field, W uints, SplitFrame frame, SplitStore shape, uint entry)
+{
+    uint at = splitPoolAt(shape) + SplitEntryUints * entry;
+    int3 cell = int3(asint(uints.load(at + 4u)), asint(uints.load(at + 5u)), asint(uints.load(at + 6u)));
+    uint cascade = splitCascadeOf(shape, entry);
+    int holds = field.cascadeOf(splitPlaceOf(frame, shape, cascade, cell), 1.0);
+    if (holds < 0)
         return;
+    float width = field.cornerAndCell(holds).w;
+    float finest = asfloat(uints.load(at + 8u));
+    if (finest > 0.0 && width >= finest)
+        return;
+    uints.store(at + 8u, asuint(width));
+    if (finest <= 0.0)
+        return;
+    uints.store(at + 9u, frame.frame);
+    uints.store(at + 10u, splitWakeKept(shape, cascade, finest));
+}
+
+// Whether the probe of entry is kept, as keepSplitProbes keeps it, the shape laid out.
+bool splitKeepProbe<W : IStoreUints>(W uints, SplitFrame frame, SplitStore shape, uint entry)
+{
+    if (entry >= splitEntries(shape))
+        return false;
     uint cascade = splitCascadeOf(shape, entry);
     uint at = splitPoolAt(shape) + SplitEntryUints * entry;
     uint key = uints.load(at);
@@ -1128,7 +1194,7 @@ public void keepSplitProbes<W : IStoreUints>(W uints, SplitFrame frame, SplitSto
             {
                 uints.store(slot + 1u, entry);
                 uints.add(4u * cascade + 2u, 1u);
-                return;
+                return true;
             }
             if (held == key)
                 break;
@@ -1138,6 +1204,7 @@ public void keepSplitProbes<W : IStoreUints>(W uints, SplitFrame frame, SplitSto
     uints.store(at + 3u, 0u);
     uint free = uints.add(4u * cascade, 1u);
     uints.store(splitFreeAt(shape) + splitPoolFirst(shape, cascade) + free, entry);
+    return false;
 }
 
 // Moves each probe the store keeps to the frame's origin stepped along each axis by the whole
@@ -3118,6 +3185,10 @@ public void keepSplitLight<W : IStoreUints, S : IStoreSums, L : IStoreLight, C :
     // light from before its taking takes no share.
     if (taking)
         held = count == 0u || still ? packed & 0xFFu : 0u;
+    // A probe finer cells of the field came to hold keeps each way's light as the mean of few of
+    // its rays or none, the light standing until the way's next ray comes (splitWakeProbe).
+    if (uints.load(at + 9u) == frame.frame)
+        held = min(held, uints.load(at + 10u));
     float past = spread > 0.0 && frames == 0u ? float(int(packed << 24u) >> 24) / 127.0 * spread : 0.0;
     if (count > 0u)
     {

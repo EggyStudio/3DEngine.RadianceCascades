@@ -326,7 +326,22 @@ counts each probe of every cascade by how many frames ago a point last asked for
 cascade's probes holding a seed apart. `keepSplitProbes` puts back in it each probe asked for within
 the frames its cascade's pool has room for, a thread an entry, and frees the others, so a probe no
 point asks for stands until its pool presses, those asked for longest ago going first, and the eye
-finds the probes it left still standing as it comes back. Each pool keeps room for twice the probes
+finds the probes it left still standing as it comes back. Handed the field the rays march, it also
+has the ways of a probe let go most of the rays they hold at the frame finer cells of the field come
+to hold its place than any that have. A probe seen from far off fills its ways through the wide
+cells of a coarse cascade, whose faces lie off the world's by up to a cell, and the mean over its
+rays would carry that light through hundreds of frames after the eye has come near. A way keeps its
+light as the mean of 32 of its rays at most, times the square of its cascade's spacing over the
+width of the cells before (`splitWakeKept`), so rays that were far off go whole and those that were
+near right stay in part, and a point's light holds as the eye walks. An entry of a pool takes 11
+uints (`SplitStoreShape.EntryUints`), its key, the frames it was asked for and taken, the place of
+its seed, its cell along each axis, its seed's normal, the width of the finest cells that have held
+it, the frame finer ones last came to and the rays a way kept there. Since the width is kept, an eye
+walking to and fro over a cascade's edge lets the rays go once. A wall, the floor before it and the
+side wall by it lie 0.099 of their trace from it at the mean 16 frames after the eye has come beside
+them from 32 units off, and 0.064 after 64 (`dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~A_Wall_First_Seen_From_Far_Off`), where the pass handed no field leaves them
+0.437 and 0.298 (by readings not committed). Each pool keeps room for twice the probes
 taken in it the frame before and for a sixteenth of its entries, and keeps every probe asked for the
 frame before. The table holds eight slots for each of the finest pool's entries, so the pools'
 entries fill under two fifths of it from 1,024 slots, since a probe whose key meets every slot its

@@ -314,6 +314,11 @@ public sealed partial class ProbeMergeTests
         private int AskedAtFrame() => Enumerable.Range(0, Shape.PoolProbes(0)).Count(e => Uints[PoolAt + SplitStoreShape.EntryUints * e] != 0
             && Uints[PoolAt + SplitStoreShape.EntryUints * e + 1] == frame);
 
+        // The probes standing whose ways let rays go past the frame given, as finer cells of the
+        // field came to hold them (splitWakeProbe), the tenth uint of an entry that frame.
+        public int WokenPast(int past) => Enumerable.Range(0, Shape.Entries).Count(e => Uints[PoolAt + SplitStoreShape.EntryUints * e] != 0
+            && Uints[PoolAt + SplitStoreShape.EntryUints * e + 9] > past);
+
         // The first uint of the pool's entries, past the counts, the ages' counts of both
         // parities, the table, its asks and the seeds' counts, as splitPoolAt lays them.
         private int PoolAt => 32 + 2 * SplitStoreShape.AgeBins * (Shape.Cascades + 1) + (2 + SplitStoreShape.AskUints) * Shape.TableSlots

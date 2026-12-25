@@ -82,9 +82,10 @@ public sealed record SplitStoreShape
     public const int AgeBins = 32;
 
     /// <summary>
-    /// The uints of an entry of a pool, as the Slang <c>SplitEntryUints</c>.
+    /// The uints of an entry of a pool, as the Slang <c>SplitEntryUints</c>, which says what each
+    /// holds.
     /// </summary>
-    public const int EntryUints = 8;
+    public const int EntryUints = 11;
 
     /// <summary>
     /// The uints of each probe's way in each half of the sums, as the Slang <c>SplitSumUints</c>,

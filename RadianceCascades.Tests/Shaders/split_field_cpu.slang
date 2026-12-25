@@ -307,7 +307,7 @@ void test(uint3 id : SV_DispatchThreadID)
     if (pass == 0u)
         clearSplitTable(store, frame, shape, index);
     else if (pass == 1u)
-        keepSplitProbes(store, frame, shape, index);
+        keepSplitProbes(hits.field, store, frame, shape, index);
     else if (pass == 2u && index < uint(setup[12]))
         askSeenProbes(points, hits, store, frame, shape, index);
     else if (pass == 3u)

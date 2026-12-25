@@ -28,34 +28,37 @@ Before it `cbc0d97`, the repository's first commit alone.
 ## Now
 
 The order set on 2026-10-31 for the six modules, this one holding the cascades' CPU side, their
-layout, the probes' placement, the field's build and the merge's rules, and the Slang shaders. The
-documents first, then the rest as the other projects have it, then the engines taking the module.
-Items 1 and 2 are the game's session's, being free while the game waits on the engine's package;
-item 3 is the session's that owns the code today; item 4 is each engine's session's. Among the six
-this module comes last, after the GI items of 3DEngine's Decision 75, since the cascades change
-daily until then. By the direction of 2026-11-25 the cascades come before everything else in both
-engines, and this module's next item is the gather's shared step the bridge waits on, proposed by
-the session and written here; item 10 follows the probe passes. On 2026-11-27 the order after 19's
-first change is 20, 21, 22, 23 and 24, then the lintel's carry-over and item 10. From the evening of
-2026-12-06 the order is item 57's commit, then item 31 with the sun stepped an hour each way as its
-first scene, then item 58, the passes' cost brought as low as it goes; items 56, 49, 38, 39, 35 and
-10 wait behind it, 56's decisions and figures kept as written. On 2026-12-10 item 31's bounded
-change comes next, then item 58's per-probe table of the hit's light, then item 59; cut 4 waits
-unbuilt behind the table. On 2026-12-11, the table at `45d4b38`, item 31 reopened comes next, then
-item 59, then item 58's next cut; cut 4 stays parked unbuilt. On 2026-12-13 item 31 is done at
-`3bdd5d4`; item 59's mend comes next, then item 60, then item 58's next cut; cut 4 stays parked
-unbuilt. Item 59 is done at `6a56406`; item 60 is closed as read; item 58's next cut is the gather
-reading the facing table, the table as built first, built from the child ways only if that moves a
-ladder row or the edge past its bound. The gather's cut is at `ba03ddc`, its test bound's mend at
-`d19257f`, the table pass's count at `4ae82a5` and the hits' and the merges' reads told their
-cascade at `0450bd8`; the sight's marches are counted next, committed only once a host's times of
-the passes rank them. On 2026-12-17 item 56 is worked in a scratch tree and committed only once
-ruled, item 58's next cut drafted while its rows run and taken up after its commit, the host's times
-having come the same evening; item 61 follows that cut. Later on 2026-12-17 the direction takes four
-cuts of the frame's cost, two of them this module's: after item 62 and item 56's commit come item
-63's first commit, item 64, then item 63's published form, then item 61; item 58's split of the rise
-and its half form wait behind them and are read again on their figures. On 2026-12-22 the order is
-item 67's commit or its parking, item 74's shortest mend, then item 75 alone (Decision 12).
+    layout, the probes' placement, the field's build and the merge's rules, and the Slang shaders.
+    The documents first, then the rest as the other projects have it, then the engines taking the
+    module. Items 1 and 2 are the game's session's, being free while the game waits on the engine's
+    package; item 3 is the session's that owns the code today; item 4 is each engine's session's.
+    Among the six this module comes last, after the GI items of 3DEngine's Decision 75, since the
+    cascades change daily until then. By the direction of 2026-11-25 the cascades come before
+    everything else in both engines, and this module's next item is the gather's shared step the
+    bridge waits on, proposed by the session and written here; item 10 follows the probe passes. On
+    2026-11-27 the order after 19's first change is 20, 21, 22, 23 and 24, then the lintel's
+    carry-over and item 10. From the evening of 2026-12-06 the order is item 57's commit, then item
+    31 with the sun stepped an hour each way as its first scene, then item 58, the passes' cost
+    brought as low as it goes; items 56, 49, 38, 39, 35 and 10 wait behind it, 56's decisions and
+    figures kept as written. On 2026-12-10 item 31's bounded change comes next, then item 58's
+    per-probe table of the hit's light, then item 59; cut 4 waits unbuilt behind the table. On
+    2026-12-11, the table at `45d4b38`, item 31 reopened comes next, then item 59, then item 58's
+    next cut; cut 4 stays parked unbuilt. On 2026-12-13 item 31 is done at `3bdd5d4`; item 59's mend
+    comes next, then item 60, then item 58's next cut; cut 4 stays parked unbuilt. Item 59 is done
+    at `6a56406`; item 60 is closed as read; item 58's next cut is the gather reading the facing
+    table, the table as built first, built from the child ways only if that moves a ladder row or
+    the edge past its bound. The gather's cut is at `ba03ddc`, its test bound's mend at `d19257f`,
+    the table pass's count at `4ae82a5` and the hits' and the merges' reads told their cascade at
+    `0450bd8`; the sight's marches are counted next, committed only once a host's times of the
+    passes rank them. On 2026-12-17 item 56 is worked in a scratch tree and committed only once
+    ruled, item 58's next cut drafted while its rows run and taken up after its commit, the host's
+    times having come the same evening; item 61 follows that cut. Later on 2026-12-17 the direction
+    takes four cuts of the frame's cost, two of them this module's: after item 62 and item 56's
+    commit come item 63's first commit, item 64, then item 63's published form, then item 61; item
+    58's split of the rise and its half form wait behind them and are read again on their figures.
+    On 2026-12-22 the order is item 67's commit or its parking, item 74's shortest mend, then item
+    75 alone (Decision 12). On 2026-12-25 item 75 pauses, and the order is item 90, then item 91
+    (Decisions 13 and 14).
 
 3. **The code's move.** The source is 3DEngine's Rendering/Lighting and Shaders and the bridge's
 render graph, each engine keeping its own resource binding, Slang compiling to SPIR-V for 3DEngine
@@ -494,6 +497,9 @@ pointer. One commit an engine, after item 3's first part.
     by blocks gave way to the sleep by cascades; the text until then, with every reading in it,
     stands in REVIEW-ARCHIVE.md under Replies archived.
 
+    Paused on 2026-12-25 by Decision 13: the kernels, their rows and their documents stay as they
+    are, and item 83 and any mend of the texels that flip wait with it.
+
     The method. A light volume lies over the scene field's four cascades, cell for cell. Light is
     carried along a fixed set of directions, one slice of cells after another, a cell taking the
     light of the cells before it where the direction's line crosses their slice. A cell holding a
@@ -847,6 +853,92 @@ pointer. One commit an engine, after item 3's first part.
     read at the binding, decides whether that error shows in a picture, and the lever is ruled on
     there.
 
+90. **A store that rests where nothing changes.** Written on 2026-12-25 from Decision 13. In a still
+    scene every frame still sends a ray a pixel and 32 a seeded probe, lights every hit, merges
+    every cascade and writes every facing, though the store has the change boxes and the sums that
+    say when a cascade is still. The rule comes as a reply before any code: when a probe rests and
+    what wakes it, a new probe, a change's box and light it depends on that moved past a named bound
+    among them; what a resting probe skips of the rays, the seeds, the hits' light, the merge and
+    the facings; how a merge goes where a parent is awake and its children rest; which probes go
+    first under a fixed number of rays a frame, and how many frames the light then takes to follow a
+    turning sun. The simplest form that holds is taken, by whole cascades if a moving eye allows it
+    and by probe if not.
+
+    Its rows: a resting store equals an awake one within a named bound after a lamp is switched,
+    moved and recolored, a door opened and the sun stepped an hour, and nothing is left behind after
+    the reversal. The rays, the merged probes and the facings are counted a frame in the still scene
+    and in each changed one. The ladder's readings hold. On the walk toward a wall first seen from
+    far away, a probe that filled through a coarse cascade of the field wakes once for each finer
+    cascade that comes to hold it, and the row reads it against a store that never rests.
+
+    Ruled on 2026-12-25 on the rule that stands under Replies. A way of a probe is what rests, as
+    proposed. It is built in three commits, each alone and each read by a host before the next.
+
+    (1) The wake for finer cells, with the far walk as its row, 17.2% from the trace without it and
+    6.7% with it. A probe remembers the finest cascade of the field that has held it, so an eye that
+    walks to and fro over a border starts its ways again once and not at each crossing.
+
+    (2) The limit of 32 rays a frame for a finest probe in view, and four times that in the 16
+    frames after the probe is taken or its ways are started again, as young probes have today. The
+    row reads the light 1, 2, 4, 8, 16 and 32 frames after a turn of the eye and after a lamp is
+    switched, beside the module as it is: how far from the settled light, and how large the grain.
+    Where 128 is too few for those frames the count for them is raised and the 32 stays, since a
+    store that rests pays for them only where something changed.
+
+    (3) The ways that rest, with the merge and the facings that follow them and the bounce by
+    stamps, in one commit, since a rest without the bounce would keep wrong light. A way is full at
+    256 rays in the finest cascade, the count today's mean already runs to, with 64 and 32 above it:
+    4.0% and 12% at the worst point against 3.8% and 11% awake. A resting way keeps its error in
+    place where a running mean moves it about, so it shows as a blotch. A lower count is taken only
+    if four draws of the rays show no difference, since 64 reading 4.9% and 128 reading 5.0% says
+    that one draw does not tell them apart, and only if the walk's frame gains by it.
+
+    The 1/32 and the 32 frames are starting values, and three things about the stamps are read in
+    the scratch tree before the commit. Whether the store comes to rest by itself: a way started
+    again holds few rays, so its probe's light jumps, which stamps it and starts the ways that see
+    it, and in a closed room this may go round without end. A probe that tells its light only once
+    its ways are full again is one mend. Whether the first fill keeps too little light: the ways
+    fill while the light they meet is still building up, so a store filled from nothing and then
+    resting is read against one that never rests, in the closed room and in the court. And whether
+    the two planes of marks can go: the stamps are taken only in their place, not beside them.
+
+    The bound for every row of a resting store is how far two awake stores with other draws lie from
+    each other. If the stamps do not hold it simply, the plain form is taken: after any change the
+    whole store stays awake for a set number of frames, and a probe rests no sooner than that after
+    it was taken. A probe's slot is let go only where its pool presses, so the lamp after a long
+    rest is read once with a still eye and once with an eye that has walked.
+
+    With the rays limited, the merges, the facings and the ways' light are the larger part, 12.1 ms
+    of a host's 34 at 1920 by 1080, and in the walk's second half the ways to merge fall by a third
+    only. So the merges are counted in every row, and coarse cascades merging by turns stays the
+    next lever, read only after a host has timed the third commit.
+
+91. **A store of the scene's filled voxels, for the rays.** Written on 2026-12-25 from Decision 14,
+    after item 90's rule is ruled on. The field keeps the same 64 cells a side for every cascade,
+    empty ones with the rest, so its cells double in width with each cascade and a ray that lands
+    far from the eye meets a rough shape. A store of the filled cells alone can hold fine cells much
+    farther out, and one fixed in the world does not change as the eye moves. Counted on 2026-12-25
+    over the whole of Intel's Sponza, 3.75 million triangles with an area of 10,513 square meters:
+    cells of 0.125 are 620,854 filled, 7 of 100 in its box, in 8,150 bricks of 8 a side; cells of
+    0.0625 are 2,600,517, under 4 of 100, in 34,085 bricks. At a bit a cell of a brick and eight
+    bytes a filled cell that is about 5.5 and 23 MB, against 27 MB for the four cascades of today,
+    which hold cells of 0.125 no farther than about 10 m ahead of the eye.
+
+    A trial in a scratch tree, the simplest form first: the triangles splatted as the field's are,
+    into bricks of 8 cells a side found by their place in the world; a bit a cell for the walk, and
+    the color, the own light and the face's way for the filled cells alone; a coarser level of
+    filled bricks to pass empty space; a ray that walks from cell to cell and ends at the first
+    filled one whose face it meets. What it does with a surface seen from both sides, with one
+    thinner than a cell and with a ray that starts beside a wall is written down, since the field's
+    faults were there.
+
+    Read beside today's field: the time for a million rays by their length; the memory at cells of
+    0.25, 0.125 and 0.0625 out to 32, 64 and 128; the time to fill it, whole and as a share of a
+    frame; a thing that moves, taken out and put in; the ladder's readings, the thin wall and the
+    dark room among them; and a probe that rested while the eye was far away, against one that never
+    rests. A host reads it against a device's triangles afterwards. No code of the module changes
+    before the figures are ruled on.
+
 ## Verdicts
 
 Verdicts 1 to 6 are settled and stand in REVIEW-ARCHIVE.md under Verdicts settled.
@@ -929,6 +1021,19 @@ Decisions 1 to 5 stand in REVIEW-ARCHIVE.md under Decisions; the last seven foll
     the probe grids' with their merges leave the module in the commits after it, so that one method
     stands and not three.
 
+13. **The split store is made fast, and the sweep pauses.** The direction of 2026-12-25, on seeing
+    the light of both side by side in a host's scene: the split looks clearly better, so its cost
+    comes down with what the sweep taught, under 5 ms a frame as an aim and no cap. Item 90 comes
+    first. Decision 12's halt on the split's items ends: 58, 34, 61, 67 and 68 are open again after
+    it. The sweep stays in the module, whole and working, until a host's figures for the resting
+    store are read.
+
+14. **Voxels for the rays' scene, if they read as well.** The direction of 2026-12-25: voxels are
+    wanted in the place of the signed distance field for what the rays read, for finer shapes far
+    from the eye. It is taken where the light is no further from the reference near the eye, nearer
+    to it far away, and the frame no dearer. The distance field stays until item 91's figures are
+    read, and its other readers in a host are counted before it goes.
+
 ## Replies
 
 The replies of items 19 and 20 and verdict 3's three cuts stand in REVIEW-ARCHIVE.md under Replies archived.
@@ -995,3 +1100,124 @@ Replies archived.
 
 Item 89's count of ways with its guard stands in REVIEW-ARCHIVE.md under
 Replies archived.
+
+**Item 90, the rule proposed on 2026-12-25.** Every figure here is by readings not committed, from a
+    scratch copy at a 1920 by 1080 view that counts what a resting store would do and skips the rays
+    alone. Its merges ran in full, and it held no bounce, no seeds and no changed light, so points 2
+    and 3 below are a design and the rest is read. Ruled on the same day in item 90.
+
+1. **What rests is a way of a probe.** A way is full at 64 rays in the finest cascade, 16 in the one
+   above and 8 past it, since four times the ways each weigh a quarter. A ray goes out only where
+   some way along it is not full, and the search ends at a full way that lets nothing through, or a
+   way behind a wall would ask for rays with no end. A way starts its mean again, and shows the
+   light it held until its first ray comes, when
+   - its probe is taken,
+   - a change's box crosses it, as `splitWayCrosses` reads it,
+   - a ray along it ends at a probe whose light moved (point 2),
+   - a finer cascade of the field comes to hold its probe's place, from your ruling.
+2. **A bounce wakes the ways that see it.** Each finest probe keeps its facing light on six axes as
+   it last told it, and stamps the frame when one moves by more than 1/32 of itself since, so a slow
+   drift adds up and is told as well. For 32 frames after the last box or stamp the rays go out
+   along full ways too, with no light read at their hits. One that ends at a probe stamped in those
+   frames starts its way again, and any other is dropped, so the way's light, the merge and the
+   facings are left alone. A change therefore costs the view's rays for as long as it travels, and
+   merges only where it arrives. The stamp takes the place of the two planes of marks if the rows
+   hold with it. One risk is open here. A resting store sends no ray to ask for the probes at its
+   hits, so those past the view may lose their slots, and a lamp switched after a long rest would
+   wait for them to fill again. A row reads the lamp after a rest long enough for that.
+3. **The merge and the facings follow the ways.** A way merges where its own light was kept at the
+   frame, or where it lets light through and one of the ways it reads merged before it, told by a
+   bit a way that each cascade writes for the one below. An awake parent so merges its own ways,
+   and a resting child merges the few that read them and sends no ray. A probe asked for again after
+   a frame unasked merges whole. A finest probe's facings are written where one of its ways merged.
+   Seeds follow the same test for their rays.
+4. **The rays are 32 a frame for each finest probe in view,** shared among its pixels by the count
+   that asked for it, so they follow the probes and not the picture's size, and no probe waits for
+   another. With everything awake a finest way meets its first rays within a frame or two and is
+   full after about 32 frames, which is how long the light takes to follow a step of the sun. The
+   merges cost as much as today in those frames. If the host reads that as too much, the coarse
+   cascades merging by turns, as the sweep does, is the next lever, and it is not in this form.
+
+**Whole cascades resting is not enough.** The first half of the walk below takes 103, 18 and 4 new
+probes a frame on average in the three finest cascades, so none of them would rest. By whole probes
+is too coarse for the merge. The third row has 4,780 finest probes with something to merge, against
+5,632 awake, while the ways to merge fall to under a third.
+
+| The far walk, a frame | Rays, awake | Rays, resting | Finest probes merging | Ways merging, awake | Resting |
+|---|---|---|---|---|---|
+| Walking, its second half | 133,927 | 118,270 | 6,757 | 233,873 | 155,671 |
+| 1 to 16 frames after it | 96,964 | 79,895 | 5,210 | 180,353 | 101,256 |
+| 17 to 48 frames after it | 96,962 | 26,924 | 4,780 | 180,813 | 56,172 |
+
+Awake here is the store under point 4's limit. A ray a pixel is 2,073,600 where every pixel sees a
+surface, and the corridor's view under the limit is 187,000. On a still view of 640 by 360 the limit
+leaves the light 1.3% from the store at a ray a pixel after 64 frames, 9.6% at the worst point,
+with 1.7% and 13.1% at 16 rays a probe and 1.3% and 9.5% at 64.
+
+**Your wake for finer cells is needed, and it holds if the mean starts again.** The eye walks 26
+units toward a wall 0.22 thick, and the light of 229 points on and about it is read against the
+trace 48 frames after it stops.
+
+| Store | Mean error | Worst point |
+|---|---|---|
+| Awake, with the wake | 6.7% | 43% |
+| Awake, without it, as the module is but for the limit | 17.2% | 47% |
+| Resting at 64, without it | 50.8% | 80% |
+| Resting at 64, the woken way keeping 8 of its rays | 17.2% | 67% |
+| Resting at 64, the mean started again | 8.2% | 44% |
+| Resting at 128, the mean started again | 8.1% | 43% |
+| Resting at 64, woken too when finer cells hold all its rays reach | 7.5% | 43% |
+
+The last form wakes twice as many probes for 0.7 of a point, so it is left out. The wake mends a
+fault that the module has today, 17.2% against 6.7% with no rest at all, so it could be committed
+first and alone, with this walk as its row. A host whose rays meet triangles gives one width
+everywhere and wakes nothing.
+
+**The count of 64 costs a little.** Nearer by, in the corridor, the resting store reads 4.9% at 64
+rays, 5.0% at 128 and 4.0% at 256 against 3.8% for the awake one, with 19%, 19% and 12% at the worst
+point against 11%. At rest its light does not move from frame to frame. I would build 64 and let the
+ladder say if it must be more.
+
+**The bounds to rule on** are the 64 rays, the 32 rays a probe, the 1/32 of a probe's light and the
+32 frames. The rows for the lamp, the door and the sun read the last two.
+
+**On the order.** Of this rule only the wake for finer cells depends on what the rays read, and it
+stays right for item 91 if its cells grow with distance, so the order can stand. None of 58, 34 and
+68 needs to come first. I would take 68 straight after this one, since a resting way keeps the rays
+of whichever side filled it, where a mean that runs on mixes both.
+
+**Item 90 (1), the wake for finer cells, in this commit.** `keepSplitProbes` has a second form that
+takes the field first, `keepSplitProbes(field, uints, frame, shape, index)`. A probe keeps the width
+of the finest cells of the field that have held its place. At the frame finer ones come to hold it
+each of its ways lets go most of the rays it holds, and its light stands until its next ray.
+
+- **The row**, in `ProbeMergeTests.SplitFiner.cs`. A wall, the floor before it and the side wall are
+  seen by 3,768 points for 32 frames through cells of 2 alone, then through the whole field about an
+  eye beside them, and 208 points on them are read against their trace. All 383 probes let their
+  rays go as the eye comes, and none as it steps far off and back.
+
+  | Frames beside the wall | With the wake, mean and 95th part | With no field handed |
+  |---|---|---|
+  | 16 | 9.9%, 23.0% | 43.7%, 65.9% |
+  | 64 | 6.4%, 17.7% | 29.8%, 46.2% |
+
+- **The rays kept** follow one rule, `splitWakeKept`, 32 at most times the square of the cascade's
+  spacing over the width of the cells before. The finest keeps none from cells of 2, 8 from cells of
+  0.5 and 32 from cells of 0.25. A full start fails the corridor's walk, since each way then holds
+  its first new ray's light alone where the rays before were near right.
+
+  | Rays kept where the cells were as wide as the spacing | Walk, worst step | Far wall at 16 |
+  |---|---|---|
+  | None, a full start | 26.4% | 6.4% |
+  | 8 | 7.9% | 6.4% |
+  | 32, as committed | 2.9% | 9.9% |
+  | No wake | 2.3% | 43.7% |
+
+  The walk's bound of 4.5% is not moved. Every row of this table but the committed one, and the
+  column with no field above, are readings not committed.
+- **The width and not the cascade's number.** On the number the row failed where the far field was
+  one coarse cascade alone, since that one is then number 0. The width also wakes the probes of a
+  host that sets finer cells while it runs.
+- **For an engine.** The binding hands its field to the pass, and an entry of a pool takes 11 uints
+  where it took 8 (`SplitStoreShape.EntryUints`), so `Uints` grows by three a probe. A binding that
+  goes on calling the form without a field builds and wakes nothing.
