@@ -313,7 +313,8 @@ void test(uint3 id : SV_DispatchThreadID)
     else if (pass == 3u)
         askCascadeProbes(store, frame, shape, cascade, index);
     else if (pass == 4u && index < uint(setup[12]))
-        traceSeenRays(points, hits, store, sums, frame, shape, index, setup[55] > 0.0 ? uint(setup[55]) - 1u : SplitFreshFrames);
+        traceSeenRays(points, hits, store, sums, frame, shape, index, setup[55] > 0.0 ? uint(setup[55]) - 1u : SplitFreshFrames,
+            setup[10] > 0.0 ? uint(setup[10]) - 1u : SplitProbeRays, SplitLetGoRays);
     else if (pass == 5u && setup[64] > 0.0)
     {
         SetupChanges changes;

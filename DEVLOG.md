@@ -6,6 +6,14 @@ kept under `.github/assets/readings` as WebP files named by their day, each on t
 says, and the notes written beside them as Markdown files named the same way. A line under Done
 names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit that closed it.
 
+## 2026-12-25
+
+Commits that day
+
+- `29595cc` A probe of the split store lets go the light it took through wide cells of the field
+  once finer ones hold it, so a wall first seen from far off reads near its trace soon after the eye
+  comes close.
+
 ## 2026-12-24
 
 ![](.github/assets/readings/2026-12-24-item-75-bright-square.webp)

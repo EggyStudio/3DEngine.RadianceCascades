@@ -16,16 +16,16 @@ public sealed partial class ProbeMergeTests
     [Collection(nameof(Origins))]
     public sealed class CarriedLamps(ITestOutputHelper output)
     {
-        // A low room's lamp carried from one side of the partition across it to the other, the
-        // room lit by itself at an albedo of 0.9, so the light its faces bounce reaches the store's
-        // ways through the hits of the rays of the frames before. Two stores are warmed 64 frames,
-        // one under the lamp at each side, each lit point seen by 4 by 4 points over its quarter
-        // of a cell. The first is then lit by the lamp at the second's side, and both are let go
-        // over the room, so the second, let go with no change, holds the let-go's own frames and
-        // grain beside the first. A frame's light left behind is the mean over the lit points of
-        // how far the first's gather lies over the second's, and the test holds that by the fifth
-        // frame after the carry it lies under 0.55 of the first frame's. Within the frames after
-        // its let-go a point whose ray goes along a way takes as many rays as a fresh probe's point
+        // A low room's lamp carried from one side of the partition across it to the other, the room
+        // lit by itself at an albedo of 0.9, so the light its faces bounce reaches the store's ways
+        // through the hits of the rays of the frames before. Two stores are warmed 64 frames, one
+        // under the lamp at each side, each lit point seen by 4 by 4 points over its quarter of a
+        // cell. The first is then lit by the lamp at the second's side, and both are let go over
+        // the room, so the second, let go with no change, holds the let-go's own frames and grain
+        // beside the first. A frame's light left behind is the mean over the lit points of how far
+        // the first's gather lies over the second's, and the test holds that by the fifth frame
+        // after the carry it lies under 0.55 of the first frame's. Until a way let go holds its
+        // rays again, a point whose ray goes along it takes as many as a fresh probe's point
         // (traceSeenRays), so the ways the lamp's old place lit take light from its new place
         // within those frames. A way lends the light it kept at every frame that brings it no rays
         // (keepSplitLight), its weight 0 or more, or -1 where it holds no light, since one that

@@ -214,7 +214,8 @@ void test(uint3 id : SV_DispatchThreadID)
         taken[index] = float4(index < 32u ? splitWay(0u, index) : splitWay(1u, index - 32u), 0.0);
     }
     else if (pass == 9u && index < uint(setup[12]))
-        traceSeenRays(seen, hits, store, sums, frame, shape, index, uint(setup[16]));
+        traceSeenRays(seen, hits, store, sums, frame, shape, index, uint(setup[16]), SplitProbeRays,
+            SplitLetGoRays);
     else if (pass == 10u)
     {
         SetupChange changes;

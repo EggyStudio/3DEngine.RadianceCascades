@@ -1801,6 +1801,127 @@ Done in `3f99457` on 2026-12-18, green in run 50369907097.
 
 ## Replies archived
 
+**Item 90 (1), the wake for finer cells, in this commit.** `keepSplitProbes` has a second form that
+takes the field first, `keepSplitProbes(field, uints, frame, shape, index)`. A probe keeps the width
+of the finest cells of the field that have held its place. At the frame finer ones come to hold it
+each of its ways lets go most of the rays it holds, and its light stands until its next ray.
+
+- **The row**, in `ProbeMergeTests.SplitFiner.cs`. A wall, the floor before it and the side wall are
+  seen by 3,768 points for 32 frames through cells of 2 alone, then through the whole field about an
+  eye beside them, and 208 points on them are read against their trace. All 383 probes let their
+  rays go as the eye comes, and none as it steps far off and back.
+
+  | Frames beside the wall | With the wake, mean and 95th part | With no field handed |
+  |---|---|---|
+  | 16 | 9.9%, 23.0% | 43.7%, 65.9% |
+  | 64 | 6.4%, 17.7% | 29.8%, 46.2% |
+
+- **The rays kept** follow one rule, `splitWakeKept`, 32 at most times the square of the cascade's
+  spacing over the width of the cells before. The finest keeps none from cells of 2, 8 from cells of
+  0.5 and 32 from cells of 0.25. A full start fails the corridor's walk, since each way then holds
+  its first new ray's light alone where the rays before were near right.
+
+  | Rays kept where the cells were as wide as the spacing | Walk, worst step | Far wall at 16 |
+  |---|---|---|
+  | None, a full start | 26.4% | 6.4% |
+  | 8 | 7.9% | 6.4% |
+  | 32, as committed | 2.9% | 9.9% |
+  | No wake | 2.3% | 43.7% |
+
+  The walk's bound of 4.5% is not moved. Every row of this table but the committed one, and the
+  column with no field above, are readings not committed.
+- **The width and not the cascade's number.** On the number the row failed where the far field was
+  one coarse cascade alone, since that one is then number 0. The width also wakes the probes of a
+  host that sets finer cells while it runs.
+- **For an engine.** The binding hands its field to the pass, and an entry of a pool takes 11 uints
+  where it took 8 (`SplitStoreShape.EntryUints`), so `Uints` grows by three a probe. A binding that
+  goes on calling the form without a field builds and wakes nothing.
+
+**Item 90, the rule proposed on 2026-12-25.** Every figure here is by readings not committed, from a
+    scratch copy at a 1920 by 1080 view that counts what a resting store would do and skips the rays
+    alone. Its merges ran in full, and it held no bounce, no seeds and no changed light, so points 2
+    and 3 below are a design and the rest is read. Ruled on the same day in item 90.
+
+1. **What rests is a way of a probe.** A way is full at 64 rays in the finest cascade, 16 in the one
+   above and 8 past it, since four times the ways each weigh a quarter. A ray goes out only where
+   some way along it is not full, and the search ends at a full way that lets nothing through, or a
+   way behind a wall would ask for rays with no end. A way starts its mean again, and shows the
+   light it held until its first ray comes, when
+   - its probe is taken,
+   - a change's box crosses it, as `splitWayCrosses` reads it,
+   - a ray along it ends at a probe whose light moved (point 2),
+   - a finer cascade of the field comes to hold its probe's place, from your ruling.
+2. **A bounce wakes the ways that see it.** Each finest probe keeps its facing light on six axes as
+   it last told it, and stamps the frame when one moves by more than 1/32 of itself since, so a slow
+   drift adds up and is told as well. For 32 frames after the last box or stamp the rays go out
+   along full ways too, with no light read at their hits. One that ends at a probe stamped in those
+   frames starts its way again, and any other is dropped, so the way's light, the merge and the
+   facings are left alone. A change therefore costs the view's rays for as long as it travels, and
+   merges only where it arrives. The stamp takes the place of the two planes of marks if the rows
+   hold with it. One risk is open here. A resting store sends no ray to ask for the probes at its
+   hits, so those past the view may lose their slots, and a lamp switched after a long rest would
+   wait for them to fill again. A row reads the lamp after a rest long enough for that.
+3. **The merge and the facings follow the ways.** A way merges where its own light was kept at the
+   frame, or where it lets light through and one of the ways it reads merged before it, told by a
+   bit a way that each cascade writes for the one below. An awake parent so merges its own ways,
+   and a resting child merges the few that read them and sends no ray. A probe asked for again after
+   a frame unasked merges whole. A finest probe's facings are written where one of its ways merged.
+   Seeds follow the same test for their rays.
+4. **The rays are 32 a frame for each finest probe in view,** shared among its pixels by the count
+   that asked for it, so they follow the probes and not the picture's size, and no probe waits for
+   another. With everything awake a finest way meets its first rays within a frame or two and is
+   full after about 32 frames, which is how long the light takes to follow a step of the sun. The
+   merges cost as much as today in those frames. If the host reads that as too much, the coarse
+   cascades merging by turns, as the sweep does, is the next lever, and it is not in this form.
+
+**Whole cascades resting is not enough.** The first half of the walk below takes 103, 18 and 4 new
+probes a frame on average in the three finest cascades, so none of them would rest. By whole probes
+is too coarse for the merge. The third row has 4,780 finest probes with something to merge, against
+5,632 awake, while the ways to merge fall to under a third.
+
+| The far walk, a frame | Rays, awake | Rays, resting | Finest probes merging | Ways merging, awake | Resting |
+|---|---|---|---|---|---|
+| Walking, its second half | 133,927 | 118,270 | 6,757 | 233,873 | 155,671 |
+| 1 to 16 frames after it | 96,964 | 79,895 | 5,210 | 180,353 | 101,256 |
+| 17 to 48 frames after it | 96,962 | 26,924 | 4,780 | 180,813 | 56,172 |
+
+Awake here is the store under point 4's limit. A ray a pixel is 2,073,600 where every pixel sees a
+surface, and the corridor's view under the limit is 187,000. On a still view of 640 by 360 the limit
+leaves the light 1.3% from the store at a ray a pixel after 64 frames, 9.6% at the worst point,
+with 1.7% and 13.1% at 16 rays a probe and 1.3% and 9.5% at 64.
+
+**Your wake for finer cells is needed, and it holds if the mean starts again.** The eye walks 26
+units toward a wall 0.22 thick, and the light of 229 points on and about it is read against the
+trace 48 frames after it stops.
+
+| Store | Mean error | Worst point |
+|---|---|---|
+| Awake, with the wake | 6.7% | 43% |
+| Awake, without it, as the module is but for the limit | 17.2% | 47% |
+| Resting at 64, without it | 50.8% | 80% |
+| Resting at 64, the woken way keeping 8 of its rays | 17.2% | 67% |
+| Resting at 64, the mean started again | 8.2% | 44% |
+| Resting at 128, the mean started again | 8.1% | 43% |
+| Resting at 64, woken too when finer cells hold all its rays reach | 7.5% | 43% |
+
+The last form wakes twice as many probes for 0.7 of a point, so it is left out. The wake mends a
+fault that the module has today, 17.2% against 6.7% with no rest at all, so it could be committed
+first and alone, with this walk as its row. A host whose rays meet triangles gives one width
+everywhere and wakes nothing.
+
+**The count of 64 costs a little.** Nearer by, in the corridor, the resting store reads 4.9% at 64
+rays, 5.0% at 128 and 4.0% at 256 against 3.8% for the awake one, with 19%, 19% and 12% at the worst
+point against 11%. At rest its light does not move from frame to frame. I would build 64 and let the
+ladder say if it must be more.
+
+**The bounds to rule on** are the 64 rays, the 32 rays a probe, the 1/32 of a probe's light and the
+32 frames. The rows for the lamp, the door and the sun read the last two.
+
+**On the order.** Of this rule only the wake for finer cells depends on what the rays read, and it
+stays right for item 91 if its cells grow with distance, so the order can stand. None of 58, 34 and
+68 needs to come first. I would take 68 straight after this one, since a resting way keeps the rays
+of whichever side filled it, where a mean that runs on mixes both.
+
 Item 89's 48 ways are gone in this commit, from `sweepReach`, from five rows of the tests and from
 ARCHITECTURE.md, the cheat sheet and the comments. The README and the ladder named none.
 

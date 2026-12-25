@@ -15,31 +15,34 @@ public sealed partial class ProbeMergeTests
     {
         // The lamp wall's second lamp switched on and off and the court's sunlit strip stepped a
         // unit along it, at the module's configuration, each lit point seen by 16 by 16 points over
-        // its quarter of a cell so its probes' ways hold their cap as an engine's do. After 64
-        // frames in the light before, each of 48 frames' gather is read by its parts against the
-        // store's own steady state in the light after, the mean of the last 16 of 112 frames there,
-        // and the floor is how far those 16 lie from their mean at most. In a lamp's case given the
-        // box, each frame's gather is read less a third store's over the steady store's at that
-        // frame, point by point, the third copied from the steady store at the switch and let go
-        // over the same box with no change, since a store let go with no change reads over a
-        // steady store run as long, its ways' means holding only the frames after the let-go where
-        // the steady store's still hold its first frames. Given the box the change
-        // lights, the room for a lamp and the court for the sun as a binding names a light's reach,
-        // each way whose rays may cross it lets what it kept go (keepSplitLight with changes), so
-        // the change lies within 0.05 by frame 8 and stays, and the court's points' 90th part,
-        // which starts far since the strip is a small part of its parts, falls below 0.2 of its
-        // start by frame 16. Given SplitAgreeSpread alone, as an engine whose ways take many rays a
-        // frame passes it, a way follows the change once its frames' sum past its light reaches it,
-        // so a switched lamp lies within 0.05 by frame 16, and the court's sun stepped is read by
-        // the test below. The floor stays under 0.02 each way. The store's own, which keeps each
-        // way's history always, is read beside them. The whole test runs where RC_LADDER is set, as
-        // in the ladder's run (RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests
-        // --filter FullyQualifiedName~A_Lamp_Switched). Elsewhere, as in the build's run, it reads
-        // given the box alone after 16 frames in the light before, over 24 frames' gather against
-        // the mean of the last 8 of 40 frames in the light after, in 341 seconds within the suite's
-        // run on four of a desktop's slower cores (taskset -c 24-27 dotnet test
-        // RadianceCascades.Tests), since the build's slowest system takes many times what a desktop
-        // takes over the 16 by 16 points of each lit point.
+        // its quarter of a cell so its points crowd each probe as an engine's do. After 64 frames
+        // in the light before, each of 48 frames' gather is read by its parts against the store's
+        // own steady state in the light after, the mean of the last 16 of 112 frames there, and the
+        // floor is how far those 16 lie from their mean at most. In a lamp's case given the box,
+        // each frame's gather is read less a third store's over the steady store's at that frame,
+        // point by point, the third copied from the steady store at the switch and let go over the
+        // same box with no change, since a store let go with no change reads over a steady store
+        // run as long, its ways' means holding only the frames after the let-go where the steady
+        // store's still hold its first frames. Given the box the change lights, the room for a lamp
+        // and the court for the sun as a binding names a light's reach, each way whose rays may
+        // cross it lets what it kept go (keepSplitLight with changes), so the change lies within
+        // 0.05 by frame 8 and stays, and the court's points' 90th part, which starts far since the
+        // strip is a small part of its parts, falls below 0.2 of its start by frame 16. The strip
+        // is small and few rays meet it, so that part holds how many rays a probe takes along its
+        // ways let go and how long it takes them (SplitLetGoRays, traceSeenRays), and fails with a
+        // fresh probe's count or with the ways' frames alone. Given SplitAgreeSpread alone, as an
+        // engine whose ways take many rays a frame passes it, a way follows the change once its
+        // frames' sum past its light reaches it, so a switched lamp lies within 0.05 by frame 16,
+        // and the court's sun stepped is read by the test below. The floor stays under 0.02 each
+        // way. The store's own, which keeps each way's history always, is read beside them. The
+        // whole test runs where RC_LADDER is set, as in the ladder's run
+        // (RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
+        // FullyQualifiedName~A_Lamp_Switched). Elsewhere, as in the build's run, it reads given the
+        // box alone after 16 frames in the light before, over 24 frames' gather against the mean of
+        // the last 8 of 40 frames in the light after, in 341 seconds within the suite's run on four
+        // of a desktop's slower cores (taskset -c 24-27 dotnet test RadianceCascades.Tests), since
+        // the build's slowest system takes many times what a desktop takes over the 16 by 16 points
+        // of each lit point.
         [CpuKernelFact]
         public void A_Lamp_Switched_Or_The_Sun_Stepped_On_The_Split_Probes_Given_The_Box_It_Lights_Shows_Within_8_Frames() =>
             Switched(whole: !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("RC_LADDER")), sunGivenSpreads: false);

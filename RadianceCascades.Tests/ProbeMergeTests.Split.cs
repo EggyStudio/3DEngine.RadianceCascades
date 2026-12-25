@@ -372,6 +372,10 @@ public sealed partial class ProbeMergeTests
         // point always.
         public int FreshFrames { init => setup[55] = value + 1; }
 
+        // The most rays a probe's seen points send it a frame together, the store's own unless
+        // given, 0 for no bound.
+        public int ProbeRays { init => setup[10] = value + 1; }
+
         // The spreads past which a way's frames disagree with its light, the store's own unless
         // given, 0 for a way that keeps its history always.
         public float AgreeSpread { init => setup[56] = value + 1; }
