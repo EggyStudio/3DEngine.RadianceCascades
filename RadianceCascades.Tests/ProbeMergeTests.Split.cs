@@ -260,6 +260,8 @@ public sealed partial class ProbeMergeTests
                         RaySums[SplitStoreShape.SumUints * i + 2] &= 0xFFFFFF00u;
                     counted = (counted & SplitAloneBit) != 0 ? Math.Min(counts[i], (uint)SplitKeptRays) << 20 : counted & ~(SplitChangedBit | SplitLetGoBit);
                 }
+                if (MergesWhole)
+                    Stirred.Fill(uint.MaxValue);
                 setup[64] = 0;
                 for (int c = Shape.Cascades - 1; c >= 0; c--)
                     Run(6, Shape.CascadeLights(c), c);
@@ -375,6 +377,30 @@ public sealed partial class ProbeMergeTests
         // The most rays a probe's seen points send it a frame together, the store's own unless
         // given, 0 for no bound.
         public int ProbeRays { init => setup[10] = value + 1; }
+
+        // The frames from a change, or from a probe's taking or waking, within which its ways take
+        // every ray, the store's own unless given, 0 for always.
+        public int RestFrames { init => setup[127] = value + 1; }
+
+        // The frame's count the store starts from, by which its points' rays draw their ways.
+        public uint FirstFrame { init => frame = value; }
+
+        // Whether every way merges at every frame, the bit of each set after its light is kept.
+        public bool MergesWhole { get; init; }
+
+        // The light the sky sends from the next frame on.
+        public void Sky(float light) => setup[48] = light;
+
+        // The ways merged at the last frame, the bits past the marks of a change (splitStirredAt),
+        // those a merge of every way would take, and the probes of the finest whose facing light
+        // the frame kept, those with a way merged, each finest probe's 32 bits in one uint.
+        public int Merged() => Stirred.ToArray().Sum(BitOperations.PopCount);
+        public int MergedAtMost() => Enumerable.Range(0, Shape.Cascades).Sum(c => Standing()[c] * (SplitStoreShape.BaseWays << (2 * c)));
+        public int Faced() => Stirred[..Shape.PoolProbes(0)].ToArray().Count(bits => bits != 0);
+
+        // The uints past those bits, the store's last (the Slang SplitSettleUints).
+        private const int SettleUints = 192;
+        private Span<uint> Stirred => Uints.AsSpan(Shape.Uints - SettleUints - (Shape.OwnLights + 31) / 32, (Shape.OwnLights + 31) / 32);
 
         // The spreads past which a way's frames disagree with its light, the store's own unless
         // given, 0 for a way that keeps its history always.

@@ -211,6 +211,8 @@ public sealed class SlangTests
     [SlangTheory]
     [InlineData("traceSeenRays(points, hits, uints, sums, frame, shape, id.x)")]
     [InlineData("traceSeedRays(hits, uints, sums, frame, shape, id.x)")]
+    [InlineData("traceSeenRays(points, hits, uints, sums, light, frame, shape, id.x)")]
+    [InlineData("traceSeedRays(hits, uints, sums, light, frame, shape, id.x)")]
     public void A_Seen_Points_Ray_Marches_With_Light_At_Two_Places_In_The_Kernel(string trace)
     {
         var kernel = $$"""
@@ -269,6 +271,11 @@ public sealed class SlangTests
                 void storeRays(uint index, uint value) { held[index + 1u] = value; }
                 void addRays(uint index, uint value) { InterlockedAdd(held[index + 1u], value); }
             };
+            struct HeldLight : IStoreLight
+            {
+                float4 lightAt(uint index) { return float4(read[12u + index]); }
+                void keepLight(uint index, float4 light) { read[12u + index] = light.x; }
+            };
             [numthreads(64, 1, 1)]
             void test(uint3 id : SV_DispatchThreadID)
             {
@@ -276,6 +283,7 @@ public sealed class SlangTests
                 CountedHits hits;
                 HeldUints uints;
                 HeldSums sums;
+                HeldLight light;
                 SplitFrame frame;
                 frame.eye = float3(read[9]);
                 frame.frame = uint(read[10]);

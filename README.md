@@ -138,7 +138,7 @@ library's functions, and the engine keeps its bindings, its threads and its atom
 | `IStoreUints` | Reads, writes, adds to and compares and exchanges the store's uints, an atomic add and an atomic compare and exchange on a GPU, in which the passes keep the table from each probe's key to its entry, each entry's key, the frames it was taken and last asked for, its cell and the seed a ray's hit gave it, the free entries and the count standing in each cascade | the split cascades' passes |
 | `IStoreSums` | Reads, writes and adds to the two halves of the sums the seen points' rays add to each way of the store's own light, the light's in red, green and blue and the share that left the world and the rays' share let through, count, squares and the kept share that left, an atomic add on a GPU, each half in two buffers on the least device, cut where the own light is (`splitLightCut`) | the split cascades' passes |
 | `IStoreLight` | Reads and keeps the store's light, each probe's light along each of its ways with the share let through, kept from frame to frame, and past it the light merged from the cascades above, the finest's first along the second cascade's ways, in five buffers on the least device, the own light and the coarse cascades' merged light each cut at `splitLightCut`, split where `splitLightFirst` at the cut and over every cascade ends and where `splitMergedFirst` at the second cascade and at the cut ends past it | the split cascades' passes |
-| `ISplitChanges` | Gives the boxes of the world whose surfaces or light changed at a frame, a build's box of the field plan grown by its cell, a lamp's place grown by its range, the field's extent for the sun or the sky, which `NoSplitChanges` gives none of | `keepSplitLight` |
+| `ISplitChanges` | Gives the boxes of the world whose surfaces or light changed at a frame, a build's box of the field plan grown by its cell, a lamp's place grown by its range, the field's extent for the sun or the sky, every one of them since a store at rest finds none by itself, which `NoSplitChanges` gives none of | `keepSplitProbes`, `keepSplitLight` |
 | `ISweepVolume` | Reads and keeps the swept volume's six buffers, the steps a surface stops about each cell, the light its surface sends along each set of the ways, the light a cell took toward each of the six axes along each set of the ways, the sum of those sets, the light blocks pass on and the last turn in which the light each cascade's surfaces send moved, the last by atomics, with the light that comes in past the coarsest cascade and where each cascade's corner lies and lay in its last turn | `sweepStops`, `sendLight`, `sweepBlock`, `sumSets` |
 | `ISweepLight` | Reads the two of those buffers that hold what a pixel takes, the steps a surface stops about each cell and the sum of the light a cell took toward each axis, so a pass that draws binds these two alone | `lightOnto`, `lightAlongBoth` |
 | `ISweepSurfaces` | Shades the surface nearest a cell, the light it sends of its own and the share of the light on it that it reflects | `sendLight` |
@@ -341,75 +341,103 @@ walking to and fro over a cascade's edge lets the rays go once. A wall, the floo
 side wall by it lie 0.099 of their trace from it at the mean 16 frames after the eye has come beside
 them from 32 units off, and 0.064 after 64 (`dotnet test RadianceCascades.Tests --filter
 FullyQualifiedName~A_Wall_First_Seen_From_Far_Off`), where the pass handed no field leaves them
-0.437 and 0.298 (by readings not committed). Each pool keeps room for twice the probes taken in it
-the frame before and for a sixteenth of its entries, and keeps every probe asked for the frame
-before. The table holds eight slots for each of the finest pool's entries, so the pools' entries
-fill under two fifths of it from 1,024 slots, since a probe whose key meets every slot its search
-passes held by other keys as `keepSplitProbes` puts it back is let go though asked for. The finest
-pool keeps its seeds in the room its seen points' probes leave, so where it presses the seeds go
-first, and takes an entry for a seed only where the pool would keep it at the next frame
+0.437 and 0.298 (by readings not committed). Handed the frame's changes too (`ISplitChanges`), it
+wakes a store at rest before the frame's rays go out. Each pool keeps room for twice the probes
+taken in it the frame before and for a sixteenth of its entries, and keeps every probe asked for the
+frame before. The table holds eight slots for each of the finest pool's entries, so the pools'
+entries fill under two fifths of it from 1,024 slots, since a probe whose key meets every slot its
+search passes held by other keys as `keepSplitProbes` puts it back is let go though asked for. The
+finest pool keeps its seeds in the room its seen points' probes leave, so where it presses the seeds
+go first, and takes an entry for a seed only where the pool would keep it at the next frame
 (`takeSeedAsks`), since seeds taken past that would be shed there and the room their takes add would
 shed the rest, so the seeds would be taken and shed by turns. `askSeenProbes` asks for the probe of
 the finest cascade each seen point adds its rays to, the nearest of the eight about it that it sees
 from where its rays start, or the nearest of all where it sees none (`splitSeenCell`), a thread a
-point, keeps which of the eight it is for the frame's trace, and lets go the seed that probe holds,
-so it is kept as the seen points' and takes their rays alone. The nearest of all stands behind the
-face a point lies on for half the points of a face, and past a wall thinner than its spacing, where
-the gather would not read the point's own rays. `askCascadeProbes` asks for the nearest probe of the
-cascade above for each probe of a cascade asked for in the frame, or for the frame after by a ray's
-hit (`splitHitLight`), a point's gather reading it or the merge of a probe it lends light to
-(`splitAskRead`), once for each cascade but the coarsest. `traceSeenRays` sends each seen point one
-ray a frame, or fewer where many share a probe, a thread a point, to the probe the ask kept for it
-rather than marching the point's sights again, its way stepping along a low-discrepancy sequence of
-the plane from an offset of the point's own, one step a frame, laid on the half of the sphere its
-normal faces so each step stands for an equal share of it. It starts a thousandth of a unit off the
-surface along the normal, as a traced reference starts its rays (`splitRayOrigin`, `SplitSeat`), and
-the march from there reads the face it leaves as no hit while it lies in the band the field reads
-that face within, however far it runs along the face, a ray that goes into the face ending at the
-field's hit there (`IRayHits.offFace`). A ray meeting a sheet within that band ends where it crosses
-the plane a cell keeps of that sheet, one other than the sheet it leaves, so none of the rays off a
-floor at three places passes a sheet lying 0.02, 0.05 or 0.1 above the floor or standing 0.01 or
-0.03 off its start, and none off a sheet's own face or an open floor ends near it (`dotnet test
-RadianceCascades.Tests --filter FullyQualifiedName~FieldReadTests`). The ray is marched in parts,
-one over each cascade's interval, the finest 1.6 of the finest spacing long and each above reaching
-four times as far past the one below. The finest's part starts at the point's start. Each part above
-starts on the segment from the point's start toward its probe's place, a quarter of that probe's
-spacing short of it (`SplitPartReach`), or at the point's start where that lies nearer. A start
-lying nearer the point's surface than the point's start is raised along the normal to the point's
-start's height above the second cascade, so no part reads its own surface in its probe's place, and
-the second cascade's part keeps the point's start. A part keeps the point's start too where the
-march to its start meets a face or where the march from there along the ray to its interval's start
-does (`splitPartStart`), so the rays a coarse probe holds start near where it stands, no start moves
-through a face, and no part reads past a face it was not marched to, and those two marches take no
-light, their ends alone read (`IRayHits.alongUnlit`, `offFaceUnlit`). Each interval is marched from
-the point's start as well, and where that march meets a face and the part passes, the part takes
-that march, so the ray goes on past no face the point's own ray meets. Each part is added to the
-probe of its cascade that the point's probe leads up to, at the way it falls in, as its light, the
-share it lets through and a count of one, its light the light it met, its share what it carries
-where it passes, and apart from that the share it carries where it leaves the world, by which the
-merge takes the sky's light along the way, and the next part is marched where it passes and none
-where it meets a face, leaves the world or reaches its cap. A point whose probe of the finest
-cascade was taken within the last `SplitFreshFrames`, 16, sends `SplitFreshRays`, 4, rays a frame
-rather than one, each a quarter of the sequence's steps past the last, which lays a frame's four on
-a lattice over the square, so a surface coming into view fills its probes' ways within those frames
-rather than over the many frames one ray a point takes to reach them. The points of a probe together
-send it `SplitProbeRays` rays a frame at most, one along each of its ways, and `SplitFreshRays`
-times that while it is fresh. `askSeenProbes` counts the points that ask for each probe, and where
-they would send more, each sends the share the count gives it, its fraction by a draw of the point
-and the frame. The rays of a view so follow the probes that stand in it and not its pixels, and the
-light of a floor many points crowd lies 0.005 from that of a ray a point (`dotnet test
-RadianceCascades.Tests --filter FullyQualifiedName~Points_That_Crowd_A_Split_Probe`). Rays follow a
-change one frame late, since the ways a change lets go are let go as a frame's light is kept
-(`keepSplitLight`), after its rays are sent. From the next frame on the points whose rays go along
-those ways send more, and a probe takes more of them (`SplitLetGoRays`), until the ways' light is
-whole again, the mean of `SplitKeptRays` rays. A small lit place far off, which few rays meet, needs
-them that long, as the court's strip of sun does (`dotnet test RadianceCascades.Tests --filter
-FullyQualifiedName~A_Lamp_Switched`). A lamp or a sun that moves every frame keeps them there. A hit
-of a seen point's ray asks for a seed as it is traced (`splitHitLight`), lowering the ask its
-probe's slot of the table keeps to the hit of the least mark, a mix of its place and normal, so the
-seed keeps that hit's place and normal whatever order the threads reach the slot in, and counts the
-hits asking for it. `countSeedAsks` reads each slot's ask, a thread a slot, leaves it to another
-where a seed asked for within a cell of it along each axis comes before it, and counts the rest in
+point, keeps which of the eight it is for the frame's trace, which takes the same points, and lets
+go the seed that probe holds, so it is kept as the seen points' and takes their rays alone. The
+nearest of all stands behind the face a point lies on for half the points of a face, and past a wall
+thinner than its spacing, where the gather would not read the point's own rays. `askCascadeProbes`
+asks for the nearest probe of the cascade above for each probe of a cascade asked for in the frame,
+or for the frame after by a ray's hit (`splitHitLight`), a point's gather reading it or the merge of
+a probe it lends light to (`splitAskRead`), once for each cascade but the coarsest. `traceSeenRays`
+sends each seen point one ray a frame, or fewer where many share a probe, a thread a point, to the
+probe the ask kept for it rather than marching the point's sights again, its way stepping along a
+low-discrepancy sequence of the plane from an offset of the point's own, one step a frame, laid on
+the half of the sphere its normal faces so each step stands for an equal share of it. It starts a
+thousandth of a unit off the surface along the normal, as a traced reference starts its rays
+(`splitRayOrigin`, `SplitSeat`), and the march from there reads the face it leaves as no hit while
+it lies in the band the field reads that face within, however far it runs along the face, a ray that
+goes into the face ending at the field's hit there (`IRayHits.offFace`). A ray meeting a sheet
+within that band ends where it crosses the plane a cell keeps of that sheet, one other than the
+sheet it leaves, so none of the rays off a floor at three places passes a sheet lying 0.02, 0.05 or
+0.1 above the floor or standing 0.01 or 0.03 off its start, and none off a sheet's own face or an
+open floor ends near it (`dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~FieldReadTests`). The ray is marched in parts, one over each cascade's interval,
+the finest 1.6 of the finest spacing long and each above reaching four times as far past the one
+below. The finest's part starts at the point's start. Each part above starts on the segment from the
+point's start toward its probe's place, a quarter of that probe's spacing short of it
+(`SplitPartReach`), or at the point's start where that lies nearer. A start lying nearer the point's
+surface than the point's start is raised along the normal to the point's start's height above the
+second cascade, so no part reads its own surface in its probe's place, and the second cascade's part
+keeps the point's start. A part keeps the point's start too where the march to its start meets a
+face or where the march from there along the ray to its interval's start does (`splitPartStart`), so
+the rays a coarse probe holds start near where it stands, no start moves through a face, and no part
+reads past a face it was not marched to, and those two marches take no light, their ends alone read
+(`IRayHits.alongUnlit`, `offFaceUnlit`). Each interval is marched from the point's start as well,
+and where that march meets a face and the part passes, the part takes that march, so the ray goes on
+past no face the point's own ray meets. Each part is added to the probe of its cascade that the
+point's probe leads up to, at the way it falls in, as its light, the share it lets through and a
+count of one, its light the light it met, its share what it carries where it passes, and apart from
+that the share it carries where it leaves the world, by which the merge takes the sky's light along
+the way, and the next part is marched where it passes and none where it meets a face, leaves the
+world or reaches its cap. A point whose probe of the finest cascade was taken within the last
+`SplitFreshFrames`, 16, sends `SplitFreshRays`, 4, rays a frame rather than one, each a quarter of
+the sequence's steps past the last, which lays a frame's four on a lattice over the square, so a
+surface coming into view fills its probes' ways within those frames rather than over the many frames
+one ray a point takes to reach them. The points of a probe together send it `SplitProbeRays` rays a
+frame at most, one along each of its ways, and `SplitFreshRays` times that while it is fresh.
+`askSeenProbes` counts the points that ask for each probe, and where they would send more, each
+sends the share the count gives it, its fraction by a draw of the point and the frame. An engine
+hands both passes the same points, since one that asks with a part of the points it traces sends a
+probe more than its rays by the ratio of the two. The rays of a view so follow the probes that stand
+in it and not its pixels, and the light of a floor many points crowd lies 0.005 from that of a ray a
+point (`dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~Points_That_Crowd_A_Split_Probe`). A change shows at its own frame, since the
+ways it lets go take that frame's rays alone (`keepSplitLight`). From the next frame on the points
+whose rays go along those ways send more, and a probe takes more of them (`SplitLetGoRays`), until
+the ways' light is whole again, the mean of `SplitKeptRays` rays. A small lit place far off, which
+few rays meet, needs them that long, as the court's strip of sun does (`dotnet test
+RadianceCascades.Tests --filter FullyQualifiedName~A_Lamp_Switched`). A lamp or a sun that moves
+every frame keeps them there. A store whose light has settled rests. For `SplitRestFrames`, 128,
+frames after a change and after its first frame every way takes its rays, and a probe taken or woken
+later takes them as long by itself. Past them a way takes rays only until its light is the mean of
+enough to rest on (`splitWayTakes`), and a ray is marched no further than the last cascade whose way
+takes it (`splitRayTakers`), so most points of a still view send none. A probe taken wakes the
+probes it leads up to in the cascades above (`splitWakeAbove`), since their light comes from the
+points under them, so a room first seen through a door does not rest on the light of the room before
+it. In a room open to the sky a store at rest lies 0.005 from one that never rests, where two that
+never rest and draw their ways otherwise lie 0.010 apart, and after a lamp is switched or the sky
+doubles it lies within 0.002 from the first frame on (`dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~A_Split_Store_At_Rest`). A way at rest keeps the rays of its first frames in its
+mean, which met less light where light takes many bounces to fill, so a store at rest lies darker
+than one that never rests. After 896 frames the floor and the wall of a small room open to the sky
+lie 1.0 and 1.6 percent under, those of a second room entered through a door from one at rest 2.0
+and 2.4, those of a closed room whose faces give back 0.8 of the light they meet 16.1 and 16.1, and
+those of that room after its lamp was off for 192 frames 14.1 and 14.4, by readings not committed.
+The closed room lies 5.4 and 4.9 percent under at frame 224 (`dotnet test RadianceCascades.Tests
+--filter FullyQualifiedName~A_Closed_Room_Whose_Faces_Give_Back`), and at rest it stays about 16
+percent too dark until a change wakes the store. Without rest it climbs on after 900 frames, and its
+light at frame 896 lies 10 percent under its light at frame 2,048. An engine tells the store every
+change of the scene's light, the sky's and the sun's among them, since no ray of a way at rest finds
+one. The sky doubled and told to no one brings the open room 0.15 of its step in 16 frames. A thing
+that moves at every frame keeps the whole store awake, at the cost of one that never rests. The
+passes that send the rays read the store's light to tell a way at rest that lets none through, where
+a ray ends, and handed none they send every ray at every frame. A hit of a seen point's ray asks for
+a seed as it is traced (`splitHitLight`), lowering the ask its probe's slot of the table keeps to
+the hit of the least mark, a mix of its place and normal, so the seed keeps that hit's place and
+normal whatever order the threads reach the slot in, and counts the hits asking for it.
+`countSeedAsks` reads each slot's ask, a thread a slot, leaves it to another where a seed asked for
+within a cell of it along each axis comes before it, and counts the rest in
 `SplitStoreShape.SeedBins` bins, 256, by their level and then by their order. A seed's level
 (`splitSeedLevel`) counts its hits by their doublings, 7 for one and 0 for 128 or more, so the seeds
 most hits ask for go first and a pool that takes fewer seeds than are asked for takes those that
@@ -520,11 +548,14 @@ from the 3rd frame both ways and taking eight leaves it switched on 0.057 off at
 history always, since a way of the corridor's walk below, whose probes take 4.1 to 4.5 rays a frame
 over their 32 ways, meets by chance a run of frames of one ray each past its spread often enough to
 start again on noise. `mergeSplitCascade` merges each cascade's ways from the coarsest down, a
-thread a way, each way's own light and, by the share it lets through, the mean of the four ways
-above that its texel holds at the eight probes of the cascade above about it, along each axis the
-one at half its cell rounded up, which its rays' next parts are added to, and the one past the
-cell's other side, and the sky's above the coarsest, and the sky's along the way by the share of its
-rays that left the world, which the sums keep beside its light, so the sky enters a way's light
+thread a way. A way merges at the frames that keep its own light anew and those at which a way above
+that lends it light merged (`splitWayMerges`), a bit a way telling the cascade below
+(`splitStirredAt`), and keeps its merged light at the others, so a store merges the ways with news
+alone, awake or at rest. It merges its own light and, by the share it lets through, the mean of the
+four ways above that its texel holds at the eight probes of the cascade above about it, along each
+axis the one at half its cell rounded up, which its rays' next parts are added to, and the one past
+the cell's other side, and the sky's above the coarsest, and the sky's along the way by the share of
+its rays that left the world, which the sums keep beside its light, so the sky enters a way's light
 where its rays left the world and nowhere else, by the light the sky sends at the frame, and its w
 is the share of its rays that reach the sky past every cascade, the sky's share an engine reads. A
 way with none merged above it takes none from above, so a room whose probes above hold no ray along
@@ -583,54 +614,55 @@ fresh frames and moving by a sixteenth a frame past them, since near a corner th
 surface in one of an engine's field's cascades that the next passes, and the probe above would go in
 and out of the merge as those cascades snap about the eye. The finest's ways alone keep them, four
 uints a way, since the ways of the cascades above number about fifteen times the finest's. Each
-probe above lending light along a way to a probe asked for in the frame or for the frame after is
-asked for the frame after (`splitAskRead`), so it stands while a point reads through the probe
-below, where the ask `askCascadeProbes` carries up reaches the probe at half the cell alone. Over a
-floor behind a thin wall beside a lamp, whose shadow takes of the lamp's light only what the floor
-past it sends back, the split store lends the shadow's middle 0.021 of the scene's lit light at the
-steady state and its edge 0.050 at the module's configuration and 0.009 and 0.029 at an engine's,
-against 0.005 and 0.004 traced, where the merge at the ray's end on the dense grid lends 5.462 and
-4.295 and 2.476 and 3.298 (`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
-FullyQualifiedName~The_Ladder`). The one at half the cell alone would give a probe the rays of a
-patch a cell past it along an axis, and the eight by their trilinear weights alone would lend a way
-the light of points past a wall thinner than their spacing. A way no ray reached merges to none and
-is left out of the ways below and of the gather, since letting all its light through would let the
-sky into a closed room. `gatherSurface` over the store's buffers gathers a point's light from the
-finest probes about it alone, each standing probe weighed by its trilinear weight and by how much of
-it the point sees, the march toward it from where the point's rays start as `splitSeenCell` reads
-it, over those standing that keep light facing the point, and by the trilinear weights alone where
-it sees none, so a binding passes it the hits its other passes take. Each finest probe keeps its
-merged light along the second cascade's 64 ways a half, the four within each of its own 16 each
-taking its own light and the light merged above along that way (`splitMergedWays`), and its light
-facing each of 130 gather normals weighs each of those by the cosine at its middle
-(`keepSplitFacings`), since through the finest's own ways the gather reads a point by a lamp's edge
-under its trace past the bound of the lamp's edge test even where each way holds its exact mean. The
-gather reads each probe at the four gather normals about the point's own by their bilinear weights
-(`splitGatherFacingSum`), four reads a probe where `splitProbeLight` reads about 64 ways facing the
-point. The share a probe's own rays let through along the way toward the point refuses the probes
-before the face whose rays along that way meet the face within their interval, which see the point,
-and lets all through along a way no ray reached, as none reaches a probe behind the face toward it,
-so a point weighed by that share takes its light from past its face. A ray's hit (`splitHitLight`)
-takes the probes by that share, since a march within a hit's own march does not recur. The cascades
-above feed the merge and are never gathered from, so a fixed point's light is read from the same
-probes and the same chain above them wherever the eye stands. The gather asks for each probe it
-reads with any weight for the frame after (`splitAskRead`), so that probe and the probes above
-lending it their light stand while a point reads them. No seen point asks for a probe beside the one
-it adds its rays to, and a pool that presses would let that probe or a probe above lending it light
-go and take it again, the point reading dark in the frames between. A point that sees none of the
-finest probes about it takes them by their trilinear weights alone, which stand since it asks for
-one of them and hold its own rays. A point whose probes about it all stand past a surface from its
-rays' start, as in a corner whose probes lie within the walls about it, sees none of them, and such
-a point would otherwise be dark. A probe's ways are the middles of the texels of a square of 4 a
-side for each half of the sphere at the finest cascade, twice as many a side for each cascade above,
-laid on the half so each stands for an equal share of the sphere. `splitHitLight` gives the light a
-ray's hit takes of the store, what a point half a finest spacing off the hit's face along its normal
-(`SplitHitLift`) gathers of the probes about it, each at its light facing the hit's normal, since
-the light a hit takes is the light its face reflects, by the share each lets through toward it and
-where none lets any through by their trilinear weights alone, since by a room's edge the rays of
-every probe about the place meet the next face within their interval, past the place. After the
-merge into the finest each frame, and before the gather, `keepSplitFacings` keeps each standing
-probe of the finest's light facing each of 72 normals, laid out as its ways are at 6 a side for each
+probe above lending light along a way that merges at the frame to a probe asked for in the frame or
+for the frame after is asked for the frame after (`splitAskRead`), so it stands while a point reads
+through the probe below, where the ask `askCascadeProbes` carries up reaches the probe at half the
+cell alone. Over a floor behind a thin wall beside a lamp, whose shadow takes of the lamp's light
+only what the floor past it sends back, the split store lends the shadow's middle 0.021 of the
+scene's lit light at the steady state and its edge 0.050 at the module's configuration and 0.009 and
+0.029 at an engine's, against 0.005 and 0.004 traced, where the merge at the ray's end on the dense
+grid lends 5.462 and 4.295 and 2.476 and 3.298 (`RC_LADDER=.github/LADDER.md dotnet test
+RadianceCascades.Tests --filter FullyQualifiedName~The_Ladder`). The one at half the cell alone
+would give a probe the rays of a patch a cell past it along an axis, and the eight by their
+trilinear weights alone would lend a way the light of points past a wall thinner than their spacing.
+A way no ray reached merges to none and is left out of the ways below and of the gather, since
+letting all its light through would let the sky into a closed room. `gatherSurface` over the store's
+buffers gathers a point's light from the finest probes about it alone, each standing probe weighed
+by its trilinear weight and by how much of it the point sees, the march toward it from where the
+point's rays start as `splitSeenCell` reads it, over those standing that keep light facing the
+point, and by the trilinear weights alone where it sees none, so a binding passes it the hits its
+other passes take. Each finest probe keeps its merged light along the second cascade's 64 ways a
+half, the four within each of its own 16 each taking its own light and the light merged above along
+that way (`splitMergedWays`), and its light facing each of 130 gather normals weighs each of those
+by the cosine at its middle (`keepSplitFacings`), since through the finest's own ways the gather
+reads a point by a lamp's edge under its trace past the bound of the lamp's edge test even where
+each way holds its exact mean. The gather reads each probe at the four gather normals about the
+point's own by their bilinear weights (`splitGatherFacingSum`), four reads a probe where
+`splitProbeLight` reads about 64 ways facing the point. The share a probe's own rays let through
+along the way toward the point refuses the probes before the face whose rays along that way meet the
+face within their interval, which see the point, and lets all through along a way no ray reached, as
+none reaches a probe behind the face toward it, so a point weighed by that share takes its light
+from past its face. A ray's hit (`splitHitLight`) takes the probes by that share, since a march
+within a hit's own march does not recur. The cascades above feed the merge and are never gathered
+from, so a fixed point's light is read from the same probes and the same chain above them wherever
+the eye stands. The gather asks for each probe it reads with any weight for the frame after
+(`splitAskRead`), so that probe and the probes above lending it their light stand while a point
+reads them. No seen point asks for a probe beside the one it adds its rays to, and a pool that
+presses would let that probe or a probe above lending it light go and take it again, the point
+reading dark in the frames between. A point that sees none of the finest probes about it takes them
+by their trilinear weights alone, which stand since it asks for one of them and hold its own rays. A
+point whose probes about it all stand past a surface from its rays' start, as in a corner whose
+probes lie within the walls about it, sees none of them, and such a point would otherwise be dark. A
+probe's ways are the middles of the texels of a square of 4 a side for each half of the sphere at
+the finest cascade, twice as many a side for each cascade above, laid on the half so each stands for
+an equal share of the sphere. `splitHitLight` gives the light a ray's hit takes of the store, what a
+point half a finest spacing off the hit's face along its normal (`SplitHitLift`) gathers of the
+probes about it, each at its light facing the hit's normal, since the light a hit takes is the light
+its face reflects, by the share each lets through toward it and where none lets any through by their
+trilinear weights alone, since by a room's edge the rays of every probe about the place meet the
+next face within their interval, past the place. After the merge into the finest each frame, and
+before the gather, `keepSplitFacings` keeps, for each standing probe of the finest with a way merged
+at the frame, its light facing each of 72 normals, laid out as its ways are at 6 a side for each
 half of the sphere (`SplitFacingSide`), past the means of the four merged ways within each of its
 own ways that the merge keeps (`splitMergedSlots`), each the mean of those means weighed by the
 cosine at the way's middle, and past those its light facing each of the 130 gather normals, the
@@ -708,7 +740,7 @@ above stand unasked at a frame, by readings not committed. The store's uints end
 each of at most eight cascades, of how far the light of the ways taking frames alone moved, each in
 two uints, which `SplitStoreShape.Uints` counts, so an engine that sizes its buffer of uints by it
 holds them. `SplitStoreShape.Bytes` gives the store's memory, 4 bytes a uint and 16 a float4 of
-light, 802.0 MB at the default shape of 16,384 slots to the finest pool and 6 cascades, the coarse
+light, 842.8 MB at the default shape of 16,384 slots to the finest pool and 6 cascades, the coarse
 pools taking most of it since a probe of the sixth cascade holds 32,768 ways. An engine binds the
 uints and the finest's merged light (`SplitStoreShape.FinestMergedLights`) whole and cuts the
 probes' own light (`SplitStoreShape.OwnLights`), each half of the sums and the coarse cascades'
@@ -719,7 +751,7 @@ the coarse merged light below `SplitStoreShape.MergedFirst` at the cut past the 
 there. At the default shape the cut falls at the fourth cascade and each part holds within the 2^27
 bytes a storage binding holds on the least device, the own light taking 65,062,912 of them below the
 cut and 119,504,896 from it, a half of the sums as much, the coarse merged light 56,674,304 and
-119,504,896, the finest's merged light 60,817,408 and the uints 16,149,812. The store's test holds
+119,504,896, the finest's merged light 94,896,128 and the uints 17,992,944. The store's test holds
 each part within the bound at 1,024, 2,048, 8,192 and 16,384 slots, the counts an engine ships, and
 names the part and the count that passes it (`dotnet test RadianceCascades.Tests --filter
 FullyQualifiedName~SplitStoreTests`).

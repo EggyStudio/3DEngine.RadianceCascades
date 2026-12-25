@@ -1801,6 +1801,182 @@ Done in `3f99457` on 2026-12-18, green in run 50369907097.
 
 ## Replies archived
 
+**Item 90 (3), the ways that rest, in this commit.** For 128 frames after its first and after each
+change it is told (`SplitRestFrames`) a store takes every ray. Past them a way of a probe takes rays
+only until its light is the mean of 256 rays in the finest cascade, 64 in the second and 32 above
+(`splitWayTakes`), and a ray is marched no further than the last cascade whose way takes it. A way
+merges only at a frame with news for it, by a bit a way in a third plane of marks, and a probe none
+of whose ways merged keeps its facings as they are. Rest is off for every host until it binds the
+new forms. All figures below but the rows' are by readings not committed.
+
+- **What a host binds.** `keepSplitProbes` has a form with the field that also takes the frame's
+  `ISplitChanges`, and runs before the rays go out, so the wake costs no frame. `traceSeenRays` and
+  `traceSeedRays` have forms that take the store's light, read only, and the full form of each takes
+  the frames a store stays awake for, 0 for a store that never rests. The forms without the light
+  send every ray at every frame, as before this commit. `SplitStoreShape.Uints` grows by a bit a
+  way, 1.4 MB at the default shape, so a host sizes its buffer from the property. A host tells the
+  store every change, the sky's and the sun's among them.
+- **A probe taken wakes those above it.** `askCascadeProbes` calls `splitWakeAbove` in every store,
+  at rest or not. The probes that the new one leads up to take every ray for 128 frames, and their
+  ways keep their light as the mean of 64 rays at most (`SplitWokenRays`). Without it the wide
+  probes behind a door rest on the first room's light, and a part of the second room's wall stays
+  dark. The greatest shift over a sixteenth of that wall against the same draw awake, 128 to 896
+  frames after entering.
+
+  | Draw | With the wake | Without it |
+  |---|---|---|
+  | 1 | 1.4 to 3.6% | 7.9 to 10.3% |
+  | 2 | 1.0 to 4.1% | 7.1 to 10.2% |
+  | 3 | 1.0 to 2.5% | 2.3 to 3.8% |
+  | 4 | 0.8 to 7.0% | 14.0 to 18.2% |
+
+  With 32 kept the four draws read at most 3.2, 4.1, 2.5 and 5.7%.
+- **The dense corridor's walk.** Eight steps after 384 frames of rest, ten places, one draw. The
+  awake stores were read before the wake was written.
+
+  | Store | Eye still, largest | Step, largest | Steps, root mean square |
+  |---|---|---|---|
+  | Awake | 1.14% | 0.92% | 0.32% |
+  | Awake, other draw | 1.36% | 0.98% | 0.36% |
+  | Rests, no wake | 0.90% | 1.23% | 0.43% |
+  | Rests, 32 kept | 0.90% | 1.35% | 0.45% |
+  | Rests, 64 kept, taken | 0.90% | 1.35% | 0.46% |
+  | Awake, 32 kept | 1.14% | 1.12% | 0.40% |
+  | Awake, 64 kept, taken | 1.14% | 0.91% | 0.33% |
+
+  At the last step a resting store lies 1.9% off the awake one without the wake and 1.0% with it,
+  where the two awake draws lie 2.7% apart.
+- **What a frame costs in that corridor.** Rays and ways merged a frame, the merges of a store that
+  merges every way beside them. Something that moves at every frame keeps the whole store awake and
+  costs what an awake one costs.
+
+  | | Rays at rest | Rays awake | Merged at rest | Merged awake | Merged whole |
+  |---|---|---|---|---|---|
+  | Eye still, frame 256 | 9,200 | 31,964 | 58,484 | 108,366 | 2,045,760 |
+  | Eye still, frame 384 | 7,400 | 31,967 | 46,574 | 108,607 | 2,045,792 |
+  | Eye's 1st step | 13,690 | 35,245 | 101,468 | 147,545 | 2,219,888 |
+  | Eye's 8th step | 14,726 | 32,929 | 102,851 | 147,481 | 2,729,248 |
+  | A box moved at every frame | 39,853 | 39,917 | 199,238 | 199,519 | 2,729,248 |
+  | A lamp moved at every frame | 43,984 | 44,048 | 239,857 | 240,029 | 2,729,248 |
+  | The sun moved at every frame | 69,462 | 69,524 | 1,650,560 | 1,650,624 | 2,729,248 |
+
+- **A store at rest lies too dark where light takes many bounces.** A way's plain mean keeps its
+  first frames, which lack their bounces. The mean shift of floor and wall against the awake store
+  at the same frame, four draws.
+
+  | Room | Frame 448 | Frame 896 |
+  |---|---|---|
+  | Small, open to the sky | -0.7 and -1.2% | -1.0 and -1.6% |
+  | Behind a door | -1.5 and -1.7% | -2.0 and -2.4% |
+  | Closed, faces giving back 0.8 | -10.2 and -10.0% | -16.1 and -16.1% |
+  | The same, its lamp off and on after a rest | -9.6 and -9.1% | -14.1 and -14.4% |
+
+  With rest off the closed room climbs as well, in one draw from 16.7% under its light at frame
+  2,048 at frame 448 to 9.6% under at frame 896. Item 92 takes that up.
+- **Drift.** In the closed box with one lamp, read with 32 rays kept, the mean light at rest moves
+  by at most 0.07% from frame 512 to 1,024. The awake store's climbs 0.63% there, so the gap between
+  the two grows from 0.9% to 1.6%, where the means of two awake draws lie 1.0% apart. By places a
+  store at rest lies 2.1% off at frame 1,024 and the other awake draw 5.5%. At that frame it sends
+  3,339 rays and merges 18,647 ways, against 63,300 and 183,333.
+- **Tried and dropped.** A probe that wakes those that see it once its own light jumps kept 1,600 of
+  2,075 probes awake at frame 256. Rays that weigh two or four times as much in a new probe's first
+  128 frames bring the closed room to 7.3% and 2.0% under, but the corridor's walk then steps 6.0%
+  and 11.5%, over its bound of 4.5%. A weight of four for 32 frames passes that walk, but in a store
+  8 frames old it moves a point by 24.7% with the eye still, where the plain mean moves it by 5.3%.
+  The two planes of marks stay, since without them 0.277 of a lamp's light is left 32 frames after
+  it goes off, where 0.028 is left with them.
+- **The rows.** `ProbeMergeTests.SplitRest.cs` holds three, each against an awake store of the same
+  draws, and `SplitStoreTests` one for the wake.
+
+  | Row | Reads | Bound | Rays a frame | Ways merged | Against its fault |
+  |---|---|---|---|---|---|
+  | Lamp off, sky doubled, 256 frames | 0.0049 off at rest | 0.0097, two draws apart | 494 of 4,032 | 7,539 of 12,800 | an untold sky takes 0.15 of its step |
+  | Behind a door, a sixteenth of a face | 1.4% | 3% | 2,552 of 7,200 | 17,817 of 25,887 | no wake, 5.6% |
+  | Closed room, a sixteenth of a face | 8.1% | 10% | 1,315 of 3,872 | 2,913 of 7,401 | 32 frames awake, 23.8% |
+  | Probes above one taken | 3 of 9 woken, once | all of them, no other | | | no wake, none woken |
+
+  The whole suite reads 402 passed and 5 skipped of 407 at a memory.peak of 12,946,608,128 bytes
+  under a 20 GB scope. By processor time counted here the three rows add about a fifteenth to the
+  rest of the suite, so an estimated 4 to 5 minutes on Ubuntu, which took 58 of its 90 at `17c6a33`.
+- **The README's size of the store.** It said 802.0 MB for the default shape, a figure from
+  `ba03ddc`. The store took 841.4 MB at `17c6a33` and takes 842.8 MB with the new plane.
+- **The picture.** The second room 448 frames after entering, at rest beside two awake draws, stands
+  in the dump of 2026-12-25 as `21-47-item-90-resting.png`. It shows no blotches. The resting room
+  is darker throughout by about 1.4%.
+
+**Item 90 (2), the limit of 32 rays a probe, in this commit.** `askSeenProbes` counts the points
+that ask for each probe of the finest cascade, and `traceSeenRays` has them share `SplitProbeRays`
+rays a frame, 32, four times that for the 16 frames after the probe is taken, and `SplitLetGoRays`,
+256, along the ways a change let go, until such a way's light is the mean of 256 rays again. An
+engine that calls `traceSeenRays` with seven arguments gets the limit as it takes the commit. The
+form that also takes the frames a probe is fresh for takes two arguments more, the most rays a probe
+gets a frame and the most along ways let go. All figures below but the rows' are by readings not
+committed.
+
+- **128 is enough while a probe is new.** The corridor at 640 by 360, 45 points against the light
+  each draw settles at, the mean of two draws. A ray a pixel is 230,400 rays a frame and 921,600
+  while the probes are new. The limit makes that 46,400 and 185,600.
+
+  | Off the settled light | A ray a pixel | 128 | 256 |
+  |---|---|---|---|
+  | Turn of the eye, frame 1 | 1.1% | 2.5% | 2.1% |
+  | 4 | 0.7% | 1.5% | 1.3% |
+  | 8 | 0.4% | 1.3% | 1.1% |
+  | 32 | 0.4% | 1.0% | 0.9% |
+  | Lamp switched, frame 1 | 1.6% | 8.3% | 8.3% |
+  | 2 | 0.7% | 2.4% | 1.7% |
+  | 4 | 0.8% | 2.2% | 1.3% |
+  | 8 | 0.8% | 1.4% | 1.4% |
+  | 32 | 0.5% | 1.0% | 1.1% |
+
+  The grain between the two draws is 3.8%, 1.3% and 0.7% with 128 at frames 1, 8 and 32 of the turn,
+  where a ray a pixel reads 1.6%, 0.6% and 0.4%.
+- **Ways a change let go take 256.** The corridor's lamp moved a sixteenth of a unit each frame for
+  32 frames, every way let go at each, against the light traced for each frame's lamp, over frames 2
+  to 32. The store under a still lamp lies 3.7% off its trace.
+
+  |  | A ray a pixel | 128 | 256 |
+  |---|---|---|---|
+  | Mean | 4.5% | 5.9% | 4.8% |
+  | Worst frame | 5.1% | 7.5% | 6.0% |
+  | Grain | 2.7% | 5.5% | 3.7% |
+  | Rays a frame | 894,500 | 158,400 | 242,400 |
+
+- **They take them until they are whole again, since a row failed without that.** The court's sun
+  step in `A_Lamp_Switched_Or_The_Sun_Stepped` holds its points' 90th part at the 16th frame under a
+  fifth of its start, 0.160 here.
+
+  | Rays a probe after a change | How long | 90th part |
+  |---|---|---|
+  | no limit |  | 0.108 |
+  | 128 | the ways' frames alone, about six | 0.408 |
+  | 256 | the same | 0.282 |
+  | 512 | the same | 0.254 |
+  | 1,024 | the same | 0.269 |
+  | 256 | until a way holds 64 rays | 0.237 |
+  | 256 | until it holds 128 | 0.149 |
+  | 256 | until it holds 256, taken | 0.151 |
+
+  The store marks those ways as it is (`SplitChangedBit`), so the form adds no state. From two other
+  starts, the points in turned order and the change seven frames later, the row reads 0.113 and
+  0.129 under bounds of 0.154 and 0.153, where no limit reads 0.132 and 0.091 and 128 for the ways'
+  frames alone 0.279 and 0.383. The module's tests run its kernels on the CPU alone, so no other
+  device was read, and the build's three systems read the row next.
+- **What a change costs.** After one switch of the corridor's lamp the points send 242,000 rays a
+  frame for 20 frames, 140,000 at the 24th, 96,000 at the 57th and 66,000 at the 128th, against
+  46,000 at rest, 14.6 million over the 128. With the ways' frames alone it is 7.3 million, and
+  without a limit about 34 million.
+- **The frame of a change stands alone.** The ways are let go after that frame's rays are sent, so
+  it shows the light of 32 rays a probe, 8.3% off and 26.7% at the 95th part, and the frame after
+  1.7%.
+- **A woken probe takes no more rays, as ruled.** With them the far wall lies 6.4% off at 16 frames
+  in place of 9.9%, and the corridor's walk steps 5.9% at its worst, over its bound of 4.5%. Without
+  them it steps 2.9%.
+- **The rows.** `ProbeMergeTests.SplitLimit.cs` reads a floor seen by 64 points a cell. A probe
+  takes 124.8 rays at the 16th frame and 31.4 at the 64th, 202.3 and 50.6 where each point sends its
+  own, and the light of 100 points lies 0.5% from theirs. The court's sun step above holds the count
+  and the length for ways let go. It failed on the limit as first written.
+
 **Item 90 (1), the wake for finer cells, in this commit.** `keepSplitProbes` has a second form that
 takes the field first, `keepSplitProbes(field, uints, frame, shape, index)`. A probe keeps the width
 of the finest cells of the field that have held its place. At the frame finer ones come to hold it

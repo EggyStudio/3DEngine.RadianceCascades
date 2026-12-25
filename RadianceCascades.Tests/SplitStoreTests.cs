@@ -80,6 +80,10 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
             }
         }
 
+        // Marks every way as one whose own light the frame kept anew (splitStirredAt), as a test
+        // that lays the light by hand does, since a way with no news keeps what it merged.
+        public void Stir() => Uints.AsSpan(Uints.Length - SettleUints - (shape.OwnLights + 31) / 32, (shape.OwnLights + 31) / 32).Fill(uint.MaxValue);
+
         // Merges each cascade's ways from the coarsest down and keeps the finest's light facing
         // the facing normals and the gather normals (keepSplitFacings), which a hit and the
         // gather read, as an engine dispatches it after the merge into the finest.
@@ -136,6 +140,15 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
             var taken = Run(7, eye, frame, [], shape.Entries);
             return Enumerable.Range(0, shape.Entries).Where(e => taken[4 * e + 3] >= 0)
                 .Select(e => (e, new Vector3(taken[4 * e], taken[4 * e + 1], taken[4 * e + 2]), (int)taken[4 * e + 3])).ToList();
+        }
+
+        // Takes each standing probe SplitRestFrames before the frame it was, past the frames from
+        // its taking within which it is awake by itself.
+        public void Age()
+        {
+            var pool = Layout()[5];
+            foreach (var (entry, _) in Keys().Values)
+                Uints[pool + SplitStoreShape.EntryUints * entry + 2] -= RestFrames;
         }
 
         // Each entry's key and the frame it was taken, by key.
@@ -482,6 +495,7 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
                 var light = 1 + place.X / 4;
                 (store.Light[at], store.Light[at + 1], store.Light[at + 2]) = (light, light, light);
             }
+        store.Stir();
         store.Run(19, eyes[0], 1, [], Shape.FacingThreads);
         var taken = eyes.Select(eye => store.Run(4, eye, 1, points, line.Length)).ToArray();
         float worst = 0, apart = 0, steepest = 0;
@@ -1088,7 +1102,7 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
         for (uint frame = 1; frame <= 32; frame++)
             store.Frame(eye, frame, points, rays: true);
         var words = (Shape.OwnLights + 31) / 32;
-        var marks = store.Uints.Length - SettleUints - 3 - 2 * words;
+        var marks = store.Uints.Length - SettleUints - 3 - 3 * words;
         var still = store.Uints[marks] == 0 && store.Uints[marks + 1] == 0 && store.Uints[marks + 2] == 0;
         // A way let go at the frame holds the mark of its let-go (SplitLetGoBit).
         List<int> LetGo() => [.. Enumerable.Range(0, Shape.OwnLights).Where(i => (store.Sum(i, 5) & 1u << 29) != 0)];
@@ -1196,6 +1210,10 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
     // Slang SplitLetGoFrames.
     private const uint LetGoFrames = 64;
 
+    // The frames from a probe's taking or waking within which it is awake by itself, as the Slang
+    // SplitRestFrames.
+    private const uint RestFrames = 128;
+
     // The uints past the marks of a change that sum how far the ways taking frames alone moved, as
     // the Slang SplitSettleUints.
     private const int SettleUints = 192;
@@ -1237,6 +1255,46 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
         var emptied = Enumerable.Range(0, 5).All(k => store.Sum(i, k) == 0) && (store.Sum(i, 5) == after << 20 || window);
         return emptied ? MathF.Max((got - want).Length() / MathF.Max(want.Length(), 1e-3f),
             MathF.Abs(BitConverter.UInt32BitsToSingle(store.Sum(i, 7)) - wantLeft)) : float.PositiveInfinity;
+    }
+
+    [CpuKernelFact]
+    public void A_Split_Probe_Taken_Wakes_Those_Above_It_Past_Their_Own_Frames_Awake_Once()
+    {
+        // Two points of a floor stand for SplitRestFrames, then a third beside the first asks for
+        // probes at the second frame and a fourth beside that at the third. Each probe standing
+        // above one the second frame takes is woken at it, its ways keeping their light as the mean
+        // of at most SplitWokenRays rays, and no other is, neither those the far point asked for
+        // alone nor those above the probes of the third frame, which are awake by then.
+        const uint wokenRays = 64, first = RestFrames + 1, second = first + 1, third = second + 1;
+        var (near, beside, next, far) = (Floats([(new(0.25f, 0, 0), Vector3.UnitY)]), Floats([(new(0.75f, 0, 0), Vector3.UnitY)]),
+            Floats([(new(1.25f, 0, 0), Vector3.UnitY)]), Floats([(new(30, 0, 0), Vector3.UnitY)]));
+        var store = new Store(Shape);
+        store.Frame(Vector3.Zero, first, [.. near, .. far]);
+        store.Age();
+        store.Frame(Vector3.Zero, second, [.. near, .. beside, .. far]);
+        var pool = store.Layout()[5];
+        uint At(int entry, int k) => store.Uints[pool + SplitStoreShape.EntryUints * entry + k];
+        var standing = store.Keys().Values.Select(p => p.Entry).ToArray();
+        int CascadeOf(int entry) => Enumerable.Range(0, Shape.Cascades).Last(c => entry >= Shape.PoolFirst(c));
+        (int, int, int, int) Cell(int entry) => (CascadeOf(entry), (int)At(entry, 4), (int)At(entry, 5), (int)At(entry, 6));
+        var byCell = standing.ToDictionary(Cell);
+        var above = new HashSet<int>();
+        foreach (var taken in standing.Where(e => At(e, 2) == second))
+            for (var (c, x, y, z) = Cell(taken); c + 1 < Shape.Cascades;)
+            {
+                (c, x, y, z) = (c + 1, (x + 1) >> 1, (y + 1) >> 1, (z + 1) >> 1);
+                if (byCell.TryGetValue((c, x, y, z), out var entry) && At(entry, 2) != second)
+                    above.Add(entry);
+            }
+        var woken = standing.Where(e => At(e, 9) != 0).ToHashSet();
+        var kept = woken.All(e => At(e, 9) == second && At(e, 10) == wokenRays);
+        store.Frame(Vector3.Zero, third, [.. near, .. beside, .. next, .. far]);
+        var (later, again) = (store.Keys().Values.Count(p => p.Taken == third), store.Keys().Values.Count(p => At(p.Entry, 9) == third));
+
+        var said = $"{woken.Count} of {standing.Length} probes are woken by {standing.Count(e => At(e, 2) == second)} taken under {above.Count} of them, to {wokenRays} rays each {kept}, "
+            + $"and {again} again by {later} taken a frame later";
+        output.WriteLine(said);
+        Assert.True(above.Count > 0 && above.Count < standing.Length && woken.SetEquals(above) && kept && later > 0 && again == 0, said);
     }
 
     [CpuKernelFact]
@@ -1640,6 +1698,7 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
         store.Frame(eye, 1, points);
         var probes = store.Probes(eye, 1);
         var unknown = HashedLight(store, probes);
+        store.Stir();
         store.Merge(eye, 1);
         var (merged, missing, seen, unseen, apart, marched, cut, inside) = MergedBy(store, probes);
         float worst = 0;
@@ -1698,6 +1757,7 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
         store.Frame(eye, 1, points);
         var probes = store.Probes(eye, 1);
         HashedLight(store, probes);
+        store.Stir();
         store.Merge(eye, 1);
         var ways = store.Run(18, Vector3.Zero, 0, [], SplitStoreShape.BaseWays);
         var normals = store.Run(20, Vector3.Zero, 0, [], SplitStoreShape.Facings);
@@ -1745,6 +1805,7 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
         store.Frame(eye, 1, points);
         var probes = store.Probes(eye, 1);
         HashedLight(store, probes);
+        store.Stir();
         store.Merge(eye, 1);
         var ways = store.Run(18, Vector3.Zero, 0, [], SplitStoreShape.MergedWays(0), 1);
         var normals = store.Run(23, Vector3.Zero, 0, [], SplitStoreShape.GatherFacings);
@@ -1895,6 +1956,7 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
                 }
         var points = Enumerable.Range(0, faces.Length / 8).Select(k => (Normal: new Vector3(faces[8 * k + 4], faces[8 * k + 5], faces[8 * k + 6]), Place: PlaceOf(faces, k)))
             .Select(p => (Place: p.Place + p.Normal * 0.1f, p.Normal)).ToArray();
+        store.Stir();
         store.Run(19, eye, 5, [], Shape.FacingThreads);
         var read = store.Run(16, eye, 5, Floats(points), points.Length);
         var facings = store.Run(24, eye, 5, Floats(points), points.Length);

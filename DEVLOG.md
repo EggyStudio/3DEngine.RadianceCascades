@@ -10,6 +10,9 @@ names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit 
 
 Commits that day
 
+- `17c6a33` The points that see a probe of the split store send it 32 rays a frame together at most,
+  four times that while it is new and eight times that along ways a change let go, so a view's rays
+  follow its probes and not its pixels.
 - `29595cc` A probe of the split store lets go the light it took through wide cells of the field
   once finer ones hold it, so a wall first seen from far off reads near its trace soon after the eye
   comes close.
