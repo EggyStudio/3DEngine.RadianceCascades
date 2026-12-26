@@ -5,6 +5,24 @@ under its size.
 
 ## Items done
 
+102. **A larger pool for the fourth cascade.** Done at `58510b4c`, pushed on 2026-12-26, its run
+    green on every job. Written on 2026-12-26 from an engine's readings. Its scene of a floor and a
+    wall across the field's end asks for 1,041 probes of the fourth cascade where its pool holds
+    1,031, so 7 or 8 takes a frame are refused, and the order of the threads picks which probe goes
+    without. In 3 of 40 starts it is one beside the wall, which then lies up to 2.8% dark until the
+    probe finds a place. With pools that refuse nothing 100 of 100 starts pass.
+
+    The pool's share goes from 213 to 269 hundredths of the square, 1,302 probes, a quarter past
+    what is asked. The scene asks for 10,906, 3,788, 1,041, 246 and 73 probes of the cascades above
+    the finest, each more than the readings the shares are set from. The other pools hold what it
+    asks, the second and the third cascade's with 6% to spare, and the remarks on `PoolProbes` say
+    so.
+
+    Read alone by the engine the same day, all 100 starts pass, their steps within 0.0062 against a
+    bound of 0.015, and no cascade refuses a take in any frame. The split takes 0.01 and 0.02 ms
+    more at the door and in the gallery. In the third view, whose glow pass changes from one start
+    to the next, the light and the merges take 0.08 ms more. So the share is taken.
+
 96. **Points that count unequally while a way fills.** Done at `57d007bb`, pushed on 2026-12-26, its
     run green on every job. Written on 2026-12-26 from item 93's readings. A point sends one ray a
     frame, and three more only where that ray goes along a way let go. So until the way holds its

@@ -85,7 +85,7 @@ public sealed record SplitStoreShape
     /// The uints of an entry of a pool, as the Slang <c>SplitEntryUints</c>, which says what each
     /// holds.
     /// </summary>
-    public const int EntryUints = 11;
+    public const int EntryUints = 12;
 
     /// <summary>
     /// The uints of each probe's way in each half of the sums, as the Slang <c>SplitSumUints</c>,

@@ -1,15 +1,16 @@
 # Review
 
-Reviewed up to `57d007bb`, item 96, its run green on every job. The head before this one stands in
+Reviewed up to `58510b4c`, item 102, its run green on every job. The head before this one stands in
 REVIEW-ARCHIVE.md under Earlier wordings.
 
 ## Now
 
 The cascades come before everything else in both engines (the direction of 2026-11-25). On
 2026-12-25 item 75 pauses and the split is made fast, by Decisions 13 and 14. Item 90 is done at
-`e9d2b40b`, item 93 at `fb4ca3f7` and item 96 at `57d007bb`. The order from here is item 102, item
-100, item 101, item 99, item 104, item 103, item 98, item 92, item 95, item 97, item 68 and item 91.
-The orders before it stand in REVIEW-ARCHIVE.md under Orders of the work and Earlier wordings.
+`e9d2b40b`, item 93 at `fb4ca3f7`, item 96 at `57d007bb` and item 102 at `58510b4c`. The order from
+here is item 105, item 100, item 101, item 99, item 104, item 103, item 98, item 92, item 95, item
+97, item 68 and item 91. No engine takes a commit past `e9d2b40b` before item 105 is done. The
+orders before it stand in REVIEW-ARCHIVE.md under Orders of the work and Earlier wordings.
 
 3. **The code's move.** The source is 3DEngine's Rendering/Lighting and Shaders and the bridge's
 render graph, each engine keeping its own resource binding, Slang compiling to SPIR-V for 3DEngine
@@ -998,25 +999,6 @@ pointer. One commit an engine, after item 3's first part.
     frame 128, and the rays over the 128 frames after the change stay within 15% of what that store
     sends.
 
-102. **A larger pool for the fourth cascade.** Written on 2026-12-26 from an engine's readings. Its
-    scene of a floor and a wall across the field's end asks for 1,041 probes of the fourth cascade
-    where its pool holds 1,031, so 7 or 8 takes a frame are refused, and the order of the threads
-    picks which probe goes without. In 3 of 40 starts it is one beside the wall, which then lies up
-    to 2.8% dark until the probe finds a place. With pools that refuse nothing 100 of 100 starts
-    pass.
-
-    The pool's share goes from 213 to 269 hundredths of the square, 1,302 probes, a quarter past
-    what is asked. The scene asks for 10,906, 3,788, 1,041, 246 and 73 probes of the cascades above
-    the finest, each more than the readings the shares are set from. The other pools hold what it
-    asks, the second and the third cascade's with 6% to spare, and the remarks on `PoolProbes` say
-    so.
-
-    Read alone by the engine the same day, all 100 starts pass, their steps within 0.0062 against a
-    bound of 0.015, and no cascade refuses a take in any frame. The split takes 0.01 and 0.02 ms
-    more at the door and in the gallery. In the third view, whose glow pass changes from one start
-    to the next, the light and the merges take 0.08 ms more. So the share is taken, and it rides the
-    next commit.
-
 103. **A probe whose parent the pool refused.** Written on 2026-12-26 from item 102's readings. A
     scene can always ask for more probes than a pool holds. In the same scene with the rays marching
     the field, up to 187, 235, 23 and 6 takes a frame are refused in the third to the sixth cascade,
@@ -1047,6 +1029,42 @@ pointer. One commit an engine, after item 3's first part.
     first faces took or in those the turn asked for. Every reading taken after a cut or a turn may
     carry it, so the ones an item rests on are named with the cause. The mend's conditions come with
     that.
+
+105. **Further rays that do not end after a change.** Written on 2026-12-26 from an engine's
+    readings of `57d007bb`, which no engine takes before this is mended. In the view where its lamps
+    came on, `traceSeenRays` takes 11.6 ms at 1080p 300 frames after the switch and 9.0 after 2,300,
+    where it takes 3.95 once the store is emptied. The settled light is the same, so the rays buy
+    nothing there. At `e9d2b40b` the three read 5.5, 4.4 and 3.9, so the asking cost 1.6 and 0.5 ms
+    before item 96 too.
+
+    A way of the finest past its frames alone asks for all the points of its probe until it holds
+    256 rays (`SplitChangedBit`). A way that few of the points face gets a ray rarely, so it asks
+    for thousands of frames. In that view 56,469 of 491,520 ways still ask 2,300 frames after a
+    switch, 20,372 of them with fewer than 32 rays, and they stand on 12,545 of the 15,360 probes. A
+    way no ray reaches is not among them, since it stops at the last of its frames alone. Before
+    item 96 a point asked only where its own ray went that way. Item 96's bound on the rays, over 64
+    frames and past 128 in small rooms, did not show it.
+
+    The form taken bounds the asking by frames. The pool's entry keeps the frame at which a change
+    last let one of its ways go, and only the finest cascade's points send further rays, for 64
+    frames from it (`SplitAskFrames`). Which ways take them is drawn as before. A form in which all
+    of a probe's points ask within those frames sends 16 and 22% more rays over 64 frames, past item
+    96's bound of 15%, and is not taken.
+
+    In the module's scene, never changed, 7,585 rays a frame are sent. At `58510b4c` a switch leaves
+    8,661 after 200 frames and 7,588 after 2,300. With the form it is 7,589 after 96 and 7,585 from
+    then on. The light lies within 0.13% of `58510b4c`'s at every frame read from 8 to 512. In the
+    engine's view the trace takes 3.95 ms 300 and 2,300 frames after a switch and 3.95 with the
+    store emptied, and the settled light of three views is the same.
+
+    Still to read is the grain: that view, still, after one switch, at 64, 128, 300 and 1,000 frames
+    beside `58510b4c`, as the share of its squares more than 5% off the settled light and the
+    largest step between two frames. At 300 frames the share lies under 0.01 or no higher than
+    `58510b4c`'s. Otherwise 128 frames is read next.
+
+    It holds when that is read, the rays a frame past the bound lie within 2% of the store never
+    changed, item 96's four bounds still hold, the never-lit room and the reaches of 1.25 and 2 read
+    no worse, and a test counts the rays long after one change and after two that follow each other.
 
 ## Verdicts
 

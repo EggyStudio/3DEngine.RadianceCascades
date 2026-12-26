@@ -13,9 +13,13 @@ Done that day
 - Item 93 at `fb4ca3f7`. A change that wakes only what it reaches.
 - Item 94 at `fb4ca3f7`. Changes told to a store that keeps its probes without a field.
 - Item 96 at `57d007bb`. Points that count unequally while a way fills.
+- Item 102 at `58510b4c`. A larger pool for the fourth cascade.
 
 Commits that day
 
+- `58510b4` The fourth cascade's pool holds a quarter more probes than the scene that asks it for
+  the most, a long floor with a wall along it, where a pool a hundredth short of that refused some
+  of its takes at every frame and left patches of the wall dark.
 - `57d007b` After a change all the points of a split probe send their rays of a frame along one way
   and against it, each point counting for one ray, so the light of a floor and of a wall under one
   probe does not lean across it. The step that chooses a ray's way looks up each cascade's probe by

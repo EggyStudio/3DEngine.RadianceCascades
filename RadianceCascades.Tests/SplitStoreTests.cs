@@ -887,6 +887,43 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
     }
 
     [CpuKernelFact]
+    public void A_Split_Probes_Points_Send_No_Further_Rays_64_Frames_After_A_Change_Though_Ways_Few_Of_Them_Face_Hold_It()
+    {
+        // The lit corridor's faces about its lamp past the frames their probes are fresh, with the
+        // lamp switched off and the box of its reach changed at the 18th frame, and changed once
+        // more 6 frames after. The points send further rays for 64 frames from the last change and
+        // one a frame from there on, as in a store nothing changed, while ways that few of a
+        // probe's points face are yet to take the 256 rays they hold the change for. Points that
+        // sent further rays until those held theirs would go on for hundreds of frames, and a count
+        // of frames from the first change would end 6 short.
+        var all = CorridorFaces();
+        float[] points = [.. Enumerable.Range(0, all.Length / 8).Where(i => all[8 * i] is > 2.5f and < 4.5f).SelectMany(i => all.Skip(8 * i).Take(8))];
+        var count = points.Length / 8;
+        var eye = new Vector3(0, 1.5f, 0);
+        var small = Shape with { Slots = 1024, Cascades = 3 };
+        const int First = 18, Changed = 24, Asks = 64;
+        var store = new Store(small, [.. CorridorLitBoxes]) { FreshFrames = 16 };
+        var sent = new int[Changed + Asks + 8];
+        for (int frame = 1; frame <= sent.Length; frame++)
+        {
+            store.Change = frame is First or Changed ? (new(0, -1, -2.25f), new(7.5f, 4.5f, 2.25f)) : null;
+            if (frame == First)
+                store.Boxes[8 * 7 + 3] = 0;
+            store.Frame(eye, (uint)frame, points, rays: true, keep: false);
+            sent[frame - 1] = Enumerable.Range(0, small.CascadeLights(0)).Sum(i => (int)((store.Sum(i, 5) & FrameParts) / RayParts));
+            store.Keep(eye, (uint)frame);
+            store.Merge(eye, (uint)frame);
+        }
+        var (within, past) = (sent[First..(Changed + Asks)], sent[(Changed + Asks)..]);
+        // The finest ways past their frames alone that hold the change yet.
+        var held = Enumerable.Range(0, small.CascadeLights(0)).Count(i => (store.Sum(i, 5) & (AloneBit | 1u << 31)) == 1u << 31);
+        var said = $"{count} points send {within.Min()} to {within.Max()} rays a frame from a change to 64 frames after a second and {past.Min()} to {past.Max()} "
+            + $"over the 8 past them, {held} ways of the finest cascade yet to take their 256 rays";
+        output.WriteLine(said);
+        Assert.True(within.Min() > 3 * count && past.All(rays => rays == count) && held > 0, said);
+    }
+
+    [CpuKernelFact]
     public void A_Split_Ways_Keep_The_Mean_Of_Their_Rays_And_Follow_It_By_Their_Count()
     {
         // Over the 31st and 32nd frames in the lit corridor each way its rays reach takes the mean

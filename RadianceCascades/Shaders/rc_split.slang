@@ -434,9 +434,10 @@ public static const uint SplitAgeBins = 32u;
 // The uints of an entry of a pool, its key, the frame it was last asked for, the frame it was
 // taken, the place of the seed a ray's hit gave it (askHitProbe), 0 where it holds none, its cell
 // along x, y and z, the seed's normal, the width of the finest cells of the field that have held
-// its place, 0 before any have, the frame finer ones last came to, and the most rays each of its
-// ways kept its light as the mean of there (splitWakeKept).
-public static const uint SplitEntryUints = 11u;
+// its place, 0 before any have, the frame finer ones last came to, the most rays each of its ways
+// kept its light as the mean of there (splitWakeKept), and the frame a change last let a way of a
+// probe of the finest cascade go (keepSplitLight), 0 before any has.
+public static const uint SplitEntryUints = 12u;
 
 // The most rays a way keeps its light as the mean of at the frame finer cells of the field come to
 // hold its probe, where the cells before were as wide as its cascade's spacing (splitWakeKept).
@@ -1023,6 +1024,7 @@ void splitTakeEntry<W : IStoreUints>(W uints, SplitFrame frame, SplitStore shape
     uints.store(at + 8u, 0u);
     uints.store(at + 9u, 0u);
     uints.store(at + 10u, 0u);
+    uints.store(at + 11u, 0u);
     uints.add(4u * splitCascadeOfKey(key) + 2u, 1u);
 }
 
@@ -2874,13 +2876,21 @@ public static const uint SplitFreshRays = 4u;
 // frame a probe's light gains little that its mean over frames does not give.
 public static const uint SplitProbeRays = SplitBaseWays;
 
-// The most rays the seen points of a probe of the finest cascade send it a frame together where
-// their first ray goes along a way a change let go, until the way's light is the mean of
-// SplitKeptRays rays again. They are more than a fresh probe's, since a way let go shows the light
-// of its frames alone, each by itself, while a lamp goes on moving, and since the light of a small
-// lit place far off, which few rays meet, keeps its grain until enough of them have. As many for
-// the way's frames alone would leave that grain to the few rays a frame that follow.
+// The most rays the seen points of a probe of the finest cascade send it a frame together where a
+// way drawn for it holds light a change let go, within SplitAskFrames of the change. They are more
+// than a fresh probe's, since a way let go shows the light of its frames alone, each by itself,
+// while a lamp goes on moving, and since the light of a small lit place far off, which few rays
+// meet, keeps its grain until enough of them have. As many for the way's frames alone would leave
+// that grain to the few rays a frame that follow.
 public static const uint SplitLetGoRays = 8u * SplitProbeRays;
+
+// The frames from the one a change last let a way of a probe of the finest cascade go at within
+// which the probe asks its seen points for further rays. The rays its ways hold alone would bound
+// them late, since a way few of the points face takes hundreds of frames to its SplitKeptRays, and
+// its probe would ask for every point's rays, which go along all its ways, long after the others
+// hold theirs. They are as many frames as the most a way takes alone, so the finest's asking ends
+// with that of the probes above it.
+public static const uint SplitAskFrames = SplitLetGoFrames;
 
 // Sends the seen point at index its frame's rays (splitRayWay), a thread a point after
 // askCascadeProbes, SplitFreshRays where its probe of the finest, at the corner the frame's ask
@@ -2947,41 +2957,44 @@ public void traceSeenRays<P : IVisiblePoints, H : IRayHits, W : IStoreUints, S :
         ? SplitFreshRays : 1u;
     uint bound = most * rays;
     // Where a way of the point's probes holds light a change let go, until its light is the mean of
-    // SplitKeptRays rays again (SplitChangedBit), the point takes as many rays as a fresh probe's,
-    // so a way whose light a lamp carried away takes fresh light soon rather than one ray a point
-    // at a time. The probe of the finest cascade asks for all its points, along a way drawn for it
-    // and the frame and along the one against it, since its points may face either half. Where each
-    // point asked along its own ray, those whose ray went a way let go would weigh the more in its
-    // light, and the light of a floor and a wall under one probe would lean to one of them until
-    // the way holds its rays. The probes above are asked at their own cells only while their way
-    // takes the light of its frames alone (SplitAloneBit), a light of few rays, which a point's
-    // further rays steady since each goes a way of its own. Past those frames a point counts there
-    // as one ray a frame however many it sends (splitRayParts), so its further rays would bring the
-    // way to its whole count no sooner. A way that waits at the last of its frames alone for a ray
-    // to reach it takes no more of them, since a wall may stand before its interval for good. Given
-    // no fresh frames a point takes one ray as above.
+    // SplitKeptRays rays again (SplitChangedBit) and in the finest cascade for SplitAskFrames at
+    // most, the point takes as many rays as a fresh probe's, so a way whose light a lamp carried
+    // away takes fresh light soon rather than one ray a point at a time. The probe of the finest
+    // cascade asks for all its points, along a way drawn for it and the frame and along the one
+    // against it, since its points may face either half. Where each point asked along its own ray,
+    // those whose ray went a way let go would weigh the more in its light, and the light of a floor
+    // and a wall under one probe would lean to one of them until the way holds its rays. The probes
+    // above are asked at their own cells only while their way takes the light of its frames alone
+    // (SplitAloneBit), a light of few rays, which a point's further rays steady since each goes a
+    // way of its own. Past those frames a point counts there as one ray a frame however many it
+    // sends (splitRayParts), so its further rays would bring the way to its whole count no sooner.
+    // A way that waits at the last of its frames alone for a ray to reach it takes no more of them,
+    // since a wall may stand before its interval for good. Given no fresh frames a point takes one
+    // ray as above.
     bool shared = false;
     if (rays == 1u && fresh > 0u)
     {
+        uint went = finest == SplitNone ? 0u : uints.load(splitPoolAt(shape) + SplitEntryUints * finest + 11u);
+        bool asks = went != 0u && frame.frame - went <= SplitAskFrames;
         uint coarsest = shape.cascades - 1u;
         float3 along = splitWay(coarsest, splitMix(splitMix(splitKey(0u, cell)) + frame.frame) % splitWays(coarsest));
         int3 at = cell;
-        for (uint c = 0u; c < shape.cascades; c++)
+        for (uint c = 0u; c < shape.cascades && !shared; c++)
         {
-            uint entry = c == 0u ? finest : findSplitProbe(uints, shape, splitKey(c, at));
+            uint entry = c > 0u ? findSplitProbe(uints, shape, splitKey(c, at)) : asks ? finest : SplitNone;
             for (uint side = 0u; entry != SplitNone && side < 2u; side++)
             {
                 uint counts = sums.loadRays(SplitSumUints
                     * splitLightAt(shape, entry, splitWayOf(c, side == 0u ? along : -along), false) + 1u);
                 uint left = (counts >> SplitCountBits) & ((1u << SplitLeftBits) - 1u);
-                if ((counts & SplitChangedBit) != 0u && ((counts & SplitAloneBit) != 0u ? left > 1u : c == 0u))
-                {
-                    rays = SplitFreshRays;
-                    bound = again;
-                    shared = true;
-                }
+                shared = shared || (counts & SplitChangedBit) != 0u && ((counts & SplitAloneBit) != 0u ? left > 1u : c == 0u);
             }
             at = (at + 1) >> 1;
+        }
+        if (shared)
+        {
+            rays = SplitFreshRays;
+            bound = again;
         }
     }
     uint drawn = splitMix(splitMix(index) + frame.frame);
@@ -3440,6 +3453,10 @@ public void keepSplitLight<W : IStoreUints, S : IStoreSums, L : IStoreLight, C :
     bool follows = reads && !crosses && !taken && (counts & SplitChangedBit) == 0u;
     bool letGo = crosses || follows;
     bool fresh = taken || letGo;
+    // The frame from which the points of a finest probe send further rays (traceSeenRays), the same
+    // written by each of its ways let go at it.
+    if (letGo && cascade == 0u)
+        uints.store(at + 11u, frame.frame);
     uint count = counts & ((1u << SplitCountBits) - 1u);
     uint stirred = splitStirredAt(laid) + index / 32u;
     bool stands = !fresh && (counts & SplitLetGoBit) != 0u && (frame.frame - 1u) % SplitLookFrames != 0u;
