@@ -497,10 +497,10 @@ public uint splitPoolProbes(SplitStore shape, uint cascade)
 }
 
 // The hundredths of the square with six rows more along each edge that the pool of cascade 1 to 5
-// holds (splitPoolProbes), a quarter past the most probes read asked of the cascade against it.
+// holds (splitPoolProbes), past the most probes read asked of the cascade against it.
 uint splitPoolHundredths(uint cascade)
 {
-    return cascade == 1u ? 237u : cascade == 2u ? 278u : cascade == 3u ? 213u : cascade == 4u ? 154u : 88u;
+    return cascade == 1u ? 237u : cascade == 2u ? 278u : cascade == 3u ? 269u : cascade == 4u ? 154u : 88u;
 }
 
 // The entries of cascade's pool for a store of slots whose square has side probes along a side

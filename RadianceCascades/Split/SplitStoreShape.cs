@@ -131,14 +131,16 @@ public sealed record SplitStoreShape
     /// against the square than a large one, and the six rows hold both with one share a cascade.
     /// </para>
     /// <para>
-    /// Each share, 2.37, 2.78, 2.13, 1.54 and 0.88 of the square from the second cascade up, is a
-    /// quarter past the most probes asked of its cascade against the square at any frame of any
-    /// reading, each read with pools that held every ask, at the ladder's scenes and the
-    /// corridor's walk at both configurations, the lamp box held still at 1,024 and 2,048 slots,
-    /// and an engine's three views and its eye moved across its world at 16,384 slots, the last
-    /// asking the most of each cascade above the finest, 9,278, 3,203, 823, 241 and 70, by
-    /// readings not committed. At the default 16,384 slots the pools hold 16,384, 11,613, 4,015,
-    /// 1,031, 302 and 88 probes. A pool short of the probes asked of it refuses the takes past the
+    /// Each share, 2.37, 2.78, 2.69, 1.54 and 0.88 of the square from the second cascade up, holds
+    /// the most probes asked of its cascade against the square at any frame of any reading, each
+    /// read with pools that held every ask, at the ladder's scenes and the corridor's walk at both
+    /// configurations, the lamp box held still at 1,024 and 2,048 slots, and an engine's three
+    /// views, its eye moved across its world and a floor 420 units long with a wall along it, all
+    /// at 16,384 slots. That floor asks the most of each cascade above the finest, 10,906, 3,788,
+    /// 1,041, 246 and 73, by readings not committed. The fourth cascade's share stands a quarter
+    /// past that, the fifth's and the sixth's a fifth, and the second's and the third's 6
+    /// hundredths. At the default 16,384 slots the pools hold 16,384, 11,613, 4,015,
+    /// 1,302, 302 and 88 probes. A pool short of the probes asked of it refuses the takes past the
     /// entries it frees (<see cref="Refused"/>) and leaves probes below without the probe above,
     /// which then take no light from past their own interval, and the ladder's scenes, the still
     /// box and the walk each hold that no cascade refuses past a store's first 8 frames
@@ -158,7 +160,7 @@ public sealed record SplitStoreShape
 
     // The hundredths of the square with six rows more along each edge that the pool of the second
     // to the sixth cascade holds, as the Slang splitPoolHundredths.
-    private static long PoolHundredths(int cascade) => cascade switch { 1 => 237, 2 => 278, 3 => 213, 4 => 154, _ => 88 };
+    private static long PoolHundredths(int cascade) => cascade switch { 1 => 237, 2 => 278, 3 => 269, 4 => 154, _ => 88 };
 
     /// <summary>
     /// The probes along a side of the square of the finest cascade's probes the slots cover, the

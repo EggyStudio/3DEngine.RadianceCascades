@@ -12,9 +12,14 @@ Done that day
 
 - Item 93 at `fb4ca3f7`. A change that wakes only what it reaches.
 - Item 94 at `fb4ca3f7`. Changes told to a store that keeps its probes without a field.
+- Item 96 at `57d007bb`. Points that count unequally while a way fills.
 
 Commits that day
 
+- `57d007b` After a change all the points of a split probe send their rays of a frame along one way
+  and against it, each point counting for one ray, so the light of a floor and of a wall under one
+  probe does not lean across it. The step that chooses a ray's way looks up each cascade's probe by
+  that cascade's own cell, where it had read every cascade by the finest probe's.
 - `fb4ca3f` A change told to a split store at rest wakes only the ways whose rays may cross its box,
   and the ways at rest look for the light it moved in one frame of four, for which `traceSeenRays`
   and `traceSeedRays` take the frame's changes as their last argument and `keepSplitProbes` takes

@@ -697,13 +697,15 @@ square with a row more along each edge (`splitPoolProbes`), since the probes a s
 for of a cascade above run past its edges and across its thickness, and probes of the finest
 standing apart, as a room's points seen sparsely and the seeds a ray's hits ask for are, each ask
 for a probe of the cascade above of their own rather than one for four, so a small store asks more
-of its coarse pools against the square than a large one. Each share is a quarter past the most
-probes asked of its cascade against the square at any frame of any reading, read with pools that
-held every ask, at the ladder's scenes and the corridor's walk at both configurations, the lamp box
-held still at 1,024 and 2,048 slots, and an engine's three views and its eye moved across its world
-at 16,384 slots, the last asking the most of each cascade above the finest, by readings not
-committed. At the default 16,384 slots the pools hold 16,384, 11,613, 4,015, 1,031, 302 and 88
-probes, and at the 8,192 of the walk's and the ladder's store 8,192, 6,409, 2,338, 691, 222 and 72
+of its coarse pools against the square than a large one. Each share holds the most probes asked of
+its cascade against the square at any frame of any reading, read with pools that held every ask, at
+the ladder's scenes and the corridor's walk at both configurations, the lamp box held still at 1,024
+and 2,048 slots, and an engine's three views, its eye moved across its world and a floor 420 units
+long with a wall along it at 16,384 slots. That floor asks the most of each cascade above the
+finest, 10,906, 3,788, 1,041, 246 and 73, by readings not committed, and the fourth cascade's share
+stands a quarter past it, the fifth's and the sixth's a fifth, and the second's and the third's 6
+hundredths. At the default 16,384 slots the pools hold 16,384, 11,613, 4,015, 1,302, 302 and 88
+probes, and at the 8,192 of the walk's and the ladder's store 8,192, 6,409, 2,338, 872, 222 and 72
 (`dotnet test RadianceCascades.Tests --filter FullyQualifiedName~SplitStoreTests`). The room under
 the lintel, seen at 4,532 probes of the finest in a store of 8,192 slots, asks for 4,516 of the
 second cascade, 1,176 of the third and 272 of the fourth (`RC_LADDER=.github/LADDER.md dotnet test
@@ -727,7 +729,7 @@ above stand unasked at a frame, by readings not committed. The store's uints end
 each of at most eight cascades, of how far the light of the ways taking frames alone moved, each in
 two uints, which `SplitStoreShape.Uints` counts, so an engine that sizes its buffer of uints by it
 holds them. `SplitStoreShape.Bytes` gives the store's memory, 4 bytes a uint and 16 a float4 of
-light, 842.8 MB at the default shape of 16,384 slots to the finest pool and 6 cascades, the coarse
+light, 878.5 MB at the default shape of 16,384 slots to the finest pool and 6 cascades, the coarse
 pools taking most of it since a probe of the sixth cascade holds 32,768 ways. An engine binds the
 uints and the finest's merged light (`SplitStoreShape.FinestMergedLights`) whole and cuts the
 probes' own light (`SplitStoreShape.OwnLights`), each half of the sums and the coarse cascades'
@@ -737,8 +739,8 @@ light and each half of the sums below `SplitStoreShape.LightFirst` at the cut an
 the coarse merged light below `SplitStoreShape.MergedFirst` at the cut past the own light and from
 there. At the default shape the cut falls at the fourth cascade and each part holds within the 2^27
 bytes a storage binding holds on the least device, the own light taking 65,062,912 of them below the
-cut and 119,504,896 from it, a half of the sums as much, the coarse merged light 56,674,304 and
-119,504,896, the finest's merged light 94,896,128 and the uints 17,992,944. The store's test holds
+cut and 128,385,024 from it, a half of the sums as much, the coarse merged light 56,674,304 and
+128,385,024, the finest's merged light 94,896,128 and the uints 18,214,080. The store's test holds
 each part within the bound at 1,024, 2,048, 8,192 and 16,384 slots, the counts an engine ships, and
 names the part and the count that passes it (`dotnet test RadianceCascades.Tests --filter
 FullyQualifiedName~SplitStoreTests`).
@@ -794,7 +796,7 @@ brightest at the sky's 1 (`dotnet test RadianceCascades.Tests --filter
 FullyQualifiedName~SplitStoreTests`).
 
 Walked along the corridor as the dense levels are, 4 frames at each quarter step after 256 at the
-first eye, in a store of 8,192 slots to the finest pool and 6 cascades, 531.1 MB, a fixed point's
+first eye, in a store of 8,192 slots to the finest pool and 6 cascades, 553.9 MB, a fixed point's
 light on the split probes steps 0.034 of its mean at worst and 0.006 at the 99th part at an engine's
 configuration, against the dense levels' 3.558 and 1.299, and 0.006 and 0.001 at the module's, the
 rays' noise alone moving it between readings with the eye still 0.003 and 0.002 at both. A point
