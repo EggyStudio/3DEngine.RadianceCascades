@@ -246,10 +246,10 @@ public sealed partial class ProbeMergeTests
                 Run(11, Shape.TableSlots);
                 Run(12, Shape.TableSlots);
                 Run(10, Shape.CascadeLights(0));
-                // The frame's rays in the low 20 bits of each finest way's count (SplitCountBits),
-                // the second uint of the way's rays' sums.
-                Rays = Enumerable.Range(0, Shape.CascadeLights(0)).Sum(i => (int)(RaySums[SplitStoreShape.SumUints * i + 1] & 0xFFFFF));
-                uint[] counts = FramesAlike ? [.. Enumerable.Range(0, Shape.OwnLights).Select(i => RaySums[SplitStoreShape.SumUints * i + 1] & 0xFFFFF)] : [];
+                // The parts of the frame's rays in the low bits of each finest way's count
+                // (SplitCountBits), the second uint of the way's rays' sums.
+                Rays = Enumerable.Range(0, Shape.CascadeLights(0)).Sum(i => (int)((RaySums[SplitStoreShape.SumUints * i + 1] & (1u << SplitCountBits) - 1) / SplitRayParts));
+                uint[] counts = FramesAlike ? [.. Enumerable.Range(0, Shape.OwnLights).Select(i => RaySums[SplitStoreShape.SumUints * i + 1] & (1u << SplitCountBits) - 1)] : [];
                 Run(5, Shape.OwnLights);
                 for (int i = 0; FramesAlike && i < Shape.OwnLights; i++)
                 {
@@ -258,7 +258,7 @@ public sealed partial class ProbeMergeTests
                     ref var counted = ref RaySums[SplitStoreShape.SumUints * i + 1];
                     if ((counted & SplitAloneBit) != 0)
                         RaySums[SplitStoreShape.SumUints * i + 2] &= 0xFFFFFF00u;
-                    counted = (counted & SplitAloneBit) != 0 ? Math.Min(counts[i], (uint)SplitKeptRays) << 20 : counted & ~(SplitChangedBit | SplitLetGoBit);
+                    counted = (counted & SplitAloneBit) != 0 ? Math.Min(counts[i], SplitRayParts * (uint)SplitKeptRays) << SplitCountBits : counted & ~(SplitChangedBit | SplitLetGoBit);
                 }
                 if (MergesWhole)
                     Stirred.Fill(uint.MaxValue);

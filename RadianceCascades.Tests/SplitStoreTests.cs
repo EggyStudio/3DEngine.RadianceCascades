@@ -739,11 +739,14 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
                 else
                 {
                     var sums = WayUints * LightAt(c, entry, way);
+                    // Above the finest a ray's light is added once for each part it counts, all of
+                    // them where its point sends one.
+                    var weight = c == 0 ? 1u : RayParts;
                     for (int i = 0; i < 3; i++)
-                        expected[sums + i] += Parts(parts[at + i]);
-                    expected[sums + 3] += ended == 2 ? (uint)(Math.Clamp(carried, 0, 1) * 1024 + 0.5f) : 0;
-                    expected[sums + 4] += ended == 1 ? (uint)(Math.Clamp(carried, 0, 1) * 1024 + 0.5f) : 0;
-                    expected[sums + 5]++;
+                        expected[sums + i] += weight * Parts(parts[at + i]);
+                    expected[sums + 3] += ended == 2 ? weight * (uint)(Math.Clamp(carried, 0, 1) * 1024 + 0.5f) : 0;
+                    expected[sums + 4] += ended == 1 ? weight * (uint)(Math.Clamp(carried, 0, 1) * 1024 + 0.5f) : 0;
+                    expected[sums + 5] += RayParts;
                 }
                 stopped += ended == 4 ? 1 : 0;
                 if (ended != 1)
@@ -773,7 +776,7 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
         var eye = new Vector3(0, 1.5f, 0);
         var store = new Store(Shape, CorridorLitBoxes) { FreshFrames = 16 };
         var finest = Shape.CascadeLights(0);
-        int Rays() => Enumerable.Range(0, finest).Sum(i => (int)(store.Sum(i, 5) & 0xFFFFF));
+        int Rays() => Enumerable.Range(0, finest).Sum(i => (int)((store.Sum(i, 5) & FrameParts) / RayParts));
         var rays = new List<int>();
         var standing = 0;
         for (uint frame = 1; frame <= 17; frame++)
@@ -792,6 +795,95 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
         var said = $"{count} seen points, {standing} of whose probes stand, add {string.Join(", ", rays)} rays to the finest cascade at frames 1, 16 and 17";
         output.WriteLine(said);
         Assert.True(rays[0] == 4 * standing && rays[1] == 4 * standing && rays[2] == standing && standing > 0, said);
+    }
+
+    [CpuKernelFact]
+    public void A_Split_Point_Counts_The_Rays_Above_The_Finest_It_Would_Send_One_At_A_Time_However_Many_It_Sends()
+    {
+        // The rays a point counts a frame in the cascades above the finest (splitRayParts), the
+        // mean over even draws, where 1 to 300 points ask for its probe and it sends one ray, the
+        // four of a probe whose ways a change let go, or those in each of the three calls of a host
+        // that parts the probe's rays among them. Each comes to what a point sending one counts, 1
+        // up to the points the probe's rays reach and its share of them past those, so the points
+        // about a coarse probe weigh alike whichever send more. A share rounded to the nearest part
+        // misses by up to a third between 32 and 64 points.
+        var store = new Store(Shape);
+        var points = Floats([(new(0, 0, 0), Vector3.UnitY)]);
+        var counted = store.Run(28, Vector3.Zero, 1, points, 900);
+        var off = Enumerable.Range(0, 900).Max(i => MathF.Abs(counted[4 * i] / MathF.Min(1, (i / 300 == 1 ? 10f : 32f) / (i % 300 + 1)) - 1));
+        var (one, many) = (counted[4 * 600 + 1], counted[4 * 663 + 1]);
+        var said = $"a point's rays count within {off:0.0000} of one ray's share whichever it sends, {one:0.00} for one point of a probe "
+            + $"whose ways a change let go and {many:0.00} for one of 64";
+        output.WriteLine(said);
+        Assert.True(off < 0.02f && one == 4 && many == 4, said);
+    }
+
+    [CpuKernelFact]
+    public void A_Split_Probes_Points_Send_As_Many_Rays_As_Each_Other_While_Some_Of_Its_Ways_Hold_A_Change()
+    {
+        // The lit corridor past the frames its probes are fresh, with a box across its middle
+        // changed at the 33rd. Over the 8 frames after, the points of each probe of the finest send
+        // one ray each or four each, by the probe's ways the change let go, and never some one and
+        // some four. Where each point chose by its own ray, those whose ray went a way let go would
+        // weigh the more in its light. Above the finest each point counts one ray at most. Then no
+        // way holds a change but those of one probe of the third cascade. While they take the light
+        // of their frames alone the points below that probe send four rays each and every other
+        // point one, and once they weigh their frames alike all send one, though they hold the
+        // change until they have taken their rays.
+        var points = CorridorFaces();
+        var count = points.Length / 8;
+        var eye = new Vector3(0, 1.5f, 0);
+        var store = new Store(Shape, CorridorLitBoxes) { FreshFrames = 16 };
+        for (uint frame = 1; frame <= 33; frame++)
+        {
+            store.Change = frame == 33 ? (new(-1, -1, -2.25f), new(1, 4.5f, 2.25f)) : null;
+            store.Frame(eye, frame, points, rays: true);
+        }
+        store.Change = null;
+        var (ones, fours, apart, most) = (0, 0, 0, 0f);
+        for (uint frame = 34; frame <= 41; frame++)
+        {
+            store.Frame(eye, frame, points, rays: true, keep: false);
+            var parts = store.Run(13, eye, frame, points, count);
+            var askers = Enumerable.Range(0, count).Select(k => (int)parts[4 * 2 * Shape.Cascades * k + 4]).Where(entry => entry >= 0)
+                .CountBy(entry => entry).ToArray();
+            foreach (var (entry, asks) in askers)
+            {
+                var rays = Enumerable.Range(0, SplitStoreShape.BaseWays).Sum(w => (int)((store.Sum(LightAt(0, entry, w), 5) & FrameParts) / RayParts));
+                ones += rays == asks ? 1 : 0;
+                fours += rays == 4 * asks ? 1 : 0;
+                apart += rays != asks && rays != 4 * asks ? 1 : 0;
+            }
+            for (int c = 1; c < Shape.Cascades; c++)
+                most = MathF.Max(most, Enumerable.Range(0, Shape.CascadeLights(c)).Sum(i => (int)(store.Sum(LightAt(c, Shape.PoolFirst(c), 0) + i, 5) & FrameParts))
+                    / (float)(RayParts * askers.Sum(a => a.Value)));
+            store.Keep(eye, frame);
+        }
+        var below = new List<(int Sent, int Points, bool Below, bool Alone)>();
+        for (uint frame = 42; frame <= 43; frame++)
+        {
+            var alone = frame == 42;
+            for (int i = 0; i < Shape.OwnLights; i++)
+                store.Sum(i, 5) &= ~(AloneBit | 1u << 31);
+            var first = store.Run(13, eye, frame - 1, points, count);
+            int EntryAt(int k, int c) => (int)first[4 * 2 * (Shape.Cascades * k + c) + 4];
+            var asked = Enumerable.Range(0, count).Select(k => EntryAt(k, 2)).First(entry => entry >= 0);
+            for (int w = 0; w < SplitStoreShape.BaseWays << 4; w++)
+                store.Sum(LightAt(2, asked, w), 5) = (alone ? LetGoFrames / 2 << CountBits | AloneBit : RayParts * 64 << CountBits) | 1u << 31;
+            store.Frame(eye, frame, points, rays: true, keep: false);
+            below.AddRange(Enumerable.Range(0, count).Where(k => EntryAt(k, 0) >= 0).GroupBy(k => EntryAt(k, 0)).Select(probe =>
+                (Enumerable.Range(0, SplitStoreShape.BaseWays).Sum(w => (int)((store.Sum(LightAt(0, probe.Key, w), 5) & FrameParts) / RayParts)),
+                probe.Count(), EntryAt(probe.First(), 2) == asked, alone)));
+            store.Keep(eye, frame);
+        }
+        var (more, one) = (below.Where(b => b.Below && b.Alone).ToArray(), below.Where(b => !(b.Below && b.Alone)).ToArray());
+        var said = $"over 8 frames after a change {ones} times a probe's points sent one ray each, {fours} times four each and {apart} times "
+            + $"neither, and the points counted {most:0.000} of a ray each at most in a cascade above the finest, and with a change held in one probe of the third "
+            + $"{more.Count(b => b.Sent == 4 * b.Points)} of {more.Length} probes below it sent four a point while its ways were alone and {one.Count(b => b.Sent == b.Points)} of "
+            + $"{one.Length} sent one elsewhere or after";
+        output.WriteLine(said);
+        Assert.True(ones > 0 && fours > 0 && apart == 0 && most is > 0 and <= 1 && more.Length > 0 && more.All(b => b.Sent == 4 * b.Points)
+            && one.Any(b => b.Below) && one.All(b => b.Sent == b.Points), said);
     }
 
     [CpuKernelFact]
@@ -830,12 +922,12 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
                 {
                     var i = LightAt(cascade, entry, way);
                     var counts = sums[WayUints * i + 5];
-                    var n = counts & 0xFFFFF;
+                    var n = counts & FrameParts;
                     var alone = (counts & AloneBit) != 0;
-                    var taking = alone && (counts >> 20 & 0x1FF) > TakenFrames;
+                    var taking = alone && (counts >> CountBits & 0x1FF) > TakenFrames;
                     var rays = takenNow.Contains(entry) || alone && !(taking && (n == 0 || still[cascade])) ? 0
-                        : taking ? sums[WayUints * i + 6] & 0xFF : counts >> 20;
-                    var after = n == 0 ? rays : Math.Min(rays + n, KeptRays);
+                        : taking ? RayParts * (sums[WayUints * i + 6] & 0xFF) + (counts >> CountBits + 9 & 7) : counts >> CountBits;
+                    var after = n == 0 ? rays : Math.Min(rays + n, RayParts * KeptRays);
                     worst = MathF.Max(worst, Kept(store, i, sums, before, takenNow.Contains(entry), after));
                     if (n == 0)
                         held++;
@@ -859,11 +951,11 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
         {
             for (int k = 0; k < 5; k++)
                 store.Sum(i, k) = k < 3 ? 10 * 3 * 1024u : k == 3 ? 10 * 256u : 10 * 512u;
-            store.Sum(i, 5) = (uint)(KeptRays - 4) << 20 | 10;
+            store.Sum(i, 5) = RayParts * (KeptRays - 4) << CountBits | RayParts * 10;
         }
         var (capSums, capBefore) = (store.Sums(own), store.Light[..(4 * own)]);
         store.Keep(eye, 33);
-        var worstCapped = capped.Max(i => Kept(store, i, capSums, capBefore, false, KeptRays));
+        var worstCapped = capped.Max(i => Kept(store, i, capSums, capBefore, false, RayParts * KeptRays));
         var said = $"over two frames {fresh} ways took their rays' mean, {followed} moved toward it and {held} kept their light, each "
             + $"within {worst:0.000000} of it, over 32 frames the rays reached {share:0.000} of the finest cascade's ways, and "
             + $"{capped.Count} ways past the cap moved by a share of one over it a ray within {worstCapped:0.000000}";
@@ -907,7 +999,7 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
             {
                 for (int c = 0; c < 3; c++)
                     store.Sum(i, c) = rays * lit * 1024;
-                store.Sum(i, 5) = store.Sum(i, 5) & ~0xFFFFFu | rays;
+                store.Sum(i, 5) = store.Sum(i, 5) & ~FrameParts | RayParts * rays;
             }
             store.Change = k == 1 ? (new(-61, -1, -2.25f), new(61, 4.5f, 2.25f)) : null;
             store.Keep(eye, 32 + k);
@@ -925,7 +1017,7 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
             ended = left > 0 && !window ? k : ended;
             frames = window ? Math.Max(left, 2) - 1 : 0;
             changed = (k == 1 || changed) && (window || held < KeptRays);
-            var counted = (window ? frames << 20 | 1u << 30 : held << 20) | (changed ? 1u << 31 : 0) | (k <= 4 ? 1u << 29 : 0);
+            var counted = (window ? frames << CountBits | 1u << 30 : RayParts * held << CountBits) | (changed ? 1u << 31 : 0) | (k <= 4 ? 1u << 29 : 0);
             worst = MathF.Max(worst, known.Max(i => MathF.Abs(store.Light[4 * i] - kept) / kept));
             marks &= known.All(i => store.Sum(i, 5) == counted);
             if (k == 5)
@@ -968,8 +1060,8 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
         // the two cascades holds after each frame.
         (float Light, uint Counted, uint Low)[][] want =
         [
-            [(2, Left(1) << 20 | AloneBit, 8), (5, Left(2) << 20 | AloneBit, 32), (5, Left(3) << 20 | AloneBit, 32), (7, 64u << 20, 0)],
-            [(2, Left(1) << 20 | AloneBit, 8), (6, Left(2) << 20 | AloneBit, 0), (6, Left(3) << 20 | AloneBit, 0), (9, 32u << 20, 0)],
+            [(2, Left(1) << CountBits | AloneBit, 8), (5, Left(2) << CountBits | AloneBit, 32), (5, Left(3) << CountBits | AloneBit, 32), (7, RayParts * 64 << CountBits, 0)],
+            [(2, Left(1) << CountBits | AloneBit, 8), (6, Left(2) << CountBits | AloneBit, 0), (6, Left(3) << CountBits | AloneBit, 0), (9, RayParts * 32 << CountBits, 0)],
         ];
         List<(int Way, int Cascade)> ways = [];
         var (worst, marks) = (0f, true);
@@ -982,11 +1074,11 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
                 ways = [.. store.Probes(eye, 1).Where(p => p.Cascade < 2 && taken.Contains(p.Entry))
                     .SelectMany(p => Enumerable.Range(0, SplitStoreShape.BaseWays << 2 * p.Cascade).Select(w => (LightAt(p.Cascade, p.Entry, w), p.Cascade)))];
             }
-            foreach (var (i, _) in ways)
+            foreach (var (i, cascade) in ways)
             {
                 for (int c = 0; c < 3; c++)
-                    store.Sum(i, c) = (uint)(rays[k - 1] * lit[k - 1] * 1024);
-                store.Sum(i, 5) = store.Sum(i, 5) & ~0xFFFFFu | rays[k - 1];
+                    store.Sum(i, c) = (uint)(rays[k - 1] * lit[k - 1] * 1024) * (cascade == 0 ? 1 : RayParts);
+                store.Sum(i, 5) = store.Sum(i, 5) & ~FrameParts | RayParts * rays[k - 1];
             }
             for (int c = 0; c < 2; c++)
             {
@@ -1056,8 +1148,8 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
             foreach (var i in handed)
             {
                 for (int c = 0; c < 3; c++)
-                    store.Sum(i, c) = 8 * (1024 + 32 * k);
-                store.Sum(i, 5) = store.Sum(i, 5) & ~0xFFFFFu | 8;
+                    store.Sum(i, c) = 8 * (1024 + 32 * k) * (i < Shape.CascadeLights(0) ? 1 : RayParts);
+                store.Sum(i, 5) = store.Sum(i, 5) & ~FrameParts | 8 * RayParts;
             }
             store.Change = k == 1 ? (new(-61, -1, -2.25f), new(61, 4.5f, 2.25f)) : null;
             if (k == 6)
@@ -1107,7 +1199,7 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
         var still = store.Uints[marks] == 0 && store.Uints[marks + 1] == 0 && store.Uints[marks + 2] == 0;
         // A way let go at the frame holds the mark of its let-go (SplitLetGoBit), which stands to
         // the turn's end, and all but one of the frames alone it is given (SplitLetGoFrames).
-        List<int> LetGo() => [.. Enumerable.Range(0, Shape.OwnLights).Where(i => (store.Sum(i, 5) & 1u << 29) != 0 && (store.Sum(i, 5) & (1u << 29) - 1) >> 20 == 63)];
+        List<int> LetGo() => [.. Enumerable.Range(0, Shape.OwnLights).Where(i => (store.Sum(i, 5) & 1u << 29) != 0 && (store.Sum(i, 5) >> CountBits & 0x1FF) == 63)];
         (store.Uints[marks + 1], store.Uints[marks + 2]) = (32, 0);
         Array.Fill(store.Uints, uint.MaxValue, marks + 3, words);
         store.Frame(eye, 32, points, rays: true);
@@ -1163,7 +1255,7 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
                     store.Sum(i, k) = (uint)(rays * light * 1024);
                 store.Sum(i, 3) = 0;
                 store.Sum(i, 4) = rays * 512;
-                store.Sum(i, 5) = held << 20 | rays;
+                store.Sum(i, 5) = RayParts * held << CountBits | RayParts * rays;
                 store.Sum(i, 6) = BitConverter.SingleToUInt32Bits(1.01f) & 0xFFFFFF00 | handed;
                 store.Sum(i, 7) = 0;
             }
@@ -1176,7 +1268,7 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
                 var sum = spread > 0 ? unchecked((sbyte)(store.Sum(i, 6) & 0xFF)) / 127f * spread : 0;
                 // The squares lose the low 8 bits the sum holds, a part in 32,768 at most, so
                 // they are held to ten times the light's bound.
-                return store.Sum(i, 5) != after << 20 || MathF.Abs(sum - wantPast) > Math.Max(spread, 1) / 127 ? float.PositiveInfinity
+                return store.Sum(i, 5) != RayParts * after << CountBits || MathF.Abs(sum - wantPast) > Math.Max(spread, 1) / 127 ? float.PositiveInfinity
                     : MathF.Max(MathF.Max(MathF.Abs(store.Light[4 * i] - want) / want, MathF.Abs(store.Light[4 * i + 3] - 0.5f)),
                         MathF.Abs(kept - squares) / squares / 10);
             });
@@ -1203,6 +1295,12 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
 
     // The most rays a way's kept light is the mean of, as the Slang SplitKeptRays.
     private const uint KeptRays = 256;
+
+    // The parts a whole ray counts in a way's count, as the Slang SplitRayParts, the bits of the
+    // count that hold the frame's, as the Slang SplitCountBits, and those bits set.
+    private const uint RayParts = 8;
+    private const int CountBits = 17;
+    private const uint FrameParts = (1u << CountBits) - 1;
 
     // The fewest frames from the one a change lets a way go at that take their light alone, as the
     // Slang SplitAloneFrames.
@@ -1238,23 +1336,24 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
     }
 
     // How far the light kept at way i lies from the mean of what it held, of no rays where fresh,
-    // over the rays its sums' count kept above the frame's and of the frame's rays in its sums,
-    // those counted up to after, as a share of that mean, or the share that left the world it keeps
-    // in its sums from the same mean where that lies farther, or infinity unless the store's sums
-    // of way i are emptied with after kept above the frame's count, or with the frames it has left
-    // to take alone and their mark in place of it.
+    // over the parts of rays its sums' count kept above the frame's and of the frame's rays in its
+    // sums, those counted up to after, as a share of that mean, or the share that left the world it
+    // keeps in its sums from the same mean where that lies farther, or infinity unless the store's
+    // sums of way i are emptied with after kept above the frame's count, or with the frames it has
+    // left to take alone and their mark in place of it.
     private static float Kept(Store store, int i, uint[] sums, float[] before, bool fresh, uint after)
     {
-        var (n, rays) = (sums[WayUints * i + 5] & 0xFFFFF, fresh ? 0 : sums[WayUints * i + 5] >> 20);
+        var (n, rays) = (sums[WayUints * i + 5] & FrameParts, fresh ? 0 : sums[WayUints * i + 5] >> CountBits);
+        var weight = 1024f * Math.Max(n, 1) / (i < Shape.CascadeLights(0) ? RayParts : 1);
         var kept = fresh ? new Vector4(0, 0, 0, -1) : new Vector4(before[4 * i], before[4 * i + 1], before[4 * i + 2], before[4 * i + 3]);
-        var mean = new Vector4(sums[WayUints * i], sums[WayUints * i + 1], sums[WayUints * i + 2], sums[WayUints * i + 4]) / (1024f * Math.Max(n, 1));
+        var mean = new Vector4(sums[WayUints * i], sums[WayUints * i + 1], sums[WayUints * i + 2], sums[WayUints * i + 4]) / weight;
         var share = Math.Min(n / (float)Math.Max(after, 1), 1);
         var want = n == 0 ? kept : Vector4.Lerp(kept, mean, share);
         var keptLeft = fresh ? 0 : BitConverter.UInt32BitsToSingle(sums[WayUints * i + 7]);
-        var wantLeft = n == 0 ? keptLeft : keptLeft + (sums[WayUints * i + 3] / (1024f * n) - keptLeft) * share;
+        var wantLeft = n == 0 ? keptLeft : keptLeft + (sums[WayUints * i + 3] / weight - keptLeft) * share;
         var got = new Vector4(store.Light[4 * i], store.Light[4 * i + 1], store.Light[4 * i + 2], store.Light[4 * i + 3]);
-        var window = (store.Sum(i, 5) & AloneBit) != 0 && (store.Sum(i, 5) & ~(0x1FFu << 20 | AloneBit)) == 0;
-        var emptied = Enumerable.Range(0, 5).All(k => store.Sum(i, k) == 0) && (store.Sum(i, 5) == after << 20 || window);
+        var window = (store.Sum(i, 5) & AloneBit) != 0 && (store.Sum(i, 5) & ~(0xFFFu << CountBits | AloneBit)) == 0;
+        var emptied = Enumerable.Range(0, 5).All(k => store.Sum(i, k) == 0) && (store.Sum(i, 5) == after << CountBits || window);
         return emptied ? MathF.Max((got - want).Length() / MathF.Max(want.Length(), 1e-3f),
             MathF.Abs(BitConverter.UInt32BitsToSingle(store.Sum(i, 7)) - wantLeft)) : float.PositiveInfinity;
     }

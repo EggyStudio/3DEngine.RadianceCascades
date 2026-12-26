@@ -231,7 +231,8 @@ light at every eye over its mean over the walk, taken whole, and the step each s
 that mean, each the worst and the 99th part. At an engine's configuration by reach sight the walk is
 read again with the levels and then the field held still about its middle. On the split probes the
 store runs 256 frames at the first eye and 4 at each step after, its cascades on grids fixed in the
-world, the points it sees the corridor's faces within 16 of the eye along it.
+world, the points it sees the corridor's faces within 16 of the eye along it. Its two rows are read
+on 2026-12-26 on the tree of fb4ca3f with the changes committed beside it.
 
 | Configuration | Merge | Held still | Worst swing | Swing at the 99th part | Worst step | Step at the 99th part |
 |---|---|---|---|---|---|---|
@@ -245,8 +246,8 @@ world, the points it sees the corridor's faces within 16 of the eye along it.
 | an engine's | about its own probe, `MergeAboutProbe` | nothing | 3.653 | 2.628 | 3.617 | 1.377 |
 | an engine's | by reach sight, `MergeByReachSight` | the levels | 0.631 | 0.246 | 0.692 | 0.084 |
 | an engine's | by reach sight, `MergeByReachSight` | the field | 3.633 | 2.437 | 3.601 | 1.311 |
-| the module's | the split store's, `mergeSplitCascade` | nothing | 0.011 | 0.006 | 0.005 | 0.003 |
-| an engine's | the split store's, `mergeSplitCascade` | nothing | 0.022 | 0.015 | 0.011 | 0.004 |
+| the module's | the split store's, `mergeSplitCascade` | nothing | 0.005 | 0.004 | 0.006 | 0.001 |
+| an engine's | the split store's, `mergeSplitCascade` | nothing | 0.043 | 0.027 | 0.034 | 0.006 |
 
 ## The cones by roughness
 

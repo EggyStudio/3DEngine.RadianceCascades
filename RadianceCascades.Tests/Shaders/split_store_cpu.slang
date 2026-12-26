@@ -360,6 +360,27 @@ void test(uint3 id : SV_DispatchThreadID)
     }
     else if (pass == 22u)
         moveSplitOrigin(store, shape, int3(int(setup[25]), int(setup[26]), int(setup[27])), index);
+    else if (pass == 28u && index < 900u)
+    {
+        // The rays a point of a probe that index % 300 + 1 points ask for counts a frame above the
+        // finest, the mean over even draws, where it sends one, as many as a probe whose ways a
+        // change let go, and those over the calls of a host that sends them in three, and the rays
+        // it sends.
+        uint kind = index / 300u, askers = index % 300u + 1u;
+        uint rays = kind == 0u ? 1u : SplitFreshRays;
+        uint calls = kind == 1u ? 3u : 1u;
+        uint most = SplitProbeRays / calls;
+        uint bound = kind == 0u ? most : SplitLetGoRays / calls;
+        uint sent = 0u, counted = 0u;
+        for (uint k = 0u; k < 1024u; k++)
+        {
+            uint sends = splitPointRays(rays, bound, askers, (float(k) + 0.5) / 1024.0);
+            sent += sends;
+            for (uint j = 0u; j < 64u && sends > 0u; j++)
+                counted += sends * splitRayParts(rays, most, bound, askers, (float(j) + 0.5) / 64.0);
+        }
+        taken[index] = float4(float(counted) / (65536.0 * float(SplitRayParts)), float(sent) / 1024.0, 0.0, 0.0);
+    }
     else if (pass == 26u && index < 9u)
     {
         // The first entry of the pool, own light and merged light of the cascade at index from 0

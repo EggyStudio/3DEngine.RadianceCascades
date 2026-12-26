@@ -133,8 +133,11 @@ public sealed partial class ProbeMergeTests
             // light its lit ones send on. The lamp goes off once, and the ways that rest there find
             // the light gone by their looks (the Slang SplitLookFrames) or keep it for good, so the
             // light of each face is held near that of a third store, which never held the lamp.
-            // Then the lamp moves at every frame, and the store rests where its light does not
-            // reach, at fewer rays and the light of a store that never rests.
+            // The wall of the second room is lit from its right, and its right half less its left
+            // is held near that store's in the light of both stores the lamp went off in, since
+            // points that count unequally while the ways fill shift the light along the wall. Then
+            // the lamp moves at every frame, and the store rests where its light does not reach, at
+            // fewer rays and the light of a store that never rests.
             const float reach = 0.6f;
             static Vector3 Place(int f) => new(-0.4f - 0.3f * MathF.Cos(f * MathF.PI / 32), 1, 0.3f * MathF.Sin(f * MathF.PI / 32));
             static float[] Light(Vector3? lamp) => CellLightBy(p =>
@@ -189,14 +192,18 @@ public sealed partial class ProbeMergeTests
                 read[j] = store.Gather();
             });
             var off = Enumerable.Range(0, 4).Select(face => Lies(never, read[1], face)).ToArray();
+            // How far the wall's right half lies off the never lit store's past its left half does.
+            float Leans(float[] light) => Enumerable.Range(768, 256).Sum(i => (i % 16 < 8 ? -1 : 1) * (light[i] - never[i]))
+                / never.Skip(768).Take(256).Sum() * 2;
+            var leans = new[] { Leans(read[0]), Leans(read[1]) };
             var moves = Enumerable.Range(0, 4).Select(face => Lies(read[2], read[3], face)).ToArray();
             var dimmed = stores[0].Gather();
             var said = $"{Followed} frames after a small lamp goes off its room's floor and wall, {dimmed.Take(256).Average():0.000} and {dimmed.Skip(256).Take(256).Average():0.000} before and "
                 + $"{never.Take(256).Average():0.000} and {never.Skip(256).Take(256).Average():0.000} without it, and those past the door lie {string.Join(", ", off.Select(o => $"{o.Mean:+0.0000;-0.0000}"))} off the "
-                + $"mean light of a store that never held it, {string.Join(", ", off.Select(o => $"{o.Part:0.0000}"))} at most on a sixteenth, at {rays[1]} rays against {rays[0]}, and while it moves off an awake store's "
+                + $"mean light of a store that never held it, {string.Join(", ", off.Select(o => $"{o.Part:0.0000}"))} at most on a sixteenth, at {rays[1]} rays against {rays[0]}, the wall there leaning {leans[0]:+0.0000;-0.0000} awake and {leans[1]:+0.0000;-0.0000} at rest, and while it moves off an awake store's "
                 + $"{string.Join(", ", moves.Select(o => $"{o.Mean:+0.0000;-0.0000}"))} and {string.Join(", ", moves.Select(o => $"{o.Part:0.0000}"))} at {rays[3]} against {rays[2]}";
             output.WriteLine(said);
-            Assert.True(off.All(o => Math.Abs(o.Mean) < 0.03) && moves.Skip(2).All(o => Math.Abs(o.Mean) < 0.02 && o.Part < 0.05) && rays[3] < 0.85 * rays[2], said);
+            Assert.True(off.All(o => Math.Abs(o.Mean) < 0.03) && leans.All(l => MathF.Abs(l) < 0.015f) && moves.Skip(2).All(o => Math.Abs(o.Mean) < 0.02 && o.Part < 0.05) && rays[3] < 0.85 * rays[2], said);
         }
 
         [CpuKernelFact]

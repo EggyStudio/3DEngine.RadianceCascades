@@ -14,6 +14,11 @@ public sealed partial class ProbeMergeTests
     // The most rays a way's kept light is the mean of, as the Slang SplitKeptRays.
     private const int SplitKeptRays = 256;
 
+    // The parts a whole ray counts in a way's count and the bits that hold the frame's, as the
+    // Slang SplitRayParts and SplitCountBits.
+    private const uint SplitRayParts = 8;
+    private const int SplitCountBits = 17;
+
     // The most frames a still reading runs before the rays its ways hold reach the fill.
     private const int StillMostFrames = 640;
 
@@ -113,9 +118,9 @@ public sealed partial class ProbeMergeTests
                     // bits the frames it has left so (SplitAloneBit), and a probe's way taking
                     // them from its taking holds those the low 8 bits of its squares count.
                     var count = store.RaySums[SplitStoreShape.SumUints * way + 1];
-                    var upper = count >> 20 & 0x1FF;
+                    var upper = count >> SplitCountBits & 0xFFF;
                     if (store.Light[4 * way + 3] >= 0)
-                        held.Add((count & 1u << 30) == 0 ? upper : upper > 256 ? store.RaySums[SplitStoreShape.SumUints * way + 2] & 0xFF : 0);
+                        held.Add((count & 1u << 30) == 0 ? upper / SplitRayParts : (upper & 0x1FF) > 256 ? store.RaySums[SplitStoreShape.SumUints * way + 2] & 0xFF : 0);
                 }
             held.Sort();
             if (at < 0 && held.Count > 0 && held[held.Count / 2] >= fill)

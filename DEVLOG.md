@@ -6,6 +6,21 @@ kept under `.github/assets/readings` as WebP files named by their day, each on t
 says, and the notes written beside them as Markdown files named the same way. A line under Done
 names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit that closed it.
 
+## 2026-12-26
+
+Done that day
+
+- Item 93 at `fb4ca3f7`. A change that wakes only what it reaches.
+- Item 94 at `fb4ca3f7`. Changes told to a store that keeps its probes without a field.
+
+Commits that day
+
+- `fb4ca3f` A change told to a split store at rest wakes only the ways whose rays may cross its box,
+  and the ways at rest look for the light it moved in one frame of four, for which `traceSeenRays`
+  and `traceSeedRays` take the frame's changes as their last argument and `keepSplitProbes` takes
+  none. The marks of the light let go stand a turn of those four frames in a store that never rests
+  too.
+
 ## 2026-12-25
 
 Done that day
