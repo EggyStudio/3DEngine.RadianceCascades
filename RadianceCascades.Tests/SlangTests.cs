@@ -211,8 +211,8 @@ public sealed class SlangTests
     [SlangTheory]
     [InlineData("traceSeenRays(points, hits, uints, sums, frame, shape, id.x)")]
     [InlineData("traceSeedRays(hits, uints, sums, frame, shape, id.x)")]
-    [InlineData("traceSeenRays(points, hits, uints, sums, light, frame, shape, id.x)")]
-    [InlineData("traceSeedRays(hits, uints, sums, light, frame, shape, id.x)")]
+    [InlineData("traceSeenRays(points, hits, uints, sums, light, frame, shape, id.x, changes)")]
+    [InlineData("traceSeedRays(hits, uints, sums, light, frame, shape, id.x, changes)")]
     public void A_Seen_Points_Ray_Marches_With_Light_At_Two_Places_In_The_Kernel(string trace)
     {
         var kernel = $$"""
@@ -284,6 +284,7 @@ public sealed class SlangTests
                 HeldUints uints;
                 HeldSums sums;
                 HeldLight light;
+                NoSplitChanges changes;
                 SplitFrame frame;
                 frame.eye = float3(read[9]);
                 frame.frame = uint(read[10]);

@@ -5,6 +5,154 @@ under its size.
 
 ## Items done
 
+90. **A store that rests where nothing changes.** Done at `e9d2b40b`, pushed on 2026-12-25, its run
+    green on every job. Written on 2026-12-25 from Decision 13. In a still scene every frame still
+    sends a ray a pixel and 32 a seeded probe, lights every hit, merges every cascade and writes
+    every facing, though the store has the change boxes and the sums that say when a cascade is
+    still. The rule comes as a reply before any code: when a probe rests and what wakes it, a new
+    probe, a change's box and light it depends on that moved past a named bound among them; what a
+    resting probe skips of the rays, the seeds, the hits' light, the merge and the facings; how a
+    merge goes where a parent is awake and its children rest; which probes go first under a fixed
+    number of rays a frame, and how many frames the light then takes to follow a turning sun. The
+    simplest form that holds is taken, by whole cascades if a moving eye allows it and by probe if
+    not.
+
+    Its rows: a resting store equals an awake one within a named bound after a lamp is switched,
+    moved and recolored, a door opened and the sun stepped an hour, and nothing is left behind after
+    the reversal. The rays, the merged probes and the facings are counted a frame in the still scene
+    and in each changed one. The ladder's readings hold. On the walk toward a wall first seen from
+    far away, a probe that filled through a coarse cascade of the field wakes once for each finer
+    cascade that comes to hold it, and the row reads it against a store that never rests.
+
+    Ruled on 2026-12-25 on the rule that stands in the archive under Replies archived. A way of a
+    probe is what rests, as proposed. It is built in three commits, each alone and each read by a
+    host before the next.
+
+    (1) The wake for finer cells, committed at `29595ccd`, pushed on 2026-12-25. A probe remembers
+    the width of the finest cells that have held it, so an eye that walks to and fro over a border
+    lets its rays go once and not at each crossing. The first ruling asked for a full start, which
+    moved the corridor's walk 26.4% at its worst step, so a way keeps more of its rays the finer the
+    cells before were: the walk stays at 2.9% under its bound of 4.5%, and the far wall lies 9.9%
+    from its trace after 16 frames and 6.4% after 64, where it lay 43.7% and 29.8% without the wake.
+
+    (2) The limit of the rays a frame, committed at `17c6a33e`, pushed on 2026-12-25, its run green
+    on every job. A finest probe in view sends 32 at most, and 128 in the 16 frames after it is
+    taken. The ways a change let go send 256 until their light is the mean of 256 rays again, which
+    the mark they already carry says, so the count needs no number of frames. Probes woken by finer
+    cells send no more than the rest.
+
+    Behind a moving lamp the light lies 4.8% from its settled light with 256, 5.9% with 128 and 4.5%
+    with a ray a pixel. After the court's sun step the 90th part at frame 16 is 0.151, where a ray a
+    pixel gives 0.108 and the bound is 0.160, and the build's three systems hold the row. A change
+    costs under half the rays of a ray a pixel over the 128 frames after it, and a still view a
+    fifth. The points that ask and the points that send are the same set, or the count is off by
+    their ratio, so a host that asks at half size sends from those points too.
+
+    (3) The ways that rest, with the merge and the facings that follow them, in one commit. The
+    plain form is taken: after any change a host tells, and from the store's first frame, the whole
+    store stays awake for 128 frames, and a probe rests no sooner than that after it was taken. A
+    motion without end keeps the store awake, which the README says. The two planes of marks go in
+    the same commit if nothing needs them.
+
+    The form by stamps, a probe waking those that see it once its own light jumps, is dropped. The
+    store did not come to rest by itself: at frame 256 about 1,600 of 2,075 probes still told a
+    change in every frame, and the light drifted to 4.6% too bright.
+
+    The bound for every row of a resting store is how far two awake stores with other draws lie from
+    each other. In a closed lamp room that is 3.98%, and their means lie up to 1.0% apart. A store
+    that rested after 32, 64, 128 and 256 frames lies 3.45%, 2.81%, 1.67% and 0.80% from an awake
+    one, and at 128 its mean is 0.7% low. At rest it sends 6,300 rays a frame where it sent 63,800,
+    and merges 55,700 ways where it merged 181,300. A resting way keeps its error in place where a
+    running mean moves it about, so the picture is looked at for blotches.
+
+    Read on 2026-12-25 and ruled. Merging by one bit a way holds everywhere read, so it is taken,
+    and the two planes of marks stay, since without them 0.277 of a lamp's light is left 32 frames
+    after it goes off, where 0.028 is left with them. A small room open to the sky rests 0.95% too
+    dark on its floor and 1.65% on its wall, the same way in four draws: a probe filled from nothing
+    holds its first frames, which lack their bounces, at full weight, and a way at rest never
+    forgets them. A host cannot tell the store of a room the eye enters for the first time, so the
+    mend lies in the probe: within 128 frames of its taking its later rays weigh more in its mean
+    than its first. The signed shift is then at most 0.5% on both surfaces, and it is read in a room
+    walked into after a rest and in a closed room of albedo 0.8 as well.
+
+    Read on 2026-12-25 with the later rays weighing twice, floor and wall. The small room lies 0.02%
+    and 0.19% too dark and holds its bound. A room entered through a door after 320 frames in the
+    one before it lies 2.15% and 3.51% too dark, and a closed room of albedo 0.8 lies 7.3%, where it
+    lay 24.8% with no weight. These are two causes. In the closed room the light is made of bounces
+    off bounces, so a plain mean of the frames hardly arrives, and the mean at rest keeps what is
+    missing. The frames a way takes alone also end early there, as the grain hides that the light
+    still climbs: ended at one spread in place of three, they leave 2.1%. In the room behind the
+    door the coarse probes both rooms share rest on the first room's light, as nothing tells them of
+    the new points below them: with those probes held awake it lies 1.09% and 1.50% too dark.
+
+    Ruled on 2026-12-25 from it. A probe that is taken wakes the probes above it that its cell leads
+    up to, each at most once in 128 frames, and they keep 32 rays of what they held. The rays of a
+    probe's first frames weigh more only as far as the corridor's walk holds, since light that
+    stands still while the eye moves counts for more than a few percent of even darkness.
+
+    Read the same day against an awake store at the same frame, 896, with four times the weight over
+    128 frames and that wake: the small room lies 0.28% and 0.18% off and the room behind the door
+    1.65% and 1.79% too dark, where it lay 2.5% to 3.9%. The closed room lies 2.0% too dark, and 14%
+    where its lamp was off and on again after a rest. The walk fails by far, though: its largest
+    step rises from 2.9% to 11.5% in an engine's configuration and from 1.3% to 7.9% in the
+    module's, against bounds of 4.5% and 3.8%, so that weight is out.
+
+    None of the lighter weights passes either. Four times for 64 frames and twice for 128 fail the
+    walk. Four times for the first 32 passes it, whose row warms for 32 frames, but with the eye
+    still after 8 frames the light of new probes moves by 24.7% and 26.1% with it and by 5.3% and
+    5.9% without. So the third commit takes the wake alone and every ray weighs the same, those of a
+    woken probe and of a way a change let go as well.
+
+    The walk through the dense corridor decided the wake, with eight steps after 384 frames of rest.
+    A resting store's largest step is 1.35% with the wake and 1.23% without it, an awake store's
+    0.92% and 0.98% in two draws. The bound on the largest step was what two awake draws differ by,
+    which is too strict for one reading among eighty: an awake store moves by up to 1.36% with the
+    eye still, and over all steps the wake adds 0.03 points to a resting store's 0.43%. So the wake
+    is taken, and a woken way keeps 64 rays in place of 32, which leaves a store that does not rest
+    as steady as it was.
+
+    What the wake is for shows on a sixteenth of the wall behind the door and not in the wall's
+    mean. Without it that part lies 2.3% to 18.2% from an awake store in four draws, further the
+    longer it rests, and with it 0.8% to 5.7%. The door's row and the store's test are read with 64
+    before the suite. The new rows add an estimated 4 to 5 minutes, so the door's row stands in the
+    suite.
+
+    The shifts the rooms keep at frame 896 are told in the README and hold nothing up: up to 1.6% in
+    the open room, 2.3% behind the door and 16.1% in the closed bright room, which item 92 takes. A
+    motion without end, the sun's among them, costs no more rays or merges than in an awake store.
+    The drift past frame 768 is still to be read.
+
+    Ruled on 2026-12-25 for the commit. A probe's merge is skipped by one bit a way where nothing it
+    reads is new, if the light then differs from merging everything by no more than two stores with
+    other draws differ, in the lamp room and the corridor, resting and awake, with a long run read
+    for drift. If it does not hold, all ways of a probe merge when one of them is new. The keep
+    takes the frame's changes, so a probe wakes before the frame's rays and a change no longer shows
+    a frame late, and both traces take the store's light. The old forms keep working for a host that
+    passes neither.
+
+    A host tells every change, the sky's and the sun's among them, which the README and the
+    parameter's comment say, and a row steps the sky once untold and once with a box over the whole
+    world. The court is read: a store that rests after 128 frames lies 0.21% from an awake one at
+    frame 320, where another draw lies 2.62% from it, and sends 6,100 rays a frame where that sends
+    48,100.
+
+    Owed before the commit: the corridor's walk after a long warm-up with rest on, against its bound
+    of 4.5%; a lamp switched after a long rest beside the same switch in a store that never rested,
+    at frames 1, 8 and 32, once with a still eye and once with an eye that has walked, since a
+    probe's slot is let go only where its pool presses; whether the two planes of marks can go; and
+    the cost under a motion without end, a sun that turns in every frame among them.
+
+    With the rays limited, the merges, the facings and the ways' light are the larger part, 12.1 ms
+    of a host's 34 at 1920 by 1080, and in the walk's second half the ways to merge fall by a third
+    only. So the merges are counted in every row, and coarse cascades merging by turns stays the
+    next lever, read only after a host has timed the third commit.
+
+    As committed, a way rests after 128 frames and wakes with 32 rays, 64 where a new probe below
+    wakes it. At rest the four rooms send 10 to 49 rays a frame where a store that never rests sends
+    3,888 to 7,320, and the dense corridor 7,400 where that sends 31,967. The wall behind the door
+    lies at most 7.0% off on a sixteenth of itself, 18.2% without the wake. The store grows to 842.8
+    MB at the default shape. The closed bright room's 16% is item 92's.
+
 89. **The tables of ways the shader need not hold.** Done at `6b74128f`, pushed on 2026-12-24, its
     run green on every job. Written on 2026-12-24 after item 88, from a count of what could leave.
     The 48 ways go. No host asks for them, the pixel reads 96 in four sets by turns or 24, and they

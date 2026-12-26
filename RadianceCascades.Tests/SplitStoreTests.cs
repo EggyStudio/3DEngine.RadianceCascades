@@ -886,8 +886,8 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
         // taken so, and the way weighs the frames from it alike, so after the 45th it holds their
         // mean, 27.5, of 256 rays. Its count holds the frames it has left to take alone of the 64
         // a change opens (SplitLetGoFrames) and their mark while it takes them, its rays after
-        // them, the mark of the change until it holds 256 rays and of its let-go at the first
-        // frame, its light at each frame as that rule moves it.
+        // them, the mark of the change until it holds 256 rays and of its let-go to the end of the
+        // first frame's turn (SplitLookFrames), its light at each frame as that rule moves it.
         var points = CorridorFaces();
         var eye = new Vector3(0, 1.5f, 0);
         var store = new Store(Shape, CorridorLitBoxes);
@@ -925,7 +925,7 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
             ended = left > 0 && !window ? k : ended;
             frames = window ? Math.Max(left, 2) - 1 : 0;
             changed = (k == 1 || changed) && (window || held < KeptRays);
-            var counted = (window ? frames << 20 | 1u << 30 : held << 20) | (changed ? 1u << 31 : 0) | (k == 1 ? 1u << 29 : 0);
+            var counted = (window ? frames << 20 | 1u << 30 : held << 20) | (changed ? 1u << 31 : 0) | (k <= 4 ? 1u << 29 : 0);
             worst = MathF.Max(worst, known.Max(i => MathF.Abs(store.Light[4 * i] - kept) / kept));
             marks &= known.All(i => store.Sum(i, 5) == counted);
             if (k == 5)
@@ -1087,40 +1087,42 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
     [CpuKernelFact]
     public void A_Split_Way_Whose_Ray_Meets_A_Face_Lit_Through_A_Way_A_Change_Let_Go_Is_Let_Go_The_Frame_After()
     {
-        // The lit corridor after 32 frames of rays is read at the 33rd with every way of the
-        // probes' own light marked by the merge before (splitMarkAt), as if a change had let ways
-        // go SplitMarkFrames frames before, and then given a box across its middle as changed at
-        // the 34th. The marks past that bound let no way go. The ways whose rays may cross the box
-        // are let go at its frame, and the merge marks each way whose merged light holds their
-        // light. At the 35th, with no box, each way that holds no mark of a change and whose ray
-        // met a face lit through a finest way so marked is let go in turn, so ways no box crossed
-        // take the mark of a let-go at the frame, none of them let go at the 34th, and the ways so
-        // let go fall frame by frame to under a tenth of the first by the 42nd.
+        // The lit corridor after 31 frames of rays is read at the 32nd, the last of a turn
+        // (SplitLookFrames), with every way of the probes' own light marked by the merge before
+        // (splitMarkAt), as if a change had let ways go SplitMarkFrames frames before, and then
+        // given a box across its middle as changed at the 33rd. The marks past that bound let no
+        // way go, and the 32nd takes them back. The ways whose rays may cross the box are let go at
+        // its frame, and the merge marks each way whose merged light holds their light, a mark that
+        // stands to the turn's last frame or past it. At the 34th, with no box, each way that holds
+        // no mark of a change and whose ray met a face lit through a finest way so marked is let go
+        // in turn, so ways no box crossed are let go, none of them let go at the 33rd, and the ways
+        // so let go fall to under a tenth of the first by the 41st.
         var points = CorridorFaces();
         var eye = new Vector3(0, 1.5f, 0);
         var store = new Store(Shape, CorridorLitBoxes);
-        for (uint frame = 1; frame <= 32; frame++)
+        for (uint frame = 1; frame <= 31; frame++)
             store.Frame(eye, frame, points, rays: true);
         var words = (Shape.OwnLights + 31) / 32;
         var marks = store.Uints.Length - SettleUints - 3 - 3 * words;
         var still = store.Uints[marks] == 0 && store.Uints[marks + 1] == 0 && store.Uints[marks + 2] == 0;
-        // A way let go at the frame holds the mark of its let-go (SplitLetGoBit).
-        List<int> LetGo() => [.. Enumerable.Range(0, Shape.OwnLights).Where(i => (store.Sum(i, 5) & 1u << 29) != 0)];
-        (store.Uints[marks + 1], store.Uints[marks + 2]) = (33, 33 - 32);
+        // A way let go at the frame holds the mark of its let-go (SplitLetGoBit), which stands to
+        // the turn's end, and all but one of the frames alone it is given (SplitLetGoFrames).
+        List<int> LetGo() => [.. Enumerable.Range(0, Shape.OwnLights).Where(i => (store.Sum(i, 5) & 1u << 29) != 0 && (store.Sum(i, 5) & (1u << 29) - 1) >> 20 == 63)];
+        (store.Uints[marks + 1], store.Uints[marks + 2]) = (32, 0);
         Array.Fill(store.Uints, uint.MaxValue, marks + 3, words);
-        store.Frame(eye, 33, points, rays: true);
+        store.Frame(eye, 32, points, rays: true);
         var past = LetGo().Count;
         store.Change = (new(-1, -1, -2.25f), new(1, 4.5f, 2.25f));
-        store.Frame(eye, 34, points, rays: true);
+        store.Frame(eye, 33, points, rays: true);
         var crossed = LetGo();
         store.Change = null;
         var counts = new List<int>();
         var followed = new List<int>();
-        for (uint frame = 35; frame <= 42; frame++)
+        for (uint frame = 34; frame <= 41; frame++)
         {
             store.Frame(eye, frame, points, rays: true);
             var letGo = LetGo();
-            if (frame == 35)
+            if (frame == 34)
                 followed = letGo;
             counts.Add(letGo.Count);
         }

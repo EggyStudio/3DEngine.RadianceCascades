@@ -367,19 +367,19 @@ struct NoStoreLight : IStoreLight
     void keepLight(uint index, float4 light) {}
 }
 
-// The boxes of the world whose surfaces or light changed at a frame, which an engine gives
-// keepSplitProbes, so a store at rest wakes before the frame's rays go out, and keepSplitLight, so
-// each way whose rays may cross one lets what it kept go. A box of surfaces is a build's of the
-// field plan, the meshes that came, went or moved within its cascade grown by its cell, given on
-// the frame whose rays first meet the cascade as built, its last part's. A box of light bounds
-// every surface whose light the change alters, since the hits on each such surface send another
-// light from that frame on, so a lamp switched or moved gives its place grown along each axis by
-// its range, the distance past which its light on a surface falls below what the field's cells
-// keep, and the sun or the sky gives the field's whole extent. A way given a box every frame holds
-// that frame's rays alone. An engine tells every change of the scene's light, the sky's and the
-// sun's among them, since a way at rest sends no ray that would find one (splitWayTakes) and merges
-// none of the sky's light anew (splitWayMerges), so a change untold stays out of the light of the
-// ways at rest until another change wakes the store.
+// The boxes of the world whose surfaces or light changed at a frame, which an engine gives the
+// passes that send rays (traceSeenRays, traceSeedRays), so a way at rest whose rays may cross one
+// takes them at the frame, and keepSplitLight, so each way whose rays may cross one lets what it
+// kept go. A box of surfaces is a build's of the field plan, the meshes that came, went or moved
+// within its cascade grown by its cell, given on the frame whose rays first meet the cascade as
+// built, its last part's. A box of light bounds every surface whose light the change alters, since
+// the hits on each such surface send another light from that frame on, so a lamp switched or moved
+// gives its place grown along each axis by its range, the distance past which its light on a
+// surface falls below what the field's cells keep, and the sun or the sky gives the field's whole
+// extent. A way given a box every frame holds that frame's rays alone. An engine tells every change
+// of the scene's light, the sky's and the sun's among them, since a way at rest sends no ray that
+// would find one (splitWayTakes) and merges none of the sky's light anew (splitWayMerges), so a
+// change untold stays out of the light of the ways at rest until one told crosses them.
 public interface ISplitChanges
 {
     // The count of boxes the frame changed.
@@ -615,11 +615,11 @@ public uint splitSightAt(SplitStore shape)
 // The first uint of the marks of light a change moved, its first the frame after the last at which
 // a way was let go (keepSplitLight with changes), its second the frame after the last at which the
 // merge marked a way holding light so let go (mergeSplitCascade), its third the frame after the
-// last at which a change let a way go by crossing it (splitWayCrosses) or the frame of a change
-// given before its rays (keepSplitProbes), then a bit a way of the probes' own light laid out as
-// that light is (splitLightAt), set where the way's merged light holds such light, so a probe of
-// the finest holds its ways' bits in one uint, then as many bits again, set where a ray of the way
-// met a face whose light it reads from a way so marked (addSeenRay).
+// last at which a change let a way go by crossing it (splitWayCrosses), then a bit a way of the
+// probes' own light laid out as that light is (splitLightAt), set where the way's merged light
+// holds such light, so a probe of the finest holds its ways' bits in one uint, then as many bits
+// again, set where a ray of the way met a face whose light it reads from a way so marked
+// (addSeenRay).
 public uint splitMarkAt(SplitStore shape)
 {
     return splitSightAt(shape) + 4u * shape.slots * splitWays(0u);
@@ -1164,27 +1164,14 @@ public void keepSplitProbes<W : IStoreUints>(W uints, SplitFrame frame, SplitSto
     splitKeepProbe(uints, frame, splitLaidOut(shape), entry);
 }
 
-// The same for a store whose rays march the field given, where the ways of a probe kept let go
-// most of the rays they hold at the frame finer cells of the field come to hold its place than any
-// that have (splitWakeProbe), and where the changes the frame gives (ISplitChanges) wake the store
-// before its rays go out, so a store at rest follows a change as one that never rests. A host whose
-// rays march no field takes the one without.
-public void keepSplitProbes<F : IFieldVolume, W : IStoreUints, C : ISplitChanges>(F field, W uints, SplitFrame frame, SplitStore shape,
-    uint entry, C changes)
-{
-    shape = splitLaidOut(shape);
-    if (entry == 0u && changes.changes() > 0u)
-        uints.store(splitMarkAt(shape) + 2u, frame.frame);
-    if (splitKeepProbe(uints, frame, shape, entry))
-        splitWakeProbe(field, uints, frame, shape, entry);
-}
-
-// The same with no change given, for a host that gives the changes to keepSplitLight alone, whose
-// store at rest wakes the frame after one that lets a way go.
+// The same for a store whose rays march the field given, where the ways of a probe kept let go most
+// of the rays they hold at the frame finer cells of the field come to hold its place than any that
+// have (splitWakeProbe). A host whose rays march no field takes the one without.
 public void keepSplitProbes<F : IFieldVolume, W : IStoreUints>(F field, W uints, SplitFrame frame, SplitStore shape, uint entry)
 {
-    NoSplitChanges changes;
-    keepSplitProbes(field, uints, frame, shape, entry, changes);
+    shape = splitLaidOut(shape);
+    if (splitKeepProbe(uints, frame, shape, entry))
+        splitWakeProbe(field, uints, frame, shape, entry);
 }
 
 // The most rays a way of a probe of cascade keeps its light as the mean of at the frame finer cells
@@ -2650,7 +2637,7 @@ public static const uint SplitKeptRays = 256u;
 
 // The bits of a way's count of rays that count the frame's rays, the 9 bits above them keeping how
 // many rays its kept light is the mean of, or the frames it has left to take alone while it holds
-// SplitAloneBit, the one above those marking a way let go at the frame (SplitLetGoBit), the next
+// SplitAloneBit, the one above those the mark of a way let go in the turn (SplitLetGoBit), the next
 // SplitAloneBit and the highest the mark of a change (SplitChangedBit).
 public static const uint SplitCountBits = 20u;
 
@@ -2664,8 +2651,9 @@ public static const uint SplitChangedBit = 1u << 31u;
 // take so in place of its rays, those of a probe taken counted past SplitTakenFrames.
 public static const uint SplitAloneBit = 1u << 30u;
 
-// The bit of a way's count of rays that marks a way let go at the frame, which the merge reads to
-// mark the ways whose merged light holds its light (markSplitMoved).
+// The bit of a way's count of rays that marks a way let go until the turn it was let go in ends
+// (SplitLookFrames), which the merge reads to mark the ways whose merged light holds its light
+// (markSplitMoved).
 public static const uint SplitLetGoBit = 1u << 29u;
 
 // The fewest frames from the one a change lets a way go at that replace its light with their own,
@@ -2749,17 +2737,22 @@ public static const float SplitSettleSquareMost = 256.0;
 // the moves, and the four past them the times each passed 2^32 (splitAddCarried).
 public static const uint SplitSettleUints = 192u;
 
-// How many frames after a change last let a way go by crossing it the mark follows the light it
+// How many frames after a change last let a way go by crossing it the marks follow the light it
 // moved, so the ways whose rays meet faces lit through a way let go are let go in turn
-// (addSeenRay). A way let go is not let go again while it holds the mark of a change
+// (addSeenRay), those at rest among them, which look one frame in SplitLookFrames for as long as a
+// mark stands (splitWayTakes). A way let go is not let go again while it holds the mark of a change
 // (SplitChangedBit), its SplitAloneFrames frames and those after until its light is the mean of
-// SplitKeptRays rays, so ways that read each other along a loop of more frames than those could
-// let each other go in turn without end, which this bounds. The ways a closing room lit by
-// itself lets go in turn fall to none by its 32nd frame at the module's configuration and its
-// 26th at an engine's, and the last a box across the lit corridor lets go in turn go 32 frames
-// after it, where with the bound at 255 frames 14 more go over the 2 frames after those and none
-// after (by readings not committed).
+// SplitKeptRays rays, so ways that read each other along a loop of more frames than those could let
+// each other go in turn without end, which this bounds.
 public static const uint SplitMarkFrames = 32u;
+
+// The frames of a turn, in one of which each way at rest takes its rays while a mark stands, the
+// ways of a probe in the same one, so the light a change moved on past its box is met by the ways
+// at rest for a share of the rays an awake store takes. A mark stands from the last frame of one
+// turn to that of the next, so each way looks at it once. A longer turn finds the light later, and
+// marks that outlast the frames a way let go holds the mark of its change let ways go again by
+// their own light.
+public static const uint SplitLookFrames = 4u;
 
 // The uints of each way in each half of the sums (splitSums).
 public static const uint SplitSumUints = 4u;
@@ -2857,16 +2850,18 @@ public static const uint SplitLetGoRays = 8u * SplitProbeRays;
 
 // Sends the seen point at index its frame's rays (splitRayWay), a thread a point after
 // askCascadeProbes, SplitFreshRays where its probe of the finest, at the corner the frame's ask
-// kept for it (IVisiblePoints.probeCornerAt), was taken within the last SplitFreshFrames frames
-// and one otherwise, and fewer where its probe's points together would send more than
-// SplitProbeRays, as traceSeenRays with fresh frames gives. A probe finer cells of the field came
-// to hold (splitWakeProbe) is not fresh again, since more rays there would bring the light those
-// cells show in a single step, at the step of the eye that brought them.
-public void traceSeenRays<P : IVisiblePoints, H : IRayHits, W : IStoreUints, S : IStoreSums, L : IStoreLight>(P points, H hits, W uints,
-    S sums, L light, SplitFrame frame, SplitStore shape, uint index)
+// kept for it (IVisiblePoints.probeCornerAt), was taken within the last SplitFreshFrames frames and
+// one otherwise, and fewer where its probe's points together would send more than SplitProbeRays,
+// as traceSeenRays with fresh frames gives. A probe finer cells of the field came to hold
+// (splitWakeProbe) is not fresh again, since more rays there would bring the light those cells show
+// in a single step, at the step of the eye that brought them. The changes are those the frame gives
+// keepSplitLight, which lets the ways they cross go, and a way at rest handed none here would be
+// let go with no ray of the frame to hold and read as unlit for it.
+public void traceSeenRays<P : IVisiblePoints, H : IRayHits, W : IStoreUints, S : IStoreSums, L : IStoreLight, C : ISplitChanges>(
+    P points, H hits, W uints, S sums, L light, SplitFrame frame, SplitStore shape, uint index, C changes)
 {
     traceSeenRays(points, hits, uints, sums, light, frame, shape, index, SplitFreshFrames, SplitProbeRays, SplitLetGoRays,
-        SplitRestFrames);
+        SplitRestFrames, changes);
 }
 
 // The same for a host that hands no store's light, whose ways never rest (splitWayTakes), since a
@@ -2875,7 +2870,8 @@ public void traceSeenRays<P : IVisiblePoints, H : IRayHits, W : IStoreUints, S :
     SplitFrame frame, SplitStore shape, uint index)
 {
     NoStoreLight light;
-    traceSeenRays(points, hits, uints, sums, light, frame, shape, index, SplitFreshFrames, SplitProbeRays, SplitLetGoRays, 0u);
+    NoSplitChanges changes;
+    traceSeenRays(points, hits, uints, sums, light, frame, shape, index, SplitFreshFrames, SplitProbeRays, SplitLetGoRays, 0u, changes);
 }
 
 // The same with the frames within which a probe is fresh given, 0 for one ray a point always, and
@@ -2900,8 +2896,8 @@ public void traceSeenRays<P : IVisiblePoints, H : IRayHits, W : IStoreUints, S :
 // steps of its sequence a quarter of their range past the frame's, each moving the step's point of
 // the square a quarter across it and half up it, so the frame's rays lie on a lattice of four over
 // the square.
-public void traceSeenRays<P : IVisiblePoints, H : IRayHits, W : IStoreUints, S : IStoreSums, L : IStoreLight>(P points, H hits, W uints,
-    S sums, L light, SplitFrame frame, SplitStore shape, uint index, uint fresh, uint most, uint again, uint rest)
+public void traceSeenRays<P : IVisiblePoints, H : IRayHits, W : IStoreUints, S : IStoreSums, L : IStoreLight, C : ISplitChanges>(
+    P points, H hits, W uints, S sums, L light, SplitFrame frame, SplitStore shape, uint index, uint fresh, uint most, uint again, uint rest, C changes)
 {
     if (!points.seenAt(index) || !splitHolds(frame, shape, points.placeAt(index)))
         return;
@@ -2946,7 +2942,8 @@ public void traceSeenRays<P : IVisiblePoints, H : IRayHits, W : IStoreUints, S :
         rays = min(rays, uint(float(bound) / float(max(uints.load(splitAskersAt(shape, slot)), 1u)) + draw));
     }
     for (uint ray = 0u; ray < rays; ray++)
-        addSeenRay(hits, uints, sums, light, frame, shape, origin, n, splitRayWay(n, index, frame.frame + ray * 1073741824u), cell, rest);
+        addSeenRay(hits, uints, sums, light, frame, shape, origin, n, splitRayWay(n, index, frame.frame + ray * 1073741824u), cell, rest,
+            changes);
 }
 
 // Where the part over cascade's interval of a ray along way whose point's start is origin, off a
@@ -2988,6 +2985,14 @@ float3 splitPartStart<H : IRayHits>(H hits, SplitFrame frame, SplitStore shape, 
     return stretch.ended == RayPast && stretch.carried >= 1.0 ? start : origin;
 }
 
+// Whether a way may hold the merge's mark at the frame, the marks at splitMarkAt given. A mark set
+// at a frame stands until the last frame of the turn it was set in or, set at that frame, of the
+// next (keepSplitLight).
+bool splitMarksStand<W : IStoreUints>(W uints, SplitFrame frame, uint marks)
+{
+    return frame.frame - uints.load(marks + 1u) < SplitLookFrames;
+}
+
 // Marks the way at index of the probes' own light whose ray along way met a face at hit, where the
 // way holds no mark of a change (SplitChangedBit) and a finest probe about the hit standing before
 // the frame holds a way facing back along the ray that the merge before marked (markSplitMoved), so
@@ -3025,11 +3030,10 @@ void readSplitMoved<W : IStoreUints, S : IStoreSums>(W uints, S sums, SplitFrame
     }
 }
 
-// The frames from a change (keepSplitLight with changes) and from a probe's taking or waking
-// (splitWakeProbe, splitWakeAbove) within which the store, or that probe, is awake and each of its
-// ways takes every ray. The light of a change goes on moving a bounce a frame, and a store filled
-// from nothing gains its bounces as its ways fill, so a way that rested once it held its rays would
-// keep the light of before the last of them.
+// The frames from a probe's taking or waking (splitWakeProbe, splitWakeAbove) within which each of
+// its ways takes every ray. A store filled from nothing gains its light a bounce a frame as its
+// ways fill, so a way that rested once it held its rays would keep the light of before the last of
+// them.
 public static const uint SplitRestFrames = 128u;
 
 // The fewest rays a way's light rests on, those of the third cascade and above, the finest's
@@ -3045,15 +3049,17 @@ public static const uint SplitRestRays = 32u;
 public static const uint SplitWokenRays = 64u;
 
 // Whether the way whose light lies at index lightAt, of the probe of cascade at entry, takes a ray
-// at a frame at which the store is not awake. It does within rest frames of its probe's taking or
-// waking, and past them until its light is the mean of enough rays to rest on. A way at rest keeps
-// its light until a change wakes the store, so a host tells the store every change that moves its
-// light.
+// at a frame no change of which crosses it. It does within rest frames of its probe's taking or
+// waking, and past them until its light is the mean of enough rays to rest on. One at rest does at
+// one frame of each SplitLookFrames where the store looks for the light a change moved, which goes
+// on past the change's box a bounce at a time, and lets go what it kept where its ray meets it
+// (readSplitMoved). A way keeps its light else, so a host tells the store every change that moves
+// its light.
 bool splitWayTakes<W : IStoreUints, S : IStoreSums>(W uints, S sums, SplitFrame frame, SplitStore shape, uint cascade, uint entry,
-    uint lightAt, uint rest)
+    uint lightAt, uint rest, bool looks)
 {
     uint at = splitPoolAt(shape) + SplitEntryUints * entry;
-    if (frame.frame - max(uints.load(at + 2u), uints.load(at + 9u)) < rest)
+    if (frame.frame - max(uints.load(at + 2u), uints.load(at + 9u)) < rest || looks && (frame.frame + entry) % SplitLookFrames == 0u)
         return true;
     uint counts = sums.loadRays(SplitSumUints * lightAt + 1u);
     return (counts & SplitAloneBit) != 0u
@@ -3061,20 +3067,25 @@ bool splitWayTakes<W : IStoreUints, S : IStoreSums>(W uints, S sums, SplitFrame 
 }
 
 // The cascades, a bit each from the finest, whose probes that cell of the finest leads up to take a
-// ray along way at the frame (splitWayTakes). A way at rest that lets no light through ends them,
-// since its rays all met a surface within its interval and none reaches the cascades past it.
-uint splitRayTakers<W : IStoreUints, S : IStoreSums, L : IStoreLight>(W uints, S sums, L light, SplitFrame frame, SplitStore shape,
-    int3 cell, float3 way, uint rest)
+// ray along way at the frame, where their way takes one by itself (splitWayTakes) or one of the
+// frame's changes crosses it (splitWayCrosses), since keepSplitLight lets it go at the frame and it
+// holds the rays of the frame alone from there on. A way at rest that lets no light through ends
+// them, since its rays all met a surface within its interval and none reaches the cascades past it.
+uint splitRayTakers<W : IStoreUints, S : IStoreSums, L : IStoreLight, C : ISplitChanges>(W uints, S sums, L light, SplitFrame frame,
+    SplitStore shape, int3 cell, float3 way, uint rest, bool looks, C changes)
 {
     uint takers = 0u;
     for (uint cascade = 0u; cascade < shape.cascades; cascade++)
     {
-        uint entry = findSplitProbe(uints, shape, splitKey(cascade, cell));
+        int3 at = cell;
+        uint entry = findSplitProbe(uints, shape, splitKey(cascade, at));
         cell = (cell + 1) >> 1;
         if (entry == SplitNone)
             continue;
-        uint lightAt = splitLightAt(shape, entry, splitWayOf(cascade, way), false);
-        if (splitWayTakes(uints, sums, frame, shape, cascade, entry, lightAt, rest))
+        uint along = splitWayOf(cascade, way);
+        uint lightAt = splitLightAt(shape, entry, along, false);
+        if (splitWayTakes(uints, sums, frame, shape, cascade, entry, lightAt, rest, looks)
+            || splitWayCrosses(changes, frame, shape, cascade, at, along))
             takers |= 1u << cascade;
         else if (light.lightAt(lightAt).w <= 0.0)
             break;
@@ -3098,13 +3109,12 @@ uint splitRayTakers<W : IStoreUints, S : IStoreSums, L : IStoreLight>(W uints, S
 // since a host's binding inlines its shading at each place a march with light lies in the kernel.
 // The ray is marched no further than the last cascade whose probe takes it (splitRayTakers), and
 // over the interval of one that rests from origin with no light, which finds whether it goes on.
-void addSeenRay<H : IRayHits, W : IStoreUints, S : IStoreSums, L : IStoreLight>(H hits, W uints, S sums, L light, SplitFrame frame,
-    SplitStore shape, float3 origin, float3 normal, float3 way, int3 cell, uint rest)
+void addSeenRay<H : IRayHits, W : IStoreUints, S : IStoreSums, L : IStoreLight, C : ISplitChanges>(H hits, W uints, S sums, L light,
+    SplitFrame frame, SplitStore shape, float3 origin, float3 normal, float3 way, int3 cell, uint rest, C changes)
 {
     uint marks = splitMarkAt(shape);
-    uint takers = rest == 0u || frame.frame - uints.load(marks + 2u) < rest ? 0xFFFFFFFFu
-        : splitRayTakers(uints, sums, light, frame, shape, cell, way, rest);
-    bool watch = uints.load(marks + 1u) == frame.frame && frame.frame - uints.load(marks + 2u) < SplitMarkFrames;
+    bool watch = splitMarksStand(uints, frame, marks) && frame.frame - uints.load(marks + 2u) < SplitMarkFrames;
+    uint takers = rest == 0u ? 0xFFFFFFFFu : splitRayTakers(uints, sums, light, frame, shape, cell, way, rest, watch, changes);
     for (uint cascade = 0u; cascade < shape.cascades && takers >> cascade != 0u; cascade++)
     {
         uint entry = findSplitProbe(uints, shape, splitKey(cascade, cell));
@@ -3175,10 +3185,10 @@ public static const uint SplitSeedRays = SplitBaseWays;
 // seen point's do (addSeenRay). A face out of the eye's view so holds the light its hits read. A
 // binding's hitLight asks for no probe at the hits of these rays (askHitProbe), so the seeds stand
 // one step off the seen faces.
-public void traceSeedRays<H : IRayHits, W : IStoreUints, S : IStoreSums, L : IStoreLight>(H hits, W uints, S sums, L light,
-    SplitFrame frame, SplitStore shape, uint index)
+public void traceSeedRays<H : IRayHits, W : IStoreUints, S : IStoreSums, L : IStoreLight, C : ISplitChanges>(H hits, W uints, S sums,
+    L light, SplitFrame frame, SplitStore shape, uint index, C changes)
 {
-    traceSeedRays(hits, uints, sums, light, frame, shape, index, SplitRestFrames);
+    traceSeedRays(hits, uints, sums, light, frame, shape, index, SplitRestFrames, changes);
 }
 
 // The same for a host that hands no store's light, whose ways never rest, as traceSeenRays without
@@ -3187,13 +3197,14 @@ public void traceSeedRays<H : IRayHits, W : IStoreUints, S : IStoreSums>(H hits,
     SplitStore shape, uint index)
 {
     NoStoreLight light;
-    traceSeedRays(hits, uints, sums, light, frame, shape, index, 0u);
+    NoSplitChanges changes;
+    traceSeedRays(hits, uints, sums, light, frame, shape, index, 0u, changes);
 }
 
-// The same with the frames given from a change, or from a probe's taking or waking, within which
-// its ways take every ray (splitWayTakes), 0 for always.
-public void traceSeedRays<H : IRayHits, W : IStoreUints, S : IStoreSums, L : IStoreLight>(H hits, W uints, S sums, L light,
-    SplitFrame frame, SplitStore shape, uint index, uint rest)
+// The same with the frames given from a probe's taking or waking within which its ways take every
+// ray (splitWayTakes), 0 for always.
+public void traceSeedRays<H : IRayHits, W : IStoreUints, S : IStoreSums, L : IStoreLight, C : ISplitChanges>(H hits, W uints, S sums,
+    L light, SplitFrame frame, SplitStore shape, uint index, uint rest, C changes)
 {
     if (index >= shape.slots * SplitSeedRays)
         return;
@@ -3211,7 +3222,8 @@ public void traceSeedRays<H : IRayHits, W : IStoreUints, S : IStoreSums, L : ISt
     float3 origin = splitRayOrigin(frame, shape, p, n);
     uint draw = splitSeedOrder(frame, shape, cell);
     addSeenRay(hits, uints, sums, light, frame, shape, origin, n,
-        splitRayWay(n, draw, frame.frame * SplitSeedRays + index % SplitSeedRays), cell, rest);
+        splitRayWay(n, draw, frame.frame * SplitSeedRays + index % SplitSeedRays), cell, rest,
+        changes);
 }
 
 // Whether the rays of way of the probe of cascade at cell may cross a box of changes over the
@@ -3353,12 +3365,17 @@ public void keepSplitLight<W : IStoreUints, S : IStoreSums, L : IStoreLight, C :
     SplitStore laid = splitLaidOut(shape);
     uint marks = splitMarkAt(laid);
     uint bit = 1u << (index % 32u);
+    // A mark goes at the last frame of a turn, before the merge of that frame sets it anew where
+    // the way's merged light still holds light let go, and the ways let go in the turn stand as let
+    // go to that merge, so a mark stands a whole turn at least, for each way at rest to look at it
+    // once.
+    bool turn = frame.frame % SplitLookFrames == 0u;
     bool reads = false;
-    if (uints.load(marks + 1u) == frame.frame || taken)
+    if (splitMarksStand(uints, frame, marks) || taken)
     {
         uint holds = marks + 3u + index / 32u;
         uint read = holds + splitMarkWords(laid);
-        if ((uints.load(holds) & bit) != 0u)
+        if ((turn || taken) && (uints.load(holds) & bit) != 0u)
             uints.add(holds, 0u - bit);
         reads = (uints.load(read) & bit) != 0u;
         if (reads)
@@ -3369,7 +3386,8 @@ public void keepSplitLight<W : IStoreUints, S : IStoreSums, L : IStoreLight, C :
     bool fresh = taken || letGo;
     uint count = counts & ((1u << SplitCountBits) - 1u);
     uint stirred = splitStirredAt(laid) + index / 32u;
-    bool stirs = fresh || count > 0u;
+    bool stands = !fresh && (counts & SplitLetGoBit) != 0u && (frame.frame - 1u) % SplitLookFrames != 0u;
+    bool stirs = fresh || count > 0u || stands && turn;
     if (stirs != ((uints.load(stirred) & bit) != 0u))
         uints.add(stirred, stirs ? bit : 0u - bit);
     bool woken = uints.load(at + 9u) == frame.frame;
@@ -3461,7 +3479,7 @@ public void keepSplitLight<W : IStoreUints, S : IStoreSums, L : IStoreLight, C :
             sums.storeLight(summed + k, 0u);
         sums.storeRays(summed, 0u);
     }
-    if (letGo)
+    if (letGo || stands && turn)
         uints.store(marks, frame.frame + 1u);
     if (crosses)
         uints.store(marks + 2u, frame.frame + 1u);
@@ -3470,7 +3488,7 @@ public void keepSplitLight<W : IStoreUints, S : IStoreSums, L : IStoreLight, C :
         : held << SplitCountBits;
     if (changed && (window || held < SplitKeptRays))
         counted |= SplitChangedBit;
-    sums.storeRays(summed + 1u, counted | (letGo ? SplitLetGoBit : 0u));
+    sums.storeRays(summed + 1u, counted | (letGo || stands ? SplitLetGoBit : 0u));
     int sum = spread > 0.0 ? int(round(clamp(past / spread, -1.0, 1.0) * 127.0)) : 0;
     uint low = window && taking && (count == 0u || still) ? min(held, 0xFFu) : uint(sum) & 0xFFu;
     sums.storeRays(summed + 2u, (asuint(squares) & 0xFFFFFF00u) | low);
@@ -3810,10 +3828,10 @@ bool splitWayMerges<W : IStoreUints>(W uints, SplitFrame frame, SplitStore shape
     return false;
 }
 
-// Marks the way of the probe at entry of cascade whose merged light holds light a change let go at
-// the frame (splitMarkAt), its own where the way was let go (SplitLetGoBit), or where it lets
-// light through, one of the four ways within it of the probe above its rays go on to, which the
-// merge from the coarsest cascade down has marked before it.
+// Marks the way of the probe at entry of cascade whose merged light holds light a change let go in
+// the turn (splitMarkAt), its own where the way was let go (SplitLetGoBit), or where it lets light
+// through, one of the four ways within it of the probe above its rays go on to, which the merge
+// from the coarsest cascade down has marked before it.
 void markSplitMoved<W : IStoreUints, S : IStoreSums>(W uints, S sums, SplitFrame frame, SplitStore shape, uint key,
     uint entry, uint cascade, uint way, bool through)
 {

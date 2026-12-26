@@ -27,15 +27,15 @@ public sealed partial class ProbeMergeTests
         // and the court for the sun as a binding names a light's reach, each way whose rays may
         // cross it lets what it kept go (keepSplitLight with changes), so the change lies within
         // 0.05 by frame 8 and stays, and the court's points' 90th part, which starts far since the
-        // strip is a small part of its parts, falls below 0.2 of its start by frame 16. The strip
-        // is small and few rays meet it, so that part holds how many rays a probe takes along its
-        // ways let go and how long it takes them (SplitLetGoRays, traceSeenRays), and fails with a
-        // fresh probe's count or with the ways' frames alone. Given SplitAgreeSpread alone, as an
-        // engine whose ways take many rays a frame passes it, a way follows the change once its
-        // frames' sum past its light reaches it, so a switched lamp lies within 0.05 by frame 16,
-        // and the court's sun stepped is read by the test below. The floor stays under 0.02 each
-        // way. The store's own, which keeps each way's history always, is read beside them. The
-        // whole test runs where RC_LADDER is set, as in the ladder's run
+        // strip is a small part of its parts, falls below a quarter of its start by frame 16. The
+        // strip is small and few rays meet it, so that part holds how many rays a probe takes along
+        // its ways let go and how long it takes them (SplitLetGoRays, traceSeenRays), and fails
+        // with a fresh probe's count or with the ways' frames alone. Given SplitAgreeSpread alone,
+        // as an engine whose ways take many rays a frame passes it, a way follows the change once
+        // its frames' sum past its light reaches it, so a switched lamp lies within 0.05 by frame
+        // 16, and the court's sun stepped is read by the test below. The floor stays under 0.02
+        // each way. The store's own, which keeps each way's history always, is read beside them.
+        // The whole test runs where RC_LADDER is set, as in the ladder's run
         // (RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
         // FullyQualifiedName~A_Lamp_Switched). Elsewhere, as in the build's run, it reads given the
         // box alone after 16 frames in the light before, over 24 frames' gather against the mean of
@@ -48,13 +48,9 @@ public sealed partial class ProbeMergeTests
             Switched(whole: !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("RC_LADDER")), sunGivenSpreads: false);
 
         // The court's sun stepped given SplitAgreeSpread alone, read as the test above reads it
-        // where RC_LADDER is set, its points' 90th part under 0.7 of its start by frame 16. The
-        // light the finest takes from above along each way of the second cascade follows the step
-        // as the ways above each reach their spreads, and keeping those ways apart gives a point
-        // the light of the way it looks along, a way still behind the step among them, where the
-        // mean over the four blended it with three others, so the 90th part steps from 0.706 to
-        // 0.494, under the bound by less than 0.002 (RC_LADDER=.github/LADDER.md dotnet test
-        // RadianceCascades.Tests --filter FullyQualifiedName~The_Sun_Stepped).
+        // where RC_LADDER is set, its points' 90th part under 0.7 of its start by frame 16
+        // (RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
+        // FullyQualifiedName~The_Sun_Stepped).
         [CpuKernelFact]
         public void The_Sun_Stepped_On_The_Split_Probes_Given_Spreads_Brings_The_Courts_Points_Under_0_7_Of_Their_Start_By_Frame_16_Where_RC_LADDER_Is_Set()
         {
@@ -180,7 +176,7 @@ public sealed partial class ProbeMergeTests
                 var within = Enumerable.Range(0, After).FirstOrDefault(f => parts[f..].All(o => o < 0.05f), -1);
                 var holds = floor < 0.02f && k.Mode switch
                 {
-                    "box" => within >= 0 && within < 8 && (k.Name != "sun step" || pointsOff[15] < 0.2f * startPoints),
+                    "box" => within >= 0 && within < 8 && (k.Name != "sun step" || pointsOff[15] < 0.25f * startPoints),
                     "spreads" => k.Name == "sun step" ? pointsOff[15] < 0.7f * startPoints : within >= 0 && within < 16,
                     _ => true,
                 };

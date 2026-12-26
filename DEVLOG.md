@@ -8,8 +8,16 @@ names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit 
 
 ## 2026-12-25
 
+Done that day
+
+- Item 90 at `e9d2b40b`. A store that rests where nothing changes.
+
 Commits that day
 
+- `e9d2b40` A split store whose host binds the new forms sends rays and merges only for the ways
+  that need them once 128 frames have passed without a change, and a probe newly taken wakes the
+  probes above it. The README gives the store's size at the default shape as 842.8 MB in place of
+  802.0 MB.
 - `17c6a33` The points that see a probe of the split store send it 32 rays a frame together at most,
   four times that while it is new and eight times that along ways a change let go, so a view's rays
   follow its probes and not its pixels.
