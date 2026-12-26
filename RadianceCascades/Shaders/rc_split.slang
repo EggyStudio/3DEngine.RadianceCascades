@@ -439,9 +439,10 @@ public static const uint SplitAgeBins = 32u;
 // probe of the finest cascade go (keepSplitLight), 0 before any has.
 public static const uint SplitEntryUints = 12u;
 
-// The most rays a way keeps its light as the mean of at the frame finer cells of the field come to
-// hold its probe, where the cells before were as wide as its cascade's spacing (splitWakeKept).
-public static const float SplitWakeRays = 32.0;
+// The rays a way keeps its light as the mean of at the frame finer cells of the field come to hold
+// its probe, up to SplitKeptRays, where the cells before were as wide as its cascade's spacing
+// (splitWakeKept).
+public static const float SplitWakeRays = 512.0;
 
 // How many slots of the table a key's search passes along from its own before it gives up, which
 // at a table eight times the finest pool's slots is past any run a key meets but one built to meet
@@ -1178,17 +1179,17 @@ public void keepSplitProbes<F : IFieldVolume, W : IStoreUints>(F field, W uints,
 
 // The most rays a way of a probe of cascade keeps its light as the mean of at the frame finer cells
 // of the field come to hold the probe, where the finest before were width wide. The faces a field
-// gives lie off the world's by a share of its cells, so rays marched through cells of width lie
-// off by that share of width over the cascade's spacing, and a mean of rays off by a share is worth
-// about as many true rays as the square of one over it. So the count is SplitWakeRays, for cells
-// as wide as the spacing, times the square of the spacing over width, up to SplitKeptRays, and rays
-// taken through cells many times the spacing go whole. A mean started anew at every such frame
-// would flash as the eye walks, a way's light its first ray's alone where the rays before were
-// near right, so those taken through cells near the spacing stay in part.
+// gives lie off the world's by a share of its cells, so rays marched through cells many times the
+// cascade's spacing met other faces than the world's and go whole, and those marched through cells
+// up to about the spacing met the world's and all stay. Between the two the count falls with the
+// fourth power of the spacing over width, from SplitWakeRays where they are alike and up to
+// SplitKeptRays, so of the rays marched through cells twice the spacing enough stay that no new
+// ray moves a way by more than about a thirtieth. A mean of fewer would step as the eye walks and
+// the field's cells move with it, at a wall whose light before was near right.
 uint splitWakeKept(SplitStore shape, uint cascade, float width)
 {
     float share = splitSpacing(shape, cascade) / width;
-    return uint(min(SplitWakeRays * share * share, float(SplitKeptRays)));
+    return uint(min(SplitWakeRays * share * share * share * share, float(SplitKeptRays)));
 }
 
 // Has the ways of the probe of entry let go most of the rays they hold where finer cells of the

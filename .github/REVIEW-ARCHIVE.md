@@ -5,6 +5,50 @@ under its size.
 
 ## Items done
 
+105. **Further rays that do not end after a change.** Done at `810c0893`, pushed on 2026-12-26, its
+    run green on every job. Written on 2026-12-26 from an engine's readings of `57d007bb`, which no
+    engine takes before this is mended. In the view where its lamps came on, `traceSeenRays` takes
+    11.6 ms at 1080p 300 frames after the switch and 9.0 after 2,300, where it takes 3.95 once the
+    store is emptied. The settled light is the same, so the rays buy nothing there. At `e9d2b40b`
+    the three read 5.5, 4.4 and 3.9, so the asking cost 1.6 and 0.5 ms before item 96 too.
+
+    A way of the finest past its frames alone asks for all the points of its probe until it holds
+    256 rays (`SplitChangedBit`). A way that few of the points face gets a ray rarely, so it asks
+    for thousands of frames. In that view 56,469 of 491,520 ways still ask 2,300 frames after a
+    switch, 20,372 of them with fewer than 32 rays, and they stand on 12,545 of the 15,360 probes. A
+    way no ray reaches is not among them, since it stops at the last of its frames alone. Before
+    item 96 a point asked only where its own ray went that way. Item 96's bound on the rays, over 64
+    frames and past 128 in small rooms, did not show it.
+
+    The form taken bounds the asking by frames. The pool's entry keeps the frame at which a change
+    last let one of its ways go, and only the finest cascade's points send further rays, for 64
+    frames from it (`SplitAskFrames`). Which ways take them is drawn as before. A form in which all
+    of a probe's points ask within those frames sends 16 and 22% more rays over 64 frames, past item
+    96's bound of 15%, and is not taken.
+
+    In the module's scene, never changed, 7,585 rays a frame are sent. At `58510b4c` a switch leaves
+    8,661 after 200 frames and 7,588 after 2,300. With the form it is 7,589 after 96 and 7,585 from
+    then on. The light lies within 0.13% of `58510b4c`'s at every frame read from 8 to 512. In the
+    engine's view the trace takes 3.95 ms 300 and 2,300 frames after a switch and 3.95 with the
+    store emptied, and the settled light of three views is the same.
+
+    The grain was read in an engine's still view after one switch, as the share of its squares more
+    than 5% off the settled light at 64, 128, 300 and 1,000 frames. It is 0.0018, 0.0021, 0.0010 and
+    0.0003, where `58510b4c` reads 0.0012, 0.0011, 0.0006 and 0.0004 at the higher of two starts.
+    The bound at 300 frames is 0.01, so a bound of 128 frames on the asking is not needed. The trace
+    takes 3.95 ms there 300 and 2,300 frames after the switch, where `58510b4c` takes 11.66 and 9.1.
+
+    In the room never lit before, awake, the rays come within 2% of the store never changed by frame
+    87 at a reach of 4 and by frame 77 at 1.2, where `57d007bb` still sends 4.6 and 2.5% more at
+    frame 256. At the reaches of 1.25 and 2 the light lies within 0.04% of `57d007bb`'s and the lean
+    within its standard error.
+
+    One of item 96's bounds is replaced. It asked for fewer rays than `fb4ca3f7` past frame 128, and
+    at rest the form sends 14, 24 and 31% more there, since rays that came between frames 65 and 128
+    now come later. The bound that counts is the sum. From frame 65 to 512 the form sends 5% fewer
+    than `57d007bb` and 8 to 10% fewer than `fb4ca3f7` at the two shorter reaches. So the bound
+    reads that a form sends no more rays over frames 65 to 512 together than the form before it.
+
 102. **A larger pool for the fourth cascade.** Done at `58510b4c`, pushed on 2026-12-26, its run
     green on every job. Written on 2026-12-26 from an engine's readings. Its scene of a floor and a
     wall across the field's end asks for 1,041 probes of the fourth cascade where its pool holds

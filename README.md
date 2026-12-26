@@ -330,25 +330,28 @@ finds the probes it left still standing as it comes back. Handed the field the r
 has the ways of a probe let go most of the rays they hold at the frame finer cells of the field come
 to hold its place than any that have. A probe seen from far off fills its ways through the wide
 cells of a coarse cascade, whose faces lie off the world's by up to a cell, and the mean over its
-rays would carry that light through hundreds of frames after the eye has come near. A way keeps its
-light as the mean of 32 of its rays at most, times the square of its cascade's spacing over the
-width of the cells before (`splitWakeKept`), so rays that were far off go whole and those that were
-near right stay in part, and a point's light holds as the eye walks. An entry of a pool takes 12
-uints (`SplitStoreShape.EntryUints`), its key, the frames it was asked for and taken, the place of
-its seed, its cell along each axis, its seed's normal, the width of the finest cells that have held
-it, the frame finer ones last came to, the rays a way kept there and the frame a change last let one
-of its ways go. Since the width is kept, an eye walking to and fro over a cascade's edge lets the
-rays go once. A wall, the floor before it and the side wall by it lie 0.099 of their trace from it
-at the mean 16 frames after the eye has come beside them from 32 units off, and 0.064 after 64
-(`dotnet test RadianceCascades.Tests --filter FullyQualifiedName~A_Wall_First_Seen_From_Far_Off`),
-where the pass handed no field leaves them 0.437 and 0.298 (by readings not committed). Each pool
-keeps room for twice the probes taken in it the frame before and for a sixteenth of its entries, and
-keeps every probe asked for the frame before. The table holds eight slots for each of the finest
-pool's entries, so the pools' entries fill under two fifths of it from 1,024 slots, since a probe
-whose key meets every slot its search passes held by other keys as `keepSplitProbes` puts it back is
-let go though asked for. The finest pool keeps its seeds in the room its seen points' probes leave,
-so where it presses the seeds go first, and takes an entry for a seed only where the pool would keep
-it at the next frame (`takeSeedAsks`), since seeds taken past that would be shed there and the room
+rays would carry that light through hundreds of frames after the eye has come near. A way whose
+light was gathered through wider cells keeps fewer of those rays, all of them where the cells were
+up to about as wide as its cascade's spacing, 32 where they were twice as wide, 2 at four times and
+none past that (`splitWakeKept`, 512 times the fourth power of the spacing over the width,
+`SplitKeptRays` at most). So the rays of a probe seen from far off go whole. Near the eye the cells
+before were fine enough for a wall's light to be near right, and a mean of fewer rays would step as
+the eye walks and the field moves with it. An entry of a pool takes 12 uints
+(`SplitStoreShape.EntryUints`), its key, the frames it was asked for and taken, the place of its
+seed, its cell along each axis, its seed's normal, the width of the finest cells that have held it,
+the frame finer ones last came to, the rays a way kept there and the frame a change last let one of
+its ways go. Since the width is kept, an eye walking to and fro over a cascade's edge lets the rays
+go once. A wall, the floor before it and the side wall by it lie 0.099 of their trace from it at the
+mean 16 frames after the eye has come beside them from 32 units off, and 0.064 after 64 (`dotnet
+test RadianceCascades.Tests --filter FullyQualifiedName~A_Wall_First_Seen_From_Far_Off`), where the
+pass handed no field leaves them 0.437 and 0.298 (by readings not committed). Each pool keeps room
+for twice the probes taken in it the frame before and for a sixteenth of its entries, and keeps
+every probe asked for the frame before. The table holds eight slots for each of the finest pool's
+entries, so the pools' entries fill under two fifths of it from 1,024 slots, since a probe whose key
+meets every slot its search passes held by other keys as `keepSplitProbes` puts it back is let go
+though asked for. The finest pool keeps its seeds in the room its seen points' probes leave, so
+where it presses the seeds go first, and takes an entry for a seed only where the pool would keep it
+at the next frame (`takeSeedAsks`), since seeds taken past that would be shed there and the room
 their takes add would shed the rest, so the seeds would be taken and shed by turns. `askSeenProbes`
 asks for the probe of the finest cascade each seen point adds its rays to, the nearest of the eight
 about it that it sees from where its rays start, or the nearest of all where it sees none
@@ -801,14 +804,14 @@ FullyQualifiedName~SplitStoreTests`).
 
 Walked along the corridor as the dense levels are, 4 frames at each quarter step after 256 at the
 first eye, in a store of 8,192 slots to the finest pool and 6 cascades, 554.0 MB, a fixed point's
-light on the split probes steps 0.034 of its mean at worst and 0.006 at the 99th part at an engine's
+light on the split probes steps 0.011 of its mean at worst and 0.005 at the 99th part at an engine's
 configuration, against the dense levels' 3.558 and 1.299, and 0.006 and 0.001 at the module's, the
 rays' noise alone moving it between readings with the eye still 0.003 and 0.002 at both. A point
 reads the same probes and the same chain above them from every eye, and their sight of it is read
 from the rays they hold rather than marched through the field, so at the module's configuration it
 steps by little past the rays' noise. At an engine's, whose field snaps about the eye, the wall's
 point 1.5 high and half a unit past the gap in the roof steps the most, as the eye comes to 8.5 from
-it along the corridor, past the 0.012 the whole walk's test holds there. At the last eye the store
+it along the corridor, within the 0.012 the whole walk's test holds there. At the last eye the store
 stands 7,665, 2,316, 684, 150, 52 and 28 probes by cascade at an engine's configuration, 6,129 of
 the finest asked for at its last frame and the others kept from the eyes before, each of those asked
 for taking 4.5 rays a frame at the mean, those taken within its last 16 frames four for each of

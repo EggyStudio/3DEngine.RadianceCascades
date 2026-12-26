@@ -512,11 +512,13 @@ public sealed partial class ProbeMergeTests
             // rays' hits move with them, a probe's sight of a point is read from the rays it holds,
             // and the merge's march across the gap to each probe above passes a surface met near
             // the gap's start, which a coarser cascade of the field meets where a finer one does
-            // not, so a point there moves between steps by about the rays' noise too. The test
-            // holds each at its reading, the step under the dense levels' 3.558 and 1.299, and the
-            // merge's eight probes, each beside the one a probe's rays go to lending a way by how
-            // near its share let through lies to that one's, keep the step while the ladder's room
-            // under the lintel takes little of the light past the lintel's edge
+            // not, so a point there moves between steps by about the rays' noise too. Where a finer
+            // cascade of the field comes to hold a probe, its ways keep enough of the rays they
+            // took through the coarser one (splitWakeKept) that no point steps past it there. The
+            // test holds each at its reading, the step under the dense levels' 3.558 and 1.299, and
+            // the merge's eight probes, each beside the one a probe's rays go to lending a way by
+            // how near its share let through lies to that one's, keep the step while the ladder's
+            // room under the lintel takes little of the light past the lintel's edge
             // (RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
             // FullyQualifiedName~The_Ladder). The whole walk runs where RC_LADDER is set, as in the
             // ladder's run, in 29 minutes on a desktop (RC_LADDER=.github/LADDER.md dotnet test
@@ -531,7 +533,7 @@ public sealed partial class ProbeMergeTests
             var whole = !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("RC_LADDER"));
             var bounds = whole
                 ? new[] { (Configuration.Engine, 0.012f, 0.008f, 0.016f, 0.009f), (Configuration.Module, 0.011f, 0.006f, 0.01f, 0.007f) }
-                : new[] { (Configuration.Engine, 0.045f, 0.026f, 0.048f, 0.038f), (Configuration.Module, 0.038f, 0.019f, 0.046f, 0.027f) };
+                : new[] { (Configuration.Engine, 0.025f, 0.016f, 0.027f, 0.020f), (Configuration.Module, 0.015f, 0.010f, 0.025f, 0.017f) };
             var read = new (string Said, bool Holds)[bounds.Length];
             Parallel.For(0, bounds.Length, j =>
             {

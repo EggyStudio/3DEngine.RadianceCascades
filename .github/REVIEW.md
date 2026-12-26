@@ -1,16 +1,17 @@
 # Review
 
-Reviewed up to `58510b4c`, item 102, its run green on every job. The head before this one stands in
+Reviewed up to `810c0893`, item 105, its run green on every job. The head before this one stands in
 REVIEW-ARCHIVE.md under Earlier wordings.
 
 ## Now
 
 The cascades come before everything else in both engines (the direction of 2026-11-25). On
 2026-12-25 item 75 pauses and the split is made fast, by Decisions 13 and 14. Item 90 is done at
-`e9d2b40b`, item 93 at `fb4ca3f7`, item 96 at `57d007bb` and item 102 at `58510b4c`. The order from
-here is item 105, item 100, item 101, item 99, item 104, item 103, item 98, item 92, item 95, item
-97, item 68 and item 91. No engine takes a commit past `e9d2b40b` before item 105 is done. The
-orders before it stand in REVIEW-ARCHIVE.md under Orders of the work and Earlier wordings.
+`e9d2b40b`, item 93 at `fb4ca3f7`, item 96 at `57d007bb`, item 102 at `58510b4c` and item 105 at
+`810c0893`. The order from here is item 100, item 101, item 104, item 106, item 99, item 103, item
+98, item 92, item 95, item 97, item 68 and item 91. An engine goes from `e9d2b40b` to `810c0893` or
+later and to none between them. The orders before it stand in REVIEW-ARCHIVE.md under Orders of the
+work and Earlier wordings.
 
 3. **The code's move.** The source is 3DEngine's Rendering/Lighting and Shaders and the bridge's
 render graph, each engine keeping its own resource binding, Slang compiling to SPIR-V for 3DEngine
@@ -954,17 +955,19 @@ pointer. One commit an engine, after item 3's first part.
     start, so it is right light that comes too fast: a woken way keeps 8 of its up to 256 rays, and
     each new ray then counts a ninth. No pool refuses a probe on that walk.
 
-    In trial, a way keeps 32 rays in place of 8 where the cells were only twice as wide as the
-    probes' spacing. The far wall first seen from far off then reads the same to four digits. It is
-    taken if the walk steps by no more than 0.012, that wall reads no worse than 0.099 of the trace
-    at frame 16 and 0.064 at frame 64, and a lamp's or a sun's change comes as fast.
+    The form taken goes by how much coarser the light was gathered. A way let go for finer cells
+    keeps as many rays as 512 times the fourth power of its cascade's spacing over the width of the
+    cells its light was gathered in, and 256 at most: 256 up to about the spacing, 32 at twice it
+    and 2 at four times. On the whole walk of 64 steps the largest step is then 0.0111, 0.0102,
+    0.0100 and 0.0093 at rest and 0.0107, 0.0106, 0.0074 and 0.0070 awake, under the bound of 0.012,
+    where it was 0.034. The far wall first seen from far off reads 0.099 of the trace at frame 16
+    and 0.064 at frame 64, as before.
 
-    It holds once every step of the whole walk lies within 0.012 at rest and awake, and the row for
-    the wake by finer cells reads no worse. The short walk's bound comes down to what is then read,
-    so that the build sees the next one. Until then the whole walk's row fails and is named so, its
-    bound stays, and the README gives the walk's figures as they are. A host does not rest by
-    default before this item is done. The whole walk is run again at each commit that touches the
-    split store or the field.
+    It holds once the whole walk reads the same on `810c0893`, at rest and awake, the bound of 0.012
+    left as it is and the suite whole. The short walk's bounds come down, from 0.045 to 0.025 at an
+    engine's configuration and from 0.038 to 0.015 at the module's, and the short walk fails on the
+    code before the form. A host does not rest by default before this item and item 92 are done. The
+    whole walk is run again at each commit that touches the split store or the field.
 
 101. **Light that does not come back to a probe no point asks for.** Written on 2026-12-26 from an
     engine's readings at its door. After its lamps went off and on, 10,409 of the finest probes
@@ -989,15 +992,18 @@ pointer. One commit an engine, after item 3's first part.
     here asks for, in a row that fails without the mend. The rows for a change's marks and for a
     probe asked for again within 32 frames read as before.
 
-    In trial, a dark probe that no point asks for is given back, and the next hit asks for a new
-    one. No probe is dark then. The hits ask for 380 seeds of 32 rays each, 29,000 rays a frame
-    against 18,000 today and 25,000 where the eye never moved. A form whose seeds send fewer rays is
-    read beside it.
+    The first mend is taken, with the seeds' 32 rays as they are. It is one condition in the keep,
+    by the frame a change let a way of the probe go, which item 105's uint holds, so it needs no new
+    uint and no new write. In trial, 128 frames after the lamp is back and at the mean of two draws,
+    no probe is dark and the wall's four quarters lie 0.32%, 0.45% and 0.22% under and 0.22% over a
+    store whose eye never moved. On the code before they lie 1.23%, 0.93%, 0.62% and 0.04% under it.
+    The rays over those frames are 9% more than that store sends.
 
-    The form is held against a store whose eye never moved, part by part. It is taken if no probe is
-    dark, each part of the wall lies within 0.5% of that store or within the spread of its draws at
-    frame 128, and the rays over the 128 frames after the change stay within 15% of what that store
-    sends.
+    The bound is 0.5% a quarter at the mean of two draws. Draw by draw a quarter lies up to 0.78%
+    off, and so does a store that never moved and saw the switch, by 0.75%. The trial counted a
+    change's marks too, so the room is read again on the form to be committed. An engine reads its
+    door with it: no finest probe left dark after the lamps went off and on, and the middle square
+    within 0.1% of a store emptied at that moment.
 
 103. **A probe whose parent the pool refused.** Written on 2026-12-26 from item 102's readings. A
     scene can always ask for more probes than a pool holds. In the same scene with the rays marching
@@ -1029,42 +1035,20 @@ pointer. One commit an engine, after item 3's first part.
     first faces took or in those the turn asked for. Every reading taken after a cut or a turn may
     carry it, so the ones an item rests on are named with the cause. The mend's conditions come with
     that.
+106. **Seeds that send fewer rays.** Written on 2026-12-27 from item 101's readings. A probe that
+    holds a seed sends 32 rays a frame for as long as the seed stands. In that item's room, seeds
+    that send 32 for 16 frames and 16 after bring the rays from between 26,700 and 29,400 a frame to
+    between 16,400 and 19,400, and the wall's four quarters lie as near the store whose eye never
+    moved: 0.35%, 0.47% and 0.22% under and 0.20% over. Seeds of 8 miss two quarters, at 0.67% and
+    0.52%.
 
-105. **Further rays that do not end after a change.** Written on 2026-12-26 from an engine's
-    readings of `57d007bb`, which no engine takes before this is mended. In the view where its lamps
-    came on, `traceSeenRays` takes 11.6 ms at 1080p 300 frames after the switch and 9.0 after 2,300,
-    where it takes 3.95 once the store is emptied. The settled light is the same, so the rays buy
-    nothing there. At `e9d2b40b` the three read 5.5, 4.4 and 3.9, so the asking cost 1.6 and 0.5 ms
-    before item 96 too.
+    This changes every store in every frame and not the one a change left dark, so it is read by
+    itself. First comes how many of an engine's rays its seeds send, at the door and in Sponza's
+    three views. Where that is under a tenth, the item closes with the figure.
 
-    A way of the finest past its frames alone asks for all the points of its probe until it holds
-    256 rays (`SplitChangedBit`). A way that few of the points face gets a ray rarely, so it asks
-    for thousands of frames. In that view 56,469 of 491,520 ways still ask 2,300 frames after a
-    switch, 20,372 of them with fewer than 32 rays, and they stand on 12,545 of the 15,360 probes. A
-    way no ray reaches is not among them, since it stops at the last of its frames alone. Before
-    item 96 a point asked only where its own ray went that way. Item 96's bound on the rays, over 64
-    frames and past 128 in small rooms, did not show it.
-
-    The form taken bounds the asking by frames. The pool's entry keeps the frame at which a change
-    last let one of its ways go, and only the finest cascade's points send further rays, for 64
-    frames from it (`SplitAskFrames`). Which ways take them is drawn as before. A form in which all
-    of a probe's points ask within those frames sends 16 and 22% more rays over 64 frames, past item
-    96's bound of 15%, and is not taken.
-
-    In the module's scene, never changed, 7,585 rays a frame are sent. At `58510b4c` a switch leaves
-    8,661 after 200 frames and 7,588 after 2,300. With the form it is 7,589 after 96 and 7,585 from
-    then on. The light lies within 0.13% of `58510b4c`'s at every frame read from 8 to 512. In the
-    engine's view the trace takes 3.95 ms 300 and 2,300 frames after a switch and 3.95 with the
-    store emptied, and the settled light of three views is the same.
-
-    Still to read is the grain: that view, still, after one switch, at 64, 128, 300 and 1,000 frames
-    beside `58510b4c`, as the share of its squares more than 5% off the settled light and the
-    largest step between two frames. At 300 frames the share lies under 0.01 or no higher than
-    `58510b4c`'s. Otherwise 128 frames is read next.
-
-    It holds when that is read, the rays a frame past the bound lie within 2% of the store never
-    changed, item 96's four bounds still hold, the never-lit room and the reaches of 1.25 and 2 read
-    no worse, and a test counts the rays long after one change and after two that follow each other.
+    It holds when no rung of the ladder and no part of the closed room lies farther from the traced
+    light by more than its spread, the whole walk stays under 0.012, the settled light's grain rises
+    in no row by more than its spread, and an engine's trace takes less time for it.
 
 ## Verdicts
 

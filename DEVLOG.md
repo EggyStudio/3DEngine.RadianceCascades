@@ -14,9 +14,13 @@ Done that day
 - Item 94 at `fb4ca3f7`. Changes told to a store that keeps its probes without a field.
 - Item 96 at `57d007bb`. Points that count unequally while a way fills.
 - Item 102 at `58510b4c`. A larger pool for the fourth cascade.
+- Item 105 at `810c0893`. Further rays that do not end after a change.
 
 Commits that day
 
+- `810c089` A probe of the finest cascade asks its seen points for further rays only within 64
+  frames of the change that last let a way of it go, where ways that few of the points face kept it
+  asking for every point's rays over hundreds of frames until they held their own.
 - `58510b4` The fourth cascade's pool holds a quarter more probes than the scene that asks it for
   the most, a long floor with a wall along it, where a pool a hundredth short of that refused some
   of its takes at every frame and left patches of the wall dark.
