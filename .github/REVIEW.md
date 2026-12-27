@@ -1,6 +1,6 @@
 # Review
 
-Reviewed up to `52db539d`, item 100, its run green on every job. The head before this one stands in
+Reviewed up to `4198a0de`, item 101, its run green on every job. The head before this one stands in
 REVIEW-ARCHIVE.md under Earlier wordings.
 
 ## Now
@@ -8,12 +8,12 @@ REVIEW-ARCHIVE.md under Earlier wordings.
 The cascades come before everything else in both engines (the direction of 2026-11-25). On
 2026-12-25 item 75 pauses and the split is made fast, by Decisions 13 and 14. Item 90 is done at
 `e9d2b40b`, item 93 at `fb4ca3f7`, item 96 at `57d007bb`, item 102 at `58510b4c`, item 105 at
-`810c0893` and item 100 at `52db539d`. The order from here is item 101, item 104, item 106, item 99,
-item 103, item 98, item 92, item 95, item 97, item 68 and item 91. The corridor's whole walk is run
-at each commit that touches the split store or the field, its largest step under 0.012. A host does
-not rest by default before item 92 is done. An engine goes from `e9d2b40b` to `810c0893` or later
-and to none between them. The orders before it stand in REVIEW-ARCHIVE.md under Orders of the work
-and Earlier wordings.
+`810c0893`, item 100 at `52db539d` and item 101 at `4198a0de`. The order from here is item 104, item
+107, item 106, item 99, item 103, item 98, item 92, item 95, item 97, item 68 and item 91. The
+corridor's whole walk is run at each commit that touches the split store or the field, its largest
+step under 0.012. A host does not rest by default before item 92 is done. An engine goes from
+`e9d2b40b` to `810c0893` or later and to none between them. The orders before it stand in
+REVIEW-ARCHIVE.md under Orders of the work and Earlier wordings.
 
 3. **The code's move.** The source is 3DEngine's Rendering/Lighting and Shaders and the bridge's
 render graph, each engine keeping its own resource binding, Slang compiling to SPIR-V for 3DEngine
@@ -919,11 +919,11 @@ pointer. One commit an engine, after item 3's first part.
     At the door at 1920 by 1080, 100 frames after a plain cut, the merges take 6.1 ms and the
     facings 3.1. Where the store is emptied at the cut they take 4.9 and 2.3, so the probes left
     behind cost 2 ms. The 2.7 and 1.2 ms of a lamp put off and on are no yardstick, since many
-    probes are then never lit again (item 101). The merges' time follows the groups of 64 threads
-    that hold at least one way that merges: 0.67 ms, 0.50 more for each thousand such groups at the
-    finest and 0.053 for each thousand above, which fits 18 readings within 0.05 ms. After the cut
-    7,700 of the finest's 8,192 groups hold one, with about 30 of their 64 threads each. So 3.9 of
-    the 6.1 ms go to the finest's groups, half of them empty threads.
+    probes were then never lit again, which item 101 mends. The merges' time follows the groups of
+    64 threads that hold at least one way that merges: 0.67 ms, 0.50 more for each thousand such
+    groups at the finest and 0.053 for each thousand above, which fits 18 readings within 0.05 ms.
+    After the cut 7,700 of the finest's 8,192 groups hold one, with about 30 of their 64 threads
+    each. So 3.9 of the 6.1 ms go to the finest's groups, half of them empty threads.
 
     A pass with a thread for each way of the finest writes the ways that merge (`splitWayMerges`)
     into a list, and the merge into the finest is dispatched by the list's count. By the fit that
@@ -934,58 +934,12 @@ pointer. One commit an engine, after item 3's first part.
     It is taken if the light is the same to the bit, over a cut, a walk and a lamp switched, at rest
     and awake, and an engine reads the merges at its door after a plain cut at least 1 ms cheaper
     and no view dearer by more than 0.1 ms. If not, it is left and its figures are written here. A
-    host binds one buffer more and a dispatch by count. It comes after item 101, which changes how
-    many ways merge.
+    host binds one buffer more and a dispatch by count. Items 101 and 104 change how many ways
+    merge, so the groups that hold one are counted again before the trial.
 
     The light pass runs over a pool's empty entries too: pools 27% larger took 0.25 to 0.28 ms more
     there in a scene that refuses nothing, and the merges 0.11 to 0.12. If the list is taken, the
     same is tried for the light pass, by the ways that hold rays, under the same two conditions.
-
-101. **Light that does not come back to a probe no point asks for.** Written on 2026-12-26 from an
-    engine's readings at its door. After its lamps went off and on, 10,409 of the finest probes
-    stood and were never lit again. Against a store emptied at that moment the middle square of the
-    picture is 0.6% darker, its darkest twentieth 1.5%, and 1.4% of its squares are more than 5%
-    darker, still so 1,360 frames after. Two emptied stores lie within 0.03% of each other.
-
-    A probe that a seen point once took and none asks for takes no rays. `splitHitLight` counts it
-    as standing though it holds no light, and `askHitProbe` then asks for no seed, since one is
-    asked for only where none of the eight probes stands. So the hits beside it read nothing and ask
-    for nothing. A room of the module's shows it: with a lamp put off and on behind the eye, 315 of
-    some 2,300 probes hold no light 128 frames after the lamp is back, and the wall in view lies
-    about 0.5% darker for it. The rest of what that wall lacks against a room never switched is that
-    room's own fault, item 104.
-
-    Two mends, the simpler taken. In the first the keep gives back a finest probe that no point asks
-    for and that holds no seed and no light, once the change's marks on it have ended, so the hits
-    find none standing and ask for a seed. The merges and the facings then pass over it too. In the
-    second a hit whose standing probes hold no light along any way asks for a seed as if none stood.
-
-    It holds when a lamp put off and on out of the points' view leaves the light the last paragraph
-    here asks for, in a row that fails without the mend. The rows for a change's marks and for a
-    probe asked for again within 32 frames read as before.
-
-    The first mend is taken, with the seeds' 32 rays as they are. It is one condition in the keep,
-    by the frame a change let a way of the probe go, which item 105's uint holds, so it needs no new
-    uint and no new write.
-
-    It is judged against a store that saw the second view from its first frame and whose lamp was
-    switched at the same frames, since a switch alone moves a store's light for a while and no mend
-    of the dark probes can give that back. 128 frames after the lamp is back, at the mean of two
-    draws, no finest probe is dark, where the code before leaves 315 in each. The wall's four
-    quarters lie 0.12%, 0.52% and 0.33% under that store and 0.18% over it, and the second 0.64%
-    under at 256 frames. The bound asked for was 0.5%, so one quarter misses it.
-
-    A form that also counts a change's marks holds that bound, at 0.32% over, 0.25% and 0.14% under
-    and 0.30% over. It sends 1.37 times the plain one's rays over those frames and needs a
-    thirteenth uint an entry, and under a lamp that moves at every frame its marks could give probes
-    back again and again. A quarter of a percent on one part of a wall is not seen, and the rays of
-    a change are, so the plain mend is committed with its miss named. Its row asks for no finest
-    probe left dark, which fails without the mend, and for each quarter within 1%.
-
-    An engine reads its door with it: no finest probe left dark after the lamps went off and on, and
-    the middle square within 0.1% of a store emptied at that moment. Where the door misses that, or
-    a quarter lies more than 1% under once item 104 is mended, the form that counts the marks is
-    taken up as an item of its own.
 
 103. **A probe whose parent the pool refused.** Written on 2026-12-26 from item 102's readings. A
     scene can always ask for more probes than a pool holds. In the same scene with the rays marching
@@ -1044,7 +998,9 @@ pointer. One commit an engine, after item 3's first part.
     lie within 1.5% of the store that saw both views from 32 frames after the turn and within 1% at
     1,000. The row for a pool that is full, the row for an eye that turns away and back and the
     whole walk's step read as before, and faces turned into view settle in no more frames. The rays
-    a frame are named beside it.
+    a frame are named beside it. Item 101's row, a lamp put off and on behind the eye, is read with
+    it too, and where a quarter of its wall then lies more than 1% under, the form that counts a
+    change's marks becomes an item of its own.
 
     Readings that rest on a turn carry the excess. The module's row for faces turned into view
     measures against the turned store's own later light, so with this item it measures against a
@@ -1069,6 +1025,34 @@ pointer. One commit an engine, after item 3's first part.
     It holds when no rung of the ladder and no part of the closed room lies farther from the traced
     light by more than its spread, the whole walk stays under 0.012, the settled light's grain rises
     in no row by more than its spread, and an engine's trace takes less time for it.
+
+107. **A probe refused a place takes one the view does not ask for.** Written on 2026-12-27 from an
+    engine's readings. After a cut the finest pool has 1,024 entries free while the new view asks
+    for up to 2,832 more. The probes refused stand from the frame after, so in the first frame three
+    to four tenths of the lit squares of 8 pixels hold under half their settled light. With the form
+    here none does at one cut and at most three in 29,500 at the other. The slowest frame about the
+    cut takes 0.3 to 0.4 ms more in one reading, and a still view costs no more.
+
+    `askSplitProbe` writes a refused key into the free list past its free entries, where nothing is
+    kept. `askCascadeProbes`, the next pass, serves each such key by one thread, which tries a
+    bounded number of entries picked by a mix of the key. It takes one that nobody asked for at the
+    frame or for the frame after. In the finest pool the later tries also take one that no seen
+    point asks for, since the view before asked ahead for all of its probes in its last frame, and
+    without them 4 to 5% of the squares stay dark at one cut. The old key's slot is emptied, and the
+    new probe asks for its probe above. No binding, buffer, push byte or pass is added.
+
+    Three things are settled in the module. Two threads never hold one entry: a claim by the key
+    alone lets a second thread take in a coarser pool what the first claimed and has not yet marked
+    asked for, so the claim there goes by the uint of the last ask. A probe asked for ahead that no
+    seen point asks for may still be one the gather or a merge of the frame reads, so the walk is
+    read with a pool small enough to refuse. And the pass returns at once for the coarsest cascade,
+    so its refusals are served too, or a row shows it refuses none.
+
+    It holds when, with a full pool and a second view that asks for more probes than are free, every
+    probe asked for stands in that frame, none a seen point asked for loses its place, and each
+    entry standing belongs to one key. The whole walk stays under 0.012, with the pool as it is and
+    with the small one, an eye that turns away and back reads as before, and a still view reads the
+    same light. It comes after item 104, since both decide which probes stand after a turn.
 
 ## Verdicts
 

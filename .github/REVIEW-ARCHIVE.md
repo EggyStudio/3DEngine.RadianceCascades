@@ -5,6 +5,53 @@ under its size.
 
 ## Items done
 
+101. **Light that does not come back to a probe no point asks for.** Done at `4198a0de`, pushed on
+    2026-12-27, its run green on every job. Written on 2026-12-26 from an engine's readings at its
+    door. After its lamps went off and on, 10,409 of the finest probes stood and were never lit
+    again. Against a store emptied at that moment the middle square of the picture is 0.6% darker,
+    its darkest twentieth 1.5%, and 1.4% of its squares are more than 5% darker, still so 1,360
+    frames after. Two emptied stores lie within 0.03% of each other.
+
+    A probe that a seen point once took and none asks for takes no rays. `splitHitLight` counts it
+    as standing though it holds no light, and `askHitProbe` then asks for no seed, since one is
+    asked for only where none of the eight probes stands. So the hits beside it read nothing and ask
+    for nothing. A room of the module's shows it: with a lamp put off and on behind the eye, 315 of
+    some 2,300 probes hold no light 128 frames after the lamp is back, and the wall in view lies
+    about 0.5% darker for it. The rest of what that wall lacks against a room never switched is that
+    room's own fault, item 104.
+
+    Two mends, the simpler taken. In the first the keep gives back a finest probe that no point asks
+    for and that holds no seed and no light, once the change's marks on it have ended, so the hits
+    find none standing and ask for a seed. The merges and the facings then pass over it too. In the
+    second a hit whose standing probes hold no light along any way asks for a seed as if none stood.
+
+    It holds when a lamp put off and on out of the points' view leaves the light the last paragraph
+    here asks for, in a row that fails without the mend. The rows for a change's marks and for a
+    probe asked for again within 32 frames read as before.
+
+    The first mend is taken, with the seeds' 32 rays as they are. It is one condition in the keep,
+    by the frame a change let a way of the probe go, which item 105's uint holds, so it needs no new
+    uint and no new write.
+
+    It is judged against a store that saw the second view from its first frame and whose lamp was
+    switched at the same frames, since a switch alone moves a store's light for a while and no mend
+    of the dark probes can give that back. 128 frames after the lamp is back, at the mean of two
+    draws, no finest probe is dark, where the code before leaves 315 in each. The wall's four
+    quarters lie 0.12%, 0.52% and 0.33% under that store and 0.18% over it, and the second 0.64%
+    under at 256 frames. The bound asked for was 0.5%, so one quarter misses it.
+
+    A form that also counts a change's marks holds that bound, at 0.32% over, 0.25% and 0.14% under
+    and 0.30% over. It sends 1.37 times the plain one's rays over those frames and needs a
+    thirteenth uint an entry, and under a lamp that moves at every frame its marks could give probes
+    back again and again. A quarter of a percent on one part of a wall is not seen, and the rays of
+    a change are, so the plain mend is committed with its miss named. Its row asks for no finest
+    probe left dark, which fails without the mend, and for each quarter within 1%.
+
+    An engine reads its door with it: no finest probe left dark after the lamps went off and on, and
+    the middle square within 0.1% of a store emptied at that moment. Where the door misses that, or
+    a quarter lies more than 1% under once item 104 is mended, the form that counts the marks is
+    taken up as an item of its own.
+
 100. **The walk's step past the gap in the roof.** Done at `52db539d`, pushed on 2026-12-27, its run
     green on every job. Written on 2026-12-26 from item 96's readings. Along the corridor's whole
     walk at an engine's configuration, a point on the wall at x 1.5 and 1.5 high, half a unit past

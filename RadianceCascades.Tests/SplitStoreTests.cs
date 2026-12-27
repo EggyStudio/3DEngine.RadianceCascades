@@ -975,6 +975,96 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
     }
 
     [CpuKernelFact]
+    public void A_Split_Probe_Above_That_Seeds_Alone_Led_To_Keeps_Few_Of_Their_Rays_And_Stands_As_Long_As_They_Do()
+    {
+        // The lit corridor seen on one side of its middle for 8 frames, the finest probes of the
+        // other side standing as seeds, their first frame's rays the only ones they hold. Then the
+        // eye turns to a part of that other side and no hit asks for a seed. The probes above that
+        // the points in view now lead to, which seeds alone led to before, keep their light as the
+        // mean of SplitFedRays at most at that frame, since it is the seeds'. Those no point leads
+        // to stand while their seeds do, though no hit asks for one, since a hit that meets a seed
+        // again reads the light it merged from them. Once the seeds are let go they are gone too,
+        // though the merge of the probes about them reads them, while those the first side's
+        // points led to stand on for an eye that turns back. Where the pools above are full of
+        // probes asked for later than they were, those above the seeds stand on and the others go.
+        var all = CorridorFaces();
+        float[] Between(float low, float high) => [.. Enumerable.Range(0, all.Length / 8).Where(i => all[8 * i] >= low && all[8 * i] <= high).SelectMany(i => all.Skip(8 * i).Take(8))];
+        var (first, second) = (Between(-12, -1), Between(4, 8));
+        var eye = new Vector3(0, 1.5f, 0);
+        var store = new Store(Shape, [.. CorridorLitBoxes]) { FreshFrames = 16 };
+        var pool = store.Layout()[5];
+        Span<uint> Entry(int e) => store.Uints.AsSpan(pool + SplitStoreShape.EntryUints * e, SplitStoreShape.EntryUints);
+        (int, int, int) Cell(int e) => ((int)Entry(e)[4], (int)Entry(e)[5], (int)Entry(e)[6]);
+        // The standing entries of a cascade, and the cells of the cascades above that the finest
+        // probes given lead up to, each the nearest at twice the spacing.
+        int[] Stand(int c) => [.. Enumerable.Range(Shape.PoolFirst(c), Shape.PoolProbes(c)).Where(e => Entry(e)[0] != 0)];
+        HashSet<(int Cascade, (int, int, int) Cell)> Led(IEnumerable<int> finest)
+        {
+            var led = new HashSet<(int, (int, int, int))>();
+            foreach (var e in finest)
+            {
+                var (x, y, z) = Cell(e);
+                for (int c = 1; c < Shape.Cascades; c++)
+                    led.Add((c, (x, y, z) = ((x + 1) >> 1, (y + 1) >> 1, (z + 1) >> 1)));
+            }
+            return led;
+        }
+        void Frame(uint frame, float[] seen, bool seeds)
+        {
+            store.Run(0, eye, frame, seen, Shape.TableSlots);
+            store.Run(1, eye, frame, seen, Shape.Entries);
+            store.Run(2, eye, frame, seen, seen.Length / 8);
+            foreach (var e in seeds ? Stand(0).Where(e => (int)Entry(e)[4] >= 0) : [])
+                (Entry(e)[1], Entry(e)[3]) = (frame, 1);
+            for (int c = 0; c + 1 < Shape.Cascades; c++)
+                store.Run(3, eye, frame, seen, Shape.PoolProbes(c), c);
+            store.Run(9, eye, frame, seen, seen.Length / 8);
+            store.Keep(eye, frame);
+            store.Merge(eye, frame);
+        }
+        for (uint frame = 1; frame <= 8; frame++)
+            Frame(frame, frame == 1 ? all : first, true);
+        var seen = Led(Stand(0).Where(e => Entry(e)[3] == 0));
+        int[] Above() => [.. Enumerable.Range(1, Shape.Cascades - 1).SelectMany(Stand)];
+        (int, (int, int, int)) At(int e) => (Enumerable.Range(1, Shape.Cascades - 1).Last(c => Shape.PoolFirst(c) <= e), Cell(e));
+        var before = Above().Where(e => !seen.Contains(At(e))).ToHashSet();
+        Frame(9, second, false);
+        var led = Led(Stand(0).Where(e => Entry(e)[1] == 9));
+        var turned = before.Where(e => led.Contains(At(e))).ToArray();
+        var kept = turned.Count(e => Entry(e)[9] != 9 || Entry(e)[10] != 4);
+        int Left() => Above().Count(e => !seen.Contains(At(e)) && !led.Contains(At(e)));
+        for (uint frame = 10; frame <= 28; frame++)
+            Frame(frame, second, false);
+        var held = Left();
+        var (uints, aside) = (store.Uints.ToArray(), before.Where(e => !led.Contains(At(e))).ToArray());
+        foreach (var e in Stand(0).Where(e => Entry(e)[3] != 0))
+            Entry(e)[0] = 0;
+        for (uint frame = 29; frame <= 34; frame++)
+            Frame(frame, second, false);
+        var (left, stands) = (Left(), Above().Count(e => seen.Contains(At(e)) && !led.Contains(At(e))));
+        uints.CopyTo(store.Uints, 0);
+        var later = new List<int>();
+        for (int c = 1; c < Shape.Cascades; c++)
+            foreach (var e in Enumerable.Range(Shape.PoolFirst(c), Shape.PoolProbes(c)).Where(e => Entry(e)[0] == 0))
+            {
+                var (x, y, z) = (later.Count % 100, 60, later.Count / 100);
+                Entry(e).Clear();
+                (Entry(e)[0], Entry(e)[1], Entry(e)[2]) = ((uint)(c + 1) << 27 | (uint)x << 18 | (uint)y << 9 | (uint)z, 18, 1);
+                (Entry(e)[4], Entry(e)[5], Entry(e)[6]) = ((uint)x, (uint)y, (uint)z);
+                later.Add(e);
+            }
+        var keys = aside.Concat(later).ToDictionary(e => e, e => Entry(e)[0]);
+        for (uint frame = 29; frame <= 30; frame++)
+            Frame(frame, second, false);
+        var (pressed, others) = (aside.Count(e => Entry(e)[0] == keys[e]), later.Count(e => Entry(e)[0] == keys[e]));
+        var said = $"of {before.Count} probes above the finest that seeds alone led to {turned.Length} come to hold the rays of points in view as the eye turns, "
+            + $"{kept} of them keeping more than 4 of the seeds' rays, and {held} that no point leads to stand 20 frames on beside their seeds and {left} once those are gone, beside {stands} that the points seen before did, "
+            + $"where in full pools {pressed} of them stand on beside their seeds and {others} of the {later.Count} probes asked for later than they were";
+        output.WriteLine(said);
+        Assert.True(pressed == held && others == 0 && before.Count > turned.Length && turned.Length > 20 && kept == 0 && held == before.Count - turned.Length && left == 0 && stands > 20, said);
+    }
+
+    [CpuKernelFact]
     public void A_Split_Ways_Keep_The_Mean_Of_Their_Rays_And_Follow_It_By_Their_Count()
     {
         // Over the 31st and 32nd frames in the lit corridor each way its rays reach takes the mean

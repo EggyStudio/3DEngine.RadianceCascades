@@ -565,21 +565,18 @@ public sealed partial class ProbeMergeTests
         {
             // The eye at the corridor's middle sees its faces toward -x for 32 frames and then
             // turns to see those toward +x, each face newly seen read at every frame after the turn
-            // against its light 160 frames on, at both configurations. Each point whose finest
-            // probe is fresh sends 4 rays a frame for its first 16 frames (SplitFreshFrames), so
-            // the faces come within a tenth of that light at the 95th part within those frames,
-            // where at one ray a point always they are still past it 24 frames on, and fewer of
-            // them read dark at the first frame, under a fifth of it. The rays a frame are 4 a seen
-            // point while its probe is fresh and one after. The whole test runs where RC_LADDER is
-            // set, as in the ladder's run (RC_LADDER=.github/LADDER.md dotnet test
-            // RadianceCascades.Tests --filter FullyQualifiedName~A_Surface_Turned_Into_View).
+            // against its light in a store that saw both sides from its first frame, 160 frames on,
+            // at both configurations. Read against the turned store's own light later on, a light
+            // the turn itself left too bright or too dark would pass for the faces' own. Each point
+            // whose finest probe is fresh sends 4 rays a frame for its first 16 frames
+            // (SplitFreshFrames), so the faces come within a tenth of that light at the 95th part
+            // within those frames, where at one ray a point always they are still past it 24 frames
+            // on, and fewer of them read dark at the first frame, under a fifth of it. The rays a
+            // frame are 4 a seen point while its probe is fresh and one after. The whole test runs
+            // where RC_LADDER is set, as in the ladder's run (RC_LADDER=.github/LADDER.md dotnet
+            // test RadianceCascades.Tests --filter FullyQualifiedName~A_Surface_Turned_Into_View).
             // Elsewhere, as in the build's run, the eye sees the faces toward -x for 16 frames and
-            // each face newly seen is read against its light 24 frames on, against which the faces
-            // settle at frames 8 and 10 at the module's configuration and an engine's and 4 and 13
-            // points read dark at the first frame, where the whole reads 9 and 12 and 7 and 12
-            // (RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
-            // FullyQualifiedName~A_Surface_Turned_Into_View), in 274 seconds within the suite's run
-            // on four of a desktop's cores (taskset -c 0,2,4,6 dotnet test RadianceCascades.Tests).
+            // the store that saw both sides runs 24 frames on.
             var eye = new Vector3(0, 1.5f, 0);
             var faces = CorridorSeenFaces(0.5f, 8);
             var newly = Enumerable.Range(0, faces.Length / 8).Select(i =>
@@ -590,6 +587,13 @@ public sealed partial class ProbeMergeTests
             var (beforeFrames, steadyFrames) = string.IsNullOrEmpty(Environment.GetEnvironmentVariable("RC_LADDER")) ? (16, 24) : (32, 160);
             var jobs = Enum.GetValues<Configuration>().SelectMany(c => new[] { (Configuration: c, Fresh: true), (Configuration: c, Fresh: false) }).ToArray();
             var read = new (int? Settle, int Dark, double[] Means, int Far, int Seen, int FreshRays, int Rays)[jobs.Length];
+            var steadies = Enum.GetValues<Configuration>().ToDictionary(c => c, c => new Lazy<float[]>(() =>
+            {
+                var store = new SplitCorridor(c, newly);
+                store.At(eye, CorridorSeenFaces(-8, 8));
+                store.Frames(beforeFrames + 24 + steadyFrames);
+                return store.Gather();
+            }));
             Parallel.For(0, jobs.Length, j =>
             {
                 var (configuration, fresh) = jobs[j];
@@ -604,8 +608,7 @@ public sealed partial class ProbeMergeTests
                     rays.Add(store.Rays);
                     reads.Add(store.Gather());
                 }
-                store.Frames(steadyFrames);
-                var steady = store.Gather();
+                var steady = steadies[configuration].Value;
                 double[] Off(float[] light) => [.. Enumerable.Range(0, newly.Length)
                     .Select(i => Math.Abs(Math.Log(Math.Max(light[i], 1e-4) / Math.Max(steady[i], 1e-4)))).Order()];
                 var offs = reads.Select(Off).ToArray();

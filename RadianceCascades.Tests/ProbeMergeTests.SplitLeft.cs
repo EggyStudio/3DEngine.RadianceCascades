@@ -20,18 +20,17 @@ public sealed partial class ProbeMergeTests
             // view while it goes off and comes on again. The wall in view takes their light by its
             // rays' hits. A probe whose ways a change let go with no point to send it rays would
             // stand without light, and a hit that finds it standing would read it dark, so each
-            // quarter of the wall is read 128 frames after the lamp comes on against a store that
-            // saw those faces alone from its first frame. That store's lamp is switched at the same
-            // frames, since any store's light takes frames to come back after a switch, and a rule
-            // for probes out of view brings a store no nearer than one that never held such probes.
-            // The mean is over two draws of the rays, since the light of one store moves by nearly
-            // the bound from draw to draw. Each quarter lies within a hundredth, room for a wall a
-            // little under that store, since a change's marks alone free no probe, and no probe of
-            // the finest cascade stands without light, which fails where none is freed. The rays
-            // over those frames are written beside that store's with no bound on them, and so is
-            // the floor, which reads brighter after the eye has turned whether the lamp is switched
-            // or not. It runs where RC_LADDER is set alone, since it takes some twenty minutes
-            // (RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
+            // quarter of the wall and of the floor is read 128 frames after the lamp comes on
+            // against a store that saw those faces alone from its first frame. That store's lamp is
+            // switched at the same frames, since any store's light takes frames to come back after
+            // a switch, and a rule for probes out of view brings a store no nearer than one that
+            // never held such probes. The mean is over two draws of the rays, since the light of
+            // one store moves by nearly the bound from draw to draw. Each quarter lies within a
+            // hundredth, room for a wall a little under that store, since a change's marks alone
+            // free no probe, and no probe of the finest cascade stands without light, which fails
+            // where none is freed. The rays over those frames are written beside that store's with
+            // no bound on them. It runs where RC_LADDER is set alone, since it takes some twenty
+            // minutes (RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
             // FullyQualifiedName~SplitLeft). The build holds the rule by the store's own test
             // (dotnet test RadianceCascades.Tests --filter
             // FullyQualifiedName~No_Point_Asks_For_Since_A_Change).
@@ -80,7 +79,7 @@ public sealed partial class ProbeMergeTests
             var said = $"{Read} frames after a lamp switched out of view comes on again the wall in view lies {By(parts[4..])} by quarter from a store "
                 + $"that saw it from the start and the floor {By(parts[..4])}, with {sent:0.000} of its rays and {string.Join(" and ", dark)} finest probes standing without light by draw";
             output.WriteLine(said);
-            Assert.True(parts[4..].All(p => Math.Abs(p) < 0.01) && dark.All(d => d == 0), said);
+            Assert.True(parts.All(p => Math.Abs(p) < 0.01) && dark.All(d => d == 0), said);
         }
     }
 }

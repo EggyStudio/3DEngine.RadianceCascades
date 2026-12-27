@@ -11,9 +11,13 @@ names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit 
 Done that day
 
 - Item 100 at `52db539d`. The walk's step past the gap in the roof.
+- Item 101 at `4198a0de`. Light that does not come back to a probe no point asks for.
 
 Commits that day
 
+- `4198a0d` A probe of the finest cascade whose ways a change let go is freed where no point or hit
+  has asked for it since, so a lamp switched while its walls are out of view leaves no probe
+  standing without light for the hits of other faces to read.
 - `52db539` A way keeps more of its rays where finer cells of the field come to hold its probe, by
   the fourth power of its cascade's spacing over the width of the cells before, since a mean of
   fewer moved a corridor's wall by 0.034 of its mean at one step of the eye.

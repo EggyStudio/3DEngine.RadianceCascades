@@ -330,19 +330,26 @@ finds the probes it left still standing as it comes back. A probe of the finest 
 change let go is freed too where no point or hit has asked for it since. No ray goes to such a
 probe, and a ray's hit that finds a probe standing reads its light and asks for no seed, so a lamp
 switched while its walls are out of view would leave them dark in every face they light (`dotnet
-test RadianceCascades.Tests --filter FullyQualifiedName~No_Point_Asks_For_Since_A_Change`). Handed
-the field the rays march, it also has the ways of a probe let go most of the rays they hold at the
-frame finer cells of the field come to hold its place than any that have. A probe seen from far off
-fills its ways through the wide cells of a coarse cascade, whose faces lie off the world's by up to
-a cell, and the mean over its rays would carry that light through hundreds of frames after the eye
-has come near. A way whose light was gathered through wider cells keeps fewer of those rays, all of
-them where the cells were up to about as wide as its cascade's spacing, 32 where they were twice as
-wide, 2 at four times and none past that (`splitWakeKept`, 512 times the fourth power of the spacing
-over the width, `SplitKeptRays` at most). So the rays of a probe seen from far off go whole. Near
-the eye the cells before were fine enough for a wall's light to be near right, and a mean of fewer
-rays would step as the eye walks and the field moves with it. An entry of a pool takes 12 uints
+test RadianceCascades.Tests --filter FullyQualifiedName~No_Point_Asks_For_Since_A_Change`). A probe
+above the finest that seeds alone have led to stands while one of them does, its pool keeping
+it as one asked for, and is freed once none does and none has asked for it within 16 frames
+(`SplitFedFrames`), and the merge of the probes about it reads it without asking for it. The
+seeds stand on walls out of view, their rays start from one place each, and the eye that turns
+to those walls leads to other probes, so one left of the seeds' would lend them its light for
+as long as it stood. Handed the field the rays march, it also has the ways of a probe let go
+most of the rays they hold at the frame finer cells of the field come to hold its place than
+any that have. A probe seen from far off fills its ways through the wide cells of a coarse
+cascade, whose faces lie off the world's by up to a cell, and the mean over its rays would
+carry that light through hundreds of frames after the eye has come near. A way whose light was
+gathered through wider cells keeps fewer of those rays, all of them where the cells were
+up to about as wide as its cascade's spacing, 32 where they were twice as wide, 2 at four times and
+none past that (`splitWakeKept`, 512 times the fourth power of the spacing over the width,
+`SplitKeptRays` at most). So the rays of a probe seen from far off go whole. Near the eye the cells
+before were fine enough for a wall's light to be near right, and a mean of fewer rays would step as
+the eye walks and the field moves with it. An entry of a pool takes 12 uints
 (`SplitStoreShape.EntryUints`), its key, the frames it was asked for and taken, the place of its
-seed, its cell along each axis, its seed's normal, the width of the finest cells that have held it,
+seed, or above the finest the last frame a seed that led to it stood, 0 where seen points have led
+to it, its cell along each axis, its seed's normal, the width of the finest cells that have held it,
 the frame finer ones last came to, the rays a way kept there and the frame a change last let one of
 its ways go. Since the width is kept, an eye walking to and fro over a cascade's edge lets the rays
 go once. A wall, the floor before it and the side wall by it lie 0.099 of their trace from it at the
@@ -366,14 +373,20 @@ points of a face, and past a wall thinner than its spacing, where the gather wou
 point's own rays. `askCascadeProbes` asks for the nearest probe of the cascade above for each probe
 of a cascade asked for in the frame, or for the frame after by a ray's hit (`splitHitLight`), a
 point's gather reading it or the merge of a probe it lends light to (`splitAskRead`), once for each
-cascade but the coarsest. `traceSeenRays` sends each seen point one ray a frame, or fewer where many
-share a probe, a thread a point, to the probe the ask kept for it rather than marching the point's
-sights again, its way stepping along a low-discrepancy sequence of the plane from an offset of the
-point's own, one step a frame, laid on the half of the sphere its normal faces so each step stands
-for an equal share of it. It starts a thousandth of a unit off the surface along the normal, as a
-traced reference starts its rays (`splitRayOrigin`, `SplitSeat`), and the march from there reads the
-face it leaves as no hit while it lies in the band the field reads that face within, however far it
-runs along the face, a ray that goes into the face ending at the field's hit there
+cascade but the coarsest. A probe above is taken as one that seeds alone have led to, and where a
+probe that seen points have led to asks for it at a later frame it is so no more, and each of its
+ways keeps its light as the mean of 4 rays at most (`SplitFedRays`), so the seen points' rays soon
+outweigh the seeds'. The faces an eye turns to at once so read within 1.5 hundredths of a store that
+saw them from the start 32 frames after the turn and within one after a thousand
+(`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~SplitTurn`). `traceSeenRays` sends each seen point one ray a frame, or fewer
+where many share a probe, a thread a point, to the probe the ask kept for it rather than marching
+the point's sights again, its way stepping along a low-discrepancy sequence of the plane from an
+offset of the point's own, one step a frame, laid on the half of the sphere its normal faces so each
+step stands for an equal share of it. It starts a thousandth of a unit off the surface along the
+normal, as a traced reference starts its rays (`splitRayOrigin`, `SplitSeat`), and the march from
+there reads the face it leaves as no hit while it lies in the band the field reads that face within,
+however far it runs along the face, a ray that goes into the face ending at the field's hit there
 (`IRayHits.offFace`). A ray meeting a sheet within that band ends where it crosses the plane a cell
 keeps of that sheet, one other than the sheet it leaves, so none of the rays off a floor at three
 places passes a sheet lying 0.02, 0.05 or 0.1 above the floor or standing 0.01 or 0.03 off its
