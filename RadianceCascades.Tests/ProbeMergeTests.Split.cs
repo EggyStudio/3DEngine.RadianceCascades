@@ -570,13 +570,16 @@ public sealed partial class ProbeMergeTests
             // the turn itself left too bright or too dark would pass for the faces' own. Each point
             // whose finest probe is fresh sends 4 rays a frame for its first 16 frames
             // (SplitFreshFrames), so the faces come within a tenth of that light at the 95th part
-            // within those frames, where at one ray a point always they are still past it 24 frames
-            // on, and fewer of them read dark at the first frame, under a fifth of it. The rays a
-            // frame are 4 a seen point while its probe is fresh and one after. The whole test runs
-            // where RC_LADDER is set, as in the ladder's run (RC_LADDER=.github/LADDER.md dotnet
-            // test RadianceCascades.Tests --filter FullyQualifiedName~A_Surface_Turned_Into_View).
-            // Elsewhere, as in the build's run, the eye sees the faces toward -x for 16 frames and
-            // the store that saw both sides runs 24 frames on.
+            // within those frames, where at one ray a point from the turn on they are still past it
+            // 24 frames on, and fewer of them read dark at the first frame, under a fifth of it.
+            // The rays a frame are 4 a seen point while its probe is fresh and one after. The whole
+            // test runs where RC_LADDER is set, as in the ladder's run (RC_LADDER=.github/LADDER.md
+            // dotnet test RadianceCascades.Tests --filter
+            // FullyQualifiedName~A_Surface_Turned_Into_View). Elsewhere, as in the build's run, the
+            // eye sees the faces toward -x for 16 frames and the store that saw both sides runs 24
+            // frames on. The stores that saw both sides take the most time by far and are read
+            // once, so they run beside the ones that turn, which at each configuration share their
+            // frames before the turn.
             var eye = new Vector3(0, 1.5f, 0);
             var faces = CorridorSeenFaces(0.5f, 8);
             var newly = Enumerable.Range(0, faces.Length / 8).Select(i =>
@@ -585,38 +588,47 @@ public sealed partial class ProbeMergeTests
                 return (new Vector3(faces[8 * i], faces[8 * i + 1], faces[8 * i + 2]) + n * 0.001f, n);
             }).ToArray();
             var (beforeFrames, steadyFrames) = string.IsNullOrEmpty(Environment.GetEnvironmentVariable("RC_LADDER")) ? (16, 24) : (32, 160);
-            var jobs = Enum.GetValues<Configuration>().SelectMany(c => new[] { (Configuration: c, Fresh: true), (Configuration: c, Fresh: false) }).ToArray();
-            var read = new (int? Settle, int Dark, double[] Means, int Far, int Seen, int FreshRays, int Rays)[jobs.Length];
-            var steadies = Enum.GetValues<Configuration>().ToDictionary(c => c, c => new Lazy<float[]>(() =>
+            var configurations = Enum.GetValues<Configuration>();
+            var jobs = configurations.SelectMany(c => new[] { (Configuration: c, Fresh: true), (Configuration: c, Fresh: false) }).ToArray();
+            var steadies = new float[configurations.Length][];
+            var turned = new (List<float[]> Reads, List<int> Rays, int Seen)[jobs.Length];
+            Parallel.For(0, 2 * configurations.Length, j =>
             {
-                var store = new SplitCorridor(c, newly);
-                store.At(eye, CorridorSeenFaces(-8, 8));
-                store.Frames(beforeFrames + 24 + steadyFrames);
-                return store.Gather();
-            }));
-            Parallel.For(0, jobs.Length, j =>
-            {
-                var (configuration, fresh) = jobs[j];
-                var store = fresh ? new SplitCorridor(configuration, newly) : new SplitCorridor(configuration, newly) { FreshFrames = 0 };
-                store.At(eye, CorridorSeenFaces(-8, 0));
-                store.Frames(beforeFrames);
-                store.At(eye, CorridorSeenFaces(0, 8));
-                var (reads, rays) = (new List<float[]>(), new List<int>());
-                for (int f = 0; f < 24; f++)
+                var (c, both) = (j / 2, j % 2 == 0);
+                var store = new SplitCorridor(configurations[c], newly);
+                store.At(eye, CorridorSeenFaces(-8, both ? 8 : 0));
+                store.Frames(both ? beforeFrames + 24 + steadyFrames : beforeFrames);
+                if (both)
                 {
-                    store.Frames(1);
-                    rays.Add(store.Rays);
-                    reads.Add(store.Gather());
+                    steadies[c] = store.Gather();
+                    return;
                 }
-                var steady = steadies[configuration].Value;
+                store.At(eye, CorridorSeenFaces(0, 8));
+                SplitRun[] runs = [store, new(store) { FreshFrames = 0 }];
+                Parallel.For(0, runs.Length, r =>
+                {
+                    var run = runs[r];
+                    var (reads, rays) = (new List<float[]>(), new List<int>());
+                    for (int f = 0; f < 24; f++)
+                    {
+                        run.Frames(1);
+                        rays.Add(run.Rays);
+                        reads.Add(run.Gather());
+                    }
+                    turned[2 * c + r] = (reads, rays, run.SeenCount);
+                });
+            });
+            var read = jobs.Select((_, j) =>
+            {
+                var ((reads, rays, seen), steady) = (turned[j], steadies[j / 2]);
                 double[] Off(float[] light) => [.. Enumerable.Range(0, newly.Length)
                     .Select(i => Math.Abs(Math.Log(Math.Max(light[i], 1e-4) / Math.Max(steady[i], 1e-4)))).Order()];
                 var offs = reads.Select(Off).ToArray();
                 var settle = Enumerable.Range(0, offs.Length).Where(f => offs[f][(int)(0.95 * (newly.Length - 1))] < 0.105).Select(f => (int?)f + 1).FirstOrDefault();
                 var dark = Enumerable.Range(0, newly.Length).Count(i => reads[0][i] < 0.2f * steady[i]);
-                read[j] = (settle, dark, [offs[0].Average(), offs[3].Average(), offs[15].Average()], offs[15].Count(d => d >= 0.105), store.SeenCount, rays[0], rays[^1]);
-            });
-            var said = string.Join("; ", jobs.Select((job, j) => $"at {job.Configuration}'s configuration {(job.Fresh ? "with fresh probes' points sending 4 rays" : "at one ray a point always")} "
+                return (Settle: settle, Dark: dark, Means: (double[])[offs[0].Average(), offs[3].Average(), offs[15].Average()], Far: offs[15].Count(d => d >= 0.105), Seen: seen, FreshRays: rays[0], Rays: rays[^1]);
+            }).ToArray();
+            var said = string.Join("; ", jobs.Select((job, j) => $"at {job.Configuration}'s configuration {(job.Fresh ? "with fresh probes' points sending 4 rays" : "at one ray a point from the turn on")} "
                 + $"{newly.Length} points newly seen come within a tenth of their light at the 95th part {(read[j].Settle is { } f ? $"at frame {f}" : "past frame 24")}, "
                 + $"{read[j].Dark} under a fifth of it at the first frame, their mean distance {string.Join(", ", read[j].Means.Select(m => $"{m:0.000}"))} at frames 1, 4 and 16, "
                 + $"{read[j].Far} past a tenth at frame 16, {read[j].FreshRays} rays at the first frame and {read[j].Rays} at the 24th for {read[j].Seen} points seen"));

@@ -356,15 +356,16 @@ go once. A wall, the floor before it and the side wall by it lie 0.099 of their 
 mean 16 frames after the eye has come beside them from 32 units off, and 0.064 after 64 (`dotnet
 test RadianceCascades.Tests --filter FullyQualifiedName~A_Wall_First_Seen_From_Far_Off`), where the
 pass handed no field leaves them 0.437 and 0.298 (by readings not committed). Each pool keeps room
-for twice the probes taken in it the frame before and for a sixteenth of its entries, and keeps
-every probe asked for the frame before. The table holds eight slots for each of the finest pool's
-entries, so the pools' entries fill under two fifths of it from 1,024 slots, since a probe whose key
-meets every slot its search passes held by other keys as `keepSplitProbes` puts it back is let go
-though asked for. The finest pool keeps its seeds in the room its seen points' probes leave, so
-where it presses the seeds go first, and takes an entry for a seed only where the pool would keep it
-at the next frame (`takeSeedAsks`), since seeds taken past that would be shed there and the room
-their takes add would shed the rest, so the seeds would be taken and shed by turns. `askSeenProbes`
-asks for the probe of the finest cascade each seen point adds its rays to, the nearest of the eight
+for twice the probes taken in it the frame before and for a sixteenth of its entries, the
+coarsest for half of them always, and keeps every probe asked for the frame before. The table
+holds eight slots for each of the finest pool's entries, so the pools' entries fill under two
+fifths of it from 1,024 slots, since a probe whose key meets every slot its search passes held
+by other keys as `keepSplitProbes` puts it back is let go though asked for. The finest pool
+keeps its seeds in the room its seen points' probes leave, so where it presses the seeds go
+first, and takes an entry for a seed only where the pool would keep it at the next frame
+(`takeSeedAsks`), since seeds taken past that would be shed there and the room their takes add
+would shed the rest, so the seeds would be taken and shed by turns. `askSeenProbes` asks for
+the probe of the finest cascade each seen point adds its rays to, the nearest of the eight
 about it that it sees from where its rays start, or the nearest of all where it sees none
 (`splitSeenCell`), a thread a point, keeps which of the eight it is for the frame's trace, which
 takes the same points, and lets go the seed that probe holds, so it is kept as the seen points' and
@@ -373,12 +374,17 @@ points of a face, and past a wall thinner than its spacing, where the gather wou
 point's own rays. `askCascadeProbes` asks for the nearest probe of the cascade above for each probe
 of a cascade asked for in the frame, or for the frame after by a ray's hit (`splitHitLight`), a
 point's gather reading it or the merge of a probe it lends light to (`splitAskRead`), once for each
-cascade but the coarsest. A probe above is taken as one that seeds alone have led to, and where a
-probe that seen points have led to asks for it at a later frame it is so no more, and each of its
-ways keeps its light as the mean of 4 rays at most (`SplitFedRays`), so the seen points' rays soon
-outweigh the seeds'. The faces an eye turns to at once so read within 1.5 hundredths of a store that
-saw them from the start 32 frames after the turn and within one after a thousand
-(`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
+cascade but the coarsest. After a cut a view may ask for more probes than a pool has free. The pass
+gives each one refused there that a seen point leads to the entry of a probe none does, by up to 64
+tries (`SplitServeTries`), the first 32 passing over the probes asked for, so where the pools hold
+as many, every probe the view leads to stands at its first frame (`dotnet test
+RadianceCascades.Tests --filter FullyQualifiedName~A_Full_Pool_Refuses`). It serves none for the
+coarsest cascade, whose pool keeps the more room. A probe above is taken as one that seeds alone
+have led to, and where a probe that seen points have led to asks for it at a later frame it is so
+no more, and each of its ways keeps its light as the mean of 4 rays at most (`SplitFedRays`), so
+the seen points' rays soon outweigh the seeds'. The faces an eye turns to at once so read within
+1.5 hundredths of a store that saw them from the start 32 frames after the turn and within one
+after a thousand (`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
 FullyQualifiedName~SplitTurn`). `traceSeenRays` sends each seen point one ray a frame, or fewer
 where many share a probe, a thread a point, to the probe the ask kept for it rather than marching
 the point's sights again, its way stepping along a low-discrepancy sequence of the plane from an
@@ -735,17 +741,18 @@ the lintel, seen at 4,532 probes of the finest in a store of 8,192 slots, asks f
 second cascade, 1,176 of the third and 272 of the fourth (`RC_LADDER=.github/LADDER.md dotnet test
 RadianceCascades.Tests --filter FullyQualifiedName~The_Ladder`). A pool too small for the probes
 asked of it in a frame leaves some probes of the cascade below without the probe above, which then
-take no light from past their own interval. A probe asked for in the frame or for the frame after is
-never let go, so such a pool refuses the takes past the entries it frees and the asks wait for the
-frames after, which `SplitStoreShape.Refused` counts a cascade from the store's uints. The ladder's
-scenes, the still lamp box and the walk each hold that no pool above the finest refuses a take past
-a store's first 8 frames, and the walk and the still box that the finest does not either, while the
-finest pool holds the slots an engine sets and the court lit in a strip asks for more probes of the
-finest than 8,192 slots hold. The lamp box held still in a store of 2,048 slots and gathered at
-every frame leaves no corner of its lit points standing unasked for the frame after, nor a probe
-above at half their cell, lets go no probe asked for and steps a point's light between frames by
-1.08 and 1.19 levels of a dark 8-bit pixel at the 99th part at an engine's configuration and the
-module's (`taskset -c 0,2,4,6 dotnet test RadianceCascades.Tests --filter
+take no light from past their own interval. A probe asked for in the frame or for the frame after
+keeps its entry, except that one no seen point leads to gives it to a refused one that a seen point
+does, so such a pool refuses the takes past the entries it frees and the asks it finds no other
+entry for wait for the frames after. `SplitStoreShape.Refused` counts a cascade's refusals from the
+store's uints. The ladder's scenes, the still lamp box and the walk each hold that no pool above the
+finest refuses a take past a store's first 8 frames, and the walk and the still box that the finest
+does not either, while the finest pool holds the slots an engine sets and the court lit in a strip
+asks for more probes of the finest than 8,192 slots hold. The lamp box held still in a store of
+2,048 slots and gathered at every frame leaves no corner of its lit points standing unasked for the
+frame after, nor a probe above at half their cell, lets go no probe asked for and steps a point's
+light between frames by 1.08 and 1.19 levels of a dark 8-bit pixel at the 99th part at an engine's
+configuration and the module's (`taskset -c 0,2,4,6 dotnet test RadianceCascades.Tests --filter
 FullyQualifiedName~A_Still_Lamp_Box`). No pool presses there, so without the gather's asks its light
 reads the same while up to 246 and 238 of the corners its points read and 209 and 210 of the probes
 above stand unasked at a frame, by readings not committed. The store's uints end in 192
@@ -851,14 +858,14 @@ rays leave in the store, and that test is held until it reads within it.
 
 Turned at the corridor's middle from the faces toward -x, seen for 32 frames, to those toward +x,
 the 6,016 points newly seen come within a tenth of the light they read 160 frames on at the 95th
-part by the 9th frame at the module's configuration and the 12th at an engine's, and 7 and 12 of
-them read under a fifth of it at the first frame, where at one ray a point always they are still
-past a tenth 24 frames on at either configuration, and 478 and 584 read under a fifth at the first.
-The 6,332 points then seen send 25,091 rays at the first frame and 6,332 at the 24th
+part by the 9th frame at the module's configuration and the 12th at an engine's, and 7 and 11 of
+them read under a fifth of it at the first frame, where at one ray a point from the turn on they are
+still past a tenth 24 frames on at either configuration, and 460 and 554 read under a fifth at the
+first. The 6,332 points then seen send 25,091 rays at the first frame and 6,332 at the 24th
 (`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
 FullyQualifiedName~A_Surface_Turned_Into_View`, the build's run seeing the faces toward -x for 16
-frames and reading the light 24 frames on, against which the points come within a tenth by the 8th
-and the 10th frame and 4 and 13 read under a fifth at the first).
+frames and reading the light 24 frames on, against which the points come within a tenth by the 9th
+and the 15th frame and 2 and 14 read under a fifth at the first).
 
 Over the ladder's eleven scenes, each round of the bounce run by a store anew that sees the scene's
 points and the places of its bounce's cells for 64 frames, in the walk's store of 8,192 slots and 6

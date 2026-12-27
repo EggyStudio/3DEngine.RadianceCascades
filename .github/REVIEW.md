@@ -1,6 +1,6 @@
 # Review
 
-Reviewed up to `4198a0de`, item 101, its run green on every job. The head before this one stands in
+Reviewed up to `b163c3c9`, item 104, its run green on every job. The head before this one stands in
 REVIEW-ARCHIVE.md under Earlier wordings.
 
 ## Now
@@ -8,12 +8,12 @@ REVIEW-ARCHIVE.md under Earlier wordings.
 The cascades come before everything else in both engines (the direction of 2026-11-25). On
 2026-12-25 item 75 pauses and the split is made fast, by Decisions 13 and 14. Item 90 is done at
 `e9d2b40b`, item 93 at `fb4ca3f7`, item 96 at `57d007bb`, item 102 at `58510b4c`, item 105 at
-`810c0893`, item 100 at `52db539d` and item 101 at `4198a0de`. The order from here is item 104, item
-107, item 106, item 99, item 103, item 98, item 92, item 95, item 97, item 68 and item 91. The
-corridor's whole walk is run at each commit that touches the split store or the field, its largest
-step under 0.012. A host does not rest by default before item 92 is done. An engine goes from
-`e9d2b40b` to `810c0893` or later and to none between them. The orders before it stand in
-REVIEW-ARCHIVE.md under Orders of the work and Earlier wordings.
+`810c0893`, item 100 at `52db539d`, item 101 at `4198a0de` and item 104 at `b163c3c9`. The order
+from here is item 107, item 108, item 106, item 99, item 103, item 98, item 92, item 95, item 97,
+item 68 and item 91. The corridor's whole walk is run at each commit that touches the split store or
+the field, its largest step under 0.012. A host does not rest by default before item 92 is done. An
+engine goes from `e9d2b40b` to `810c0893` or later and to none between them. The orders before it
+stand in REVIEW-ARCHIVE.md under Orders of the work and Earlier wordings.
 
 3. **The code's move.** The source is 3DEngine's Rendering/Lighting and Shaders and the bridge's
 render graph, each engine keeping its own resource binding, Slang compiling to SPIR-V for 3DEngine
@@ -959,58 +959,6 @@ pointer. One commit an engine, after item 3's first part.
     pools do not have too, with a wall in the skipped interval letting no light through. It comes
     after item 99.
 
-104. **The light reads bright after a turn of the eye.** Written on 2026-12-26 from item 101's
-    readings. In a small room with nothing changed but the eye, turned once from one pair of faces
-    to the other, the wall now in view reads a mean of 1.787 at frame 72, 1.783 at 168 and 1.773 at
-    232. A store whose eye stood there from the first frame reads 1.731 and 1.736 in two draws, so
-    the turn leaves the wall some 2.5% too bright for hundreds of frames. A switch of the lamp wipes
-    it.
-
-    The turned store is the wrong one. Against an exact trace of the same points in the corridor, a
-    store that saw both views from the start reads 0.7% over, on the floor and on the wall alike.
-    One turned to the second view reads 3.8% over 7 frames after the turn and 2.9% over after 1,000.
-    An eye that turns away and back reads its first view as if it had never left.
-
-    The excess comes from the probes the walls held while they were out of view, which the rays'
-    hits asked for as seeds. On the wall it is old light: the probes of cascades 1 and 2 about it
-    were filled by the seeds' rays alone, stand as the eye turns and keep that light in their mean.
-    On the floor it is probes that a store seeing the walls from the start never takes, 119 of
-    cascade 1, 28 of cascade 2 and one of cascade 3. The merge asks for each probe it reads
-    (`splitAskRead`), so one read once is never let go, though no finer probe leads up to it and it
-    takes no more rays. With the settled store's light put into cascades 1 and up the wall reads
-    0.1% over and the floor still 3.8%. With the extra probes freed the floor reads 0.9% over and
-    the wall still 3.1%. With both, the whole lies 0.3% under. It is neither the light the first
-    hits take, nor the restart by spreads, nor the ways that skip their merge, nor the first view's
-    rays going away.
-
-    One rule mends both parts: a probe that seeds alone have fed is known as one in every cascade,
-    as a finest probe holding a seed is today. It takes the mark at its take, from the probe that
-    leads up to it, and loses it when one that a seen point feeds leads up to it. While it holds the
-    mark it goes as the seeds go, and a merge's read does not ask for it. As it loses the mark its
-    ways keep few of their rays. `splitWakeAbove` does that for the probes above one newly taken,
-    but it is not called where a seen point lets a seed go, and it leaves alone a probe taken within
-    128 frames. The uint that holds a finest probe's seed may hold the mark above, so an entry needs
-    no new one. A second form is read beside it, in which the merge of a probe without the mark also
-    passes over those with it, so what the seeds hold never reaches a seen face and nothing moves
-    there as they come and go. The simpler of the two that holds is taken.
-
-    It holds when, at the mean of two draws in the corridor, the turned store's floor and wall each
-    lie within 1.5% of the store that saw both views from 32 frames after the turn and within 1% at
-    1,000. The row for a pool that is full, the row for an eye that turns away and back and the
-    whole walk's step read as before, and faces turned into view settle in no more frames. The rays
-    a frame are named beside it. Item 101's row, a lamp put off and on behind the eye, is read with
-    it too, and where a quarter of its wall then lies more than 1% under, the form that counts a
-    change's marks becomes an item of its own.
-
-    Readings that rest on a turn carry the excess. The module's row for faces turned into view
-    measures against the turned store's own later light, so with this item it measures against a
-    store that saw them from the start. The door's scene, in which items 90, 92, 93, 96 and 99 were
-    read, brings the second room into view later. What compares two stores that turned alike stands
-    and the levels do not, so item 99 and item 92 read their levels again after the mend. An engine
-    reads its light after a cut against one that stood there from the start, at the pointer that
-    takes this item. The last quarter of the corridor, by the field's open end, reads 4 to 5% over
-    in every store and is no part of this.
-
 106. **Seeds that send fewer rays.** Written on 2026-12-27 from item 101's readings. A probe that
     holds a seed sends 32 rays a frame for as long as the seed stands. In that item's room, seeds
     that send 32 for 16 frames and 16 after bring the rays from between 26,700 and 29,400 a frame to
@@ -1053,6 +1001,31 @@ pointer. One commit an engine, after item 3's first part.
     entry standing belongs to one key. The whole walk stays under 0.012, with the pool as it is and
     with the small one, an eye that turns away and back reads as before, and a still view reads the
     same light. It comes after item 104, since both decide which probes stand after a turn.
+
+108. **A seed stands though no ray meets it.** Written on 2026-12-27 from item 104's readings. That
+    item mends the light after a turn in one frame. Where the eye slides to the second view over 64
+    frames, the floor lies 1.79% and the wall 2.82% over the store that saw both views, still so
+    after 1,000 frames, and before that item 1.90% and 2.93%, in one draw read before `splitAge` was
+    added. Keeping 4 rays a way does not help it.
+
+    A finest probe that holds a seed stands on after the rays' hits stop asking for it, and what it
+    holds stays with it. At frame 200 of the slide the finest pool holds 648 seeds, of which 138
+    were not asked for at the frame or the one before, 55 not within 16 frames and 42 not within 64.
+    An engine's configuration holds more: after 128 frames 2,999 of 3,264 seeds in the court, 2,226
+    of 2,459 behind the lintel and 716 of 1,231 in the room with a door are not asked for in a
+    frame, and 328, 621 and 44 not within 64.
+
+    The first reading frees a seed that no hit asked for within 64 frames and sets it beside the
+    code as it stands, floor and wall at 32, 200 and 1,000 frames after the slide. If it holds, the
+    count of frames is chosen by a second reading at 16 and 256. If the excess stays, the seeds are
+    not its cause, and the reply names which probes hold it before any other form is written.
+
+    It holds when, at the mean of two draws, floor and wall lie within 1.5% at 32 frames after the
+    slide and within 1% at 1,000, the turn in one frame reads as it does, a small lamp far from
+    every seen point keeps its light in the room it lights, and the whole walk stays under 0.012.
+    The rays a frame and the still scene's grain are named beside it, since a seed that goes and
+    comes back starts its light again. It comes after item 107 and before item 106, which reads the
+    seeds that are left.
 
 ## Verdicts
 

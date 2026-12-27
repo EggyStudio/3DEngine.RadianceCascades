@@ -1065,6 +1065,66 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
     }
 
     [CpuKernelFact]
+    public void A_Split_Probe_A_Full_Pool_Refuses_Stands_In_The_Entry_Of_One_No_Seen_Point_Leads_To()
+    {
+        // The lit corridor seen on one side for 20 frames, every entry the pools have left filled
+        // with probes no point in view leads to, asked for from 2 to 16 frames before or, below the
+        // coarsest cascade, at the frame before alike, as after a cut from a view that asked for
+        // all of them. Then the eye sees a part of that side and the other, which asks for more
+        // probes than the pools keep free. Every probe the points in view lead to stands in that
+        // frame, those that stood before in the entries they held, and no entry stands for two
+        // keys. The coarsest pool serves none, so it keeps room for all the view asks of it.
+        var all = CorridorFaces();
+        float[] Between(float low, float high) => [.. Enumerable.Range(0, all.Length / 8).Where(i => all[8 * i] >= low && all[8 * i] <= high).SelectMany(i => all.Skip(8 * i).Take(8))];
+        var (first, second) = (Between(-12, 0), Between(-4, 9));
+        var (eye, shape) = (new Vector3(0, 1.5f, 0), new SplitStoreShape { Slots = 2048, Spacing = 0.5f, Cascades = 6 });
+        foreach (var together in new[] { false, true })
+        {
+            var store = new Store(shape, [.. CorridorLitBoxes]) { FreshFrames = 16 };
+            var (table, pool) = (store.Layout()[4], store.Layout()[5]);
+            var asks = table + 2 * shape.TableSlots;
+            Span<uint> Entry(uint e) => store.Uints.AsSpan(pool + SplitStoreShape.EntryUints * (int)e, SplitStoreShape.EntryUints);
+            for (uint frame = 1; frame <= 20; frame++)
+                store.Frame(eye, frame, first, rays: true);
+            var filled = 0;
+            for (int c = 0; c < shape.Cascades; c++)
+                foreach (var e in Enumerable.Range(shape.PoolFirst(c), shape.PoolProbes(c)).Select(e => (uint)e).Where(e => Entry(e)[0] == 0))
+                {
+                    var (x, z) = ((uint)filled % 100, (uint)filled / 100);
+                    Entry(e).Clear();
+                    (Entry(e)[0], Entry(e)[1], Entry(e)[2]) = ((uint)(c + 1) << 27 | x << 18 | 60 << 9 | z, together && c + 1 < shape.Cascades ? 20 : 5 + (uint)filled % 15, 1);
+                    (Entry(e)[4], Entry(e)[5], Entry(e)[6]) = (x, 60, z);
+                    filled++;
+                }
+            var before = store.Keys();
+            store.Frame(eye, 21, second);
+            var slots = Enumerable.Range(0, shape.TableSlots).Select(s => (Key: store.Uints[table + 2 * s], Entry: store.Uints[table + 2 * s + 1],
+                Askers: store.Uints[asks + SplitStoreShape.AskUints * s + SplitStoreShape.AskUints - 1])).Where(s => s.Key != 0).ToArray();
+            var held = slots.Where(s => s.Entry < shape.Entries).ToDictionary(s => s.Key, s => s.Entry);
+            // The keys the points in view lead to, each finest probe's with askers and those of the
+            // nearest probes above it.
+            var led = new HashSet<uint>();
+            foreach (var key in slots.Where(s => s.Askers != 0 && s.Key >> 27 == 1).Select(s => s.Key))
+            {
+                var (x, y, z) = ((int)(key << 5) >> 23, (int)(key << 14) >> 23, (int)(key << 23) >> 23);
+                led.Add(key);
+                for (uint c = 2; c <= shape.Cascades; c++)
+                {
+                    (x, y, z) = ((x + 1) >> 1, (y + 1) >> 1, (z + 1) >> 1);
+                    led.Add(c << 27 | ((uint)x & 511) << 18 | ((uint)y & 511) << 9 | (uint)z & 511);
+                }
+            }
+            var refused = Enumerable.Range(0, shape.Cascades).Select(c => Math.Max(0, (int)store.Uints[4 * c + 1] - (int)store.Uints[4 * c])).ToArray();
+            var (missing, moved) = (led.Count(k => !held.ContainsKey(k)), led.Count(k => before.TryGetValue(k, out var b) && held.TryGetValue(k, out var e) && e != b.Entry));
+            var wrong = held.Count(h => Entry(h.Value)[0] != h.Key || Entry(h.Value)[1] != 21 && led.Contains(h.Key));
+            var said = $"with the pools full of probes asked for {(together ? "the frame" : "2 to 16 frames")} before, of {led.Count} probes the points in view lead to {missing} do not stand and {moved} left their entries, "
+                + $"{string.Join(", ", refused)} by cascade refused a free one, {held.Count - held.Values.Distinct().Count()} entries stand for two keys and {wrong} for a key not theirs";
+            output.WriteLine(said);
+            Assert.True(missing == 0 && moved == 0 && wrong == 0 && held.Values.Distinct().Count() == held.Count && refused[0] > 100 && refused[^1] == 0 && (!together || refused[..^1].All(r => r > 0)), said);
+        }
+    }
+
+    [CpuKernelFact]
     public void A_Split_Ways_Keep_The_Mean_Of_Their_Rays_And_Follow_It_By_Their_Count()
     {
         // Over the 31st and 32nd frames in the lit corridor each way its rays reach takes the mean

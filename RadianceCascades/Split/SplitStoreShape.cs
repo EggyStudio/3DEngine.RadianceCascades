@@ -141,7 +141,7 @@ public sealed record SplitStoreShape
     /// past that, the fifth's and the sixth's a fifth, and the second's and the third's 6
     /// hundredths. At the default 16,384 slots the pools hold 16,384, 11,613, 4,015,
     /// 1,302, 302 and 88 probes. A pool short of the probes asked of it refuses the takes past the
-    /// entries it frees (<see cref="Refused"/>) and leaves probes below without the probe above,
+    /// entries it frees (<see cref="Refused"/>) and may leave probes below without the one above,
     /// which then take no light from past their own interval, and the ladder's scenes, the still
     /// box and the walk each hold that no cascade refuses past a store's first 8 frames
     /// (<c>RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
@@ -443,12 +443,14 @@ public sealed record SplitStoreShape
     /// asked of the pool past the entries it freed at the frame's start.
     /// </summary>
     /// <remarks>
-    /// A probe asked for in the frame or for the frame after is never let go, the Slang
-    /// <c>splitKeptBins</c> keeping the two first bins of the ages whatever room they leave, so a
-    /// pool too small for the probes the eye's points read and the probes above lending them light
-    /// shows as this count above 0 and not as light that steps. A probe refused is asked for again
-    /// at the frames after and stands once an entry is freed, and the probes below it take no light
-    /// through it while it does not.
+    /// A probe asked for in the frame or for the frame after keeps its entry, the Slang
+    /// <c>splitKeptBins</c> keeping the two first bins of the ages whatever room they leave, except
+    /// that one no seen point leads to gives it at the same frame to a refused one that a seen
+    /// point does (<c>splitServeRefused</c>), which is counted here too. The coarsest cascade's
+    /// pool gives none this way. A pool too small for the probes the eye's points read and the
+    /// probes above lending them light shows as this count above 0 and not as light that steps. A
+    /// probe that finds none is asked for again at the frames after and stands once an entry is
+    /// freed, and the probes below it take no light through it while it does not.
     /// </remarks>
     public static int Refused(ReadOnlySpan<uint> uints, int cascade) => (int)Math.Max(0L, (long)uints[4 * cascade + 1] - uints[4 * cascade]);
 

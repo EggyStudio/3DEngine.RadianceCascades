@@ -12,9 +12,13 @@ Done that day
 
 - Item 100 at `52db539d`. The walk's step past the gap in the roof.
 - Item 101 at `4198a0de`. Light that does not come back to a probe no point asks for.
+- Item 104 at `b163c3c9`. The light reads bright after a turn of the eye.
 
 Commits that day
 
+- `b163c3c` A probe above the finest cascade that seeds alone have led to is freed once its seeds
+  are gone and keeps few of their rays where seen points come to need it, so the faces an eye turns
+  to read their own light and not the seeds'.
 - `4198a0d` A probe of the finest cascade whose ways a change let go is freed where no point or hit
   has asked for it since, so a lamp switched while its walls are out of view leaves no probe
   standing without light for the hits of other faces to read.

@@ -5,6 +5,83 @@ under its size.
 
 ## Items done
 
+104. **The light reads bright after a turn of the eye.** Done at `b163c3c9`, pushed on 2026-12-27,
+    its run green on every job. Written on 2026-12-26 from item 101's readings. In a small room with
+    nothing changed but the eye, turned once from one pair of faces to the other, the wall now in
+    view reads a mean of 1.787 at frame 72, 1.783 at 168 and 1.773 at 232. A store whose eye stood
+    there from the first frame reads 1.731 and 1.736 in two draws, so the turn leaves the wall some
+    2.5% too bright for hundreds of frames. A switch of the lamp wipes it.
+
+    The turned store is the wrong one. Against an exact trace of the same points in the corridor, a
+    store that saw both views from the start reads 0.7% over, on the floor and on the wall alike.
+    One turned to the second view reads 3.8% over 7 frames after the turn and 2.9% over after 1,000.
+    An eye that turns away and back reads its first view as if it had never left.
+
+    The excess comes from the probes the walls held while they were out of view, which the rays'
+    hits asked for as seeds. On the wall it is old light: the probes of cascades 1 and 2 about it
+    were filled by the seeds' rays alone, stand as the eye turns and keep that light in their mean.
+    On the floor it is probes that a store seeing the walls from the start never takes, 119 of
+    cascade 1, 28 of cascade 2 and one of cascade 3. The merge asks for each probe it reads
+    (`splitAskRead`), so one read once is never let go, though no finer probe leads up to it and it
+    takes no more rays. With the settled store's light put into cascades 1 and up the wall reads
+    0.1% over and the floor still 3.8%. With the extra probes freed the floor reads 0.9% over and
+    the wall still 3.1%. With both, the whole lies 0.3% under. It is neither the light the first
+    hits take, nor the restart by spreads, nor the ways that skip their merge, nor the first view's
+    rays going away.
+
+    One rule mends both parts: a probe that seeds alone have fed is known as one in every cascade,
+    as a finest probe holding a seed is today. It takes the mark at its take, from the probe that
+    leads up to it, and loses it when one that a seen point feeds leads up to it. While it holds the
+    mark it goes as the seeds go, and a merge's read does not ask for it. As it loses the mark its
+    ways keep few of their rays. `splitWakeAbove` does that for the probes above one newly taken,
+    but it is not called where a seen point lets a seed go, and it leaves alone a probe taken within
+    128 frames. The uint that holds a finest probe's seed may hold the mark above, so an entry needs
+    no new one. A second form is read beside it, in which the merge of a probe without the mark also
+    passes over those with it, so what the seeds hold never reaches a seen face and nothing moves
+    there as they come and go. The simpler of the two that holds is taken.
+
+    It holds when, at the mean of two draws in the corridor, the turned store's floor and wall each
+    lie within 1.5% of the store that saw both views from 32 frames after the turn and within 1% at
+    1,000. The row for a pool that is full, the row for an eye that turns away and back and the
+    whole walk's step read as before, and faces turned into view settle in no more frames. The rays
+    a frame are named beside it. Item 101's row, a lamp put off and on behind the eye, is read with
+    it too, and where a quarter of its wall then lies more than 1% under, the form that counts a
+    change's marks becomes an item of its own.
+
+    Readings that rest on a turn carry the excess. The module's row for faces turned into view
+    measures against the turned store's own later light, so with this item it measures against a
+    store that saw them from the start. The door's scene, in which items 90, 92, 93, 96 and 99 were
+    read, brings the second room into view later. What compares two stores that turned alike stands
+    and the levels do not, so item 99 and item 92 read their levels again after the mend. An engine
+    reads its light after a cut against one that stood there from the start, at the pointer that
+    takes this item. The last quarter of the corridor, by the field's open end, reads 4 to 5% over
+    in every store and is no part of this.
+
+    What stands: a probe above the finest that seeds alone led to carries a mark in the uint that
+    holds a finest probe's seed. It stands while a seed that led to it stands (`splitAge`,
+    `splitGivenBack`), goes after 16 frames in which nothing asked for it (`SplitFedFrames`), and
+    keeps at most 4 rays a way once a seen point's probe leads to it (`SplitFedRays`). No signature,
+    binding, buffer or size changes. New in a frame is one lookup for each seed or marked probe
+    nobody asked for.
+
+    At the mean of two draws the turned store's floor and wall lie 0.61% and 0.97% over the store
+    that saw both views at 32 frames, and 0.00% and 0.12% over at 1,000. Before, they lay 2.37% and
+    2.67% over, then 0.51% and 2.17%. It sends 14,300 to 14,400 rays at the last frame where it sent
+    19,000 to 19,300. The whole walk's largest step reads 0.011 at an engine's configuration and
+    0.006 at the module's. With a finest pool of 2,048 the two read 0.41% and 0.09% over at 32
+    frames, read before `splitAge` was added and not again.
+
+    In pools pressed below what a view needs, the court's scatter at frame 64 reads 4.50% and 3.81%
+    in two draws where it read 3.75% and 3.77%, farther by less than the fallback's own spread. Its
+    mean lies nearer, 3.25% under for 3.55%, and 8.3% of its points lie over a tenth away for 14.3%.
+    The lintel reads nearer or equal throughout. Keeping 4 rays a way and not none rests on the
+    court's scatter at frame 16 alone, 3.73% against 3.84%, so it is a narrow choice.
+
+    With the default rest and one draw, floor and wall lie 1.24% and 0.64% over at 32 frames and
+    0.71% and 0.57% at 1,000, where they lay 2.67% and 3.16%, then 2.04% and 3.05%; item 92 reads on
+    from there. A slow turn is item 108. In the suite the row for a surface turned into view takes
+    10 minutes 42 seconds on Ubuntu, where it took 6 minutes 19.
+
 101. **Light that does not come back to a probe no point asks for.** Done at `4198a0de`, pushed on
     2026-12-27, its run green on every job. Written on 2026-12-26 from an engine's readings at its
     door. After its lamps went off and on, 10,409 of the finest probes stood and were never lit
