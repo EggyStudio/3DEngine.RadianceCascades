@@ -924,6 +924,57 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
     }
 
     [CpuKernelFact]
+    public void A_Split_Finest_Probe_No_Point_Asks_For_Since_A_Change_Let_Its_Ways_Go_Is_Given_Back()
+    {
+        // The lit corridor seen whole for 20 frames and then on the side of its middle away from
+        // the lamp alone, the lamp switched off at the 24th frame and on again at the 28th, each
+        // with the box of its reach changed. The finest probes of the side out of view stand, and
+        // those whose ways the box let go would hold them without light, no ray going to them, and
+        // a hit that finds them standing would read them dark. So none of them stands two frames
+        // after a change, while the probes out of view that hold all their ways stay, and so does
+        // every probe the points in view ask for.
+        var all = CorridorFaces();
+        float[] near = [.. Enumerable.Range(0, all.Length / 8).Where(i => all[8 * i] < -1).SelectMany(i => all.Skip(8 * i).Take(8))];
+        var eye = new Vector3(0, 1.5f, 0);
+        var store = new Store(Shape, [.. CorridorLitBoxes]) { FreshFrames = 16 };
+        var pool = store.Layout()[5];
+        // The finest probes standing, whether each was asked for at the frame, and whether it holds
+        // ways let go that no point has asked for since.
+        (int Asked, int Kept, int Left) Standing(uint frame)
+        {
+            var (asked, kept, left) = (0, 0, 0);
+            for (int e = 0; e < Shape.PoolProbes(0); e++)
+            {
+                var entry = store.Uints.AsSpan(pool + SplitStoreShape.EntryUints * e, SplitStoreShape.EntryUints);
+                if (entry[0] == 0)
+                    continue;
+                if (entry[1] == frame)
+                    asked++;
+                else if (entry[11] != 0 && entry[1] <= entry[11])
+                    left++;
+                else
+                    kept++;
+            }
+            return (asked, kept, left);
+        }
+        var read = new List<(int Asked, int Kept, int Left)>();
+        for (uint frame = 1; frame <= 32; frame++)
+        {
+            store.Change = frame is 24 or 28 ? (new(0, -1, -2.25f), new(7.5f, 4.5f, 2.25f)) : null;
+            if (store.Change != null)
+                store.Boxes[8 * 7 + 3] = frame == 24 ? 0 : 5;
+            store.Frame(eye, frame, frame <= 20 ? all : near, rays: true);
+            if (frame is 23 or 24 or 26 or 32)
+                read.Add(Standing(frame));
+        }
+        var said = $"of the finest probes {string.Join(", ", read.Select(r => $"{r.Asked} asked for, {r.Kept} kept and {r.Left} left without light"))} "
+            + "before the lamp goes off, at the frame it does, 2 frames on and 4 after it comes on again";
+        output.WriteLine(said);
+        Assert.True(read[0].Left == 0 && read[1].Left > 100 && read[2].Left == 0 && read[3].Left == 0
+            && read[2].Kept > 100 && read.All(r => r.Asked == read[0].Asked), said);
+    }
+
+    [CpuKernelFact]
     public void A_Split_Ways_Keep_The_Mean_Of_Their_Rays_And_Follow_It_By_Their_Count()
     {
         // Over the 31st and 32nd frames in the lit corridor each way its rays reach takes the mean

@@ -396,6 +396,10 @@ public sealed partial class ProbeMergeTests
         // the frame kept, those with a way merged, each finest probe's 32 bits in one uint.
         public int Merged() => Stirred.ToArray().Sum(BitOperations.PopCount);
         public int MergedAtMost() => Enumerable.Range(0, Shape.Cascades).Sum(c => Standing()[c] * (SplitStoreShape.BaseWays << (2 * c)));
+        // The probes of the finest cascade standing that hold no light along any way.
+        public int Unlit() => Enumerable.Range(0, Shape.PoolProbes(0)).Count(e => Uints[PoolAt + SplitStoreShape.EntryUints * e] != 0
+            && Enumerable.Range(0, SplitStoreShape.BaseWays).All(w => Light[4 * (SplitStoreShape.BaseWays * e + w) + 3] < 0));
+
         public int Faced() => Stirred[..Shape.PoolProbes(0)].ToArray().Count(bits => bits != 0);
 
         // The uints past those bits, the store's last (the Slang SplitSettleUints).

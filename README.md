@@ -326,17 +326,21 @@ counts each probe of every cascade by how many frames ago a point last asked for
 cascade's probes holding a seed apart. `keepSplitProbes` puts back in it each probe asked for within
 the frames its cascade's pool has room for, a thread an entry, and frees the others, so a probe no
 point asks for stands until its pool presses, those asked for longest ago going first, and the eye
-finds the probes it left still standing as it comes back. Handed the field the rays march, it also
-has the ways of a probe let go most of the rays they hold at the frame finer cells of the field come
-to hold its place than any that have. A probe seen from far off fills its ways through the wide
-cells of a coarse cascade, whose faces lie off the world's by up to a cell, and the mean over its
-rays would carry that light through hundreds of frames after the eye has come near. A way whose
-light was gathered through wider cells keeps fewer of those rays, all of them where the cells were
-up to about as wide as its cascade's spacing, 32 where they were twice as wide, 2 at four times and
-none past that (`splitWakeKept`, 512 times the fourth power of the spacing over the width,
-`SplitKeptRays` at most). So the rays of a probe seen from far off go whole. Near the eye the cells
-before were fine enough for a wall's light to be near right, and a mean of fewer rays would step as
-the eye walks and the field moves with it. An entry of a pool takes 12 uints
+finds the probes it left still standing as it comes back. A probe of the finest cascade whose ways a
+change let go is freed too where no point or hit has asked for it since. No ray goes to such a
+probe, and a ray's hit that finds a probe standing reads its light and asks for no seed, so a lamp
+switched while its walls are out of view would leave them dark in every face they light (`dotnet
+test RadianceCascades.Tests --filter FullyQualifiedName~No_Point_Asks_For_Since_A_Change`). Handed
+the field the rays march, it also has the ways of a probe let go most of the rays they hold at the
+frame finer cells of the field come to hold its place than any that have. A probe seen from far off
+fills its ways through the wide cells of a coarse cascade, whose faces lie off the world's by up to
+a cell, and the mean over its rays would carry that light through hundreds of frames after the eye
+has come near. A way whose light was gathered through wider cells keeps fewer of those rays, all of
+them where the cells were up to about as wide as its cascade's spacing, 32 where they were twice as
+wide, 2 at four times and none past that (`splitWakeKept`, 512 times the fourth power of the spacing
+over the width, `SplitKeptRays` at most). So the rays of a probe seen from far off go whole. Near
+the eye the cells before were fine enough for a wall's light to be near right, and a mean of fewer
+rays would step as the eye walks and the field moves with it. An entry of a pool takes 12 uints
 (`SplitStoreShape.EntryUints`), its key, the frames it was asked for and taken, the place of its
 seed, its cell along each axis, its seed's normal, the width of the finest cells that have held it,
 the frame finer ones last came to, the rays a way kept there and the frame a change last let one of

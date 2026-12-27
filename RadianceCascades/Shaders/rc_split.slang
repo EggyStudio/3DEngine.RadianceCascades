@@ -1219,6 +1219,20 @@ void splitWakeProbe<F : IFieldVolume, W : IStoreUints>(F field, W uints, SplitFr
     uints.store(at + 10u, splitWakeKept(shape, cascade, finest));
 }
 
+// Whether the finest probe whose uints begin at at holds ways a change let go and no point or hit
+// has asked for it since. No ray goes to such a probe, so its ways would stand without light for
+// as long as it does, and a ray's hit that finds a probe standing reads its light there and asks
+// for no seed, so a lamp switched while its walls are out of view would leave them dark in every
+// face they light. A probe asked for at the frame of the change has a frame's rays at most and
+// goes too, unless it is asked for at the frame after, and one that holds a seed takes the seed's
+// rays and stays.
+bool splitLeftDark<W : IStoreUints>(W uints, SplitFrame frame, uint at)
+{
+    uint asked = uints.load(at + 1u);
+    uint went = uints.load(at + 11u);
+    return went != 0u && int(asked - went) <= 0 && frame.frame - asked > 1u && uints.load(at + 3u) == 0u;
+}
+
 // Whether the probe of entry is kept, as keepSplitProbes keeps it, the shape laid out.
 bool splitKeepProbe<W : IStoreUints>(W uints, SplitFrame frame, SplitStore shape, uint entry)
 {
@@ -1227,7 +1241,7 @@ bool splitKeepProbe<W : IStoreUints>(W uints, SplitFrame frame, SplitStore shape
     uint cascade = splitCascadeOf(shape, entry);
     uint at = splitPoolAt(shape) + SplitEntryUints * entry;
     uint key = uints.load(at);
-    if (splitReadsBack(uints, frame, shape, at)
+    if (splitReadsBack(uints, frame, shape, at) && !(cascade == 0u && splitLeftDark(uints, frame, at))
         && splitAgeBin(frame.frame - uints.load(at + 1u)) < splitKeptBins(uints, frame, shape, cascade, uints.load(at + 3u) != 0u))
     {
         for (uint k = 0u; k < SplitSearch; k++)

@@ -6,6 +6,18 @@ kept under `.github/assets/readings` as WebP files named by their day, each on t
 says, and the notes written beside them as Markdown files named the same way. A line under Done
 names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit that closed it.
 
+## 2026-12-27
+
+Done that day
+
+- Item 100 at `52db539d`. The walk's step past the gap in the roof.
+
+Commits that day
+
+- `52db539` A way keeps more of its rays where finer cells of the field come to hold its probe, by
+  the fourth power of its cascade's spacing over the width of the cells before, since a mean of
+  fewer moved a corridor's wall by 0.034 of its mean at one step of the eye.
+
 ## 2026-12-26
 
 Done that day

@@ -5,6 +5,36 @@ under its size.
 
 ## Items done
 
+100. **The walk's step past the gap in the roof.** Done at `52db539d`, pushed on 2026-12-27, its run
+    green on every job. Written on 2026-12-26 from item 96's readings. Along the corridor's whole
+    walk at an engine's configuration, a point on the wall at x 1.5 and 1.5 high, half a unit past
+    the gap in the roof, steps by 0.0350 of its mean as the eye comes to -7.00, where the bound is
+    0.012. The store steps as far at rest and awake, and with item 96's form as without it. On
+    2026-12-22 the worst step of the whole walk was 0.011.
+
+    The build's short walk passes the same eye, and its bound of 0.045 let the step by. The short
+    walk starts after 32 frames and the whole one after 256, so its figures hold more grain.
+
+    The commit that brought it is `29595cc`, the wake where finer cells of the field come to hold a
+    probe: at that eye the step is 0.0089 before it and 0.0361 after. Between -7.25 and -7 the
+    field's cascade of 0.25 moves on, so the probes from 0 to 2 pass from cells of 0.5 to cells of
+    0.25 and are woken. The light moves toward that of stores that stood at the place from their
+    start, so it is right light that comes too fast: a woken way keeps 8 of its up to 256 rays, and
+    each new ray then counts a ninth. No pool refuses a probe on that walk.
+
+    The form taken goes by how much coarser the light was gathered. A way let go for finer cells
+    keeps as many rays as 512 times the fourth power of its cascade's spacing over the width of the
+    cells its light was gathered in, and 256 at most: 256 up to about the spacing, 32 at twice it
+    and 2 at four times. On the whole walk of 64 steps the largest step is then 0.0111, 0.0102,
+    0.0100 and 0.0093 at rest and 0.0107, 0.0106, 0.0074 and 0.0070 awake, under the bound of 0.012,
+    where it was 0.034. The far wall first seen from far off reads 0.099 of the trace at frame 16
+    and 0.064 at frame 64, as before.
+
+    On the commit the whole walk's test passes, its largest step 0.011 at an engine's configuration
+    and 0.006 at the module's, and the suite passes whole. The short walk's bounds come down, from
+    0.045 to 0.025 at an engine's configuration and from 0.038 to 0.015 at the module's, and the
+    short walk fails on the code before the form.
+
 105. **Further rays that do not end after a change.** Done at `810c0893`, pushed on 2026-12-26, its
     run green on every job. Written on 2026-12-26 from an engine's readings of `57d007bb`, which no
     engine takes before this is mended. In the view where its lamps came on, `traceSeenRays` takes
