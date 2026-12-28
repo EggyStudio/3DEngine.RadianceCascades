@@ -13,9 +13,12 @@ Done that day
 - Item 100 at `52db539d`. The walk's step past the gap in the roof.
 - Item 101 at `4198a0de`. Light that does not come back to a probe no point asks for.
 - Item 104 at `b163c3c9`. The light reads bright after a turn of the eye.
+- Item 107 at `8480a191`. A probe refused a place takes one the view does not ask for.
 
 Commits that day
 
+- `8480a19` A probe a full pool refuses takes the entry of one no seen point leads to at the same
+  frame, so after a cut every probe the view leads to stands at once.
 - `b163c3c` A probe above the finest cascade that seeds alone have led to is freed once its seeds
   are gone and keeps few of their rays where seen points come to need it, so the faces an eye turns
   to read their own light and not the seeds'.

@@ -5,6 +5,135 @@ under its size.
 
 ## Items done
 
+108. **A seed stands though no ray meets it.** Closed on 2026-12-28 and not taken. Written on
+    2026-12-27 from item 104's readings. That item mends the light after a turn in one frame. Where
+    the eye slides to the second view over 64 frames, the floor lies 1.79% and the wall 2.82% over
+    the store that saw both views, still so after 1,000 frames, and before that item 1.90% and
+    2.93%, in one draw read before `splitAge` was added. Keeping 4 rays a way does not help it.
+
+    A finest probe that holds a seed stands on after the rays' hits stop asking for it, and what it
+    holds stays with it. At frame 200 of the slide the finest pool holds 648 seeds, of which 138
+    were not asked for at the frame or the one before, 55 not within 16 frames and 42 not within 64.
+    An engine's configuration holds more: after 128 frames 2,999 of 3,264 seeds in the court, 2,226
+    of 2,459 behind the lintel and 716 of 1,231 in the room with a door are not asked for in a
+    frame, and 328, 621 and 44 not within 64.
+
+    The first reading frees a seed that no hit asked for within 64 frames and sets it beside the
+    code as it stands, floor and wall at 32, 200 and 1,000 frames after the slide. If it holds, the
+    count of frames is chosen by a second reading at 16 and 256. If the excess stays, the seeds are
+    not its cause, and the reply names which probes hold it before any other form is written.
+
+    It holds when, at the mean of two draws, floor and wall lie within 1.5% at 32 frames after the
+    slide and within 1% at 1,000, the turn in one frame reads as it does, a small lamp far from
+    every seen point keeps its light in the room it lights, and the whole walk stays under 0.012.
+    The rays a frame and the still scene's grain are named beside it, since a seed that goes and
+    comes back starts its light again. It comes before item 106, which reads the seeds that are
+    left.
+
+    The first reading failed on 2026-12-27: seeds unasked for over 64 frames freed leave floor and
+    wall 1.75% and 2.83% over at 200 frames, against 1.79% and 2.92% as the code stands. The probes
+    that hold the excess are about 330 finest seeds in the view's own cells, taken in the first
+    frames by the hits of the first view, most one cell off the faces, about 325 of them still asked
+    for at each frame, and about 90 and 20 probes of the two cascades above that stand for them
+    alone. Taken out once at the end of the slide they leave 1.09% and 0.80% at 200 frames and
+    14,450 rays a frame against 24,750, while as many seeds taken from the middle leave 1.85% and
+    2.96%. Against a trace the store that saw both views lies 1.3% and 1.1% over, the slid one 4.7%
+    and 2.8%.
+
+    Two forms are read, both with the 64 frames: a point's gather no longer asks for a finest probe
+    that holds a seed, and that together with a hit that asks for no seed where one of its eight is
+    a seedless probe asked for at the frame. The simpler that passes stays. Beside them stands the
+    light those seeds and the probes above them hold against a trace at the same places, since light
+    that is right cannot brighten a face by being held at more places, and then the fault lies in
+    the merge or the weights. The largest step as the seeds go and the probes taken a frame in the
+    settled scene are named, and a form that misses only the bound at 32 frames passes with its
+    figure named.
+
+    In the item's first paragraph and in its first reading the two figures named floor and wall
+    stand the other way about: the floor reads the larger, 3.02% at 200 frames with the code as it
+    stands, and the wall 1.68%.
+
+    The second form frees a finest seed unasked for 64 frames, the gather no longer asks for a seed,
+    and a hit asks nothing where one of its eight probes is asked for by a seen point. It slides
+    12,964 rays against 24,900 and passes the turn, the small lamp and the whole walk, 0.011 at an
+    engine's configuration and 0.006 at the module's, but it fails the still scene's grain, which
+    the code as it stands passes in all six cases. One lit point steps 1.003 at the 99th part
+    against 0.093 and a bound of 0.3, with 6,502 seeds let go and 11 probes lost, and at 16 frames
+    it steps 3.019 with 74 lost. The test asks that every corner a lit point reads be asked for in
+    the frame after, and holds.
+
+    A third form has the gather ask again for a seed a seen point reads. Floor and wall lie 2.39%
+    and 1.83% over at 32 frames, 2.65% and 1.38% at 200 and 2.06% and 1.20% at 1,000, against 2.52%
+    and 1.89%, 3.02% and 1.68% and 2.71% and 1.67% with the code as it stands, and 18,532 and 18,404
+    rays slide in two draws against 18,824 and 19,080. Its one lit point steps 1.003 as well, the
+    same to the bit, so the free after 64 frames carries the churn: it takes seeds the rays meet
+    less often than once in 64 frames, and the next ray to meet one takes it again with its light
+    begun anew. No form gains more than 0.6 points of the excess without that churn, and the code
+    stays as it stands. Item 106 reads the seeds that are left.
+
+107. **A probe refused a place takes one the view does not ask for.** Done at `8480a191`, pushed on
+    2026-12-27, its run green on every job. Written on 2026-12-27 from an engine's readings. After a
+    cut the finest pool has 1,024 entries free while the new view asks for up to 2,832 more. The
+    probes refused stand from the frame after, so in the first frame three to four tenths of the lit
+    squares of 8 pixels hold under half their settled light. With the form here none does at one cut
+    and at most three in 29,500 at the other. The slowest frame about the cut takes 0.3 to 0.4 ms
+    more in one reading, and a still view costs no more.
+
+    `askSplitProbe` writes a refused key into the free list past its free entries, where nothing is
+    kept. `askCascadeProbes`, the next pass, serves each such key by one thread, which tries a
+    bounded number of entries picked by a mix of the key. It takes one that nobody asked for at the
+    frame or for the frame after. In the finest pool the later tries also take one that no seen
+    point asks for, since the view before asked ahead for all of its probes in its last frame, and
+    without them 4 to 5% of the squares stay dark at one cut. The old key's slot is emptied, and the
+    new probe asks for its probe above. No binding, buffer, push byte or pass is added.
+
+    Three things are settled in the module. Two threads never hold one entry: a claim by the key
+    alone lets a second thread take in a coarser pool what the first claimed and has not yet marked
+    asked for, so the claim there goes by the uint of the last ask. A probe asked for ahead that no
+    seen point asks for may still be one the gather or a merge of the frame reads, so the walk is
+    read with a pool small enough to refuse. And the pass returns at once for the coarsest cascade,
+    so its refusals are served too, or a row shows it refuses none.
+
+    It holds when, with a full pool and a second view that asks for more probes than are free, every
+    probe asked for stands in that frame, none a seen point asked for loses its place, and each
+    entry standing belongs to one key. The whole walk stays under 0.012, with the pool as it is and
+    with the small one, an eye that turns away and back reads as before, and a still view reads the
+    same light. It comes after item 104, since both decide which probes stand after a turn.
+
+    What stands parts from that draft in three places. Only a refused probe that a seen point leads
+    to is served (`splitServeRefused`), its askers counted in its slot of the table
+    (`splitAskersAt`). It tries 64 entries (`SplitServeTries`), and the first 32 pass over every
+    probe asked for. The later ones may take one that is asked for and that no seen point leads to,
+    in the finest pool and in those above. The claim goes by the key together with the askers. A
+    model of every order of up to 3 threads and 3 entries gives no entry twice, where the key alone
+    ended wrong in 1,296 of 2,892 ends. The coarsest pool is served by no pass. It keeps half its
+    entries free always (`splitRoom`), and it refuses none in the full pool's row and in the
+    corridor's whole walk.
+
+    With the pools full of another view's probes, all 922 probes the new view leads to stand at its
+    first frame, where the code before leaves out 327. With a finest pool of 2,048 the first frame
+    of the new view lies 5.9% and 6.0% over its settled light, where it lay 9.8% and 22.2% under,
+    and 0.6% and 0.3% over at 32 frames for 0.4% and 0.1%. The price is the view left behind. Turned
+    back to, it lies 2.9% over at the first frame for 1.4%, 1.1% for 0.7% at 8 frames, and 0.2%
+    under for 0.3% at 32. A still view reads the same light to the bit, and so does an eye turned
+    away and back with 4,096 slots in 102 readings.
+
+    The whole walk's largest step reads 0.011 at an engine's configuration and 0.006 at the
+    module's, as before. With a finest pool of 6,144 slots, 15 over what the view asks for, it reads
+    0.011 at an engine's configuration with up to 33 probes a frame refused. With 4,096 it cannot be
+    judged, since the view alone needs about 2,000 more. In the pressed court and lintel every ask
+    refused came from the seeds' probes.
+
+    Left for the engine's reading at its pointer is whether the coarsest pool refuses at a cut on a
+    long floor, where 73 of its 88 entries are asked for. The row for a surface turned into view
+    shares its frames before the turn and takes 8 minutes 2 seconds on Ubuntu, where it took 10
+    minutes 42 seconds. At an engine's configuration it settles at frame 15 of the 16 it allows, so
+    a change that slows the light after a turn by two frames fails it.
+
+    The two timed runs of the slow test, 549 and 438 seconds, did not run alone: each had four cores
+    of its own, but the whole walk shared them, and the first ran beside another timing. The
+    runner's figure is the one to go by.
+
 104. **The light reads bright after a turn of the eye.** Done at `b163c3c9`, pushed on 2026-12-27,
     its run green on every job. Written on 2026-12-26 from item 101's readings. In a small room with
     nothing changed but the eye, turned once from one pair of faces to the other, the wall now in

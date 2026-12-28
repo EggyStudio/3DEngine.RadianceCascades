@@ -112,6 +112,13 @@ public sealed record SplitStoreShape
     /// </summary>
     public const int SeedBins = 256;
 
+    /// <summary>
+    /// The bins the seen points' probes the store holds none of at a frame are counted in by their
+    /// distance from the eye's in the finest cells, as the Slang <c>SplitSeenBins</c>, so a pool
+    /// too small for them all takes the nearest whatever order a device runs the threads in.
+    /// </summary>
+    public const int SeenBins = 256;
+
     // The uints ahead of the ages' counts, as the Slang SplitCounts.
     private const int Counts = 32;
 
@@ -410,7 +417,7 @@ public sealed record SplitStoreShape
     /// uints for each of at most eight cascades in each of three frames, which the engine's buffer
     /// of uints holds.
     /// </summary>
-    public int Uints => Counts + 2 * AgeBins * (Checked().Cascades + 1) + (2 + AskUints) * TableSlots + SeedBins + 1
+    public int Uints => Counts + 2 * AgeBins * (Checked().Cascades + 1) + (2 + AskUints) * TableSlots + SeedBins + 1 + SeenBins + 3
         + (EntryUints + 1) * Entries + 4 * CascadeLights(0) + 3 + 3 * ((OwnLights + 31) / 32) + SettleUints;
 
     // The uints of the sums of how far the ways taking frames alone moved, as the Slang

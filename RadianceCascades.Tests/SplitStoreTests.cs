@@ -69,6 +69,7 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
             Run(0, eye, frame, points, shape.TableSlots);
             Run(1, eye, frame, points, shape.Entries);
             Run(2, eye, frame, points, points.Length / 8);
+            Run(29, eye, frame, points, points.Length / 8);
             for (int c = 0; c + 1 < shape.Cascades; c++)
                 Run(3, eye, frame, points, shape.PoolProbes(c), c);
             if (rays)
@@ -1014,6 +1015,7 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
             store.Run(0, eye, frame, seen, Shape.TableSlots);
             store.Run(1, eye, frame, seen, Shape.Entries);
             store.Run(2, eye, frame, seen, seen.Length / 8);
+            store.Run(29, eye, frame, seen, seen.Length / 8);
             foreach (var e in seeds ? Stand(0).Where(e => (int)Entry(e)[4] >= 0) : [])
                 (Entry(e)[1], Entry(e)[3]) = (frame, 1);
             for (int c = 0; c + 1 < Shape.Cascades; c++)
@@ -1114,7 +1116,11 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
                     led.Add(c << 27 | ((uint)x & 511) << 18 | ((uint)y & 511) << 9 | (uint)z & 511);
                 }
             }
-            var refused = Enumerable.Range(0, shape.Cascades).Select(c => Math.Max(0, (int)store.Uints[4 * c + 1] - (int)store.Uints[4 * c])).ToArray();
+            // The finest pool's take counts the probes it refused past its free entries in the uint
+            // before the pool, where the serve finds their keys, and the pools above count theirs
+            // in their taken counts past their free entries.
+            var refused = Enumerable.Range(0, shape.Cascades).Select(c => c == 0 ? (int)store.Uints[pool - 1]
+                : Math.Max(0, (int)store.Uints[4 * c + 1] - (int)store.Uints[4 * c])).ToArray();
             var (missing, moved) = (led.Count(k => !held.ContainsKey(k)), led.Count(k => before.TryGetValue(k, out var b) && held.TryGetValue(k, out var e) && e != b.Entry));
             var wrong = held.Count(h => Entry(h.Value)[0] != h.Key || Entry(h.Value)[1] != 21 && led.Contains(h.Key));
             var said = $"with the pools full of probes asked for {(together ? "the frame" : "2 to 16 frames")} before, of {led.Count} probes the points in view lead to {missing} do not stand and {moved} left their entries, "

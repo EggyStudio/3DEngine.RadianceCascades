@@ -422,6 +422,12 @@ public static const uint SplitAskUints = 5u;
 // in (takeSeedAsks).
 public static const uint SplitSeedBins = 256u;
 
+// The bins the seen points' probes the store holds none of at a frame are counted in by their
+// distance from the eye's in the finest cells, a cell to a bin and those past the last in the
+// last, so a pool too small for them all takes the nearest whatever order the threads reach it in
+// (takeSeenProbes).
+public static const uint SplitSeenBins = 256u;
+
 // The uints ahead of the ages' counts, four for each of at most eight cascades, its free entries'
 // count, the count of those taken this frame, the count of its probes standing and the count of
 // those taken the frame before.
@@ -599,7 +605,34 @@ public uint splitSeedBinsAt(SplitStore shape)
 // probe that held it before is read as none from the frame it is taken.
 public uint splitPoolAt(SplitStore shape)
 {
+    return splitSeenBinsAt(shape) + SplitSeenBins + 3u;
+}
+
+// The first uint of the counts of the seen points' probes the store holds none of at a frame by
+// their distance from the eye (SplitSeenBins), and past them the bin each of two frames refused
+// its first probe at, one more than the bin, or 0 where it refused none (takeSeenProbes).
+public uint splitSeenBinsAt(SplitStore shape)
+{
     return splitSeedBinsAt(shape) + SplitSeedBins + 1u;
+}
+
+// The bin of SplitSeenBins the probe of the finest cascade at cell is counted in at the frame.
+uint splitSeenBin(SplitFrame frame, SplitStore shape, int3 cell)
+{
+    return min(uint(length(float3(cell - splitEyeNearest(frame, shape, 0u)))), SplitSeenBins - 1u);
+}
+
+// The uint holding the bin the frame refused its first seen point's probe at (takeSeenProbes).
+// The count of the probes of the finest cascade the pool refused at the frame whose keys the free
+// list keeps past its free entries for splitServeRefused (takeSeenProbes).
+uint splitSeenServedAt(SplitStore shape)
+{
+    return splitSeenBinsAt(shape) + SplitSeenBins + 2u;
+}
+
+uint splitSeenEdgeAt(SplitFrame frame, SplitStore shape, uint at)
+{
+    return splitSeenBinsAt(shape) + SplitSeenBins + (at & 1u);
 }
 
 // The first uint of the free lists, each cascade's free entries from its pool's first and past them
@@ -837,6 +870,20 @@ public int3 splitFinestCell(SplitFrame frame, SplitStore shape, float3 p, out fl
     float3 whole = floor(g);
     f = g - whole;
     return splitEyeCell(frame, shape) + int3(whole);
+}
+
+// The cell of cascade whose least corner lies nearest p at or below it along each axis, p taken
+// against the eye as splitNearestCell takes it, with p's place from that corner as a share of the
+// cascade's spacing in f.
+int3 splitCascadeCell(SplitFrame frame, SplitStore shape, uint cascade, float3 p, out float3 f)
+{
+    int3 eye = splitEyeCell(frame, shape);
+    int3 high = eye >> int(cascade);
+    int3 low = eye - (high << int(cascade));
+    float3 g = (float3(low) + (p + splitEyeRest(frame, shape)) / shape.spacing) / exp2(float(cascade));
+    float3 whole = floor(g);
+    f = g - whole;
+    return high + int3(whole);
 }
 
 // The cell of the probe of cascade nearest p, p taken against the eye, the probes standing at
@@ -1107,6 +1154,13 @@ public void clearSplitTable<W : IStoreUints>(W uints, SplitFrame frame, SplitSto
 {
     if (index < SplitSeedBins)
         uints.store(splitSeedBinsAt(shape) + index, 0u);
+    if (index < SplitSeenBins)
+        uints.store(splitSeenBinsAt(shape) + index, 0u);
+    if (index == 0u)
+    {
+        uints.store(splitSeenEdgeAt(frame, shape, frame.frame), 0u);
+        uints.store(splitSeenServedAt(shape), 0u);
+    }
     if (index < SplitCounts && index % 4u != 3u)
     {
         if (index % 4u == 1u)
@@ -1293,6 +1347,16 @@ uint splitAge<W : IStoreUints>(W uints, SplitFrame frame, uint cascade, uint at)
     return cascade == 0u || stood == 0u ? asked : min(asked, frame.frame - stood);
 }
 
+// Whether the probe of the finest cascade whose uints begin at at lies at or past the bin the frame
+// before refused its first seen point's probe at (takeSeenProbes), against the eye as it stands at
+// the frame.
+bool splitPastSeenEdge<W : IStoreUints>(W uints, SplitFrame frame, SplitStore shape, uint at)
+{
+    uint edge = uints.load(splitSeenEdgeAt(frame, shape, frame.frame + 1u));
+    int3 cell = int3(asint(uints.load(at + 4u)), asint(uints.load(at + 5u)), asint(uints.load(at + 6u)));
+    return edge != 0u && splitSeenBin(frame, shape, cell) + 1u >= edge;
+}
+
 // Whether the probe of entry is kept, as keepSplitProbes keeps it, the shape laid out.
 bool splitKeepProbe<W : IStoreUints>(W uints, SplitFrame frame, SplitStore shape, uint entry)
 {
@@ -1303,6 +1367,7 @@ bool splitKeepProbe<W : IStoreUints>(W uints, SplitFrame frame, SplitStore shape
     uint key = uints.load(at);
     bool seeded = cascade == 0u && uints.load(at + 3u) != 0u;
     if (splitReadsBack(uints, frame, shape, at) && !splitGivenBack(uints, frame, cascade, at)
+        && (cascade > 0u || seeded || !splitPastSeenEdge(uints, frame, shape, at))
         && splitAgeBin(splitAge(uints, frame, cascade, at)) < splitKeptBins(uints, frame, shape, cascade, seeded))
     {
         for (uint k = 0u; k < SplitSearch; k++)
@@ -1358,7 +1423,8 @@ public void moveSplitOrigin<W : IStoreUints>(W uints, SplitStore shape, int3 by,
 // share the rays it takes at the frame. The trace reads the corner rather than picking again, which
 // would march the eight sights a second time to the same cell, so a host hands both passes the same
 // points. One that asks with a part of the points it traces would send a probe more than its rays
-// by the ratio of the two.
+// by the ratio of the two. A probe the store holds none of takes its key's slot of the table and is
+// counted by its distance from the eye (splitSeenBin), and takeSeenProbes gives it its entry.
 public void askSeenProbes<P : IVisiblePoints, H : IRayHits, W : IStoreUints>(P points, H hits, W uints, SplitFrame frame, SplitStore shape,
     uint index)
 {
@@ -1370,13 +1436,117 @@ public void askSeenProbes<P : IVisiblePoints, H : IRayHits, W : IStoreUints>(P p
     int3 cell = splitSeenCell(hits, frame, shape, p, origin);
     points.keepProbeCorner(index, splitCornerOf(shape, p, cell));
     uint key = splitKey(0u, cell);
-    uint entry = askSplitProbe(uints, frame, shape, key);
+    for (uint k = 0u; k < SplitSearch; k++)
+    {
+        uint held = uints.compareExchange(splitSlotAt(shape, key, k), 0u, key);
+        if (held != 0u && held != key)
+            continue;
+        uint slot = splitSlotIndex(shape, key, k);
+        uint entry = uints.load(splitTableAt(shape) + 2u * slot + 1u);
+        if (uints.add(splitAskersAt(shape, slot), 1u) == 0u && entry == SplitNone)
+            uints.add(splitSeenBinsAt(shape) + splitSeenBin(frame, shape, cell), 1u);
+        if (entry >= SplitLeft)
+            return;
+        uint at = splitPoolAt(shape) + SplitEntryUints * entry;
+        uints.store(at + 1u, frame.frame);
+        if (uints.load(at + 3u) != 0u)
+            uints.store(at + 3u, 0u);
+        return;
+    }
+}
+
+// Gives an entry of the finest pool to the probe the point at index asked for where the store held
+// none of it (askSeenProbes), a thread a point after askSeenProbes and before askCascadeProbes,
+// the first thread to reach the probe's slot of the table taking it for all its points. The pool
+// takes the probes of a bin of the seen ones' counts (splitSeenBin) where those of that bin and of
+// all nearer ones together are no more than its free entries, so which probes stand turns on their
+// distance from the eye and on no thread's order, and a bin the room cannot hold whole is refused
+// whole. Where the frame before refused none, as at a cut from a view whose probes fill the pool,
+// the free list keeps each refused key past its free entries and splitServeRefused gives it the
+// entry of a probe no seen point leads to. A probe refused and not served holds its slot as left
+// (SplitLeft), so no seed takes it, and its points read the probe of cascade 1 over it, which it
+// asks for in its stead (splitRefuseSeen). The bin of the nearest such is kept for the frame after
+// (splitSeenEdgeAt), whose keepSplitProbes lets go the probes standing at it and past it, so a pool
+// that presses as the eye moves keeps the probes nearest the eye, and that frame serves none, so
+// the probes standing at the edge of a pool that stays pressed turn on no thread's order either.
+// Where the pool has room for every probe, each is taken in the order of its first point.
+public void takeSeenProbes<P : IVisiblePoints, W : IStoreUints>(P points, W uints, SplitFrame frame, SplitStore shape, uint index)
+{
+    if (!points.seenAt(index) || !splitHolds(frame, shape, points.placeAt(index)))
+        return;
+    shape = splitLaidOut(shape);
+    int3 cell = splitCornerCell(frame, shape, points.placeAt(index), points.probeCornerAt(index));
+    uint key = splitKey(0u, cell);
     uint slot;
     findSplitProbe(uints, shape, key, slot);
-    if (slot != SplitNone)
-        uints.add(splitAskersAt(shape, slot), 1u);
-    if (entry != SplitNone && uints.load(splitPoolAt(shape) + SplitEntryUints * entry + 3u) != 0u)
-        uints.store(splitPoolAt(shape) + SplitEntryUints * entry + 3u, 0u);
+    if (slot == SplitNone || uints.compareExchange(splitTableAt(shape) + 2u * slot + 1u, SplitNone, SplitLeft) != SplitNone)
+        return;
+    uint bins = splitSeenBinsAt(shape);
+    uint bin = splitSeenBin(frame, shape, cell);
+    uint held = 0u;
+    for (uint b = 0u; b <= bin; b++)
+        held += uints.load(bins + b);
+    if (held <= uints.load(0u))
+    {
+        uint taken = uints.add(1u, 1u);
+        uint entry = uints.load(splitFreeAt(shape) + taken);
+        splitTakeEntry(uints, frame, shape, key, entry, frame.frame, 0u, 0u);
+        uints.store(splitTableAt(shape) + 2u * slot + 1u, entry);
+        return;
+    }
+    if (shape.cascades > 1u && uints.load(splitSeenEdgeAt(frame, shape, frame.frame + 1u)) == 0u)
+    {
+        uint queued = uints.load(0u) + uints.add(splitSeenServedAt(shape), 1u);
+        if (queued < splitPoolProbes(shape, 0u))
+        {
+            uints.store(splitFreeAt(shape) + queued, key);
+            return;
+        }
+    }
+    splitRefuseSeen(uints, frame, shape, cell);
+}
+
+// Keeps the bin of the probe of the finest cascade at cell, one the pool refused, as the nearest
+// refused for the frame after where it is nearer than those before it (splitSeenEdgeAt), and asks
+// for the probe of cascade 1 over it in its stead, whose light its points read.
+void splitRefuseSeen<W : IStoreUints>(W uints, SplitFrame frame, SplitStore shape, int3 cell)
+{
+    uint bin = splitSeenBin(frame, shape, cell);
+    uint edge = splitSeenEdgeAt(frame, shape, frame.frame);
+    uint was = uints.load(edge);
+    while (was == 0u || bin + 1u < was)
+    {
+        uint got = uints.compareExchange(edge, was, bin + 1u);
+        if (got == was)
+            break;
+        was = got;
+    }
+    if (shape.cascades > 1u)
+        splitAskInStead(uints, frame, shape, splitKey(1u, (cell + 1) >> 1));
+}
+
+// Asks for the probe of key in cascade 1 for the points of a probe of the finest the pool refused
+// (takeSeenProbes), as splitAskAbove asks for the one over a probe seen points feed.
+void splitAskInStead<W : IStoreUints>(W uints, SplitFrame frame, SplitStore shape, uint key)
+{
+    uint above = askSplitProbe(uints, frame, shape, key);
+    if (above == SplitNone)
+    {
+        uint slot;
+        findSplitProbe(uints, shape, key, slot);
+        if (slot != SplitNone)
+            uints.add(splitAskersAt(shape, slot), 1u);
+        return;
+    }
+    uint at = splitPoolAt(shape) + SplitEntryUints * above;
+    if (uints.load(at + 3u) == 0u)
+        return;
+    if (splitSeedFed(uints, frame, at))
+    {
+        uints.store(at + 9u, frame.frame);
+        uints.store(at + 10u, SplitFedRays);
+    }
+    uints.store(at + 3u, 0u);
 }
 
 // Wakes each probe standing that the probe of key leads up to in the cascades above, as
@@ -1416,7 +1586,8 @@ public void askCascadeProbes<W : IStoreUints>(W uints, SplitFrame frame, SplitSt
     uint side = splitSquareSide(shape.slots);
     if (cascade + 1u >= shape.cascades || index >= splitPoolProbesOf(shape.slots, side, cascade))
         return;
-    if (index >= uints.load(4u * cascade) && index < uints.load(4u * cascade + 1u))
+    uint queued = cascade == 0u ? uints.load(0u) + uints.load(splitSeenServedAt(splitLaidOut(shape))) : uints.load(4u * cascade + 1u);
+    if (index >= uints.load(4u * cascade) && index < queued)
         splitServeRefused(uints, frame, splitLaidOut(shape), cascade, index);
     splitAskAbove(uints, frame, shape, cascade, splitPoolAt(shape) + SplitEntryUints * (splitPoolFirstOf(shape.slots, side, cascade) + index));
 }
@@ -1469,6 +1640,8 @@ void splitServeRefused<W : IStoreUints>(W uints, SplitFrame frame, SplitStore sh
         splitAskAbove(uints, frame, shape, cascade, at);
         return;
     }
+    if (cascade == 0u)
+        splitRefuseSeen(uints, frame, shape, splitCellOf(frame, shape, key));
 }
 
 // Asks for the probe above nearest the probe of cascade whose uints begin at at, as
@@ -2175,6 +2348,8 @@ float3 splitSightedLight<H : IRayHits, W : IStoreUints, L : IStoreLight>(H hits,
 // weights alone, which stand since the point asks for one of them and hold its own rays. A point
 // whose weighed probes all stand past a surface from its rays' start, as in a corner whose probes
 // lie within the walls about it, sees none of them, and a point that took none would be dark. A
+// point none of whose eight finest probes stands, as where the pool refused the probe it asked for
+// (takeSeenProbes), takes the light of the eight probes of cascade 1 about it (splitGatherAbove). A
 // point the store does not hold (splitHolds) takes none. The light kept is pi times the
 // cosine-weighted mean, the irradiance, as the dense passes' gather keeps it, so a binding reads
 // the same light whichever layout it takes. A binding passes the hits its other passes take, which
@@ -2199,6 +2374,94 @@ public void gatherSurface<H : IRayHits, W : IStoreUints, L : IStoreLight, A : IS
     splitGatherSighted(hits, uints, light, frame, shape, surfaces, index, true, sights);
 }
 
+// Whether none of the eight finest probes about p that give a point there any trilinear weight
+// stands, each entry taken from sights where given is true, as splitSightedLight takes them.
+bool splitNoFinestStands<W : IStoreUints>(W uints, SplitFrame frame, SplitStore shape, float3 p, bool given, SplitCornerSights sights)
+{
+    float3 f;
+    int3 base = splitFinestCell(frame, shape, p, f);
+    for (int corner = 0; corner < 8; corner++)
+    {
+        uint entry;
+        if (given)
+            entry = sights.entryAt(corner);
+        else
+            entry = splitCornerEntry(uints, shape, base, f, corner);
+        if (entry != SplitNone)
+            return false;
+    }
+    return true;
+}
+
+// The light the seen point at p facing n takes from the eight probes of cascade 1 about it where
+// none of the eight finest about it stands (splitNoFinestStands), as where the pool refused the
+// probe the point asked for and the point asked for the probe of cascade 1 over it in its stead
+// (splitRefuseSeen). The probes of cascade 1 stand at every other place of the finest, so each is
+// weighed as the finest gather weighs its own (splitSightedLight), by its trilinear weight times
+// how much of it the point sees from where its rays start (splitProbeSight), and all by their
+// trilinear weights alone where the point sees none of them, each by its merged light facing n. A
+// probe of cascade 1 keeps no light facing the gather normals, so its merged ways are read here,
+// which only a point none of whose finest probes stands pays for. It asks for each probe it reads
+// for the frame after (splitAskRead).
+float3 splitGatherAbove<H : IRayHits, W : IStoreUints, L : IStoreLight>(H hits, W uints, L light, SplitFrame frame,
+    SplitStore shape, float3 p, float3 n)
+{
+    float3 origin = splitRayOrigin(frame, shape, p, n);
+    float3 f;
+    int3 base = splitCascadeCell(frame, shape, 1u, p, f);
+    float3 sum = float3(0.0);
+    float3 plain = float3(0.0);
+    float weights = 0.0;
+    float plainWeights = 0.0;
+    uint alone = 0u;
+    for (int corner = 0; corner < 8; corner++)
+    {
+        int3 offset = int3(corner & 1, (corner >> 1) & 1, corner >> 2);
+        float3 lerps = lerp(1.0 - f, f, float3(offset));
+        float weight = lerps.x * lerps.y * lerps.z;
+        if (weight <= 0.0)
+            continue;
+        uint entry = findSplitProbe(uints, shape, splitKey(1u, base + offset));
+        if (entry == SplitNone)
+            continue;
+        float facing = 0.0;
+        float3 taken = float3(0.0);
+        for (uint way = 0u; way < splitMergedWays(1u); way++)
+        {
+            float cosine = max(dot(n, splitWay(1u, way)), 0.0);
+            if (cosine <= 0.0)
+                continue;
+            float4 merged = light.lightAt(splitLightOf(shape, 1u, entry, way, true));
+            if (merged.w >= 0.0)
+            {
+                taken += merged.xyz * cosine;
+                facing += cosine;
+            }
+        }
+        if (facing <= 0.0)
+            continue;
+        taken /= facing;
+        plain += taken * weight;
+        plainWeights += weight;
+        alone |= 1u << uint(corner);
+        weight *= splitProbeSight(hits, p, origin, splitPlaceOf(frame, shape, 1u, base + offset), SeeingSlack * shape.spacing);
+        if (weight <= 0.0)
+            continue;
+        splitAskRead(uints, frame, shape, entry);
+        sum += taken * weight;
+        weights += weight;
+    }
+    if (weights > 0.0)
+        return sum / weights;
+    for (int corner = 0; corner < 8; corner++)
+    {
+        if ((alone & (1u << uint(corner))) != 0u)
+            splitAskRead(uints, frame, shape, findSplitProbe(uints, shape, splitKey(1u, base + int3(corner & 1, (corner >> 1) & 1,
+                corner >> 2))));
+    }
+    return plainWeights > 0.0 ? plain / plainWeights : float3(0.0);
+}
+
 // The gather of both gatherSurface, the sights taken from sights where given is true
 // (splitSightedLight).
 void splitGatherSighted<H : IRayHits, W : IStoreUints, L : IStoreLight, A : ISurfacePoints>(H hits, W uints, L light,
@@ -2215,7 +2478,11 @@ void splitGatherSighted<H : IRayHits, W : IStoreUints, L : IStoreLight, A : ISur
     float weights, behind, plainWeights;
     float3 plain;
     float3 taken = splitSightedLight(hits, uints, light, frame, shape, p, n, true, given, sights, weights, behind, plain, plainWeights);
-    surfaces.keepTaken(index, (weights > 0.0 ? taken : plain) * 3.14159265);
+    if (plainWeights <= 0.0 && splitNoFinestStands(uints, frame, shape, p, given, sights))
+        taken = splitGatherAbove(hits, uints, light, frame, shape, p, n);
+    else if (weights <= 0.0)
+        taken = plain;
+    surfaces.keepTaken(index, taken * 3.14159265);
 }
 
 // The light a ray's hit at p on a face facing n takes of the store, the irradiance a point

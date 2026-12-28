@@ -171,6 +171,8 @@ void test(uint3 id : SV_DispatchThreadID)
         keepSplitProbes(store, frame, shape, index);
     else if (pass == 2u && index < uint(setup[12]))
         askSeenProbes(seen, hits, store, frame, shape, index);
+    else if (pass == 29u && index < uint(setup[12]))
+        takeSeenProbes(seen, store, frame, shape, index);
     else if (pass == 3u)
         askCascadeProbes(store, frame, shape, uint(setup[11]), index);
     else if (pass == 4u && index < uint(setup[12]))

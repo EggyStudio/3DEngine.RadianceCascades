@@ -240,6 +240,7 @@ public sealed partial class ProbeMergeTests
                 Run(0, Shape.TableSlots);
                 Run(1, Shape.Entries);
                 Run(2, seen.Length / 8);
+                Run(16, seen.Length / 8);
                 for (int c = 0; c + 1 < Shape.Cascades; c++)
                     Run(3, Shape.PoolProbes(c), c);
                 Run(4, seen.Length / 8);
@@ -324,7 +325,7 @@ public sealed partial class ProbeMergeTests
         // The first uint of the pool's entries, past the counts, the ages' counts of both
         // parities, the table, its asks and the seeds' counts, as splitPoolAt lays them.
         private int PoolAt => 32 + 2 * SplitStoreShape.AgeBins * (Shape.Cascades + 1) + (2 + SplitStoreShape.AskUints) * Shape.TableSlots
-            + SplitStoreShape.SeedBins + 1;
+            + SplitStoreShape.SeedBins + 1 + SplitStoreShape.SeenBins + 3;
 
         // The first entry of a cascade's pool, the pools laid one after another from the finest.
         private int FirstEntry(int cascade) => Enumerable.Range(0, cascade).Sum(Shape.PoolProbes);

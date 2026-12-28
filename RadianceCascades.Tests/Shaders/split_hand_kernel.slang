@@ -179,6 +179,7 @@ float4 handed<P : IVisiblePoints, H : IRayHits, W : IStoreUints, S : IStoreSums,
     clearSplitTable(store, frame, shape, index);
     keepSplitProbes(store, frame, shape, index);
     askSeenProbes(seen, hits, store, frame, shape, index);
+    takeSeenProbes(seen, store, frame, shape, index);
     askCascadeProbes(store, frame, shape, 0u, index);
     OneSky sky;
     NoSplitChanges none;

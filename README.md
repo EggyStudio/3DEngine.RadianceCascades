@@ -371,20 +371,31 @@ about it that it sees from where its rays start, or the nearest of all where it 
 takes the same points, and lets go the seed that probe holds, so it is kept as the seen points' and
 takes their rays alone. The nearest of all stands behind the face a point lies on for half the
 points of a face, and past a wall thinner than its spacing, where the gather would not read the
-point's own rays. `askCascadeProbes` asks for the nearest probe of the cascade above for each probe
-of a cascade asked for in the frame, or for the frame after by a ray's hit (`splitHitLight`), a
-point's gather reading it or the merge of a probe it lends light to (`splitAskRead`), once for each
-cascade but the coarsest. After a cut a view may ask for more probes than a pool has free. The pass
-gives each one refused there that a seen point leads to the entry of a probe none does, by up to 64
-tries (`SplitServeTries`), the first 32 passing over the probes asked for, so where the pools hold
-as many, every probe the view leads to stands at its first frame (`dotnet test
+point's own rays. A view may ask for more probes of the finest cascade than its pool holds, as an
+open floor seen from high above does. `askSeenProbes` counts the first point to ask for each probe
+that does not stand in `SplitStoreShape.SeenBins` bins, 256, by the distance in cells of the probe's
+cell from the eye's, and `takeSeenProbes` takes an entry for each, a thread a slot, where the asks
+counted in its bin and those before it are no more than the pool has free. So the probes nearest the
+eye stand first, the bin where the pool's room ends is refused whole, and a frame takes the same
+probes in any order a device runs the threads in. A probe refused there asks for the probe of the
+second cascade above its cell in its place (`splitAskInStead`), and `keepSplitProbes` sheds the
+probes of the finest cascade that hold no seed from that bin out, the farthest first. A point none
+of whose eight probes of the finest cascade stands reads the eight of the second cascade about it,
+each by its weight by place times how much of it the point sees, as the finest gather reads its own
+(`splitGatherAbove`). `askCascadeProbes` asks for the nearest probe of the cascade above for each
+probe of a cascade asked for in the frame, or for the frame after by a ray's hit (`splitHitLight`),
+a point's gather reading it or the merge of a probe it lends light to (`splitAskRead`), once for
+each cascade but the coarsest. After a cut a view may ask for more probes than a pool has free. The
+pass gives each one refused there that a seen point leads to the entry of a probe none does, by up
+to 64 tries (`SplitServeTries`), the first 32 passing over the probes asked for, so where the pools
+hold as many, every probe the view leads to stands at its first frame (`dotnet test
 RadianceCascades.Tests --filter FullyQualifiedName~A_Full_Pool_Refuses`). It serves none for the
 coarsest cascade, whose pool keeps the more room. A probe above is taken as one that seeds alone
-have led to, and where a probe that seen points have led to asks for it at a later frame it is so
-no more, and each of its ways keeps its light as the mean of 4 rays at most (`SplitFedRays`), so
-the seen points' rays soon outweigh the seeds'. The faces an eye turns to at once so read within
-1.5 hundredths of a store that saw them from the start 32 frames after the turn and within one
-after a thousand (`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
+have led to, and where a probe that seen points have led to asks for it at a later frame it is so no
+more, and each of its ways keeps its light as the mean of 4 rays at most (`SplitFedRays`), so the
+seen points' rays soon outweigh the seeds'. The faces an eye turns to at once so read within 1.5
+hundredths of a store that saw them from the start 32 frames after the turn and within one after a
+thousand (`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
 FullyQualifiedName~SplitTurn`). `traceSeenRays` sends each seen point one ray a frame, or fewer
 where many share a probe, a thread a point, to the probe the ask kept for it rather than marching
 the point's sights again, its way stepping along a low-discrepancy sequence of the plane from an
