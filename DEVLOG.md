@@ -6,6 +6,13 @@ kept under `.github/assets/readings` as WebP files named by their day, each on t
 says, and the notes written beside them as Markdown files named the same way. A line under Done
 names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit that closed it.
 
+## 2026-12-28
+
+Commits that day
+
+- `690e465` The finest pool takes the probes a view asks for nearest the eye first where the view
+  asks past its room, and the points it refuses read the probes of the cascade above.
+
 ## 2026-12-27
 
 Done that day

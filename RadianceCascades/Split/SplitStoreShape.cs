@@ -120,7 +120,11 @@ public sealed record SplitStoreShape
     public const int SeenBins = 256;
 
     // The uints ahead of the ages' counts, as the Slang SplitCounts.
-    private const int Counts = 32;
+    private const int Counts = 33;
+
+    // The uint that counts the probes the finest pool had no room for at a frame, as the Slang
+    // SplitSeenRefused.
+    private const int SeenRefused = 32;
 
     /// <summary>
     /// The entries of a cascade's pool, as the Slang <c>splitPoolProbes</c>, the slots for the
@@ -446,8 +450,10 @@ public sealed record SplitStoreShape
 
     /// <summary>
     /// The probes of a cascade asked for in a frame that its pool had no free entry for, read from
-    /// the store's uints after the frame's last pass and before the next frame's first, the takes
-    /// asked of the pool past the entries it freed at the frame's start.
+    /// the store's uints after the frame's last pass and before the next frame's first, for a
+    /// cascade above the finest the takes asked of its pool past the entries it freed at the
+    /// frame's start, and for the finest the probes of the seen points its room could not hold. It
+    /// reads the uints' first 33 alone.
     /// </summary>
     /// <remarks>
     /// A probe asked for in the frame or for the frame after keeps its entry, the Slang
@@ -459,7 +465,8 @@ public sealed record SplitStoreShape
     /// probe that finds none is asked for again at the frames after and stands once an entry is
     /// freed, and the probes below it take no light through it while it does not.
     /// </remarks>
-    public static int Refused(ReadOnlySpan<uint> uints, int cascade) => (int)Math.Max(0L, (long)uints[4 * cascade + 1] - uints[4 * cascade]);
+    public static int Refused(ReadOnlySpan<uint> uints, int cascade) =>
+        cascade == 0 ? (int)uints[SeenRefused] : (int)Math.Max(0L, (long)uints[4 * cascade + 1] - uints[4 * cascade]);
 
     // This shape, or the setting out of its bounds thrown.
     private SplitStoreShape Checked()

@@ -430,8 +430,15 @@ public static const uint SplitSeenBins = 256u;
 
 // The uints ahead of the ages' counts, four for each of at most eight cascades, its free entries'
 // count, the count of those taken this frame, the count of its probes standing and the count of
-// those taken the frame before.
-public static const uint SplitCounts = 32u;
+// those taken the frame before, and past them the finest's count of probes refused
+// (SplitSeenRefused).
+public static const uint SplitCounts = 33u;
+
+// The uint past the counts of the cascades that counts the seen points' probes the finest pool had
+// no room for at the frame (takeSeenProbes), those splitServeRefused then gives an entry among
+// them. The finest's count of probes taken leaves them out, since takeSeenProbes reads its free
+// entries by it and splitRoom the next frame's room.
+public static const uint SplitSeenRefused = 32u;
 
 // The bins the store counts each cascade's probes in by how many frames ago each was last asked for
 // (splitAge, splitAgeBin), one for each of the first 16 frames and one for each doubling past them,
@@ -609,8 +616,9 @@ public uint splitPoolAt(SplitStore shape)
 }
 
 // The first uint of the counts of the seen points' probes the store holds none of at a frame by
-// their distance from the eye (SplitSeenBins), and past them the bin each of two frames refused
-// its first probe at, one more than the bin, or 0 where it refused none (takeSeenProbes).
+// their distance from the eye (SplitSeenBins), past them the bin each of two frames refused its
+// first probe at, one more than the bin, or 0 where it refused none, and after those the count of
+// the refused probes whose keys a frame queues for splitServeRefused (takeSeenProbes).
 public uint splitSeenBinsAt(SplitStore shape)
 {
     return splitSeedBinsAt(shape) + SplitSeedBins + 1u;
@@ -622,7 +630,6 @@ uint splitSeenBin(SplitFrame frame, SplitStore shape, int3 cell)
     return min(uint(length(float3(cell - splitEyeNearest(frame, shape, 0u)))), SplitSeenBins - 1u);
 }
 
-// The uint holding the bin the frame refused its first seen point's probe at (takeSeenProbes).
 // The count of the probes of the finest cascade the pool refused at the frame whose keys the free
 // list keeps past its free entries for splitServeRefused (takeSeenProbes).
 uint splitSeenServedAt(SplitStore shape)
@@ -630,6 +637,7 @@ uint splitSeenServedAt(SplitStore shape)
     return splitSeenBinsAt(shape) + SplitSeenBins + 2u;
 }
 
+// The uint holding the bin the frame refused its first seen point's probe at (takeSeenProbes).
 uint splitSeenEdgeAt(SplitFrame frame, SplitStore shape, uint at)
 {
     return splitSeenBinsAt(shape) + SplitSeenBins + (at & 1u);
@@ -1494,6 +1502,7 @@ public void takeSeenProbes<P : IVisiblePoints, W : IStoreUints>(P points, W uint
         uints.store(splitTableAt(shape) + 2u * slot + 1u, entry);
         return;
     }
+    uints.add(SplitSeenRefused, 1u);
     if (shape.cascades > 1u && uints.load(splitSeenEdgeAt(frame, shape, frame.frame + 1u)) == 0u)
     {
         uint queued = uints.load(0u) + uints.add(splitSeenServedAt(shape), 1u);
@@ -2349,13 +2358,14 @@ float3 splitSightedLight<H : IRayHits, W : IStoreUints, L : IStoreLight>(H hits,
 // whose weighed probes all stand past a surface from its rays' start, as in a corner whose probes
 // lie within the walls about it, sees none of them, and a point that took none would be dark. A
 // point none of whose eight finest probes stands, as where the pool refused the probe it asked for
-// (takeSeenProbes), takes the light of the eight probes of cascade 1 about it (splitGatherAbove). A
-// point the store does not hold (splitHolds) takes none. The light kept is pi times the
-// cosine-weighted mean, the irradiance, as the dense passes' gather keeps it, so a binding reads
-// the same light whichever layout it takes. A binding passes the hits its other passes take, which
-// the gather marches toward each of the eight probes about a point that holds a way facing it. It
-// asks for each probe it reads with any weight for the frame after (splitAskRead), so the probes a
-// point reads, and the probes above lending them their light, stand while it reads them.
+// (takeSeenProbes), takes the light of the probes it sees of the lowest cascade above that it sees
+// any of (splitGatherAbove). A point the store does not hold (splitHolds) takes none. The light
+// kept is pi times the cosine-weighted mean, the irradiance, as the dense passes' gather keeps it,
+// so a binding reads the same light whichever layout it takes. A binding passes the hits its other
+// passes take, which the gather marches toward each of the eight probes about a point that holds a
+// way facing it. It asks for each probe it reads with any weight for the frame after
+// (splitAskRead), so the probes a point reads, and the probes above lending them their light, stand
+// while it reads them.
 public void gatherSurface<H : IRayHits, W : IStoreUints, L : IStoreLight, A : ISurfacePoints>(H hits, W uints, L light,
     SplitFrame frame, SplitStore shape, A surfaces, uint index)
 {
@@ -2393,27 +2403,41 @@ bool splitNoFinestStands<W : IStoreUints>(W uints, SplitFrame frame, SplitStore 
     return true;
 }
 
-// The light the seen point at p facing n takes from the eight probes of cascade 1 about it where
-// none of the eight finest about it stands (splitNoFinestStands), as where the pool refused the
-// probe the point asked for and the point asked for the probe of cascade 1 over it in its stead
-// (splitRefuseSeen). The probes of cascade 1 stand at every other place of the finest, so each is
-// weighed as the finest gather weighs its own (splitSightedLight), by its trilinear weight times
-// how much of it the point sees from where its rays start (splitProbeSight), and all by their
-// trilinear weights alone where the point sees none of them, each by its merged light facing n. A
-// probe of cascade 1 keeps no light facing the gather normals, so its merged ways are read here,
-// which only a point none of whose finest probes stands pays for. It asks for each probe it reads
-// for the frame after (splitAskRead).
+// The light the seen point at p facing n takes of the cascades above the finest where none of the
+// eight finest probes about it stands (splitNoFinestStands), as where the pool refused the probe
+// the point asked for and the point asked for the probe of cascade 1 over it in its stead
+// (splitRefuseSeen). It takes the eight of cascade 1 about it, those of the cascade above where it
+// sees none of them and so upward, and none past the coarsest. The finest gather falls back to its
+// probes' trilinear weights alone where the point sees none of them (splitSightedLight), since the
+// point's own ask puts one on its side of a wall. A probe above stands at least twice as far apart
+// and may stand past the wall, so its light is taken by sight alone.
 float3 splitGatherAbove<H : IRayHits, W : IStoreUints, L : IStoreLight>(H hits, W uints, L light, SplitFrame frame,
     SplitStore shape, float3 p, float3 n)
 {
     float3 origin = splitRayOrigin(frame, shape, p, n);
+    for (uint cascade = 1u; cascade < shape.cascades; cascade++)
+    {
+        float weights;
+        float3 taken = splitCascadeLight(hits, uints, light, frame, shape, cascade, p, n, origin, weights);
+        if (weights > 0.0)
+            return taken;
+    }
+    return float3(0.0);
+}
+
+// The light a point at p facing n, its rays starting at origin, takes of the eight probes of
+// cascade about it, each weighed by its trilinear weight times how much of it the point sees
+// (splitProbeSight), with their weights' sum, 0 where the point sees none of them. A probe above
+// the finest keeps no light facing the gather normals, so its merged ways are read here, which only
+// a point none of whose finest probes stands pays for. It asks for each probe it reads for the
+// frame after (splitAskRead).
+float3 splitCascadeLight<H : IRayHits, W : IStoreUints, L : IStoreLight>(H hits, W uints, L light, SplitFrame frame,
+    SplitStore shape, uint cascade, float3 p, float3 n, float3 origin, out float weights)
+{
+    weights = 0.0;
     float3 f;
-    int3 base = splitCascadeCell(frame, shape, 1u, p, f);
+    int3 base = splitCascadeCell(frame, shape, cascade, p, f);
     float3 sum = float3(0.0);
-    float3 plain = float3(0.0);
-    float weights = 0.0;
-    float plainWeights = 0.0;
-    uint alone = 0u;
     for (int corner = 0; corner < 8; corner++)
     {
         int3 offset = int3(corner & 1, (corner >> 1) & 1, corner >> 2);
@@ -2421,17 +2445,20 @@ float3 splitGatherAbove<H : IRayHits, W : IStoreUints, L : IStoreLight>(H hits, 
         float weight = lerps.x * lerps.y * lerps.z;
         if (weight <= 0.0)
             continue;
-        uint entry = findSplitProbe(uints, shape, splitKey(1u, base + offset));
+        uint entry = findSplitProbe(uints, shape, splitKey(cascade, base + offset));
         if (entry == SplitNone)
+            continue;
+        weight *= splitProbeSight(hits, p, origin, splitPlaceOf(frame, shape, cascade, base + offset), SeeingSlack * shape.spacing);
+        if (weight <= 0.0)
             continue;
         float facing = 0.0;
         float3 taken = float3(0.0);
-        for (uint way = 0u; way < splitMergedWays(1u); way++)
+        for (uint way = 0u; way < splitMergedWays(cascade); way++)
         {
-            float cosine = max(dot(n, splitWay(1u, way)), 0.0);
+            float cosine = max(dot(n, splitWay(cascade, way)), 0.0);
             if (cosine <= 0.0)
                 continue;
-            float4 merged = light.lightAt(splitLightOf(shape, 1u, entry, way, true));
+            float4 merged = light.lightAt(splitLightOf(shape, cascade, entry, way, true));
             if (merged.w >= 0.0)
             {
                 taken += merged.xyz * cosine;
@@ -2440,26 +2467,11 @@ float3 splitGatherAbove<H : IRayHits, W : IStoreUints, L : IStoreLight>(H hits, 
         }
         if (facing <= 0.0)
             continue;
-        taken /= facing;
-        plain += taken * weight;
-        plainWeights += weight;
-        alone |= 1u << uint(corner);
-        weight *= splitProbeSight(hits, p, origin, splitPlaceOf(frame, shape, 1u, base + offset), SeeingSlack * shape.spacing);
-        if (weight <= 0.0)
-            continue;
         splitAskRead(uints, frame, shape, entry);
-        sum += taken * weight;
+        sum += taken / facing * weight;
         weights += weight;
     }
-    if (weights > 0.0)
-        return sum / weights;
-    for (int corner = 0; corner < 8; corner++)
-    {
-        if ((alone & (1u << uint(corner))) != 0u)
-            splitAskRead(uints, frame, shape, findSplitProbe(uints, shape, splitKey(1u, base + int3(corner & 1, (corner >> 1) & 1,
-                corner >> 2))));
-    }
-    return plainWeights > 0.0 ? plain / plainWeights : float3(0.0);
+    return weights > 0.0 ? sum / weights : float3(0.0);
 }
 
 // The gather of both gatherSurface, the sights taken from sights where given is true

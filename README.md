@@ -381,8 +381,12 @@ probes in any order a device runs the threads in. A probe refused there asks for
 second cascade above its cell in its place (`splitAskInStead`), and `keepSplitProbes` sheds the
 probes of the finest cascade that hold no seed from that bin out, the farthest first. A point none
 of whose eight probes of the finest cascade stands reads the eight of the second cascade about it,
-each by its weight by place times how much of it the point sees, as the finest gather reads its own
-(`splitGatherAbove`). `askCascadeProbes` asks for the nearest probe of the cascade above for each
+each by its weight by place times how much of it the point sees, those of the third where it sees
+none of them and so upward (`splitGatherAbove`). It takes no light of a probe it does not see, since
+the probes above the finest stand farther apart than a wall of one cell is thick and one past the
+wall is among the eight nearest a point by it (`dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~PressedWall`). `SplitStoreShape.Refused` counts the probes refused at the last
+frame. `askCascadeProbes` asks for the nearest probe of the cascade above for each
 probe of a cascade asked for in the frame, or for the frame after by a ray's hit (`splitHitLight`),
 a point's gather reading it or the merge of a probe it lends light to (`splitAskRead`), once for
 each cascade but the coarsest. After a cut a view may ask for more probes than a pool has free. The

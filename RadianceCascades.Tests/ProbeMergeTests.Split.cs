@@ -324,7 +324,7 @@ public sealed partial class ProbeMergeTests
 
         // The first uint of the pool's entries, past the counts, the ages' counts of both
         // parities, the table, its asks and the seeds' counts, as splitPoolAt lays them.
-        private int PoolAt => 32 + 2 * SplitStoreShape.AgeBins * (Shape.Cascades + 1) + (2 + SplitStoreShape.AskUints) * Shape.TableSlots
+        private int PoolAt => 33 + 2 * SplitStoreShape.AgeBins * (Shape.Cascades + 1) + (2 + SplitStoreShape.AskUints) * Shape.TableSlots
             + SplitStoreShape.SeedBins + 1 + SplitStoreShape.SeenBins + 3;
 
         // The first entry of a cascade's pool, the pools laid one after another from the finest.
@@ -356,7 +356,7 @@ public sealed partial class ProbeMergeTests
         // cascade one up in its top five bits as splitKey lays it.
         public int[] Short()
         {
-            var table = 32 + 2 * SplitStoreShape.AgeBins * (Shape.Cascades + 1);
+            var table = 33 + 2 * SplitStoreShape.AgeBins * (Shape.Cascades + 1);
             var shortOf = new int[Shape.Cascades];
             for (int s = 0; s < Shape.TableSlots; s++)
                 if (Uints[table + 2 * s] != 0 && Uints[table + 2 * s + 1] == uint.MaxValue)

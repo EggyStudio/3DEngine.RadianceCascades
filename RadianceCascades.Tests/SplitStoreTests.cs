@@ -207,7 +207,7 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
             Assert.Equal(shape.Entries, layout[2]);
             Assert.Equal(shape.TableSlots, layout[3]);
             Assert.Equal(shape.Sums, layout[7]);
-            Assert.Equal(32 + SplitStoreShape.AgeBins * (shape.Cascades + 1), layout[9]);
+            Assert.Equal(33 + SplitStoreShape.AgeBins * (shape.Cascades + 1), layout[9]);
             Assert.Equal(shape.OwnLights, layout[10]);
             Assert.Equal(shape.OwnLights + shape.FinestMergedLights, layout[11]);
             Assert.Equal(shape.Lights, shape.OwnLights + shape.MergedLights);
@@ -1116,11 +1116,7 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
                     led.Add(c << 27 | ((uint)x & 511) << 18 | ((uint)y & 511) << 9 | (uint)z & 511);
                 }
             }
-            // The finest pool's take counts the probes it refused past its free entries in the uint
-            // before the pool, where the serve finds their keys, and the pools above count theirs
-            // in their taken counts past their free entries.
-            var refused = Enumerable.Range(0, shape.Cascades).Select(c => c == 0 ? (int)store.Uints[pool - 1]
-                : Math.Max(0, (int)store.Uints[4 * c + 1] - (int)store.Uints[4 * c])).ToArray();
+            var refused = Enumerable.Range(0, shape.Cascades).Select(c => SplitStoreShape.Refused(store.Uints, c)).ToArray();
             var (missing, moved) = (led.Count(k => !held.ContainsKey(k)), led.Count(k => before.TryGetValue(k, out var b) && held.TryGetValue(k, out var e) && e != b.Entry));
             var wrong = held.Count(h => Entry(h.Value)[0] != h.Key || Entry(h.Value)[1] != 21 && led.Contains(h.Key));
             var said = $"with the pools full of probes asked for {(together ? "the frame" : "2 to 16 frames")} before, of {led.Count} probes the points in view lead to {missing} do not stand and {moved} left their entries, "

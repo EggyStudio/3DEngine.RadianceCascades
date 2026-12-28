@@ -1,20 +1,22 @@
 # Review
 
-Reviewed up to `8480a191`, item 107, its run green on every job. The head before this one stands in
-REVIEW-ARCHIVE.md under Earlier wordings.
+Reviewed up to `690e4655`, item 109's take, its run green on every job. The ladder read after it
+finds light through the wall of one cell, which item 113 mends first. The heads before this one
+stand in REVIEW-ARCHIVE.md under Earlier wordings.
 
 ## Now
 
 The cascades come before everything else in both engines (the direction of 2026-11-25). On
 2026-12-25 item 75 pauses and the split is made fast, by Decisions 13 and 14. Item 90 is done at
 `e9d2b40b`, item 93 at `fb4ca3f7`, item 96 at `57d007bb`, item 102 at `58510b4c`, item 105 at
-`810c0893`, item 100 at `52db539d`, item 101 at `4198a0de`, item 104 at `b163c3c9` and item 107 at
-`8480a191`. Item 108 is closed and not taken. The order from here is item 109, item 106, item 99,
-item 103, item 98, item 92, item 95, item 97, item 68 and item 91. The corridor's whole walk is run
-at each commit that touches the split store or the field, its largest step under 0.012. A host does
-not rest by default before item 92 is done. An engine goes from `e9d2b40b` to `810c0893` or later
-and to none between them. The orders before it stand in REVIEW-ARCHIVE.md under Orders of the work
-and Earlier wordings.
+`810c0893`, item 100 at `52db539d`, item 101 at `4198a0de`, item 104 at `b163c3c9`, item 107 at
+`8480a191` and item 109's take at `690e4655`. Items 106 and 108 are closed and not taken. By
+Decision 15 of 2026-12-28 the order from here is item 113, item 109's coarse pools, item 110, item
+91 and item 111. Items 99, 103, 98, 92, 95, 97, 68, 112 and 114 wait. The corridor's whole walk is
+run at each commit that touches the split store or the field, its largest step under 0.012. A host
+does not rest by default before item 92 is done. An engine goes from `e9d2b40b` to `810c0893` or
+later and to none between them, nor to `690e4655` before item 113 is mended. The orders before it
+stand in REVIEW-ARCHIVE.md under Orders of the work and Earlier wordings.
 
 3. **The code's move.** The source is 3DEngine's Rendering/Lighting and Shaders and the bridge's
 render graph, each engine keeping its own resource binding, Slang compiling to SPIR-V for 3DEngine
@@ -273,59 +275,6 @@ pointer. One commit an engine, after item 3's first part.
     ray, or the finest's rays toward such emitters stratified, read on the ladder's lamp scenes with
     the host's six cases as the bar.
 
-57. **The line steps again with the room moved along z.** Written on 2026-12-06 from item 55's
-    reading. With item 51's mend in place, the down-z wall's line steps by 0.121 at its steepest
-    unmoved, 0.379 moved a quarter (0.358 on another draw) and 0.199 moved a half, where the up-z
-    wall reads 0.105 to 0.129 at every move. Moved a half, the points' cascade 1 cell is odd, the
-    probe at half that cell lies in cascade 2's layer behind the face, and its lenders in that layer
-    lie along ways of the +z half, which hold no ray of points facing down z, while the layer in
-    front holds no points; so that probe lends alone, as at item 51's tie, and the merge without its
-    share reads 0.097. Moved a quarter, the finest cell is odd as well, and the share off reads
-    0.216, the rest unread. Item 51 mends the tie alone, where the way toward the probe lies on the
-    seam; the fault is the wider one of a lender whose way toward a probe lies in a half its points
-    send no rays into. The quarter's rest is read first, then one rule for the share is named that
-    holds at every move. The bar: the down-z wall's steepest step within 0.03 of the up-z wall's at
-    0, an eighth, a quarter and a half, at 64 and 256 frames and on a second draw; the line test
-    gaining the moves as cases; the ladder no further from the trace than at `fe9b68d`. One commit,
-    figures before any shape. Before item 56, and then 49, 38, 39, 35, 31 and 10 as before.
-
-    Decided on 2026-12-06 from the quarter's reading. Its rest is the gap's march, 0.216 with the
-    share off and 0.109 with the march off. The rule proposed in the reply is taken: a lender whose
-    way toward a probe lies in a half the probe's own rays never reach is weighed as one in the
-    probe's own layer of cells, its share read along the way flattened onto the seam and its gap
-    marched with no rise. At the base it brings the quarter from 0.379 to 0.109 and the half from
-    0.199 to 0.108, every other reading the same to the bit. The bar is the one proposed beside it:
-    the down-z wall's steepest step within 0.022 of the up-z wall's at all four moves, at 64 and 256
-    frames, on two draws, under the base, the plane start and the kept start; the line test gaining
-    the moves as cases; the ladder no further from the trace than at `fe9b68d`. Its ladder is read
-    once item 56's current rows end, and it is committed before item 56.
-
-    Corrected on 2026-12-06 from two draws. The base start's figure came from one draw. Under the
-    base start the rule changes nothing at no move or an eighth, whose steps stand as at `fe9b68d`
-    (0.024 apart at no move on a second draw at 64 frames; the line test's scene 0.140 against 0.116
-    and 0.142 against 0.096). Those steps are the start's rise, which item 56 mends. This item's bar
-    under the base start is therefore 0.022 at a quarter and a half (within 0.018 on both draws), no
-    move and an eighth the same to the bit as at `fe9b68d`; under the plane and kept starts 0.022 at
-    all four moves. The line test is committed here with three cases: no move, a quarter and a half,
-    the last two failing without the rule (0.374 and 0.196). The eighth's case passes the test's rule
-    by 0.002 under the base start, too close to hold across devices, so it is left out of the tree,
-    with no skip, and item 56 adds it with its mend, the test's rule read again against the walls bar
-    once the chosen start's figures stand.
-
-    Held on 2026-12-06 at 23:30 by its ladder (6 h 59 m), the suite at 266 of 268
-    with the two held skips and the store and line tests at 19 of 19. Against `fe9b68d` the standing
-    reads 0.057 and 0.305 in the module and 0.068 and 0.444 in the engine against 0.056, 0.305, 0.067
-    and 0.444, the thin wall's leak 0.06371 and 0.05834 against 0.06370 and 0.05809, the closed box
-    and the floor past the thin wall held. Two parts move: the held-out room's pillar reads 1.033
-    and 1.023 against 0.999 and 0.991, the held-out points 0.014 and 0.033 in the module and 0.010
-    and 0.023 in the engine against 0.006, 0.012, 0.006 and 0.009, and the lintel's deepest part
-    1.043 against 1.034 at both configurations, its worst 0.042 against 0.034 and 0.033. The ladder
-    takes no draw, so these are moves and hold the commit. The cause is read first, on those two
-    scenes alone, by cascade and with the rule's level share and its flattened gap apart, beside the
-    tie at `fe9b68d`. A shape is taken where it keeps the line bar and brings the pillar and the
-    lintel within 0.003 of `fe9b68d`, read on those two scenes, the closed box and the thin wall
-    first and the whole ladder once on the shape committed. Item 31 waits behind it.
-
 58. **The passes' cost brought as low as it goes, the readings held.** Written on 2026-12-06 from
     the direction of that evening: each pass of the split at a host's three views, the largest
     first, each cut one commit with the kernel's results unchanged to the bit or the ladder no
@@ -352,21 +301,6 @@ pointer. One commit an engine, after item 3's first part.
     the three-quarter hold unchanged. One commit, the README's line on Following brought to it if
     it says how it rounds, and the change named in the commit under N 7.1, since a host's store
     can then take its first origin from Following again. It comes after item 58's next cut.
-
-62. **The kept corner read back whatever floor the reader takes.** Written on 2026-12-17 from a
-    host's ask after a red run on a device without rays. `splitCornerOf` keeps the step of the
-    point's cell from the floor of its place, and `splitCornerCell` adds it to its own floor of the
-    place. Two kernels compiled apart can round a place one float step apart at a cell face, so the
-    trace sends that pixel's rays to the neighboring probe. A host that moved the trace's cell by
-    two float steps alone failed three far-origin cases by over a thousand texels. Decided:
-    `splitCornerOf` keeps the cell's low two bits on each axis, `low.x | (low.y << 2u) |
-    (low.z << 4u)` with `low = uint3(cell & 3)`, six bits in the byte. `splitCornerCell` reads back
-    the cell with those bits nearest its own floor, `base - 1 + ((low - base + 1) & 3)` with
-    `base = int3(floor(p / spacing))`, which is exact where the two floors differ by one either way.
-    The remarks that call it a corner from 0 to 7 say what it keeps. SplitStoreTests gains the read
-    back at the cell, and with the reader's floor one below and one above, on each axis and at
-    negative cells. One commit, ahead of item 56's, carrying the review's working copy; the host
-    pins it with its mask in the commit that mends the red run.
 
 67. **A probe's seed place does not hang on which hit asks first.** Written on 2026-12-19 from a
     host's door speck at `c724d59`, read over 8 runs with each corner of the speck's pixels dumped
@@ -835,6 +769,15 @@ pointer. One commit an engine, after item 3's first part.
     rests. A host reads it against a device's triangles afterwards. No code of the module changes
     before the figures are ruled on.
 
+    By Decision 15 of 2026-12-28 this comes after item 110, with a longer reach. Cells of 1/16 near
+    the eye double in width with distance, about 2 wide at the far edge about 1,000 away. What
+    stands still is filled once as it comes in, and a frame fills what moves alone. The first figure
+    read is the time of a million rays by their length, beside the field's, since it decides the
+    rest. Next come the fill of a moving thing and the memory of each level, in a room and in a wide
+    outdoor scene. No reading leans on a device that traces rays. A lower quality takes a shorter
+    reach, wider cells and fewer rays, and is read as such a host would run it. A picture of the
+    cells as they stand goes with the figures.
+
 92. **The slow climb of a closed bright room.** Written on 2026-12-25 from item 90. In a closed room
     whose faces give back 0.8 of the light, a store that never rests lies 20.7% under a trace with
     every bounce at frame 224 after its lamp came back and 12.5% under it at 896. One that rests
@@ -960,21 +903,6 @@ pointer. One commit an engine, after item 3's first part.
     pools do not have too, with a wall in the skipped interval letting no light through. It comes
     after item 99.
 
-106. **Seeds that send fewer rays.** Written on 2026-12-27 from item 101's readings. A probe that
-    holds a seed sends 32 rays a frame for as long as the seed stands. In that item's room, seeds
-    that send 32 for 16 frames and 16 after bring the rays from between 26,700 and 29,400 a frame to
-    between 16,400 and 19,400, and the wall's four quarters lie as near the store whose eye never
-    moved: 0.35%, 0.47% and 0.22% under and 0.20% over. Seeds of 8 miss two quarters, at 0.67% and
-    0.52%.
-
-    This changes every store in every frame and not the one a change left dark, so it is read by
-    itself. An engine's seeds send 44% of its rays in Sponza's first view, 60% at the door and 74%
-    in Sponza's gallery. The item was to close under a tenth, so it stands.
-
-    It holds when no rung of the ladder and no part of the closed room lies farther from the traced
-    light by more than its spread, the whole walk stays under 0.012, the settled light's grain rises
-    in no row by more than its spread, and an engine's trace takes less time for it.
-
 109. **A view that asks for more finest probes than the pool holds.** Written on 2026-12-27 from an
     engine's reading. An open floor seen from 20 units above at 1920 by 1080 asks for about 27,000
     probes of the finest cascade, and the pool holds 16,384 at the default slots whatever the
@@ -1017,6 +945,96 @@ pointer. One commit an engine, after item 3's first part.
     above the finest holds at any frame, asked for or fed by a seed, in its floor and wall row at
     Low with every coarse pool raised so none refuses, refitted with item 53's margins. The memory
     each size costs is named beside it, about half a MiB an entry of the coarsest.
+
+    The take is done at `690e4655`, pushed on 2026-12-28, its run green on every job. An engine's
+    reading finds the most entries cascades 1 to 5 hold at 11,996, 4,858, 1,431, 367 and 104, from
+    frames 15, 14, 13, 12 and 10 on, against pools of 11,613, 4,015, 1,302, 302 and 88, so each
+    coarse pool refuses in that row and the finest, holding 15,360 of 16,384, does not. The coarse
+    pools' commit comes after item 106's and is read against it, with the wall of one cell at 1,024
+    slots read again in it.
+
+    The refit takes 251, 343, 370, 225 and 125 hundredths of the shares' scale, so at 16,384 finest
+    slots the coarse pools hold 12,299, 4,953, 1,791, 441 and 125 entries, and the store grows from
+    878,649,196 to 1,131,159,424 bytes, by 28.7%. At 1,024 slots the table is filled to 40.2%, for
+    which its bound becomes 41 hundredths with the table left at 8 times the slots. Filled so with
+    random keys by the store's own hash it loses none, its longest walk all 32 places, while at 50%
+    44 of 4,000 fillings lose a key. A light kept in voxels ends the need for this store, so its
+    size is not worked on further.
+
+110. **Probes that stand unasked after 100,000 frames.** Written on 2026-12-28 from item 106's
+    readings. With its first frame at 100,000 the store fails SplitStill's check that no probe
+    stands unasked. At an engine's 9 points and 2,048 slots at most 496 corners and 422 probes above
+    stand unasked, and 161 and 161 at its 1 point. With its first frame at 0 it passes. A program
+    that draws 60 frames a second reaches that frame in under half an hour.
+
+    The cause is read first: what of the frame's number the asks, the table or the letting go take,
+    and at which frame it begins. It holds when the check passes with the first frame at 0, at
+    100,000 and near the largest number the frame's count can hold, and a row reads it there.
+
+111. **The light kept in the voxels.** Written on 2026-12-28 from Decision 15, after item 91's
+    figures are ruled on. A filled voxel keeps the bounced light its faces give back. A fixed count
+    of rays a frame, whatever the picture's size, goes out from the voxels the eye's surroundings
+    ask for, and a voxel whose light no longer moves rests until something it reads changes. A pixel
+    sends no rays and reads the voxels about it.
+
+    Direct light and shadows follow a change in the same frame. The bounced light may settle over
+    about a quarter of a second at 60 frames a second, about 15 frames. Read first are the faults
+    that a light held in cells has: light through a wall thinner than a cell, light in blocks on a
+    flat wall, dark specks and pale feet of walls. The ladder and the closed rooms are read beside
+    the split's. It is taken where a host finds its light as good as the split's in its own scenes,
+    and the split stays until then.
+
+112. **Cascade 1 refuses at a thin wall with 1,024 slots.** Written on 2026-12-28 from item 109's
+    coarse pools. With the refit and without, cascade 1, capped at the finest pool's slots, refuses
+    358 probes at the last frame and 365 at most, 3 of the 80 lit points read 0, and the lit room
+    holds 0.902 of its trace. At `8480a191` the same row stands 501 probes of cascade 1 and refuses
+    none, so the asks a refused finest probe makes of cascade 1 in its stead since `690e4655` may be
+    the cause, which is not read apart. It waits behind items 91 and 111. If the split still stands
+    as a method shown after them, the reading is whether the cap or the count of slots is what a
+    small store lacks.
+
+113. **A refused point takes light through a thin wall.** Written on 2026-12-28 from the ladder at
+    `690e4655`. The wall of one cell passes 0.24240 of the light at the module's configuration and
+    0.24295 at an engine's, against the bound of 0.002, and 0.24219 and 0.24280 after 64 frames. The
+    ladder's other 20 cases pass none. The commit before it, `8480a191`, passes none at either. The
+    cause is `splitGatherAbove`, which `690e4655` adds for a point none of whose finest probes
+    stands, and it takes the eight probes of cascade 1 about it by their trilinear weights alone
+    where the point sees none of them. At the finest that fallback is safe, since the point's own
+    ask puts a probe on its side of the wall. A probe of cascade 1 stands twice as far apart and may
+    stand past it. No engine has taken the commit.
+
+    The rule is that a point takes no light of a cascade above the finest but by what it sees. Where
+    it sees none of the eight of cascade 1 it takes none, if with the pool pressed no seen point of
+    the floor, the corner and the thin wall's lit room falls to 0 that holds light with the pool
+    unpressed. If one does, the point goes on to the eight of cascade 2 and so upward, each by
+    sight, and takes none only past the coarsest. The points it falls to 0 at are counted and named
+    either way.
+
+    It holds when the wall of one cell passes under 0.002 at both configurations with only the lit
+    room seen, and with the pool pressed by views its table holds, which are every place of the
+    bounce at 1,024 and 8,192 slots, every third at 1,024, every fifth at 512 and every tenth at
+    256. The room's corner stays within 10% as item 109 has it, and the unpressed views are the same
+    to the bit. A row in the suite holds the wall at 64 frames with the dark points unseen and with
+    the pool pressed, on every device, since the whole ladder is too long to run before each push.
+
+    The count of refused probes is mended in the same commit. Since `690e4655` the finest cascade's
+    take counts what it refuses elsewhere, so `SplitStoreShape.Refused` reads 0 for that cascade
+    however hard its pool presses, against its own summary. Read again with the true count are the
+    readings that name no refusal at the finest since that commit: the self-lit cases, the room
+    entered through a door and the corridor's walk.
+
+114. **A table full of finest probes leaves the coarse ones no slot.** Written on 2026-12-28 from
+    item 113's readings, a fault that stands at `8480a191` and before the take. With every place of
+    the bounce seen at 512 and 256 slots no probe of any coarse cascade stands, none is counted
+    refused, and 64 of the 80 lit points read 0. At `690e4655` all 80 do. The view asks for about
+    eight times its finest pool, the finest's keys fill the table's 4,096 and 2,048 slots, and a
+    coarse probe finds none free.
+
+    An engine's widest view read so far, an open floor at 3840 by 2160, asks for about 32,000 finest
+    probes against a table of 131,072 slots, so no view read there comes near it. It waits with item
+    112 behind items 91 and 111. If the split still stands as a method shown then, a key the table
+    has no slot for is counted first, so the store is not dark without a sign of it, and the coarse
+    cascades keep a share of the table no finest key can take.
 
 ## Verdicts
 
@@ -1107,11 +1125,18 @@ Decisions 1 to 5 stand in REVIEW-ARCHIVE.md under Decisions; the last seven foll
     it. The sweep stays in the module, whole and working, until a host's figures for the resting
     store are read.
 
-14. **Voxels for the rays' scene, if they read as well.** The direction of 2026-12-25: voxels are
-    wanted in the place of the signed distance field for what the rays read, for finer shapes far
-    from the eye. It is taken where the light is no further from the reference near the eye, nearer
-    to it far away, and the frame no dearer. The distance field stays until item 91's figures are
-    read, and its other readers in a host are counted before it goes.
+15. **The world as voxels, with its light in them.** The direction of 2026-12-28. The split's cost
+    grows with the picture, and hosts are to run well on weak machines. So the scene the rays read
+    becomes a store of filled voxels fixed in the world, out to about 1,000 from the eye, and the
+    bounced light is kept in those voxels by a fixed count of rays a frame. About 1 ms for the fill
+    and 1 ms for the light are the size of the wish and no cap. It needs no device that traces rays.
+    Voxels carry light and are not what a host draws. A history is allowed for the bounced light
+    alone.
+
+    Items 109 and 110 end the split's faults first, then items 91 and 111 come before all else. The
+    distance field and the split stay until a host rules on item 111's sheet, and the field's other
+    readers in a host are counted before it goes. This takes Decision 14's place, which stands in
+    REVIEW-ARCHIVE.md.
 
 ## Replies
 
@@ -1192,65 +1217,45 @@ Replies archived.
 **Item 108, closed and not taken.** Its readings, with the third form's way (a), stand under item
 108 in REVIEW-ARCHIVE.md.
 
-**Item 109, the pressed take, in this commit.** The first form is built with the near-first take.
-The coarse pools are sized in a commit of their own from an engine's reading, as the item's last
-paragraph asks. All figures below but the pressed test's are by readings not committed.
+Item 109's pressed take, done at `690e4655`, stands in REVIEW-ARCHIVE.md under Replies archived.
 
-- **What a host binds.** One pass, `takeSeenProbes`, a thread a seen point after `askSeenProbes`
-  and before `askCascadeProbes`. `askSeenProbes` counts the first point to ask for each probe of
-  the finest cascade that does not stand, in 256 bins (`SplitStoreShape.SeenBins`) by the distance
-  in finest cells of the probe's cell from the eye's. `takeSeenProbes` gives an entry to each probe
-  whose bin and the nearer ones together ask for no more than the pool has free, and refuses the
-  bin where the room ends whole, so which probes stand turns on their distance and on no thread's
-  order. A refused probe asks for the probe of cascade 1 over its cell in its stead
-  (`splitAskInStead`), and the frame after's `keepSplitProbes` lets go the finest probes without a
-  seed from that bin out. `SplitStoreShape.Uints` grows by 259 uints, 1,036 bytes, and no binding
-  or push byte is added. The pass's time on a device is left for the engine's reading.
-- **Where the gather parts from the draft.** A point none of whose eight finest probes stands reads
-  the eight of cascade 1 about it (`splitGatherAbove`), each by its weight by place times how much
-  of it the point sees (`splitProbeSight`), and by place alone where the point sees none. The draft
-  weighed them by share. `splitShareToward` refuses the probes before the face that see the point,
-  so a read by share takes light from past the face, and the finest gather weighs by sight for that
-  reason.
-- **The open floor in the test.** `dotnet test RadianceCascades.Tests --filter
-  FullyQualifiedName~PressedPool` reads a floor 12 units across between two walls 2 high, from eyes
-  4 units above, with 1,024 slots against 8,192, whose asks none press. A frame asks for 2,737
-  probes of the finest cascade, 2.67 times the pool, and 813 stand. Its least point reads 0.751 of
-  its light at 8,192 and its corner's sum 0.953 to 0.959, still and with the eye moving. It sends
-  1,485 rays against 2,769 and holds 205.3 MB against 554.0. It takes 2 minutes 48 seconds on four
-  cores.
-- **A wider floor by slots.** 22,180 seen points ask for 5,760 finest probes a frame. Each figure
-  of light is against 16,384 slots.
+**Item 113, done in the commit that adds this reply.** A point none of whose finest probes stands
+takes the light of the probes of cascade 1 it sees, of cascade 2 where it sees none of those and so
+upward, and none past the coarsest (`splitGatherAbove`). Cascade 1 alone was read first. It leaves
+the lit room's point at (-6.50, 0.50, -2.50) at 0 with every place seen at 1,024 slots, which holds
+light at 8,192, so the rule's second form is the one taken.
 
-  | Slots | Finest standing | Least point, still and walking | Corner's sum, still and walking | Largest step | Rays | Memory |
-  |---|---|---|---|---|---|---|
-  | 16,384 | 5,760 | 1.0000, 1.0000 | 1.0000, 1.0000 | 0.0039 | 22,180 | 837.9 MB |
-  | 8,192 | 5,760 | 1.0000, 1.0000 | 1.0000, 1.0000 | 0.0039 | 22,180 | 554.0 MB |
-  | 4,096 | 4,018 | 0.5436, 0.5382 | 0.9914, 0.9795 to 0.9919 | 0.5981 | 21,408 | 359.7 MB |
-  | 2,048 | 1,976 | 0.8603, 0.8591 | 0.9914, 0.9909 to 0.9920 | 0.1341 | 11,796 | 286.4 MB |
+The most of the lit room's mean light a point of the dark room takes, the module's configuration
+before the engine's:
 
-  The worst point of the corner reads 0.8689 at 4,096 and at 2,048.
-- **The step where the line moves.** A point's light steps most between two steps of the eye where
-  the line between the near points and the far ones crosses it, by 0.598 at 4,096, 0.134 at 2,048
-  and 0.253 in the test at 1,024, where the pools unpressed step by 0.004 and 0.044. The corridor's
-  whole walk reads its largest step 0.011 at an engine's configuration and 0.006 at the module's,
-  with the pools as they are and none refused.
-- **The wall of one cell.** Lit on one side, its dark side reads none of the lit side's light at
-  8,192, 2,048 and 1,024 slots, so the wall passes no light with the pool pressed. The lit side
-  reads 0.953 of its trace at 8,192 and 2,048 and 0.902 at 1,024, and its sum at 2,048 and 1,024
-  reads 1.000 and 0.946 of the sum at 8,192. At 1,024 one lit point reads none of its light, with
-  the pool of cascade 1 full, 1,024 of 1,024.
-- **Two starts.** At 2,048 and 4,096 a start with the threads in reverse order stands the same
-  probes as the first, 1,976 and 4,018 at warm, none apart at warm or at the end, and reads the
-  same light to the bit, still and walking. The test reads the same at 1,024, 0 probes and 0 lights
-  apart.
-- **Item 107's serve.** Where the frame before refused none, as at a cut from a view that fills
-  the pool, item 107's pass serves the frame's refused probes in the order their threads queue
-  them, for that frame alone. The frame after lets go the probes at the edge bin and past it and
-  serves none, so which probes stand from then turns on no thread's order.
-- **A scene that refuses nothing.** The wider floor at 16,384 slots and the wall of one cell at
-  8,192 read to the bit as the code at `8480a19`, with the same probes standing in every cascade,
-  the same 22,180 and 6,580 rays, the same light still and walking and the same memory.
-- **The coarse pools.** The next commit sizes them by way (i), from the engine's reading at Low
-  with every coarse pool raised, refitted with item 53's margins and with the memory each size
-  costs named.
+| Seen | Slots | The finest refuses | `690e4655`, 16 frames | `690e4655`, 64 frames | Mended, both |
+|---|---|---|---|---|---|
+| The lit room alone | 1,024 | 2,096 and 2,211 | 1.051 and 1.052 | 1.048 and 1.051 | 0.00000 |
+| Every place | 1,024 | 5,178 and 5,212 | 1.162 and 1.180 | 0.00000 | 0.00000 |
+| Every third place | 1,024 | 1,248 and 1,248 | 0.00000 | 0.00000 | 0.00000 |
+| Every fifth place | 512 | 979 and 979 | 0.00000 | 0.00000 | 0.00000 |
+| Every tenth place | 256 | 573 and 573 | 0.00000 | 0.00000 | 0.00000 |
+
+- The suite's row reads the first two views, and all five with `RC_LADDER` set (`RC_LADDER=1 dotnet
+  test RadianceCascades.Tests --filter FullyQualifiedName~PressedWall`). It holds the dark room under
+  0.002 after 16 and after 64 frames, and each lit point without a finest probe above 0. The figures
+  at `690e4655` are by readings not committed, as is every place at 8,192 slots, where the dark room
+  takes 0.00000 in both.
+- No lit point without a finest probe about it reads 0 in any view. With one standing, 2, 13 and 16
+  of the 80 read 0 in the second, fourth and fifth views, the same points as at `690e4655`. They are
+  item 112's.
+- With the pool pressed the floor's points keep 0.751 of their light at least and the corner 0.953
+  to 0.959 (`dotnet test RadianceCascades.Tests --filter FullyQualifiedName~PressedPool`).
+- The 20 other self-lit cases after 64 frames and both stores of the room entered through a door
+  read the light of `690e4655` to the bit, by readings not committed. The wall's two cases pass
+  0.00000 where they passed 0.24219 and 0.24280.
+- `SplitStoreShape.Refused` counts the finest's refused probes in a uint of its own, past the counts
+  of the cascades. The store's header grows from 32 uints to 33 and the store by 4 bytes, so a host
+  that reads the header back reads one uint more. The finest refuses none in the 22 self-lit cases
+  after 64 frames and none in the room entered through a door.
+- The suite passed in 39 min 49 s on four cores beside another reading, 413 passed and 5 skipped.
+- The corridor's walk runs on the tree that holds the coarse pools too, and its figures come with
+  them.
+
+For item 112, `8480a191` leaves 2 of the 80 lit points at 0 with every place seen at 1,024 slots
+after 16 frames. The lit room's share of its trace was not read there.
