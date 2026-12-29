@@ -11,26 +11,27 @@ import rc_split;
 // probe_field_cpu.slang builds them, the field's cascades one after another, finest first.
 RWStructuredBuffer<float> cells;
 
-// The pass at 0, the eye from 1, the frame's count at 4, the store's slots, spacing and cascades
-// from 5, at 8 the order a pass's threads run in, their own where 0, the last first where 1 and
-// those of odd index before those of even where 2, and at 9 the threads a pass runs, the cascade a
-// pass of the cascades runs on at 11, the counts of seen points and of points gathered at 12 and
-// 13, the field's cells along a side at 14 and the count of its cascades at 15, each one's least
-// corner and cell from 16, four floats each, the sky's light at 48, the least corner, the cell and
-// the cells along a side of the grid cellLight holds from 49, the cap of steps a ray's part takes
-// at 54, none where 0, at 55 one more than the frames within which a probe is fresh and at 56 one
-// more than the spreads past which a way's frames disagree with its light, the store's own of each
-// where 0, at 57 whether a hit takes the light of the field's cell it lies in rather than the light
-// of its place, at 58 where the bounce a hit takes begins in cellLight, none where 0, and from 59
-// the least corner of the bounce's grid, its cell and its cells along a side, at 64 the count of
-// the boxes the frame changed and from 65 each one's least and greatest corner, and at 125 whether
-// the bounce's grid holds the share of its light each cell's surface reflects, of the light the
-// store of the round before gives a hit there (splitHitLight), rather than the light it reflects,
-// and at 126 whether it holds that share of the light the store itself gives the hit, each hit
-// asking for the probe it reads (askHitProbe), from 128 the steps the frame's origin moved by
-// along each axis (moveSplitOrigin), and from 131 the pools laid out on the CPU, the side of the
-// square the finest pool's slots cover and the first entries of the pools of cascades 1 to 8, as
-// an engine hands them.
+// The pass at 0, the eye from 1, the bits of the frame's count at 4, since a float holds no count
+// past 2^24 whole, the store's slots, spacing and cascades from 5, at 8 the order a pass's threads
+// run in, their own where 0, the last first where 1 and those of odd index before those of even
+// where 2, and at 9 the threads a pass runs, the cascade a pass of the cascades runs on at 11, the
+// counts of seen points and of points gathered at 12 and 13, the field's cells along a side at 14
+// and the count of its cascades at 15, each one's least corner and cell from 16, four floats each,
+// the sky's light at 48, the least corner, the cell and the cells along a side of the grid
+// cellLight holds from 49, the cap of steps a ray's part takes at 54, none where 0, at 55 one more
+// than the frames within which a probe is fresh and at 56 one more than the spreads past which a
+// way's frames disagree with its light, the store's own of each where 0, at 57 whether a hit takes
+// the light of the field's cell it lies in rather than the light of its place, at 58 where the
+// bounce a hit takes begins in cellLight, none where 0, and from 59 the least corner of the
+// bounce's grid, its cell and its cells along a side, at 64 the count of the boxes the frame
+// changed and from 65 each one's least and greatest corner, and at 125 whether the bounce's grid
+// holds the share of its light each cell's surface reflects, of the light the store of the round
+// before gives a hit there (splitHitLight), rather than the light it reflects, and at 126 whether
+// it holds that share of the light the store itself gives the hit, each hit asking for the probe
+// it reads (askHitProbe), from 128 the steps the frame's origin moved by along each axis
+// (moveSplitOrigin), and from 131 the pools laid out on the CPU, the side of the square the finest
+// pool's slots cover and the first entries of the pools of cascades 1 to 8, as an engine hands
+// them.
 RWStructuredBuffer<float> setup;
 
 // The light of each cell of the grid the setup gives from 49, x fastest, or of each cell of the
@@ -65,7 +66,7 @@ SplitFrame setupFrame()
 {
     SplitFrame frame;
     frame.eye = float3(setup[1], setup[2], setup[3]);
-    frame.frame = uint(setup[4]);
+    frame.frame = asuint(setup[4]);
     return frame;
 }
 

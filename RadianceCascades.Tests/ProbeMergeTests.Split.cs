@@ -211,7 +211,7 @@ public sealed partial class ProbeMergeTests
         // changed and the points seen and gathered, as an engine hands them (FrameOrigin.AtEye).
         public void Run(int pass, int threads, int cascade = 0)
         {
-            (setup[0], setup[1], setup[2], setup[3], setup[4], setup[11]) = (pass, eye.X, eye.Y, eye.Z, frame, cascade);
+            (setup[0], setup[1], setup[2], setup[3], setup[4], setup[11]) = (pass, eye.X, eye.Y, eye.Z, BitConverter.UInt32BitsToSingle(frame), cascade);
             setup[9] = (threads + 63) / 64 * 64;
             if (corners.Length < seen.Length / 8)
                 Array.Resize(ref corners, seen.Length / 8);
@@ -385,6 +385,9 @@ public sealed partial class ProbeMergeTests
 
         // The frame's count the store starts from, by which its points' rays draw their ways.
         public uint FirstFrame { init => frame = value; }
+
+        // The count of the last frame run, by which a probe keeps when it was asked for.
+        public uint LastFrame => frame;
 
         // Whether every way merges at every frame, the bit of each set after its light is kept.
         public bool MergesWhole { get; init; }

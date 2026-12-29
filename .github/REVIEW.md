@@ -1278,3 +1278,47 @@ engine's floor and wall row keeps, 11,996, 4,858, 1,431, 367 and 104.
 - **The two tests of loops at once.** The ladder's loops and the self-lit cases size their loops by
   the free memory, and with the larger store all 14 and all 22 hold under a bound of 32 GiB, where
   24 held them. The ladder ran under 24, so in fewer loops at once.
+
+**Item 110, done in the commit that adds this reply.** The probes were not left unasked. The still
+test compared the frame a probe was last asked for with the count of its own loop, which is the
+store's count of frames only where the store starts at 0. From 100,000 on, every standing probe
+read as unasked. The test reads the store's own count (`SplitRun.LastFrame`) and starts stores at
+100,000 too, and in the whole form at 4,294,966,295, 1,000 frames before the last a uint holds.
+
+- **The test's setup rounded late frames.** It handed the count to the kernel as a float, which
+  holds none past 2^24 whole, so 4,294,966,295 reached the kernel as 4,294,966,272 for some 200
+  frames and no way filled. The setup holds the count's bits now. The module's frame is a uint
+  (`SplitFrame.frame`), and no code of the module changes.
+- **No probe stands unasked** at any of the 21 first frames read, and none asked for is let go.
+- **The light by first frame.** At an engine's configuration with nine points a lit point in 2,048
+  slots, in the build's form, by readings not committed. The move is over 16 frames at the 99th
+  part, in levels of a dark 8-bit pixel, and the light the mean at the last frame:
+
+  | First frame | Move | Light | First frame | Move | Light |
+  |---|---|---|---|---|---|
+  | 0 | 4.631 | 0.2559 | 4,294,965,295 | 4.871 | 0.2566 |
+  | 1 | 7.138 | 0.2552 | 4,294,966,231 | 3.986 | 0.2602 |
+  | 2 | 3.124 | 0.2557 | 4,294,966,293 | 7.701 | 0.2526 |
+  | 3 | 2.726 | 0.2576 | 4,294,966,294 | 3.775 | 0.2521 |
+  | 64 | 4.189 | 0.2537 | 4,294,966,295 | 6.069 | 0.2513 |
+  | 1,000 | 5.201 | 0.2589 | 4,294,966,359 | 3.394 | 0.2579 |
+  | 7,919 | 2.970 | 0.2584 | 4,294,966,423 | 3.653 | 0.2561 |
+  | 100,000 | 5.025 | 0.2578 | 4,294,966,600 | 3.406 | 0.2563 |
+  | 2,147,483,148 | 4.260 | 0.2574 | 4,294,966,795 | 5.064 | 0.2578 |
+  | 3,000,000,000 | 3.807 | 0.2558 | 4,294,967,000 | 4.100 | 0.2574 |
+  | | | | 4,294,967,200 | 4.413 | 0.2532 |
+
+- **Two low draws.** The three starts from 4,294,966,293 share nearly all their frames and read
+  0.2513 to 0.2526, and 4,294,967,200 reads 0.2532, where every other start lies from 0.2537 to
+  0.2602. The rays' ways turn on the frame's count, starts on both sides of the first draw read
+  0.2602 and 0.2579, and nothing falls toward the last frame, so both are taken for the draw. With
+  the whole form's longer fill the module's light reads 0.2551 from 0, 0.2586 from 100,000 and
+  0.2583 from 4,294,966,295.
+- **The bound of the move.** The build's form held it under 6 levels, which a start at 0 keeps and
+  one at 1 goes past, at 7.138, so the test held by the first frame chosen. It is 8, over the
+  largest read, 7.701. The whole form's bounds stay, and it passes at all eight cases in 29.6
+  minutes on four cores.
+- **The wrap is left out.** None of these runs reaches 4,294,967,295. Past it three things go
+  wrong. A stamp of 0 stands for none, the later of two stamps is taken by `max` and picks the
+  older one, and the three turns of the settle sums slip by one, since 2^32 is no multiple of 3. A
+  program at 60 frames a second reaches it after about 2.3 years.

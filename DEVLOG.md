@@ -6,6 +6,14 @@ kept under `.github/assets/readings` as WebP files named by their day, each on t
 says, and the notes written beside them as Markdown files named the same way. A line under Done
 names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit that closed it.
 
+## 2026-12-29
+
+Commits that day
+
+- `14b6ba9` The pools above the finest hold the most probes a wide floor keeps in each cascade, for
+  which a store of 16,384 slots grows from 878,649,200 to 1,131,159,428 bytes and its light is cut
+  into two bindings at the fifth cascade.
+
 ## 2026-12-28
 
 Done that day
