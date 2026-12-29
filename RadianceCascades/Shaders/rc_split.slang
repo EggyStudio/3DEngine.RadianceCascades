@@ -518,7 +518,7 @@ public uint splitPoolProbes(SplitStore shape, uint cascade)
 // holds (splitPoolProbes), past the most probes read asked of the cascade against it.
 uint splitPoolHundredths(uint cascade)
 {
-    return cascade == 1u ? 237u : cascade == 2u ? 278u : cascade == 3u ? 269u : cascade == 4u ? 154u : 88u;
+    return cascade == 1u ? 251u : cascade == 2u ? 343u : cascade == 3u ? 370u : cascade == 4u ? 225u : 125u;
 }
 
 // The entries of cascade's pool for a store of slots whose square has side probes along a side
@@ -571,9 +571,9 @@ public uint splitCascadeOf(SplitStore shape, uint entry)
 }
 
 // The slots of the table, eight for each of the finest pool's entries, so the pools' entries fill
-// under two fifths of them from 1,024 slots and a key's search meets short runs, since a probe
-// whose key meets every slot its search passes held by other keys as the store keeps it is let go
-// though asked for (keepSplitProbes).
+// under 41 hundredths of them from 1,024 slots, since a probe whose key meets every slot its search
+// passes held by other keys as the store keeps it is let go though asked for (keepSplitProbes).
+// SplitStoreShape.TableSlots holds the readings of how full the table may stand.
 public uint splitTableSlots(SplitStore shape)
 {
     return 8u * shape.slots;

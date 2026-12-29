@@ -244,10 +244,12 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
                 Assert.True(bytes <= SplitStoreShape.BindingBytes,
                     $"at {slots} slots {name} takes {bytes} bytes, past the {SplitStoreShape.BindingBytes} a binding holds on the least device");
             // A probe whose key meets every slot its search passes held by other keys as the store
-            // keeps its probes is let go though asked for, so the pools' entries fill under two
-            // fifths of the table (SplitStoreShape.TableSlots).
-            Assert.True(5L * shape.Entries < 2L * shape.TableSlots,
-                $"at {slots} slots the pools' {shape.Entries} entries fill two fifths of the table's {shape.TableSlots} slots or more");
+            // keeps its probes is let go though asked for, so the full pools' entries stay under
+            // the 41 hundredths of the table up to which a search of its 32 slots finds every key
+            // (SplitStoreShape.TableSlots).
+            Assert.True(100L * shape.Entries < 41L * shape.TableSlots,
+                $"at {slots} slots the pools' {shape.Entries} entries are past the most of the table's {shape.TableSlots} slots "
+                + "at which a search of 32 slots is read to find every key");
         }
         Assert.Throws<ArgumentOutOfRangeException>(() => (Shape with { Slots = 4000 }).Uints);
         Assert.Throws<ArgumentOutOfRangeException>(() => (Shape with { Slots = 32 }).Uints);

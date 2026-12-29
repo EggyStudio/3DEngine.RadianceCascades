@@ -736,21 +736,22 @@ spacing of 0.25, is not held by the store (`splitHolds`), since a probe's key ho
 cell along each axis, and asks for no probe, sends no ray and gathers no light, so an engine gives
 its pixel the far light it gives the sky, or raises the store's spacing until it holds its scene. A
 cascade's pool above the finest holds a share of the square of its spacing's probes across the
-square of the finest's probes the slots cover with six rows more along each edge, 2.37, 2.78, 2.13,
-1.54 and 0.88 of it from the second cascade to the sixth, and the seventh and eighth twice the
+square of the finest's probes the slots cover with six rows more along each edge, 2.51, 3.43, 3.70,
+2.25 and 1.25 of it from the second cascade to the sixth, and the seventh and eighth twice the
 square with a row more along each edge (`splitPoolProbes`), since the probes a surface's points ask
 for of a cascade above run past its edges and across its thickness, and probes of the finest
 standing apart, as a room's points seen sparsely and the seeds a ray's hits ask for are, each ask
 for a probe of the cascade above of their own rather than one for four, so a small store asks more
-of its coarse pools against the square than a large one. Each share holds the most probes asked of
-its cascade against the square at any frame of any reading, read with pools that held every ask, at
-the ladder's scenes and the corridor's walk at both configurations, the lamp box held still at 1,024
-and 2,048 slots, and an engine's three views, its eye moved across its world and a floor 420 units
-long with a wall along it at 16,384 slots. That floor asks the most of each cascade above the
-finest, 10,906, 3,788, 1,041, 246 and 73, by readings not committed, and the fourth cascade's share
-stands a quarter past it, the fifth's and the sixth's a fifth, and the second's and the third's 6
-hundredths. At the default 16,384 slots the pools hold 16,384, 11,613, 4,015, 1,302, 302 and 88
-probes, and at the 8,192 of the walk's and the ladder's store 8,192, 6,409, 2,338, 872, 222 and 72
+of its coarse pools against the square than a large one. Each share holds the most probes its
+cascade keeps against the square at any frame of any reading, those asked for and those that stand
+above a standing seed, read with pools that refused none, at the ladder's scenes and the corridor's
+walk at both configurations, the lamp box held still at 1,024 and 2,048 slots, and an engine's three
+views, its eye moved across its world and a floor 420 units long with a wall along it at 16,384
+slots. That floor keeps the most of each cascade above the finest, 11,996, 4,858, 1,431, 367 and
+104, by readings not committed, and the fourth cascade's share stands a quarter past it, the fifth's
+and the sixth's a fifth, and the second's and the third's 6 hundredths. At the default 16,384 slots
+the pools hold 16,384, 12,299, 4,953, 1,791, 441 and 125 probes, and at the 8,192 of the walk's and
+the ladder's store 8,192, 6,788, 2,885, 1,199, 324 and 102
 (`dotnet test RadianceCascades.Tests --filter FullyQualifiedName~SplitStoreTests`). The room under
 the lintel, seen at 4,532 probes of the finest in a store of 8,192 slots, asks for 4,516 of the
 second cascade, 1,176 of the third and 272 of the fourth (`RC_LADDER=.github/LADDER.md dotnet test
@@ -766,7 +767,7 @@ does not either, while the finest pool holds the slots an engine sets and the co
 asks for more probes of the finest than 8,192 slots hold. The lamp box held still in a store of
 2,048 slots and gathered at every frame leaves no corner of its lit points standing unasked for the
 frame after, nor a probe above at half their cell, lets go no probe asked for and steps a point's
-light between frames by 1.08 and 1.19 levels of a dark 8-bit pixel at the 99th part at an engine's
+light between frames by 1.04 and 1.28 levels of a dark 8-bit pixel at the 99th part at an engine's
 configuration and the module's (`taskset -c 0,2,4,6 dotnet test RadianceCascades.Tests --filter
 FullyQualifiedName~A_Still_Lamp_Box`). No pool presses there, so without the gather's asks its light
 reads the same while up to 246 and 238 of the corners its points read and 209 and 210 of the probes
@@ -775,7 +776,7 @@ above stand unasked at a frame, by readings not committed. The store's uints end
 each of at most eight cascades, of how far the light of the ways taking frames alone moved, each in
 two uints, which `SplitStoreShape.Uints` counts, so an engine that sizes its buffer of uints by it
 holds them. `SplitStoreShape.Bytes` gives the store's memory, 4 bytes a uint and 16 a float4 of
-light, 878.6 MB at the default shape of 16,384 slots to the finest pool and 6 cascades, the coarse
+light, 1,131.2 MB at the default shape of 16,384 slots to the finest pool and 6 cascades, the coarse
 pools taking most of it since a probe of the sixth cascade holds 32,768 ways. An engine binds the
 uints and the finest's merged light (`SplitStoreShape.FinestMergedLights`) whole and cuts the
 probes' own light (`SplitStoreShape.OwnLights`), each half of the sums and the coarse cascades'
@@ -783,10 +784,10 @@ merged light (`SplitStoreShape.CoarseMergedLights`) into two bindings each at th
 `SplitStoreShape.LightCut` gives, as `splitLightCut` does on the GPU, ten bindings in all, the own
 light and each half of the sums below `SplitStoreShape.LightFirst` at the cut and from there, and
 the coarse merged light below `SplitStoreShape.MergedFirst` at the cut past the own light and from
-there. At the default shape the cut falls at the fourth cascade and each part holds within the 2^27
-bytes a storage binding holds on the least device, the own light taking 65,062,912 of them below the
-cut and 128,385,024 from it, a half of the sums as much, the coarse merged light 56,674,304 and
-128,385,024, the finest's merged light 94,896,128 and the uints 18,348,896. The store's test holds
+there. At the default shape the cut falls at the fifth cascade and each part holds within the 2^27
+bytes a storage binding holds on the least device, the own light taking 132,839,424 of them below
+the cut and 123,338,752 from it, a half of the sums as much, the coarse merged light 124,450,816 and
+123,338,752, the finest's merged light 94,896,128 and the uints 19,939,204. The store's test holds
 each part within the bound at 1,024, 2,048, 8,192 and 16,384 slots, the counts an engine ships, and
 names the part and the count that passes it (`dotnet test RadianceCascades.Tests --filter
 FullyQualifiedName~SplitStoreTests`).
@@ -885,21 +886,22 @@ and the 15th frame and 2 and 14 read under a fifth at the first).
 Over the ladder's eleven scenes, each round of the bounce run by a store anew that sees the scene's
 points and the places of its bounce's cells for 64 frames, in the walk's store of 8,192 slots and 6
 cascades, the split store reads a part 0.057 from its trace on the mean and 0.310 at worst at the
-module's configuration and 0.068 and 0.441 at an engine's, against 0.110 and 0.440 and 0.125 and
+module's configuration and 0.069 and 0.441 at an engine's, against 0.110 and 0.440 and 0.125 and
 0.719 by the merge at the ray's end on the dense grid, and the dark room beside the lit one takes
 0.00001 of the lit room's light through their wall of one cell at either configuration, where the
 dense grid takes none. A scene's points stand about one to a probe of the finest cascade, each such
 probe taking 1.0 to 1.1 rays a frame, so they ask for nearly as many probes of the second cascade as
-of the finest, and the finest pool fills in the court lit in a strip, holding 8,192 with 181 more
-asked for at the module's configuration, while under the lintel the second and third pools hold the
-4,516 and 1,176 asked for. It reads nearer than the dense grid at the module's configuration in the
-room with a door, 0.006 from its trace on the mean against 0.030, under the lintel, 0.016 against
-0.299, in the open box under a sky, 0.006 against 0.175, in the long hall, 0.030 against 0.063, each
-of whose parts reads above its trace, and in the vestibule off the sunlit court, 0.038 against
-0.088, and farther in the court, whose high wall takes 0.966 of its trace, 0.022 against 0.014, in
-the closed box with one lamp, whose floor and walls take 0.802 and 0.733 of their trace, 0.265
-against 0.249, and behind the thin wall, whose floor past it takes 0.812 of its trace, 0.209 against
-0.129 (`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
+of the finest, and the finest pool fills in the court lit in a strip, holding 8,137 at the module's
+configuration and 7,871 at an engine's at the last frame and refusing at most 236 and 564 at a
+frame, while under the lintel the second and third pools hold the 4,516 and 1,176 asked for. It
+reads nearer than the dense grid at the module's configuration in the room with a door, 0.006 from
+its trace on the mean against 0.030, under the lintel, 0.016 against 0.299, in the open box under a
+sky, 0.006 against 0.175, in the long hall, 0.030 against 0.063, each of whose parts reads above its
+trace, and in the vestibule off the sunlit court, 0.038 against 0.088, and farther in the court,
+whose high wall takes 0.966 of its trace, 0.022 against 0.014, in the closed box with one lamp,
+whose floor and walls take 0.802 and 0.733 of their trace, 0.265 against 0.249, and behind the thin
+wall, whose floor past it takes 0.812 of its trace, 0.209 against 0.129
+(`RC_LADDER=.github/LADDER.md dotnet test RadianceCascades.Tests --filter
 FullyQualifiedName~The_Ladder`).
 
 `stampCell` takes the cascade's cell width, and stamps a box thinner than a cell along an axis of

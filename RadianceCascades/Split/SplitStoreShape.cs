@@ -38,14 +38,14 @@ namespace RadianceCascades;
 /// (<see cref="OwnLights"/>), each half of the sums and the coarse cascades' merged light
 /// (<see cref="CoarseMergedLights"/>) into two bindings each at one cascade
 /// (<see cref="LightCut"/>), ten bindings in all, which the light's passes tell apart by their
-/// index. At the default 16,384 slots the cut falls at the fourth cascade, the own light takes
-/// 65,062,912 bytes below it and 119,504,896 from it, a half of the sums as much, the coarse merged
-/// light 56,674,304 below it and 119,504,896 from it, the finest's merged light 94,896,128 and the
-/// uints 17,992,944, each within that bound, and at 32,768 slots the own light below the cut passes
-/// it, so such a shape asks a device that binds more. The store's test asserts each part within the
-/// bound at 1,024, 2,048, 8,192 and 16,384 slots, the counts an engine ships, and names the part
-/// and the count that passes it, since a store that outgrows two parts asks for its layout to be
-/// read anew rather than a third cut (<c>dotnet test RadianceCascades.Tests --filter
+/// index. At the default 16,384 slots the cut falls at the fifth cascade, the own light takes
+/// 132,839,424 bytes below it and 123,338,752 from it, a half of the sums as much, the coarse
+/// merged light 124,450,816 below it and 123,338,752 from it, the finest's merged light 94,896,128
+/// and the uints 19,939,204, each within that bound, and at 32,768 slots the own light below the
+/// cut passes it, so such a shape asks a device that binds more. The store's test asserts each part
+/// within the bound at 1,024, 2,048, 8,192 and 16,384 slots, the counts an engine ships, and names
+/// the part and the count that passes it, since a store that outgrows two parts asks for its layout
+/// to be read anew rather than a third cut (<c>dotnet test RadianceCascades.Tests --filter
 /// FullyQualifiedName~SplitStoreTests</c>). The eight uints of a way's sums in the uints would pass
 /// the bound at half the slots the own light does, which is why the sums are buffers of their own.
 /// </para>
@@ -142,16 +142,17 @@ public sealed record SplitStoreShape
     /// against the square than a large one, and the six rows hold both with one share a cascade.
     /// </para>
     /// <para>
-    /// Each share, 2.37, 2.78, 2.69, 1.54 and 0.88 of the square from the second cascade up, holds
-    /// the most probes asked of its cascade against the square at any frame of any reading, each
-    /// read with pools that held every ask, at the ladder's scenes and the corridor's walk at both
-    /// configurations, the lamp box held still at 1,024 and 2,048 slots, and an engine's three
-    /// views, its eye moved across its world and a floor 420 units long with a wall along it, all
-    /// at 16,384 slots. That floor asks the most of each cascade above the finest, 10,906, 3,788,
-    /// 1,041, 246 and 73, by readings not committed. The fourth cascade's share stands a quarter
-    /// past that, the fifth's and the sixth's a fifth, and the second's and the third's 6
-    /// hundredths. At the default 16,384 slots the pools hold 16,384, 11,613, 4,015,
-    /// 1,302, 302 and 88 probes. A pool short of the probes asked of it refuses the takes past the
+    /// Each share, 2.51, 3.43, 3.70, 2.25 and 1.25 of the square from the second cascade up, holds
+    /// the most probes its cascade keeps against the square at any frame of any reading, those
+    /// asked for and those that stand above a standing seed, each read with pools that refused
+    /// none, at the ladder's scenes and the corridor's walk at both configurations, the lamp box
+    /// held still at 1,024 and 2,048 slots, and an engine's three views, its eye moved across its
+    /// world and a floor 420 units long with a wall along it, all at 16,384 slots. That floor keeps
+    /// the most of each cascade above the finest, 11,996, 4,858, 1,431, 367 and 104, by readings
+    /// not committed. The fourth cascade's share stands a quarter past that, the fifth's and the
+    /// sixth's a fifth, and the second's and the third's 6 hundredths. At the default 16,384 slots
+    /// the pools hold 16,384, 12,299, 4,953, 1,791, 441 and 125 probes. A pool short of the probes
+    /// asked of it refuses the takes past the
     /// entries it frees (<see cref="Refused"/>) and may leave probes below without the one above,
     /// which then take no light from past their own interval, and the ladder's scenes, the still
     /// box and the walk each hold that no cascade refuses past a store's first 8 frames
@@ -171,7 +172,7 @@ public sealed record SplitStoreShape
 
     // The hundredths of the square with six rows more along each edge that the pool of the second
     // to the sixth cascade holds, as the Slang splitPoolHundredths.
-    private static long PoolHundredths(int cascade) => cascade switch { 1 => 237, 2 => 278, 3 => 269, 4 => 154, _ => 88 };
+    private static long PoolHundredths(int cascade) => cascade switch { 1 => 251, 2 => 343, 3 => 370, 4 => 225, _ => 125 };
 
     /// <summary>
     /// The probes along a side of the square of the finest cascade's probes the slots cover, the
@@ -405,8 +406,10 @@ public sealed record SplitStoreShape
     /// <remarks>
     /// A probe whose key meets every slot its search passes held by other keys as the store keeps
     /// its probes at a frame's start is let go though asked for, so the table holds the pools'
-    /// entries under two fifths of its slots from 1,024 slots, where the runs a key meets are
-    /// short.
+    /// entries under 41 hundredths of its slots from 1,024 slots. With the pools of 1,024 slots
+    /// full, none of 8,000 fillings of the table by random keys loses a key, the longest search
+    /// passing all of its 32 slots, and with half of the table's slots full 44 of 4,000 do, by
+    /// readings not committed.
     /// </remarks>
     public int TableSlots => 8 * Checked().Slots;
 

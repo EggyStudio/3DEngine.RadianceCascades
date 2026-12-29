@@ -8,8 +8,16 @@ names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit 
 
 ## 2026-12-28
 
+Done that day
+
+- Item 113 at `2f688eda`. A refused point takes light through a thin wall.
+
 Commits that day
 
+- `2f688ed` A point none of whose finest probes stands takes light only of the probes above that it
+  sees, so none passes a wall of one cell and such a point may take less, on the pressed floor 0.751
+  of its unpressed light at least, and the store's header holds a 33rd uint, the count of the probes
+  the finest pool refused.
 - `690e465` The finest pool takes the probes a view asks for nearest the eye first where the view
   asks past its room, and the points it refuses read the probes of the cascade above.
 

@@ -482,18 +482,18 @@ public sealed partial class ProbeMergeTests
     internal static int SplitLoopsAtOnce(int threads, long free) => (int)Math.Clamp(free / SplitLoopBytes, 1, Math.Max(1, threads / 2));
 
     // The split loops side by side hold within the bytes free, half the threads where those hold
-    // them, as many as they hold where they hold fewer and one where they hold none. Under the
-    // ladder's bound of 24 GiB, three quarters of which the runtime may take, half of 28 threads
-    // hold within it, and under a bound of 16 GiB fewer do. A round's store lets go of the store
-    // before it once it has gathered, so a loop holds the two stores SplitLoopBytes counts.
+    // them, as many as they hold where they hold fewer and one where they hold none. Under a
+    // bound of 32 GiB, three quarters of which the runtime may take, half of 28 threads hold
+    // within it, and under the ladder's bound of 24 GiB fewer do. A round's store lets go of the
+    // store before it once it has gathered, so a loop holds the two stores SplitLoopBytes counts.
     [Fact]
     public void The_Ladder_Runs_No_More_Split_Loops_At_Once_Than_The_Bytes_Free_Hold()
     {
         static long Runtime(long bound) => bound * 3 / 4;
-        Assert.Equal(14, SplitLoopsAtOnce(28, Runtime(24L << 30)));
-        Assert.True(14 * SplitLoopBytes <= Runtime(24L << 30));
-        var fewer = SplitLoopsAtOnce(28, Runtime(16L << 30));
-        Assert.True(fewer < 14 && fewer * SplitLoopBytes <= Runtime(16L << 30) && (fewer + 1) * SplitLoopBytes > Runtime(16L << 30));
+        Assert.Equal(14, SplitLoopsAtOnce(28, Runtime(32L << 30)));
+        Assert.True(14 * SplitLoopBytes <= Runtime(32L << 30));
+        var fewer = SplitLoopsAtOnce(28, Runtime(24L << 30));
+        Assert.True(fewer < 14 && fewer * SplitLoopBytes <= Runtime(24L << 30) && (fewer + 1) * SplitLoopBytes > Runtime(24L << 30));
         Assert.Equal(14, SplitLoopsAtOnce(28, 64L << 30));
         Assert.Equal(4, SplitLoopsAtOnce(8, 64L << 30));
         Assert.Equal(1, SplitLoopsAtOnce(28, 0));

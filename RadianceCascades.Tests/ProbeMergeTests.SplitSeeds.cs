@@ -128,7 +128,7 @@ public sealed partial class ProbeMergeTests
     // The cases of the store lit by itself side by side hold within the bytes free, as many as
     // they hold and one where they hold none. Under a bound of 16 GiB, three quarters of which the
     // runtime may take, the ladder's eleven scenes at two configurations hold more than it, so
-    // fewer than all go at once, and under a bound of 24 GiB all do.
+    // fewer than all go at once, and under a bound of 32 GiB all do.
     [Fact]
     public void The_Split_Store_Lit_By_Itself_Runs_No_More_Cases_At_Once_Than_The_Bytes_Free_Hold()
     {
@@ -137,7 +137,7 @@ public sealed partial class ProbeMergeTests
         Assert.True(cases * SelfLitCaseBytes > Runtime(16L << 30));
         var fewer = SelfLitCasesAtOnce(cases, Runtime(16L << 30));
         Assert.True(fewer < cases && fewer * SelfLitCaseBytes <= Runtime(16L << 30) && (fewer + 1) * SelfLitCaseBytes > Runtime(16L << 30));
-        Assert.Equal(cases, SelfLitCasesAtOnce(cases, Runtime(24L << 30)));
+        Assert.Equal(cases, SelfLitCasesAtOnce(cases, Runtime(32L << 30)));
         Assert.Equal(1, SelfLitCasesAtOnce(cases, 0));
     }
 
