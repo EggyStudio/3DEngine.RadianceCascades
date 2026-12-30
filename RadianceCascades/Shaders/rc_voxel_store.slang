@@ -17,7 +17,8 @@
 // sides one open space inside it reaches, so a ray passes a full cell by chance and between those
 // sides alone.
 //
-// What moves is not in the store. It holds what stands still.
+// The levels hold what stands still. What moves is filled once in a space of its own, at entries
+// past the levels', and stands as copies beside them (rc_voxel_copies).
 module rc_voxel_store;
 
 import rc_octahedron;

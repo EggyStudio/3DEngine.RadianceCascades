@@ -10,9 +10,13 @@
 // it passes the plane of that face, and one that starts in a full cell is moved along the face's
 // way out of the full cells first, by two of their cells at most, since a full cell keeps no plane
 // to tell the ray's own face by.
+//
+// walkVoxels goes through what stands still. walkVoxelsAndCopies goes on through the copies of what
+// moves (rc_voxel_copies) up to the place the ray met, each copy in its thing's own space.
 module rc_voxel_walk;
 
 __exported import rc_voxel_store;
+__exported import rc_voxel_copies;
 
 // What a ray met, nothing, a plane from its front or its back, or a full cell.
 public static const uint VoxelMissed = 0u;
@@ -36,11 +40,14 @@ static const uint VoxelMostSteps = 8192u;
 // Where a ray ended. The place is found from the ray's start as it was moved out of a full cell,
 // so it may lie off the line from the start the engine gave. The face is the way of the plane met,
 // or of the side a full cell was entered by, against the ray's own way, the color the face's as
-// linear light, and glow the light it sends of its own as a multiple of that color.
+// linear light, and glow the light it sends of its own as a multiple of that color. The copy is the
+// number of the one met and 1, or 0 for what stands still, and the level then the still store's
+// where the copy was met.
 public struct VoxelMet
 {
     public uint kind;
     public uint level;
+    public uint copy;
     public float3 place;
     public float3 face;
     public float3 color;
@@ -168,14 +175,14 @@ uint recordOf<S : IVoxelStore>(S store, uint brick, uint group, uint bit, uint2 
     return VoxelRecordUints * (store.brickAt(brick + VoxelRecordAt) + before);
 }
 
-// Walks a ray through one level from one length along it to another, and gives where it met
-// something or -1. The seed's chances differ from cell to cell and not with the ray's steps.
-float walkLevel<S : IVoxelStore>(S store, uint l, float3 origin, VoxelRay ray, float from, float to, bool moved,
-    out uint kind, out uint met, out int came)
+// Walks a ray through a box of a number of cells a side, a level's or a thing's, from one length
+// along it to another, and gives where it met something or -1. A box that moves its starts has a
+// ray that starts in a full cell moved out of it first, and in another the ray passes that cell.
+// The seed's chances differ from cell to cell and not with the ray's steps.
+float walkLevel<S : IVoxelStore>(S store, VoxelLevel level, int side, bool moves, float3 origin, VoxelRay ray, float from, float to,
+    bool moved, out uint kind, out uint met, out int came)
 {
-    VoxelLevel level = store.levelAt(l);
-    int side = store.side(), regions = side / VoxelRegionCells;
-    bool moves = l + 1u < store.levels();
+    int regions = side / VoxelRegionCells;
     float3 o = (origin - level.corner) / level.cell, inv = inverseOf(ray.way, 1e-7);
     float t = from / level.cell, end = to / level.cell;
     int3 at = clamp(int3(floor(o + ray.way * t)), int3(0), int3(side - 1)), start = at;
@@ -276,10 +283,10 @@ float walkLevel<S : IVoxelStore>(S store, uint l, float3 origin, VoxelRay ray, f
     return -1.0;
 }
 
-// Whether a level's cell is full.
-bool fullAt<S : IVoxelStore>(S store, VoxelLevel level, int3 at)
+// Whether a cell of a box is full.
+bool fullAt<S : IVoxelStore>(S store, VoxelLevel level, int side, int3 at)
 {
-    int side = store.side(), regions = side / VoxelRegionCells;
+    int regions = side / VoxelRegionCells;
     if (any(at < 0) || any(at >= side))
         return false;
     int3 r = at >> 6, q = (at >> 3) & 7;
@@ -312,33 +319,39 @@ public uint voxelLevelOf<S : IVoxelLevels>(S store, float3 place)
 }
 
 // Moves a start in a full cell along its face's way through full cells alone, so it passes no
-// plane, by two cells of its level at most, and says whether it is out of them. A move that ends in
-// another level's box goes on there while that level holds the place in a full cell too.
+// plane, by two cells of its box at most, and says whether it is out of them.
+bool leavesFull<S : IVoxelStore>(S store, VoxelLevel level, int side, float3 face, inout float3 origin)
+{
+    float3 inv = inverseOf(face, 1e-6), p = (origin - level.corner) / level.cell;
+    float went = 0.0;
+    while (fullAt(store, level, side, int3(floor(p))))
+    {
+        // A way along an axis leaves by no side of the others.
+        float3 ends = (select(face > 0.0, floor(p) + 1.0, floor(p)) - p) * inv;
+        ends = select(abs(face) < 1e-6, float3(1e9), ends);
+        float step = max(min(min(ends.x, ends.y), ends.z), 0.0) + 1e-3;
+        went += step;
+        if (went > 2.0)
+        {
+            origin = level.corner + p * level.cell;
+            return false;
+        }
+        p += face * step;
+    }
+    if (went > 0.0)
+        origin = level.corner + p * level.cell;
+    return true;
+}
+
+// Moves a start out of the still store's full cells. A move that ends in another level's box goes
+// on there while that level holds the place in a full cell too.
 bool movedOut<S : IVoxelStore>(S store, float3 face, inout float3 origin)
 {
     uint l = voxelLevelOf(store, origin);
-    float3 inv = inverseOf(face, 1e-6);
     for (uint again = 0u; again < store.levels() && l + 1u < store.levels(); again++)
     {
-        VoxelLevel level = store.levelAt(l);
-        float3 p = (origin - level.corner) / level.cell;
-        float went = 0.0;
-        while (fullAt(store, level, int3(floor(p))))
-        {
-            // A way along an axis leaves by no side of the others.
-            float3 ends = (select(face > 0.0, floor(p) + 1.0, floor(p)) - p) * inv;
-            ends = select(abs(face) < 1e-6, float3(1e9), ends);
-            float step = max(min(min(ends.x, ends.y), ends.z), 0.0) + 1e-3;
-            went += step;
-            if (went > 2.0)
-            {
-                origin = level.corner + p * level.cell;
-                return false;
-            }
-            p += face * step;
-        }
-        if (went > 0.0)
-            origin = level.corner + p * level.cell;
+        if (!leavesFull(store, store.levelAt(l), store.side(), face, origin))
+            return false;
         uint now = voxelLevelOf(store, origin);
         if (now == l)
             break;
@@ -372,19 +385,47 @@ uint levelFrom<S : IVoxelStore>(S store, float3 origin, float3 way, float now, i
     return levels;
 }
 
-// Walks a ray from a place along a way of length 1 to a length along it, and gives what it met. A
-// ray that leaves a face gives the face's way and is moved out of a full cell it starts in. The
-// seed decides the chances by which the ray passes the cells that stop a share of the rays, so two
-// rays with one seed are let through alike.
-public VoxelMet walkVoxels<S : IVoxelStore>(S store, float3 origin, float3 way, float to, float3 face, bool leaving, uint seed)
+// What a ray met by the record it met there, the color, the light sent and the face, of a full cell
+// the side the ray came by.
+VoxelMet metOf<S : IVoxelStore>(S store, uint kind, uint record, uint level, int came, float3 place, float3 way)
+{
+    VoxelMet met;
+    met.kind = kind;
+    met.level = level;
+    met.copy = 0u;
+    met.place = place;
+    met.face = -way;
+    met.color = float3(0.0);
+    met.glow = 0.0;
+    if (kind == VoxelMissed)
+        return met;
+    uint color = store.recordAt(record + 1u);
+    met.color = voxelLinear(color);
+    met.glow = voxelGlowOf(color >> 24);
+    if (kind == VoxelFilled)
+    {
+        float3 a = abs(way);
+        int axis = came >= 0 ? came >> 1 : a.x >= a.y && a.x >= a.z ? 0 : a.y >= a.z ? 1 : 2;
+        met.face = float3(0.0);
+        met.face[axis] = way[axis] > 0.0 ? -1.0 : 1.0;
+        return met;
+    }
+    float3 n = voxelWayOf(store.recordAt(record) & 0xFFFFu);
+    met.face = dot(n, way) > 0.0 ? -n : n;
+    return met;
+}
+
+// Walks a ray through what stands still and says how far along it lies what it met, or -1.
+VoxelMet walkStill<S : IVoxelStore>(S store, float3 origin, float3 way, float to, float3 face, bool leaving, uint seed, out float t)
 {
     uint levels = store.levels(), kind = VoxelMissed, record = 0u, level = 0u;
-    float now = 0.0, t = -1.0;
+    float now = 0.0;
     int came = -1;
     bool moved = false;
     VoxelRay ray;
     ray.way = way;
     ray.left = face;
+    t = -1.0;
     for (uint part = 0u; part < 4u * levels + 1u; part++)
     {
         float until = to;
@@ -394,7 +435,7 @@ public VoxelMet walkVoxels<S : IVoxelStore>(S store, float3 origin, float3 way, 
         level = l;
         ray.leaving = leaving && now == 0.0;
         ray.seed = voxelMix(seed * 2u + 1u) + l;
-        t = walkLevel(store, l, origin, ray, now, until, moved, kind, record, came);
+        t = walkLevel(store, store.levelAt(l), store.side(), l + 1u < levels, origin, ray, now, until, moved, kind, record, came);
         if (kind == VoxelInside)
         {
             kind = VoxelMissed;
@@ -416,27 +457,139 @@ public VoxelMet walkVoxels<S : IVoxelStore>(S store, float3 origin, float3 way, 
         kind = VoxelMissed;
         t = -1.0;
     }
-    VoxelMet met;
-    met.kind = kind;
-    met.level = level;
-    met.place = origin + way * max(t, 0.0);
-    met.face = -way;
-    met.color = float3(0.0);
-    met.glow = 0.0;
-    if (kind == VoxelMissed)
-        return met;
-    uint color = store.recordAt(record + 1u);
-    met.color = voxelLinear(color);
-    met.glow = voxelGlowOf(color >> 24);
-    if (kind == VoxelFilled)
+    return metOf(store, kind, record, level, came, origin + way * max(t, 0.0), way);
+}
+
+// Walks a ray from a place along a way of length 1 to a length along it, and gives what it met. A
+// ray that leaves a face gives the face's way and is moved out of a full cell it starts in. The
+// seed decides the chances by which the ray passes the cells that stop a share of the rays, so two
+// rays with one seed are let through alike.
+public VoxelMet walkVoxels<S : IVoxelStore>(S store, float3 origin, float3 way, float to, float3 face, bool leaving, uint seed)
+{
+    float t;
+    return walkStill(store, origin, way, to, face, leaving, seed, t);
+}
+
+// Walks a ray through a copy up to the nearest length it met something at, and where it meets the
+// copy before that keeps the length and what it met. The way is turned by the copy's matrix and
+// brought back to a length of 1, so its lengths there are those in the world times a factor.
+void walkCopy<S : IVoxelStore, C : IVoxelReads>(S store, VoxelCopyShape shape, C copies, uint copy, float3 origin, float3 way, float3 face,
+    bool leaving, uint seed, inout float nearest, inout VoxelMet met)
+{
+    uint at = voxelCopyAt(copy);
+    float3 toward = voxelFloats(copies, at + VoxelCopyMiddle) - origin;
+    float radius = asfloat(copies.load(at + VoxelCopyRadius)), along = dot(toward, way), past = dot(toward, toward) - radius * radius;
+    if (past > 0.0 && (along <= 0.0 || along * along < past || along - radius > nearest))
+        return;
+    uint inward = at + VoxelCopyInward, outward = at + VoxelCopyOutward;
+    float3 x = voxelFloats(copies, inward), y = voxelFloats(copies, inward + 4u), z = voxelFloats(copies, inward + 8u);
+    float3 steps = float3(asfloat(copies.load(inward + 3u)), asfloat(copies.load(inward + 7u)), asfloat(copies.load(inward + 11u)));
+    float3 start = float3(dot(x, origin), dot(y, origin), dot(z, origin)) + steps, turned = float3(dot(x, way), dot(y, way), dot(z, way));
+    float longer = length(turned), to = nearest * longer;
+    uint named = copies.load(at + VoxelCopyThing), thing = voxelThingAt(shape, named & 0xFFFFu), width = named >> 16;
+    VoxelLevel box;
+    box.corner = voxelFloats(copies, thing + VoxelThingCorner + 3u * width);
+    box.cell = asfloat(copies.load(thing + VoxelThingCell)) * float(1u << width);
+    box.top = copies.load(thing + VoxelThingTop) + VoxelThingRegions * width;
+    VoxelRay ray;
+    ray.way = turned / longer;
+    // The thing's faces with a cell about them, so a ray comes to a face from the cell before it.
+    float3 inv = inverseOf(ray.way, 1e-7);
+    float3 a = (voxelFloats(copies, thing + VoxelThingLow) - box.cell - start) * inv;
+    float3 b = (voxelFloats(copies, thing + VoxelThingHigh) + box.cell - start) * inv, near = min(a, b), far = max(a, b);
+    float enter = max(max(max(near.x, near.y), near.z), 0.0), leave = min(min(min(far.x, far.y), far.z), to);
+    if (enter >= leave)
+        return;
+    float3 outX = voxelFloats(copies, outward), outY = voxelFloats(copies, outward + 4u), outZ = voxelFloats(copies, outward + 8u);
+    ray.leaving = leaving && enter == 0.0;
+    ray.left = outX * face.x + outY * face.y + outZ * face.z;
+    ray.left /= max(length(ray.left), 1e-20);
+    ray.seed = voxelMix(seed * 2u + 1u) + 8u + copy;
+    uint kind = VoxelMissed, record = 0u;
+    int came = -1;
+    float t = -1.0;
+    for (uint moved = 0u; moved < 2u; moved++)
     {
-        float3 a = abs(way);
-        int axis = came >= 0 ? came >> 1 : a.x >= a.y && a.x >= a.z ? 0 : a.y >= a.z ? 1 : 2;
-        met.face = float3(0.0);
-        met.face[axis] = way[axis] > 0.0 ? -1.0 : 1.0;
-        return met;
+        t = walkLevel(store, box, VoxelThingSide, true, start, ray, enter, leave, moved != 0u, kind, record, came);
+        if (kind != VoxelInside)
+            break;
+        if (!leavesFull(store, box, VoxelThingSide, ray.left, start))
+        {
+            kind = VoxelFilled;
+            t = 0.0;
+            came = -1;
+            break;
+        }
     }
-    float3 n = voxelWayOf(store.recordAt(record) & 0xFFFFu);
-    met.face = dot(n, way) > 0.0 ? -n : n;
+    if (kind == VoxelMissed || t > to)
+        return;
+    t /= longer;
+    if (t > nearest || t == nearest && met.kind != VoxelMissed && copy + 1u >= met.copy)
+        return;
+    nearest = t;
+    float3 p = start + ray.way * (t * longer);
+    met = metOf(store, kind, record, 0u, came, p, ray.way);
+    met.copy = copy + 1u;
+    steps = float3(asfloat(copies.load(outward + 3u)), asfloat(copies.load(outward + 7u)), asfloat(copies.load(outward + 11u)));
+    met.place = float3(dot(outX, p), dot(outY, p), dot(outZ, p)) + steps;
+    met.face = normalize(x * met.face.x + y * met.face.y + z * met.face.z);
+    met.level = min(voxelLevelOf(store, met.place), store.levels() - 1u);
+}
+
+// Walks a ray through a grid of copies up to the nearest length it met something at. A copy stands
+// in cells next to one another, so the ray walks through it where it comes into the first of them
+// and in no other.
+void walkGrid<S : IVoxelStore, C : IVoxelReads>(S store, VoxelCopyShape shape, C copies, uint grid, float3 origin, float3 way, float3 face,
+    bool leaving, uint seed, inout float nearest, inout VoxelMet met)
+{
+    float4 box = voxelGridOf(copies, grid);
+    float3 o = (origin - box.xyz) / box.w, inv = inverseOf(way, 1e-7);
+    float3 a = -o * inv, b = (float(VoxelGridSide) - o) * inv, near = min(a, b), far = max(a, b);
+    float t = max(max(max(near.x, near.y), near.z), 0.0), end = min(min(far.x, far.y), far.z);
+    int3 at = clamp(int3(floor(o + way * t)), int3(0), int3(VoxelGridSide - 1)), before = int3(-1);
+    for (uint step = 0u; step < VoxelMostSteps; step++)
+    {
+        if (any(at < 0) || any(at >= VoxelGridSide) || t >= end || t * box.w > nearest)
+            return;
+        uint own = voxelGridBitsAt(shape, grid, at);
+        uint2 bits = uint2(copies.load(own), copies.load(own + 1u));
+        bool none = (bits.x | bits.y) == 0u;
+        int3 lo = none ? (at >> 2) << 2 : at, hi = lo + (none ? 4 : 1);
+        uint bit = voxelCodeOf(at) & 63u;
+        if (((bit < 32u ? bits.x : bits.y) >> (bit & 31u) & 1u) != 0u)
+        {
+            uint next = copies.load(voxelGridCellAt(shape, grid, at));
+            for (uint many = 0u; many < shape.copies && next != 0u; many++)
+            {
+                uint entry = copies.load(voxelEntryAt(shape, next - 1u)), copy = entry & ((1u << VoxelCopyBits) - 1u);
+                uint cells = copies.load(voxelCopyAt(copy) + VoxelCopyCells);
+                next = entry >> VoxelCopyBits;
+                if (any(before < voxelFirstCell(cells)) || any(before > voxelLastCell(cells)))
+                    walkCopy(store, shape, copies, copy, origin, way, face, leaving, seed, nearest, met);
+            }
+        }
+        float3 ends = (float3(select(inv > 0.0, hi, lo)) - o) * inv;
+        int axis = ends.x <= ends.y && ends.x <= ends.z ? 0 : ends.y <= ends.z ? 1 : 2;
+        t = max(ends[axis], t);
+        at = clamp(int3(floor(o + way * t)), lo, hi - 1);
+        before = at;
+        before[axis] = inv[axis] > 0.0 ? hi[axis] - 1 : lo[axis];
+        at[axis] = inv[axis] > 0.0 ? hi[axis] : lo[axis] - 1;
+    }
+}
+
+// Walks a ray as walkVoxels does and on through the copies of what moves, whose buffer an engine
+// binds for reading, and gives the nearest it met. Where no copy stands it reads three uints more
+// and gives what walkVoxels does.
+public VoxelMet walkVoxelsAndCopies<S : IVoxelStore, C : IVoxelReads>(S store, VoxelCopyShape shape, C copies, float3 origin, float3 way,
+    float to, float3 face, bool leaving, uint seed)
+{
+    float nearest;
+    VoxelMet met = walkStill(store, origin, way, to, face, leaving, seed, nearest);
+    if (met.kind == VoxelMissed)
+        nearest = to;
+    for (uint grid = 0u; grid < VoxelGrids; grid++)
+        if (voxelStandingIn(copies, grid) != 0u)
+            walkGrid(store, shape, copies, grid, origin, way, face, leaving, seed, nearest, met);
     return met;
 }

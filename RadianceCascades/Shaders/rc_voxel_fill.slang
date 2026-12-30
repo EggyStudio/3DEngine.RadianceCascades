@@ -288,6 +288,17 @@ bool touches(float3 a, float3 b, float3 c, float3 n, float h)
     return !(edgeApart(b - a, a, b, c, h) || edgeApart(c - b, a, b, c, h) || edgeApart(a - c, a, b, c, h));
 }
 
+// Whether a triangle, its corners given from a box's middle in cells, goes into the box of half a
+// side h and does more than end at its side. A box a face's rim borders on holds none of the face,
+// whose plane there would stop the rays that pass beside the rim. A face that lies in a side of the
+// box goes into it, and what a triangle reaches less than a thousandth of a cell into is met in the
+// cell beside it.
+bool enters(float3 a, float3 b, float3 c, float h)
+{
+    float3 lo = min(a, min(b, c)), hi = max(a, max(b, c)), wide = hi - lo;
+    return all(min(hi, h) - max(lo, -h) >= select(wide < 1e-3, float3(-1e-4), min(0.25 * wide, 1e-3)));
+}
+
 // The part of a line from p to q within the slab of half a side 1/2 along one axis, its ends dp and
 // dq from the middle.
 void slab(float dp, float dq, inout float lo, inout float hi)
@@ -448,7 +459,7 @@ public void cutVoxelTriangles<B : IVoxelReads, H : IVoxelReads, T : IVoxelTriang
                 if (entry == 0u || (entry >> 24 >> eighthOf(brick) & 1u) == 0u || all(p >= innerFrom) && all(p < innerTo))
                     continue;
                 float3 m = whole * float3(p) + half;
-                if (!touches(a - m, b - m, c - m, n, half + 0.001))
+                if (!enters(a - m, b - m, c - m, half) || !touches(a - m, b - m, c - m, n, half + 0.001))
                     continue;
                 uint region = (entry & 0xFFFFFFu) - 1u;
                 if (mine == None && !refused)
@@ -771,7 +782,7 @@ public void markVoxelCells<B : IVoxelReads, R : IVoxelReads, C : IVoxelReads, K 
             {
                 int3 q = placed(s.axis, k, u, v);
                 float3 m = float3(q) + 0.5;
-                if (!touches(s.a - m, s.b - m, s.c - m, s.n, 0.5001))
+                if (!enters(s.a - m, s.b - m, s.c - m, 0.5) || !touches(s.a - m, s.b - m, s.c - m, s.n, 0.5001))
                     continue;
                 uint code = voxelCodeOf(q);
                 bricks.join(first + (code >> 5), 1u << (code & 31u));
@@ -861,7 +872,7 @@ public void splitVoxelPieces<B : IVoxelReads, R : IVoxelAtomics, C : IVoxelAtomi
             {
                 int3 q = placed(s.axis, k, u, v);
                 float3 m = float3(q) + 0.5, a = s.a - m, b = s.b - m, c = s.c - m, middle;
-                if (!touches(a, b, c, s.n, 0.5001))
+                if (!enters(a, b, c, 0.5) || !touches(a, b, c, s.n, 0.5001))
                     continue;
                 uint code = voxelCodeOf(q), g = code >> 6;
                 uint2 below = voxelBelow(code & 63u);

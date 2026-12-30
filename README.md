@@ -143,13 +143,13 @@ library's functions, and the engine keeps its bindings, its threads and its atom
 | `ISweepLight` | Reads the two of those buffers that hold what a pixel takes, the steps a surface stops about each cell and the sum of the light a cell took toward each axis, so a pass that draws binds these two alone | `lightOnto`, `lightAlongBoth` |
 | `ISweepSurfaces` | Shades the surface nearest a cell, the light it sends of its own and the share of the light on it that it reflects | `sendLight` |
 | `ISweepGroup` | Gives a thread group's lanes, its barrier, its shared memory, 27,180 bytes, and the first thread's value to all of them, which WGSL reads through `workgroupUniformLoad` | `sendLight`, `sweepBlock`, `sumSets` |
-| `IVoxelStore` | Reads the store of filled voxels, its levels' boxes and a uint each of its entries, blocks, bricks and records | `walkVoxels`, `VoxelStoreRays` |
+| `IVoxelStore` | Reads the store of filled voxels, its levels' boxes and a uint each of its entries, blocks, bricks and records | `walkVoxels`, `walkVoxelsAndCopies`, `VoxelStoreRays` |
 | `IVoxelLevels` | Gives the count of the store's levels, their cells a side and each level's box, for a pass that binds nothing else of the store | `voxelLevelOf` and the passes of `rc_voxel_light`, as each one's constraints name it |
 | `IVoxelTriangles` | Gives a triangle of a copy's mesh where the copy stands, with its color, its open edges, the part of its picture that stands and the light it sends of its own | `cutVoxelTriangles` |
-| `IVoxelReads` | Reads a buffer of uints a pass over the voxel store takes and leaves as it is | The passes of `rc_voxel_fill` and `rc_voxel_light`, as each one's constraints name it |
-| `IVoxelWrites` | Writes, beyond `IVoxelReads`, a uint that one thread changes | The passes of `rc_voxel_fill` and `rc_voxel_light`, as each one's constraints name it |
+| `IVoxelReads` | Reads a buffer of uints a pass over the voxel store takes and leaves as it is | `walkVoxelsAndCopies` and the passes of `rc_voxel_fill` and `rc_voxel_light`, as each one's constraints name it |
+| `IVoxelWrites` | Writes, beyond `IVoxelReads`, a uint that one thread changes | `emptyVoxelGrids` and the passes of `rc_voxel_fill` and `rc_voxel_light`, as each one's constraints name it |
 | `IVoxelAtomics` | Adds to, beyond `IVoxelWrites`, joins the bits of or keeps the greatest of a uint that several threads change, an atomic on a GPU | The passes of `rc_voxel_fill` and `rc_voxel_light`, as each one's constraints name it |
-| `IVoxelClaims` | Keeps, beyond `IVoxelAtomics`, the least of a uint, puts a value in it for the one it held and swaps one it expects for another, by which threads claim a uint before one another | The passes of `rc_voxel_light`, as each one's constraints name it |
+| `IVoxelClaims` | Keeps, beyond `IVoxelAtomics`, the least of a uint, puts a value in it for the one it held and swaps one it expects for another, by which threads claim a uint before one another | `standVoxelCopies` and the passes of `rc_voxel_light`, as each one's constraints name it |
 | `IVoxelRows` | Clears the cells' uints four at a time | `wipeVoxelCells` |
 | `IVoxelLamps` | Gives the lamps whose light the bounces take, four at most, each with its place, its light and whether it stands | `renewVoxelLights`, `shadeVoxelEnds`, `castVoxelLinks`, `lightVoxelEnds` |
 | `IVoxelLightBoxes` | Gives the boxes in which the store changed, eight at most, each with its margin | `renewVoxelLights` |
@@ -1237,8 +1237,8 @@ cells twice as wide as those of the level before it, and a place is read from th
 box holds it. At `VoxelStoreShape`'s defaults seven levels of 512 cells a side go from cells of 1/16
 to cells of 4, whose box is 2,048 units wide. A weak device takes six levels of 384 cells from 1/8
 (`new VoxelStoreShape { Levels = 6, Side = 384, Finest = 1f / 8f }`), the widest 1,536. Memory goes
-to the regions of 64 cells a side, the bricks of 8 and the cells that hold a face. The store holds
-what stands still, and what moves is left out of it.
+to the regions of 64 cells a side, the bricks of 8 and the cells that hold a face. The levels hold
+what stands still, and what moves stands beside them, as the next chapter says.
 
 `rc_voxel_walk.slang` holds the walk. `walkVoxels` takes a ray through an engine's `IVoxelStore` and
 gives the place it met, the face's way, its color as linear light and the light it sends of its own
@@ -1309,6 +1309,48 @@ Of 100,000 rays from inside a closed room of turned walls none leaves it at cell
 of two levels. Under 0.5% of the rays through a yard of walls and small boxes end more than a cell
 from the triangle they meet (`dotnet test RadianceCascades.Tests --filter
 FullyQualifiedName~VoxelStoreTests`).
+
+## What moves in the voxel store
+
+A thing that moves without bending is filled once in a space of its own, and each place it stands at
+is a copy, a matrix. A copy that moves fills nothing and touches no cell of what stands still. What
+bends is a thing filled anew in each frame. `rc_voxel_copies.slang` holds the copies' layout and the
+two passes of a frame, which write into three grids about the eye which copies stand where.
+`walkVoxelsAndCopies` in `rc_voxel_walk.slang` takes a ray through the levels and the copies and
+gives the nearest it meets, with one more than the copy's number in `copy`, or 0 on what stands
+still. Where no copy stands it gives what `walkVoxels` does, to the bit.
+
+| Type | What it gives |
+|---|---|
+| `VoxelCopies` | The things and their copies, what a frame uploads and the groups of its two passes |
+| `VoxelCopyShape` | The room for copies, things and the grids' entries, each at a default an engine may leave, and the buffer's size |
+
+One buffer holds all of it, of 4,128,836 bytes at the defaults (`VoxelCopyShape.Uints`). Several
+threads of `standVoxelCopies` change one uint of it, so an engine declares it there as
+`RWStructuredBuffer<Atomic<uint>>`. The walk only reads it, and an engine whose passes have no
+binding left keeps it behind another buffer they read and adds its first uint in `load`.
+
+1. Give the store room for the things by `VoxelStoreShape.ThingWidths`. A thing takes a width for
+   its finest cells and one for each doubling down to 8 cells along its longest side, five at most.
+2. Add a thing by the box about its faces with `VoxelCopies.AddThing`, and name it to a batch of
+   things, `new VoxelBatch(shape, things: true)`, with `Fill`. Give each row it names the thing's
+   triangles with `AddTriangles`, in the thing's own space, and run the batch as any other. Upload
+   `Things` at `VoxelCopyShape.ThingsAt`.
+3. Add a copy for each place the thing stands at with `AddCopy`.
+4. In each frame move the copies that went on with `MoveCopy` and call `Stand` with the eye and the
+   levels' corners, which gives the count of copies no grid had room for. Upload `Frame` to the
+   buffer's start, then dispatch `emptyVoxelGrids` by `EmptyGroups` and `standVoxelCopies` by
+   `StandGroups`, each in groups of 64 threads, with the writes of one made visible to the next.
+
+A copy is read at the width whose cells in the world are no wider than the levels' where it stands,
+or `VoxelCopies.Wider` times that. The grids reach 64, 256 and 1,024 units from the eye at the
+default store's cells. A copy stands in the finest of them that reaches it and whose cells are at
+least half as wide as the box about it, so one over 64 units wide stands in none. The light of the
+voxel store, below, lies on the levels alone, and `VoxelStoreRays` walks past the copies.
+
+Of 100,000 rays from inside a closed room that stands turned as a copy none leaves it. Under 1% of
+the rays through 60 turned, stretched and mirrored copies end more than a cell from the triangle
+they meet (`dotnet test RadianceCascades.Tests --filter FullyQualifiedName~VoxelCopiesTests`).
 
 ## The light in the voxel store
 

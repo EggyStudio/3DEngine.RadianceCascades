@@ -21,8 +21,16 @@ namespace RadianceCascades;
 /// single region of a street of small things holds 530,000 pieces, and its eighths may come in
 /// batches of several frames. Rays find the region once all eight are in.
 /// </para>
+/// <para>
+/// A batch fills the store's levels or things that move, since all of its boxes have as many cells
+/// a side. A thing's widths stand in it as levels do, which <see cref="VoxelCopies.Fill"/> names.
+/// </para>
 /// </remarks>
-public sealed class VoxelBatch(VoxelStoreShape shape)
+/// <param name="shape">The shape of the store the batch fills.</param>
+/// <param name="things">
+/// Whether it fills things, whose boxes have <see cref="VoxelStoreShape.ThingSide"/> cells a side.
+/// </param>
+public sealed class VoxelBatch(VoxelStoreShape shape, bool things = false)
 {
     /// <summary>
     /// The uint of a batch its levels' rows start at, as the Slang <c>BatchLevelAt</c>.
@@ -76,6 +84,21 @@ public sealed class VoxelBatch(VoxelStoreShape shape)
         shape.Fault is { } fault ? throw new ArgumentException(fault, nameof(shape)) : shape;
 
     /// <summary>
+    /// Whether the batch fills things and not the store's levels.
+    /// </summary>
+    public bool OfThings => things;
+
+    /// <summary>
+    /// The cells a side of each box the batch fills.
+    /// </summary>
+    public int Side => things ? VoxelStoreShape.ThingSide : Shape.Side;
+
+    /// <summary>
+    /// The regions of each box the batch fills.
+    /// </summary>
+    public int LevelRegions => things ? VoxelStoreShape.ThingRegions : Shape.LevelRegions;
+
+    /// <summary>
     /// The levels the batch names.
     /// </summary>
     public int LevelCount => levels.Count / LevelUints;
@@ -110,17 +133,19 @@ public sealed class VoxelBatch(VoxelStoreShape shape)
     public int AddLevel(float cell, Vector3 corner, int top, bool solid = false,
         (int X, int Y, int Z) innerFrom = default, (int X, int Y, int Z) innerTo = default)
     {
-        if (LevelCount == Shape.Levels)
+        if (!things && LevelCount == Shape.Levels)
             throw new InvalidOperationException($"A batch names each of the store's {Shape.Levels} levels once at most.");
-        if (top < 0 || top + Shape.LevelRegions > Shape.Entries)
-            throw new ArgumentOutOfRangeException(nameof(top), top, $"The store has {Shape.Entries} entries, and a level takes {Shape.LevelRegions} of them.");
+        if (things && LevelCount == Math.Min(Shape.ThingWidths, VoxelStoreShape.BatchWidths))
+            throw new InvalidOperationException($"A batch fills {LevelCount} widths of things at most.");
+        if (top < 0 || top + LevelRegions > Shape.Entries)
+            throw new ArgumentOutOfRangeException(nameof(top), top, $"The store has {Shape.Entries} entries, and a level takes {LevelRegions} of them.");
         levels.AddRange(
         [
             BitConverter.SingleToUInt32Bits(cell), BitConverter.SingleToUInt32Bits(corner.X), BitConverter.SingleToUInt32Bits(corner.Y),
             BitConverter.SingleToUInt32Bits(corner.Z), (uint)top, solid ? 1u : 0u, (uint)innerFrom.X, (uint)innerFrom.Y, (uint)innerFrom.Z,
             (uint)innerTo.X, (uint)innerTo.Y, (uint)innerTo.Z,
         ]);
-        entries.AddRange(new uint[Shape.LevelRegions]);
+        entries.AddRange(new uint[LevelRegions]);
         return LevelCount - 1;
     }
 
@@ -148,12 +173,12 @@ public sealed class VoxelBatch(VoxelStoreShape shape)
         ArgumentOutOfRangeException.ThrowIfNegative(level);
         ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(level, LevelCount);
         ArgumentOutOfRangeException.ThrowIfNegative(place);
-        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(place, Shape.LevelRegions);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(place, LevelRegions);
         ArgumentOutOfRangeException.ThrowIfLessThan(eighths, 1);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(eighths, 255);
         if (RegionCount == Shape.Regions)
             throw new InvalidOperationException($"A batch fills {Shape.Regions} regions at most.");
-        int at = level * Shape.LevelRegions + place, kept = entry ?? (int)levels[level * LevelUints + 4] + place;
+        int at = level * LevelRegions + place, kept = entry ?? (int)levels[level * LevelUints + 4] + place;
         if (kept < 0 || kept >= Shape.Entries)
             throw new ArgumentOutOfRangeException(nameof(entry), kept, $"The store has {Shape.Entries} entries.");
         if (entries[at] != 0)
@@ -195,7 +220,7 @@ public sealed class VoxelBatch(VoxelStoreShape shape)
         int blocks = VoxelStoreShape.UintsOf(Shape.Blocks), bricks = VoxelStoreShape.UintsOf(Shape.BrickPages);
         uint[] head =
         [
-            (uint)RegionCount, (uint)LevelCount, (uint)Shape.Side, (uint)Shape.Cuts, (uint)Shape.Pairs, (uint)Shape.Pieces, (uint)Shape.Cells,
+            (uint)RegionCount, (uint)LevelCount, (uint)Side, (uint)Shape.Cuts, (uint)Shape.Pairs, (uint)Shape.Pieces, (uint)Shape.Cells,
             (uint)Shape.Fulls, (uint)blocks, (uint)blocks, (uint)bricks, (uint)(blocks + bricks), (uint)VoxelStoreShape.UintsOf(Shape.RecordPages),
         ];
         head.CopyTo(uints, 0);
@@ -240,7 +265,7 @@ public sealed class VoxelBatch(VoxelStoreShape shape)
     {
         if (LevelCount == 0)
             return [];
-        var leap = new VoxelStep(VoxelPass.Leap, (LevelCount * Shape.LevelRegions + 63) / 64, -1);
+        var leap = new VoxelStep(VoxelPass.Leap, (LevelCount * LevelRegions + 63) / 64, -1);
         if (RegionCount == 0)
             return [leap];
         VoxelStep Over(VoxelPass pass, int kind) => new(pass, 0, 4 * (4 * kind + 1));

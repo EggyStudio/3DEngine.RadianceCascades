@@ -1,12 +1,12 @@
 # Review
 
-Reviewed up to `d41c695`, pushed on 2026-12-30, its run green on every job. Since `dee6989a` it
-holds item 111, the light kept in the voxels, at `73193bef`, and item 117, the split's exchanges
-that may write nothing. The split's store is the same to the bit where an exchange always writes, so
-an engine's picture does not change by moving to it. An engine that binds the light starts it from
-zeroed buffers once its store is filled, and again when the store changes, a lamp moves or the sun
-turns, until item 119 is in. It reads the light's time on a device in this form. The heads before
-this one stand in REVIEW-ARCHIVE.md under Earlier wordings.
+Reviewed up to `a21adcd`, pushed on 2026-12-30, its run green on every job, and `246ebf0` after it,
+whose run is under way. Since `d41c695` it holds item 119, by which the light follows a change of
+the store, a lamp that moves and a sun that turns. An engine that binds the light names each change
+by `VoxelLightChanges.Add`, calls `Next` once a frame and keeps each lamp at its index, and starts
+nothing anew. It reads the light's time on a device, the four frames of a turn apart. The split is
+as it was, so an engine's picture does not change by moving to it. The heads before this one stand
+in REVIEW-ARCHIVE.md under Earlier wordings.
 
 ## Now
 
@@ -15,13 +15,14 @@ The cascades come before everything else in both engines (the direction of 2026-
 `e9d2b40b`, item 93 at `fb4ca3f7`, item 96 at `57d007bb`, item 102 at `58510b4c`, item 105 at
 `810c0893`, item 100 at `52db539d`, item 101 at `4198a0de`, item 104 at `b163c3c9`, item 107 at
 `8480a191`, item 113 at `2f688eda`, item 109 at `14b6ba94`, item 110 at `23124259`, item 91 at
-`dee6989a`, item 111 at `73193bef` and item 117 at `d41c695`. Items 106 and 108 are closed and not
-taken. By Decision 15 of 2026-12-28 the order from here is item 119, the links renewed where
-something changed, and then what moves, item 118. Items 99, 103, 98, 92, 95, 97, 68, 112, 114 and
-115 wait. The corridor's whole walk is run at each commit that touches the split store or the field,
-its largest step under 0.012. A host does not rest by default before item 92 is done. An engine goes
-from `e9d2b40b` to `810c0893` or later and to none between them, nor to `690e4655`. The orders
-before it stand in REVIEW-ARCHIVE.md under Orders of the work and Earlier wordings.
+`dee6989a`, item 111 at `73193bef`, item 117 at `d41c695` and item 119 at `a21adcd`. Items 106 and
+108 are closed and not taken. By Decision 15 of 2026-12-28 the order from here is what moves, item
+118, its things and copies in the store and the walk first and then the light on them. Items 99,
+103, 98, 92, 95, 97, 68, 112, 114 and 115 wait. The corridor's whole walk is run at each commit that
+touches the split store or the field, its largest step under 0.012. A host does not rest by default
+before item 92 is done. An engine goes from `e9d2b40b` to `810c0893` or later and to none between
+them, nor to `690e4655`. The orders before it stand in REVIEW-ARCHIVE.md under Orders of the work
+and Earlier wordings.
 
 3. **The code's move.** The source is 3DEngine's Rendering/Lighting and Shaders and the bridge's
 render graph, each engine keeping its own resource binding, Slang compiling to SPIR-V for 3DEngine
@@ -612,28 +613,6 @@ pointer. One commit an engine, after item 3's first part.
     wakes nothing. And a host reads what one small thing that turns in a corner costs over rest by
     the passes it wakes. If that is more than 0.3 ms, a wake by region is written as an item.
 
-119. **The links renewed where something changed.** Written on 2026-12-30 from the module's own
-    reading. A light cell sends each of its links once, and an end asks the sun and the lamps once
-    from each place, so what changes later leaves its old light and its old shadow for as long as
-    the cells live. After 200 to 300 frames a doorway that shut keeps 0.0188 where none is right,
-    one that opened has 0.00002 for 0.0189, a lamp that moved leaves 0.0335 for 0.0152 and a sun
-    that turned 0.0241 for 0.0560. It comes before any code of item 118.
-
-    The form in the Replies is taken, a turn of four frames with up to 8 boxes and the lights that
-    moved, by which the links that cross a box are marked and sent again, and an end whose way to a
-    light crosses one gets new places. A host names a box where a walk reads something else than
-    before, and not where a region comes into a finer level.
-
-    Two points are added. What waits from the turn before goes ahead of what was served in it, so a
-    lamp that moves in every frame leaves no end behind, held by a case in which one does so for 200
-    frames and then stops. And where a light alone moved, no surface did, so an end keeps its color,
-    and its places may be found where the links' ways cross its own plane. Then only the rays to
-    that light go out. This is read against the short ray, with 4 places an end beside 8.
-
-    It holds when the form's cases do, when a frame without a turn is the same to the bit and
-    dispatches nothing more, and when a frame of a turn takes at most 0.3 ms more on a device beside
-    its rays, read by the host that binds it.
-
 ## Verdicts
 
 Verdicts 1 to 7 are settled and stand in REVIEW-ARCHIVE.md under Verdicts settled.
@@ -820,228 +799,9 @@ Item 109's pressed take, done at `690e4655`, stands in REVIEW-ARCHIVE.md under R
 Item 113's sight, item 109's coarse pools and item 110's frame count stand in REVIEW-ARCHIVE.md
 under Replies archived.
 
-Item 91's fill and walk, item 111's light in the library, item 117's exchanges and the doorway's row
-read over 40 draws stand in REVIEW-ARCHIVE.md under Replies archived.
-
-**Item 119, the form of the renewal.** Nothing is built. Figures marked *read* come from the tests'
-two rooms with a door put into the doorway or taken out, and from a figure of 0.6 by 1.8 by 0.6 that
-comes into the room or goes, by readings not committed. For them the kernel walked every kept link
-again in the changed store and compared. Before the change none of 540,000 links differs, so the
-comparison is exact.
-
-*The fault is wider than I told you.* A light's place has it too (*read*, 200 frames after the
-change, no ray sent in them).
-
-| Change | The light kept | A light begun after it |
-|---|---|---|
-| The doorway shuts | 0.0188 | 0.00000006 |
-| The doorway opens | 0.00002 | 0.0189 |
-| The lamp moves within its room | 0.0335 | 0.0152, another draw 0.0182 |
-| The sun turns to the yard's other side | 0.0241 | 0.0560, another draw 0.0558 |
-
-An end takes a light's strength, color and angle as they stand and its shadow as its places found it
-once. So the renewal takes lights that moved as well as boxes. Until it is there the README has to
-say so of lights too.
-
-*A turn.* The host gives what changed to a class of the library, which gathers it into a turn of
-four frames. What comes during a turn waits for the next, so at most four frames. A turn has up to 8
-boxes, those merged first whose union grows least, and a bit for each light that moved. One pass,
-`renew`, runs in these frames alone, before `want`. In the first it goes over all ends, and in each
-of the four over a quarter of the cells and their links. In other frames the host leaves the pass
-out, and `want` and `send` read one uint more a thread, the count of marked links.
-
-*1. The boxes.* As you ruled. A host names a place where a walk reads something else than before.
-That covers what was filled for the first time, and leaves out a region that comes into a finer
-level, one that falls out of the last, and one that was empty and stays so. The box is the changed
-thing's own or that of the blocks changed, not the region's. The door marks 5% of all links by its
-own box, 10% by its blocks and some 60% by its region (*read*).
-
-*2. What the test allows for.* A link's way follows from its key and its number to the bit, and its
-start is the cell's place. Its length gets 0.4% more and the box a margin. A link to the sky, or one
-whose end found no cell and so kept no length, is tested along its whole way.
-
-| Margin in cells | Changed links missed, six cases, cells of 1/16 and 1/4 |
-|---|---|
-| 0 | 42 to 6,916 of the view's or the ends' in a case |
-| 1/2 | 0 to 910 |
-| 1 | 0 of the view's, and 10 of 6,451 of the ends' where the door opens |
-| 1 1/2 | the same 10 |
-| 1 1/2, and all links of a cell within 3 cells of the box | 0 of all, in all six cases |
-
-The 10 are links of the bounces whose cell stands right beside the box. Their way runs clear of it,
-but their ray starts in a full voxel, and from there the walk looks up to two cells along the face
-for a way out. So what decides them is the start and not the way. The form covers them by a rule of
-their own. A cell whose place lies within three cells of a box sends all of its links again,
-whatever their way, two cells for that search and one for the margin. Read with it, no link is
-missed. The test then marks 1.8 links for each one that changed where the door shuts and 2.5 where
-it opens.
-
-A ray sent when the eye stood farther off walked wider cells at the box and may have ended before it
-by one of them. So the margin is a cell of the level after the one the walk reads there, by the part
-of the box where that is widest. The class works it out from the levels and hands it over with the
-box. That is two cells of today's, and by the run of the figures the door then marks some 6%. A link
-that saw the box two levels wider and still lives may be missed.
-
-*3. An end's light from the lamps and the sun.* In a turn's first frame each end tests the ways from
-its place to the sun and the lamps against the boxes, grown by its own width, since its places lie
-anywhere in it. A light that moved counts as crossed for each end that faces it. An end so found
-empties its count of places, its sums and its color, and sets a bit, for which its count of links
-goes from 18 bits to 17. It shows the light it had until its first new place has come, so nothing
-falls dark.
-
-The links find the places again. In the quarter of its cell a link whose end has the bit is marked
-by chance, 8 links an end or all where it has fewer. A link that comes to an end with the bit always
-gives it a place. Such a link is right as it stands. So its ray starts 1% and two cells before the
-length it kept and goes twice that far, and gives the place and its color without the long walk. The
-places then come from where links end, as at first, which places drawn on the end's face would not.
-The next turn takes the bit back from each end that has a place.
-
-*4. The links in the middle.* A bit a link says that it is sent again, 64 bits a cell of the view
-and 16 an end, 1.6 MB beside today's 60. The link keeps the end it has until its new one is tied, so
-a cell never reads fewer links than before. The count in the state stays as it is.
-
-In the order a cell's first marked link counts as its first link, its second as its second, and so
-on, beside the links it has not sent. So the wide cells' first eight come first, then the ends'
-first four, then the rest, and every cell gets its first before one gets its last. A cell no pixel
-reads keeps its marks and sends once one does. A turn that follows a frame without one opens the
-eight frames of a jump, so a door gets 16,384 rays a frame. Turns that follow each other have the
-4,096 of a still frame, and what is left waits with its marks.
-
-*5. What it costs.* The view's pass reads 25,272 cells of 64 links in 0.063 ms on Bistro's walk
-(*read* on the host, light5), with the way and the light of each. The rest I expect.
-
-| Part | Links | ms |
-|---|---|---|
-| A frame of a turn, full pools | 2.4 million | 0.09 with one box, 0.2 with 8 |
-| The same with the pools a quarter full, as Bistro's rest | 0.6 million | 0.03 to 0.05 |
-| All in one frame, full pools | 9.4 million | 0.4 to 0.8, so four frames |
-| The ends' first frame | none | 0.03 at most |
-| A frame without a turn | none | None |
-
-The rays come on top at their cost of today. In the rooms the door marks 29,000 links when it shuts
-and 41,000 when it opens, two to three frames of them. A light that moves asks every end that faces
-it, some 100,000 on a wide view with 8 short rays each. That is 50 frames at 16,384 rays and 200 at
-4,096, with each end's first place in the first 6. I would read 4 places beside 8 there, and keep
-the rays of a jump until the marks of a moved light are sent. A sun that turns all day is named each
-time it has gone half a degree, its own width.
-
-*6. The sights.* A cell of the view within its own reach of a box, two of its cells, forgets which
-neighbors it sees and asks again under the pass's own bound. One within a cell of the box also asks
-again how much light its face gives back. It is 300 to 500 of 7,200 cells for the door (*read*).
-
-*What stays.* A cell that comes back into view within 128 frames of a change shows its old light for
-the frames its links take. A box that stands before much of the sky marks more links than eight
-frames have rays for, so the last of them follow late.
-
-*Cases.* Each fails first where it can.
-
-- The doorway shuts, and opens. After the light rests its mean lies within two draws' scatter of a
-  light begun after the change, and no kept link differs from a walk in the store as it stands.
-- The store is filled in four batches with the light running from the first, held in the same way to
-  one begun after the last.
-- A box that no link crosses sends no ray, and the light is the same to the bit as without it.
-- The lamp moves, and the sun turns, held to a light begun after.
-- A light with no turn is the same to the bit as today's.
-
-**Item 119, built.** Both points hold. What waits from the turn before goes ahead of what was served
-in it, and a light that moved asks from 4 places an end keeps, on its plane and with no short ray.
-The readings changed the form, as below.
-
-| Change, 20 runs each | Of a light begun after | Without the turn, 4 runs |
-|---|---|---|
-| The doorway opens | 1.034, a run's spread 0.099 | 0.033 |
-| The store fills in four batches | 0.994, 0.101 | 0.770 |
-| The lamp moves | 1.008, 0.039 | 1.360 |
-| The sun turns | 1.002, 0.001 | 0.723 |
-| The doorway shuts, of the light before | 0.026, 0.060 at most | 0.99 |
-
-No link that a read cell holds ends elsewhere than a walk in the store as it stands. A light with no
-turn is the same to the bit as d41c695's in three scenes over 60 frames, and a frame without one
-dispatches nothing more. Each case takes 2 to 13 seconds on one thread, the first of them 30 with
-the kernels' compile.
-
-*What differs from the form.*
-
-- *An end a box touches.* The form had it empty its places and give each new one by a short ray of
-  the links that led to it. Two ways to keep a part of what it held were read, and both lean. Where
-  the end kept its whole weight, the opened doorway read 0.956 with an error of 0.018 and the four
-  batches 1.222 with 0.031. Where it gave up the share of its own links that cross the box, the
-  doorway read 1.110 with 0.022 and the moved lamp 1.034 with 0.008. Now every link that leads to
-  such an end is sent again, so its places come as a new end's do, and no short ray is left. It
-  costs rays, 71,060 for the doorway where the read cells hold some 159,000 links.
-- *The places a light is asked from.* 12 runs each after a lamp moved, as a share of every ray sent
-  again. A run's spread is 0.012 to 0.024.
-
-| Places | Asked from | Rooms | A room with blocks |
-|---|---|---|---|
-| 4 | The plane | 0.992 | 0.993 |
-| 4 | A short ray's end | 0.993 | 0.995 |
-| 8 | The plane | 1.000 | 0.992 |
-
-  They read alike, so the cheapest is in, a byte a place. The first four an end gets come from the
-  wide cells, whose links go first, and I take the moved lamp's 1.034 above, with 18 of 20 runs over
-  one, to come from that. So each later place stands in for one of the four by chance, which swaps
-  in `light` and asks `IVoxelClaims` of it in `shadeVoxelEnds`.
-- *Two lists.* A link and an end wait in one of two. One is served until it is empty while a turn
-  marks in the other. Your case of a lamp that moves for 200 frames holds the wait, 13 frames at
-  most, where with one list some wait 198. The picture's mean does not show it, 1.036 and 1.038.
-- *Memory.* 3.9 MB and not 1.6, 3.1 for the lists and the ends' bits and 0.8 for the places.
-- *A turn's order.* All ends in its first frame, their links in the second, the view's cells in the
-  last two. Where a light alone moved the first frame is the only one that runs the pass.
-
-*A fault it brought out.* The light of a still picture did not come to rest in one of 20 draws. Some
-hundred ends that light one another went one step of their rounding up and down in a round of eight
-frames, one of them went two, and that woke every pass for good. Once no ray has come for 64 frames
-an end now takes no change below its rounding. It has a case of its own, which failed first. This
-may be a part of Bistro's wakes at rest. I have not read that.
-
-*A fault of mine the suite caught.* A lamp taken out of the list and put back counted as one that
-moved, so every end gave up what it held of it and asked again from its four places. In your row of
-the switched lamp the light then came back at 0.952 to 1.056 of what it was over 20 draws, by some
-3,200 rays, and 9 of the 20 lay outside the row's 0.98 to 1.01. At d41c695 it comes back at 0.998 to
-0.999 by none. The bound stands as it was. An end now notes which lights did not stand when it took
-a place, in 5 free bits beside what it waits for, and `VoxelLightTurn.Back` names a light that came
-back to its place, which those ends alone ask for. Where the store changed while it was gone, all
-ask as before. The row holds the rays at 0 now, and a new one holds a lamp that comes back to ends
-that came while it was gone. `shadeVoxelEnds` binds `links` for it, which makes eight buffers with
-the store's four. That new row reads 1.021 over 60 runs with an error of 0.011, and 0.000 where the
-ends do not ask. End by end the lean is plain, 1.008 of what they hold of a lamp that stood
-throughout with an error of 0.0002, and 1.060 for the ends with nine places or more, which hold a
-tenth of the light. It is the price of four places, it does not add up, and I left it.
-
-*What an end remembers of absent lights.* 5 bits, one for each of the four lamps and one for the
-sun, in the uint that holds what it waits for, so it takes no memory more. These are all the lights
-the bounces take, `VoxelLamps` and the sun, so an end cannot run out of bits. A fifth lamp has no
-index, and `Next` and the kernels leave it out, as before this item. The host keeps one place for
-each index. Another lamp put at the index of one that is gone counts as one that moved, and so does
-the first once it is back, and all ends ask each time. So a host that gives its nearest four lamps
-should keep each at its index while it stays among them.
-
-*What stays open.* No time is read on a device, so the 0.3 ms waits on the host. It binds
-`renewVoxelLights`, the boxes as `IVoxelLightBoxes`, two larger buffers and the turn from
-`VoxelLightChanges.Next`, once `splitExchange`'s mend is in. Each of a turn's last three frames
-reads a flag at the end of some 3.1 million links with full pools.
-
-*`splitExchange`* gives `~expected` after its 8 tries, and its comment says why. A case whose swaps
-all write nothing took 172 entries for 172 keys before and takes none now.
-
-**Two things of item 119 mended.** The first is a fault. An end let go while nothing waits kept
-which lights it had lacked, and the next end that took its number asked once for a light it did not
-lack. In the doorway that shuts, 202 of 4,970 ends are let go within 96 frames, and all 202 numbers
-held such bits. `letGo` clears them whatever waits, and
-`An_End_Let_Go_At_Rest_Leaves_Its_Number_Clear` failed before it.
-
-The second is what a frame of a turn allocates. `VoxelLightChanges.Next` made 702 bytes a frame, the
-mean of 64 frames with three boxes and a lamp that moves. It fills lists it keeps, `VoxelLightTurn`
-is a value, and `VoxelLightShape.Steps` has a form that fills an engine's list.
-`A_Frame_Of_A_Turn_Allocates_Nothing` reads 0 bytes for both together. The turn's boxes are the same
-list in every turn, so a host that keeps a turn past the next call copies them.
-
-The whole suite ran once on it under 16 GB with a peak of 11,684 MB. Of 493 tests 486 passed, 5 were
-skipped and 2 failed. The check of the sizes lacked `MostLevels` among the bounds the C# alone has,
-and passes since. `A_Lamp_Switched_Or_The_Sun_Stepped_On_The_Split_Probes_Given_The_Box_It_Lights`
-ran out of memory after 75 s beside others, as it did in item 91's suite. Alone it passes in 140 s
-with a peak of 8,017 MB, since its three cases hold their stores side by side whatever is free.
+Item 91's fill and walk, item 111's light in the library, item 117's exchanges, item 119's form and
+its renewal and the doorway's row read over 40 draws stand in REVIEW-ARCHIVE.md under Replies
+archived.
 
 **Item 118, the form of what moves.** Nothing is built. Figures marked *read* are from item 91's
 readings or from a count over its 10,000 cubes and a million rays, by readings not committed. The
@@ -1170,3 +930,66 @@ the part.
 *For your ruling.* Whether 45 steps among 10,000 are taken for a frame without a fill, and whether a
 moving thing's renewal may share the boxes with the store's, as written here. After item 119 I would
 build things and copies in the store and the walk first, then the light on them.
+
+**Item 118, the first part, things and copies in the store and the walk.** A thing is filled once in
+a space of its own at up to five widths, a copy is a matrix, and `walkVoxelsAndCopies` ends a ray on
+the nearer of the still store and the copies. The light lies on the levels alone until the second
+part, and `VoxelStoreRays` walks past the copies, which the README says.
+
+*Where it differs from the form.* The three grids have cells of 32, 128 and 512 of the store's
+finest cells, 64 a side about the eye. An entry of a cell's list is one uint, 14 bits of the copy and
+18 of the next entry. The CPU picks each copy's cells and its width, so the device's two passes only
+empty the grids and write numbers. The matrices, the things, the entries and the grids lie in one
+buffer of 4,128,836 bytes at the default sizes, which an engine may keep behind another one, so no
+pass binds more than before. A ray tests a copy in the first of its cells it enters and in no other.
+The number of a copy that is freed is given out again after all others that are free. The count of
+a copy's cells of light and how far it went come with the light, and 2 uints of a copy are kept for
+them.
+
+*A fault of the fill, mended with it.* A cell whose side a face's rim merely borders on took that
+face's plane, so a ray that passes beside a face lying in the cells' sides ended on it. Of 100,000
+rays about a cube whose faces lie so, 12,398 ended short, in the still store and on a copy alike,
+and 322 do since a triangle has to reach a thousandth of a cell into a cell, or a quarter of its own
+width where that is less. A triangle that lies in a side counts as before. A closed room whose walls
+lie in the cells' sides lets 0 of 100,000 rays out at each of four sizes of its triangles. Both have
+a test, and the cube's failed first. The host's fill takes the same mend, since its things with
+faces on whole units hold too much for the same reason.
+
+*Figures of the tests.* Of 50,000 rays among turned, stretched and mirrored copies, 14,457 meet one
+and 0.566% end over a cell from where the triangles end them. A closed room that moves lets 0 of
+100,000 out. Of ten thousand copies 8,000, 1,008 and 992 stand in the three grids, and 11 of 4,000
+rays end over two cells off. By readings not committed, the rays that end on a turned cube they pass
+by are 0.39 and 0.80% of those that meet it for a cube of 1 unit at the first two widths, and 0.16,
+0.34 and 0.76% for one of 2 units at the first three. These stand in place of the form's 2.7, 5.8
+and 16.2%, most of which was the fill's fault. None goes through the cube.
+
+*Before and after the fill's mend, over the same draws.* Read on two copies of the tree that differ
+in the mend alone, by readings not committed. The light's own rooms have no face in their cells'
+sides, so they fill the same cells with and without it and their rows are equal in every draw. The
+room past the doorway reads 0.925 of the trace over 20 draws, the doorway that opens 1.035 of a
+light begun after, 0 links wrong. With the same two rooms moved so that every face lies in the
+cells' sides, the room past the doorway reads 0.794 before the mend and 0.957 after it, a run's
+spread 0.06, and the dark room beside the lit one had a lit pixel in 7 of 20 draws, a mean of
+8.5e-8 at most, and has none in any.
+
+| Rays of 100,000 that leave | Before | After |
+|---|---|---|
+| Closed rooms, cells of 1/16, 1/8 and 1/4 | 0 | 0 |
+| The same, cells of 1/2 and 1 | 17, 175 | 17, 175 |
+| A room across two levels | 0 | 0 |
+| Walls in the cells' sides, four sizes of triangle | 0 | 0 |
+| Slabs, sheets and corners that only touch, rims 0 and 0.01 of a cell in | 0 | 0 |
+| Corners that only touch, rims half a cell in | 0 | 0 |
+| Slabs and sheets that only touch, rims half a cell in | 65, 55 | 65, 55 |
+
+The mend opens no seam, and the walls that only touch are a test at 0 and 0.01 of a cell. The last
+row is an older fault of the store that this reading found. Each of the rays printed crosses the
+wall in a cell the seam runs through. Its cause is not read, and I propose it as an item of its own.
+
+*Filled cells.* The largest change of a tests' scene is the cube on whole units, 8.8% fewer over all
+levels and 6.0% at the finest. The closed room with its walls in the cells' sides has 2.0% fewer and
+1.6% at the finest, the garden 0.09% and the store's yard 0.11%, and the light's scenes the same
+count. A host's store therefore shrinks only by what lies on whole units of its cells.
+
+The gate passes, and the whole suite passes 507 with 5 left out in 25 minutes at a peak of 12,307 MB.
+The six rows of the walls that only touch came after it, and ran with the store's rows and the gate.

@@ -6,6 +6,7 @@
 // main.
 import rc_voxel_store;
 import rc_voxel_fill;
+import rc_voxel_copies;
 import rc_voxel_walk;
 
 StructuredBuffer<uint> batch;
@@ -29,6 +30,8 @@ RWStructuredBuffer<Atomic<uint>> bricks;
 RWStructuredBuffer<uint> records;
 RWStructuredBuffer<uint> held;
 RWStructuredBuffer<uint> pages;
+RWStructuredBuffer<Atomic<uint>> copies;
+StructuredBuffer<uint> standing;
 RWStructuredBuffer<float4> met;
 
 struct Sent
@@ -37,6 +40,7 @@ struct Sent
     uint levels;
     uint side;
     float cell;
+    VoxelCopyShape copies;
 };
 ConstantBuffer<Sent> sent;
 
@@ -64,6 +68,18 @@ struct Shared : IVoxelAtomics
     uint add(uint index, uint value) { return uints[index].add(value); }
     void join(uint index, uint value) { uints[index].or(value); }
     void most(uint index, uint value) { uints[index].max(value); }
+};
+
+struct Claims : IVoxelClaims
+{
+    uint load(uint index) { return copies[index].load(); }
+    void store(uint index, uint value) { copies[index].store(value); }
+    uint add(uint index, uint value) { return copies[index].add(value); }
+    void join(uint index, uint value) { copies[index].or(value); }
+    void most(uint index, uint value) { copies[index].max(value); }
+    void least(uint index, uint value) { copies[index].min(value); }
+    uint put(uint index, uint value) { return copies[index].exchange(value); }
+    uint swap(uint index, uint expected, uint desired) { return copies[index].compareExchange(expected, desired); }
 };
 
 struct Rows : IVoxelRows
@@ -160,6 +176,16 @@ void test(uint3 id : SV_DispatchThreadID, uint3 group : SV_GroupID, uint3 local 
     case 16: shareVoxelRecords(shares(regions), shares(counts), writes(list), shares(bricks), i); break;
     case 17: writeVoxelRecords(reads(batch), shares(regions), shares(counts), shares(cells), shares(fulls), shares(bricks), writes(records), i); break;
     case 18: leapVoxelRegions(reads(batch), writes(tops), i); break;
+    case 19: emptyVoxelGrids(sent.copies, Claims(), i); break;
+    case 20: standVoxelCopies(sent.copies, Claims(), i); break;
+    case 21:
+    {
+        float4 from = points[2u * i], way = points[2u * i + 1u];
+        VoxelMet m = walkVoxelsAndCopies(Store(), sent.copies, reads(standing), from.xyz, way.xyz, way.w, float3(0.0), false, i);
+        met[2u * i] = float4(m.place, float(m.kind));
+        met[2u * i + 1u] = float4(m.color + m.face, m.glow + float(m.level + m.copy));
+        break;
+    }
     default:
     {
         float4 from = points[2u * i], way = points[2u * i + 1u];

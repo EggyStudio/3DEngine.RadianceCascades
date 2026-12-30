@@ -46,6 +46,13 @@ public sealed record VoxelStoreShape
     public int SpareEntries { get; init; }
 
     /// <summary>
+    /// The widths of cells there is room for of all things that move together, 0 by default. A
+    /// thing is held at up to <see cref="VoxelCopyShape.MostWidths"/> of them, and each takes
+    /// <see cref="ThingRegions"/> entries past the spare ones (<see cref="VoxelCopies"/>).
+    /// </summary>
+    public int ThingWidths { get; init; }
+
+    /// <summary>
     /// The regions that hold a face the store has room for, a multiple of 32, 1024 by default.
     /// </summary>
     public int Blocks { get; init; } = 1024;
@@ -97,6 +104,21 @@ public sealed record VoxelStoreShape
     /// The cells a side of a region, as the Slang <c>VoxelRegionCells</c>.
     /// </summary>
     public const int RegionCells = 64;
+
+    /// <summary>
+    /// The cells a side of a thing's box at each of its widths, as the Slang <c>VoxelThingSide</c>.
+    /// </summary>
+    public const int ThingSide = 128;
+
+    /// <summary>
+    /// The regions of a thing's box, as the Slang <c>VoxelThingRegions</c>.
+    /// </summary>
+    public const int ThingRegions = 8;
+
+    /// <summary>
+    /// The most widths a batch of things fills.
+    /// </summary>
+    public const int BatchWidths = 64;
 
     /// <summary>
     /// The cells a side of a brick, as the Slang <c>VoxelBrickCells</c>.
@@ -179,9 +201,15 @@ public sealed record VoxelStoreShape
     public int LevelRegions => Side / RegionCells * (Side / RegionCells) * (Side / RegionCells);
 
     /// <summary>
-    /// The entries of the store, a uint each, the levels' regions and past them the spare ones.
+    /// The entries of the store, a uint each, the levels' regions, past them the spare ones and
+    /// then those of what moves.
     /// </summary>
-    public int Entries => Levels * LevelRegions + SpareEntries;
+    public int Entries => ThingEntry(ThingWidths);
+
+    /// <summary>
+    /// The first entry of one of the widths kept for what moves.
+    /// </summary>
+    public int ThingEntry(int width) => Levels * LevelRegions + SpareEntries + ThingRegions * width;
 
     /// <summary>
     /// The uints of the buffer that says which pages are taken, a bit a page.
@@ -205,8 +233,8 @@ public sealed record VoxelStoreShape
         ["records"] = 4L * RecordUints * PageRecords * RecordPages,
         ["held"] = 4L * HeldUints * Entries,
         ["pages"] = 4L * PageUints,
-        ["batch"] = 4L * (VoxelBatch.LevelAt + VoxelBatch.LevelUints * Levels),
-        ["entries"] = 4L * Levels * LevelRegions,
+        ["batch"] = 4L * (VoxelBatch.LevelAt + VoxelBatch.LevelUints * Math.Max(Levels, Math.Min(ThingWidths, BatchWidths))),
+        ["entries"] = 4L * Math.Max(Levels * LevelRegions, ThingRegions * Math.Min(ThingWidths, BatchWidths)),
         ["regions"] = 4L * VoxelBatch.RegionUints * Regions,
         ["counts"] = 4L * VoxelBatch.CountUints,
         ["touched"] = 4L * VoxelBatch.TouchedUints * Regions,
@@ -228,7 +256,7 @@ public sealed record VoxelStoreShape
         : Side > 1024 ? "A level has 1,024 cells a side at most, since a region's distance to the next is counted to 8."
         : Blocks < 32 || BrickPages < 32 || RecordPages < 32 || (Blocks | BrickPages | RecordPages) % 32 != 0
             ? "A store has a multiple of 32 of blocks and of pages of each kind, since a uint says which 32 of them are taken."
-        : Regions < 1 || Cuts < 1 || Pairs < 1 || Pieces < 1 || Cells < 1 || Fulls < 1 || SpareEntries < 0
+        : Regions < 1 || Cuts < 1 || Pairs < 1 || Pieces < 1 || Cells < 1 || Fulls < 1 || SpareEntries < 0 || ThingWidths < 0
             ? "A pool a batch works in holds one at least."
         : Blocks >= 1 << 24 ? "A region keeps its block in 24 bits."
         : (long)BrickPages * PageBricks > 1 << 23 ? "A cell keeps its brick in 23 bits."

@@ -248,6 +248,9 @@ Split = 1,                                               // The split cascades' 
 
 record VoxelStoreShape                                   // The shape of the store of filled voxels, by which an engine lays out the store's buffers and those its fill works in, each pool at a default an engine may leave
 int RegionCells = 64;                                    // The cells a side of a region, as the Slang VoxelRegionCells
+int ThingSide = 128;                                     // The cells a side of a thing's box at each of its widths, as the Slang VoxelThingSide
+int ThingRegions = 8;                                    // The regions of a thing's box, as the Slang VoxelThingRegions
+int BatchWidths = 64;                                    // The most widths a batch of things fills
 int BrickCells = 8;                                      // The cells a side of a brick, as the Slang VoxelBrickCells
 int BlockUints = 528;                                    // The uints of a region's block, as the Slang VoxelBlockUints
 int BrickUints = 37;                                     // The uints of a brick, as the Slang VoxelBrickUints
@@ -267,6 +270,7 @@ int Levels { get; init; }                                // The count of levels,
 int Side { get; init; }                                  // The cells a side of each level's box, a multiple of RegionCells, 512 by default
 float Finest { get; init; }                              // The width of the finest level's cells in the engine's world unit, a sixteenth by default
 int SpareEntries { get; init; }                          // The entries for regions kept beside the levels' own, 0 by default
+int ThingWidths { get; init; }                           // The widths of cells there is room for of all things that move together, 0 by default
 int Blocks { get; init; }                                // The regions that hold a face the store has room for, a multiple of 32, 1024 by default
 int BrickPages { get; init; }                            // The pages of PageBricks bricks, a multiple of 32, 16384 by default
 int RecordPages { get; init; }                           // The pages of PageRecords records, a multiple of 32, 40960 by default
@@ -277,10 +281,11 @@ int Pieces { get; init; }                                // The cells each of a 
 int Cells { get; init; }                                 // The cells a batch fills, 655,360 by default
 int Fulls { get; init; }                                 // The cells of a batch whose faces take more than two ways, 32,768 by default
 int LevelRegions { get; }                                // The regions of a level
-int Entries { get; }                                     // The entries of the store, a uint each, the levels' regions and past them the spare ones
+int Entries { get; }                                     // The entries of the store, a uint each, the levels' regions, past them the spare ones and then those of what moves
 int PageUints { get; }                                   // The uints of the buffer that says which pages are taken, a bit a page
 IReadOnlyDictionary<string, long> Bytes { get; }         // The bytes of each of the store's buffers and of those its fill works in, by the name the passes give it
 string? Fault { get; }                                   // Why the shape cannot be laid out, or null where it can
+int ThingEntry(int width);                               // The first entry of one of the widths kept for what moves
 float CellOf(int level);                                 // The width of a level's cells, the finest at 0
 
 class VoxelBatch                                         // A batch of the voxel store's fill, the regions it fills at any of the store's levels and the triangles that may reach them, laid out as the uints the passes read, with the dispatches that run it
@@ -291,8 +296,11 @@ int RefusedAt = 5;                                       // The uint of a region
 int TouchedUints = 16;                                   // The uints that keep which bricks of a region a batch's triangles touch, a bit a brick, as the Slang TouchedUints
 int CountUints = 28;                                     // The uints of the counts, four for each kind a pass goes over
 int ChunkTriangles = 64;                                 // The triangles of a chunk, one group of Cut
-VoxelBatch(VoxelStoreShape shape);
+VoxelBatch(VoxelStoreShape shape, bool things = false);
 VoxelStoreShape Shape { get; }                           // The shape of the store the batch fills
+bool OfThings { get; }                                   // Whether the batch fills things and not the store's levels
+int Side { get; }                                        // The cells a side of each box the batch fills
+int LevelRegions { get; }                                // The regions of each box the batch fills
 int LevelCount { get; }                                  // The levels the batch names
 int RegionCount { get; }                                 // The regions the batch fills
 int ChunkCount { get; }                                  // The chunks of triangles the batch goes over
@@ -344,6 +352,38 @@ Fulls = 16,                                              // Fulls
 Blocks = 32,                                             // Blocks
 Bricks = 64,                                             // BrickPages
 Records = 128,                                           // RecordPages
+
+class VoxelCopies                                        // What moves in the voxel store, the things an engine fills once in a space of their own and their copies, each a matrix, laid out as the buffer the walk reads
+VoxelCopies(VoxelStoreShape store, VoxelCopyShape shape);  // Keeps things and copies beside a store's levels
+VoxelStoreShape Store { get; }                           // The store's shape
+VoxelCopyShape Shape { get; }                            // The buffer's sizes
+float Wider { get; init; }                               // How many times as wide as the still store's a copy's cells may be, 1 by default
+ReadOnlySpan<uint> Frame { get; }                        // What a frame uploads to the start of the buffer after Stand, the grids' places and the copies up to the highest number
+ReadOnlySpan<uint> Things { get; }                       // The things' rows, uploaded at ThingsAt once a thing is added
+int Standing { get; }                                    // The copies that stand in a grid since the last Stand
+int EmptyGroups { get; }                                 // The groups of 64 threads of emptyVoxelGrids, none in a frame in which no copy stands
+int StandGroups { get; }                                 // The groups of 64 threads of standVoxelCopies, none in a frame in which no copy stands
+int? AddThing(Vector3 low, Vector3 high, float? cell = null, int widths = 5);  // Adds a thing by the box about its faces and gives its number, or null where the buffer has no room for a thing or the store none for its widths
+(int First, int Count) Fill(VoxelBatch batch, int thing);  // Names a thing's widths and the regions its faces lie in to a batch of things, and gives the first of its levels' rows and their count, for each of which the engine adds the thing's triangles in the thing's own space
+void RemoveThing(int thing);                             // Lets a thing go that has no copy left
+int? AddCopy(int thing, in Matrix4x4 world);             // Adds a copy of a thing by the matrix that takes the thing to the world, and gives its number, or null where the buffer has no room for one
+void MoveCopy(int copy, in Matrix4x4 world);             // Moves a copy to where a matrix takes its thing
+void RemoveCopy(int copy);                               // Takes a copy away
+int Stand(Vector3 eye, IReadOnlyList<Vector3> corners);  // Lays out a frame, the grids about the eye, and for each copy the cells it stands in and the width its rays read it at, and gives the count of copies that stand in no grid
+
+record VoxelCopyShape                                    // The sizes of the one buffer that holds what moves in the voxel store, the copies' matrices, the things they are copies of and the grids that say which copies stand where, as the Slang VoxelCopyShape
+int MostCopies = 16384;                                  // The most copies, since an entry keeps a copy's number in 14 bits
+int MostWidths = 5;                                      // The most widths a thing is held at
+int Grids = 3;                                           // The grids about the eye, as the Slang VoxelGrids
+int GridSide = 64;                                       // The cells a side of a grid, as the Slang VoxelGridSide
+VoxelCopyShape();
+int Copies { get; init; }                                // The copies there is room for, 4,096 by default and MostCopies at most
+int Things { get; init; }                                // The things there is room for, 1,024 by default
+int Entries { get; init; }                               // The cells of the grids the copies of a frame stand in, summed over them, 65,536 by default
+int ThingsAt { get; }                                    // The uint of the buffer the things' rows start at, behind the copies'
+int Uints { get; }                                       // The uints of the buffer
+int EmptyThreads { get; }                                // The threads that empty the grids before the copies of a frame are written into them
+string? Fault { get; }                                   // Why the shape cannot be laid out, or null where it can
 
 record VoxelLightShape                                   // The sizes of the light kept in the voxel store's cells, of its pool and of a frame's lists, as rc_voxel_light.slang lays them out, with the dispatches of a frame
 int CellUints = 8;                                       // The uints of a cell, as the Slang CellUints

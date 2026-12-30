@@ -13,9 +13,12 @@ Done that day
 - Item 91 at `dee6989a`. A store of the scene's filled voxels, for the rays.
 - Item 111 at `73193bef`. The light kept in the voxels.
 - Item 117 at `d41c695`. A claim that may be won without the key.
+- Item 119 at `a21adcd`. The links renewed where something changed.
 
 Commits that day
 
+- `246ebf0` Let an end that goes forget the lights it lacked, and let a frame of a turn of the light
+  allocate nothing.
 - `a21adcd` The voxel light sends the rays a change of the store crosses again and asks again for a
   light that moved or came back.
 - `d41c695` The split store finds every key once where an exchange may write nothing, and the voxel

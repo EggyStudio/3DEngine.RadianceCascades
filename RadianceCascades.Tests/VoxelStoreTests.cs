@@ -92,6 +92,128 @@ public sealed class VoxelStoreTests(ITestOutputHelper output)
         Assert.True(left <= most, $"{left} of 100,000 rays left the room, and {most} may");
     }
 
+    // A mesh cut into triangles that measure at most a width along each axis.
+    private static IEnumerable<VoxelScene.Triangle> Cut(IEnumerable<VoxelScene.Triangle> mesh, float most) => mesh.SelectMany(t =>
+    {
+        var (ab, bc, ca) = (Vector3.Abs(t.A - t.B), Vector3.Abs(t.B - t.C), Vector3.Abs(t.C - t.A));
+        var wide = Vector3.Max(ab, Vector3.Max(bc, ca));
+        if (MathF.Max(wide.X, MathF.Max(wide.Y, wide.Z)) <= most)
+            return [t];
+        var (p, q, r) = ((t.A + t.B) / 2, (t.B + t.C) / 2, (t.C + t.A) / 2);
+        return Cut([t with { B = p, C = r }, t with { A = p, C = q }, t with { A = r, B = q }, t with { A = p, B = q, C = r }], most);
+    });
+
+    [CpuKernelTheory]
+    [InlineData(100f)]
+    [InlineData(4f)]
+    [InlineData(1f)]
+    [InlineData(0.25f)]
+    public void A_Closed_Room_Whose_Walls_Lie_In_The_Cells_Sides_Lets_None_Of_Its_Rays_Out(float most)
+    {
+        const float cell = 1f / 16f;
+        // The room of the finest triangles is a fourth as wide, so their number stays small.
+        var (half, wall) = (new Vector3(1, 0.5f, 0.75f) * (most < 1 ? 0.25f : 1), 0.25f);
+        var scene = new VoxelScene().Add(Cut(VoxelScene.Room(default, half, wall, Quaternion.Identity), most * cell));
+        var (store, levels) = (new VoxelStoreOnCpu(Shape() with { Cuts = 200_000, Pairs = 400_000 }), Levels(cell));
+        var batch = new VoxelBatch(store.Shape);
+        Whole(batch, scene, levels[0], 0);
+        Assert.Empty(VoxelBatch.Refused(store.Fill(batch, scene)));
+        int left = Left(store.Walk(levels, Inside(default, half, Quaternion.Identity, cell, 100_000, 1000)), default, half, Quaternion.Identity, wall, cell);
+        output.WriteLine($"{scene.Triangles.Count} triangles, {left} of 100,000 rays left the room");
+        Assert.True(left <= 10, $"{left} of 100,000 rays left the room, and 10 may");
+    }
+
+    [CpuKernelTheory]
+    [InlineData(0f)]
+    [InlineData(0.01f)]
+    [InlineData(0.5f)]
+    public void A_Cube_Lets_The_Rays_Beside_It_By_Wherever_Its_Faces_Lie_In_Their_Cells(float part)
+    {
+        const float cell = 1f / 16f;
+        var middle = new Vector3(part * cell);
+        var scene = new VoxelScene().Add(VoxelScene.Box(middle, new(0.5f), Quaternion.Identity));
+        var (store, levels) = (new VoxelStoreOnCpu(Shape()), Levels(cell));
+        var batch = new VoxelBatch(store.Shape);
+        Whole(batch, scene, levels[0], 0);
+        Assert.Empty(VoxelBatch.Refused(store.Fill(batch, scene)));
+        var random = new Random(9);
+        Vector3 Strewn() => new(2 * random.NextSingle() - 1, 2 * random.NextSingle() - 1, 2 * random.NextSingle() - 1);
+        var rays = new List<Ray>();
+        for (int i = 0; i < 100_000; i++)
+        {
+            var from = 3 * WayOf(random);
+            rays.Add(new(from, Vector3.Normalize(middle + 0.7f * Strewn() - from), 100));
+        }
+        var met = store.Walk(levels, rays);
+        int early = 0, past = 0;
+        for (int i = 0; i < rays.Count; i++)
+        {
+            float traced = scene.Traced(rays[i].Origin, rays[i].Way).T, t = met[i].Kind == 0 ? float.PositiveInfinity : Vector3.Distance(met[i].Place, rays[i].Origin);
+            early += t < traced - cell ? 1 : 0;
+            past += t > traced + cell ? 1 : 0;
+        }
+        output.WriteLine($"faces {part} into their cells, {early} of 100,000 rays end over a cell before the cube's and {past} past it");
+        Assert.True(early <= 1_000, $"{early} rays end before the cube");
+        Assert.True(past <= 300, $"{past} rays end past the cube");
+    }
+
+    // Walls that touch along their rims alone, slabs or sheets tiled edge to edge or a sheet that
+    // stands on the rim of another, their rims some part of a cell into their cells.
+    private static VoxelScene Touching(string walls, float at)
+    {
+        var (scene, half) = (new VoxelScene(), new Vector3(0.5f, 0.5f, 0.125f));
+        for (int i = -2; i < 2; i++)
+            for (int j = -2; j < 2; j++)
+            {
+                var low = new Vector3(i + at, j + at, at);
+                var (x, y) = (Vector3.UnitX, Vector3.UnitY);
+                if (walls == "slabs")
+                    scene.Add(VoxelScene.Box(low + half, half, Quaternion.Identity));
+                if (walls == "sheets")
+                    scene.Add(VoxelScene.Quad(low, low + x, low + x + y, low + y), both: true);
+                // The upper half stands along z, on the rim the lower half ends at.
+                if (walls == "a corner")
+                    scene.Add(j < 0 ? VoxelScene.Quad(low, low + x, low + x + y, low + y)
+                        : VoxelScene.Quad(new(low.X, at, low.Y), new(low.X + 1, at, low.Y), new(low.X + 1, at, low.Y + 1), new(low.X, at, low.Y + 1)), both: true);
+            }
+        return scene;
+    }
+
+    [CpuKernelTheory]
+    [InlineData("slabs", 0f)]
+    [InlineData("slabs", 0.01f)]
+    [InlineData("sheets", 0f)]
+    [InlineData("sheets", 0.01f)]
+    [InlineData("a corner", 0f)]
+    [InlineData("a corner", 0.01f)]
+    public void Walls_That_Only_Touch_Let_No_Ray_Through_Their_Seams(string walls, float part)
+    {
+        const float cell = 1f / 16f;
+        var scene = Touching(walls, part * cell);
+        var (store, levels) = (new VoxelStoreOnCpu(Shape()), Levels(cell));
+        var batch = new VoxelBatch(store.Shape);
+        Whole(batch, scene, levels[0], 0);
+        Whole(batch, scene, levels[1], store.Shape.LevelRegions);
+        Assert.Empty(VoxelBatch.Refused(store.Fill(batch, scene)));
+        var random = new Random(5);
+        float Within(float a, float b) => a + (b - a) * random.NextSingle();
+        var rays = new List<Ray>();
+        while (rays.Count < 100_000)
+        {
+            // Through a place on the walls beside one of their seams, from one side to the other.
+            float along = Within(-1.9f, 1.9f), near = random.Next(-1, 2) + Within(-0.1f, 0.1f);
+            var (through, from) = (new Vector3(along, near, 0), new Vector3(Within(-1.5f, 1.5f), Within(-1.5f, 1.5f), Within(-3, -1)));
+            if (walls == "a corner")
+                (through, from) = (new(along, 0, 0), new(Within(-1.5f, 1.5f), Within(-1.5f, -0.2f), Within(0.2f, 1.5f)));
+            else if ((rays.Count & 1) != 0)
+                through = new(near, along, 0);
+            rays.Add(new(from, Vector3.Normalize(through - from), 1000));
+        }
+        int past = store.Walk(levels, rays).Count(m => m.Kind == 0);
+        output.WriteLine($"SEAM {walls}, their rims {part} into their cells, {past} of 100,000 rays pass");
+        Assert.Equal(0, past);
+    }
+
     [CpuKernelFact]
     public void A_Closed_Room_Across_The_Border_Of_Two_Levels_Lets_None_Of_Its_Rays_Out()
     {
