@@ -1055,3 +1055,99 @@ in 16 more after the last. Two mends to weigh, the first to be read before the s
 1,017 frames by that count, and 700 were read. Nothing waits or repeats there, and the light only
 grows finer meanwhile. Fewer frames would take more rays in each or fewer links in a cell whose
 neighbors agree with it.
+
+**Item 124, the gaps closed and the reading.** By a reading outside the library, not committed, over
+700 points of the road and the house fronts and 24 draws, with cells 0.125 wide. One street has 49
+lamps. The other has 49 more behind walls and a floor 0.05 thick, many nearer to the cells than any
+they see. A point's light is mixed from four cells, and each figure is the middle point's and the one
+at nine tenths. In that street the brightest lamp gives 0.40 of a point's light, two 0.59 and four
+0.75, less than in the engine's, so more is left to the rest.
+
+| Names | Hidden ones given up | The rest | Spread, 49 lamps | Spread, 98 lamps | Rays a cell |
+|---|---|---|---|---|---|
+| 4 | no | one drawn | 0.7%, 9.1% | 18.4%, 33.1% | 23 |
+| 4 | yes | one drawn | 0.7%, 8.1% | 14.0%, 26.7% | 31 |
+| 2 | yes | 4 rays | 0.4%, 5.1% | 4.1%, 9.2% | 17 |
+| 3 | yes | 4 rays | 0.2%, 4.4% | 3.3%, 7.3% | 24 |
+| 4 | yes | 4 rays | 0.2%, 3.7% | 2.7%, 6.3% | 31 |
+| 4 | yes | 8 rays | 0.1%, 2.5% | 1.4%, 3.6% | 35 |
+
+With 49 lamps the rows of 4 and 8 rays were read without giving up, which moves 0.1 names a cell
+there. One drawn lamp fails the bar of 3% and 8% whatever its number, since behind a wall half of
+those it is drawn from are hidden. Four rays hold it with four names. The light over all points is
+0.999 to 1.001 of the truth in every row, and with four names and four rays a point's mean over the
+draws is off by 0.3% and 2.0%.
+
+*The rest.* Four rays go to four lamps of those left, taken at even steps over what these may give
+together, from a start that differs between neighbors by a fixed step. A cell keeps the names of
+those that arrived. Their light over their chance is the rest's, read as the lamps stand, so a lamp of
+the rest that goes off is gone in that frame too.
+
+*Hidden names.* A name whose four places all come back hidden is given up for the next in the order,
+eight times at most. The street of 98 gives up 2.0 names a cell and four at nine tenths, and a depth
+of 32 moves nothing against 8. A new cell sends 31 rays in the mean, 39 at nine tenths and 55 at
+worst beside its 64 links. It keeps the last lamp it came to by its index. What weighs more than that
+one and is not named was given up, so no list is kept of them. Where a turn says that something opens
+and its box lies on the way to one of those, the cell chooses anew.
+
+*What a cell keeps.* Four names of 8 bits with 4 for the part that is not hidden, since four rays tell
+five parts apart and one code says that a name waits. The last lamp in 8, the four of the rest in 32
+and what the rest may give together in 8. That is 96 bits, the three uints of the form above. An end
+keeps the same three, with two names, and one thread asks for it from the places it keeps.
+
+*On a walk* of the room at 1,280 by 720 a frame makes 291 asks in the mean and 1,762 at most, two for
+each new fine cell, so some 150 new cells and 880 at most. A new cell first sends one ray to each name
+and the four of the rest, 1,170 rays of a frame's 4,096, so it has its lamps in the frame it is made
+and in the second at the most. All 31 rays of each take 1.1 frames and 7 at the most. This is
+worked out from the asks and is to be counted in the library.
+
+*The pixel.* A lamp that one of the four cells holds among its first two is worked out once, by the
+sum of those cells' parts and weights. A cell that does not hold it there shows it in its own light
+or in its rest, so it adds nothing for it and does not count as hidden, and no step comes where names
+change, since what a cell brings goes to nothing with its weight either way. For the reflection a
+lamp's part is the mean over the cells that name it as one of four. Where these have less than half of
+the pixel's weight it fades with their weight, so a highlight has no step either. The group's table
+takes two uints more a slot for it, 256 beside its 1,984.
+
+**Item 120, a front where the faces behind it cancel.** The seam's cell in the slabs at half a cell
+holds their front and the two side faces that touch there. Two faces that look at each other and a
+third made it a full cell, and a full cell stops a slanted ray by a chance, the share of its three
+ways over the length the ray runs in it. So 127 of 1,000,000 rays passed at half a cell, each through
+one or two such cells at the front and one or two at the back. It is your first guess but for the
+extent, two faces in one cell and their being taken as a full one.
+
+The sheets have no fault, and my 55 was the reading's fault. It aimed at the plane z = 0 while the
+wall begins half a cell behind it, so a slanted ray came to the wall's outer rim, where cells are
+covered by half and let such a ray through by that half, as a rim should. The committed row aims at
+the wall's own plane and counts the rays that meet a triangle.
+
+*The mend.* The figures below are readings not committed but for the rows of the seams. The fill
+sums the ways of a full cell's faces by their areas and how far out they lie. Two sides that lie on
+one another cancel there and leave the front, and the cell is written as that one plane with its
+whole part. It is so only where the front covers its whole cut through the cell, where no face
+stands before it, and where no face is cut out of a picture or met from both sides.
+
+| Reading | Before | After |
+|---|---|---|
+| Slabs at half a cell, of 1,000,000 rays | 127 | 0 |
+| Slabs at a quarter, sheets and corners at both, of 1,000,000 rays | 0 | 0 |
+| The closed rooms at the two widest cells, rays out | 17 and 175 | 17 and 175 |
+| The garden's fill, ms | 394 | 383 |
+| The garden's fill at half the cell, ms | 888 | 925 |
+| The buffer of full cells, uints a cell | 279 | 284 |
+
+The store's records do not grow, since a full cell has two places and the plane is written in both.
+The buffer of full cells grows by 655,360 bytes at the default shape, 0.15% of all buffers, and the
+garden's 2,820 full cells take 56 KB of it. A host's buffer follows `VoxelStoreShape.FullUints`.
+
+*What stays a full cell*, a row each in
+`A_Full_Cell_Is_Written_As_A_Front_Only_Where_One_Whole_Front_Is_Left`:
+
+- A corner where two fronts meet, since the sum of two fronts covers neither.
+- A thin post whose sides cancel in pairs, which is not written as nothing, since nothing is left.
+- A wall thinner than a cell, whose front and back cancel, which stays as it was.
+
+**`MovingRays` at 4,096**, by your word, in the settings, README.md and CHEATSHEET.md. The row of a
+cube that turns reads 1.057 on it and 0.980 beside it of a light begun after, by 3,328 rays a frame.
+Its bound on the rays stays at 4,096, which is the cap itself in place of twice the cap
+(`dotnet test RadianceCascades.Tests --filter FullyQualifiedName~VoxelLightOnCopiesTests`).

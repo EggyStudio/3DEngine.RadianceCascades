@@ -18,6 +18,8 @@ Done that day
 
 Commits that day
 
+- `1326965` A pixel looks its light cells up by itself where its group has none for it, and the
+  build runs its tests in two jobs.
 - `eb1c30e` Carry light to and from what moves in the voxel store, and cap the rays a frame sends
   again for it.
 - `b95b118` Fill a thing once and let its copies stand in the voxel walk, and fill no cell whose

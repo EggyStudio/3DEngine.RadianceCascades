@@ -213,8 +213,8 @@ public sealed record VoxelLightSettings
     public int JumpFrames { get; init; } = 8;
 
     /// <summary>
-    /// The most rays a frame sends again while copies go on and nothing else changes, 2,048 by
+    /// The most rays a frame sends again while copies go on and nothing else changes, 4,096 by
     /// default. More of them have the light about a copy follow it sooner.
     /// </summary>
-    public int MovingRays { get; init; } = 2_048;
+    public int MovingRays { get; init; } = 4_096;
 }

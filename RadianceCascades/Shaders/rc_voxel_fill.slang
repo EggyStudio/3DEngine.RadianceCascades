@@ -175,13 +175,18 @@ static const uint FlagRim = 1u;
 static const uint FlagBoth = 2u;
 static const uint FlagBothSecond = 4u;
 
-// A full cell, the lines along each axis its faces stop, the parts of the cell they shut, its cell
-// and the votes on its parts, two sums of 16 bits in a uint. The cell is cut into 8 parts a side.
+// A full cell, the lines along each axis its faces stop, the parts of the cell they shut, its cell,
+// the votes on its parts, two sums of 16 bits in a uint, the sum of its faces' ways by their areas
+// and of how far out they lie by the same, and whether a face of it is cut out of a picture or met
+// from both sides. The cell is cut into 8 parts a side.
 static const int FullParts = 8;
 static const uint FullShut = 6u;
 static const uint FullCell = 22u;
 static const uint FullVotes = 23u;
-static const uint FullUints = 279u;
+static const uint FullWay = 279u;
+static const uint FullOff = 282u;
+static const uint FullOther = 283u;
+static const uint FullUints = 284u;
 
 // A filled brick in the batch's list, its number, then its region with its slot above.
 static const uint ListUints = 2u;
@@ -210,6 +215,10 @@ static const float OnePlane = 0.70710678;
 
 // The part of a cell's area a further plane needs to count.
 static const float PlaneShare = 0.02;
+
+// The least area of a front that stands for a full cell. The middles of the faces that cancel are
+// kept to a 1,000th of a cell, which a smaller front's place would be off by too much for.
+static const float LeastFront = 0.1;
 
 // The groups of 64 threads that go over a count.
 uint groupsOf(uint n) { return (n + 63u) >> 6; }
@@ -1169,13 +1178,18 @@ public void shutVoxelParts<B : IVoxelReads, R : IVoxelReads, C : IVoxelReads, K 
     fulls.join(at + 3u, y.y);
     fulls.join(at + 4u, z.x);
     fulls.join(at + 5u, z.y);
+    bool both = (cuts.load(CutUints * cut + CutFlags) & CutBoth) != 0u;
+    if (both || stands < 63u)
+        fulls.join(at + FullOther, 1u);
     // A piece cut out of a picture shuts no part, since light passes where the picture is cut away.
     if (stands < 63u || batch.load(levelAt(regions.load(regionAt(r, RegionLevel)), LevelSolid)) != 0u)
         return;
+    Piece p = pieceOf(cuts, pieces, picked.load(thread));
+    addThree(fulls, at + FullWay, p.n * float(p.area), p.chance);
+    fulls.add(at + FullOff, wholeOf(dot(p.n, p.middle) * float(p.area), p.chance));
     a *= float(FullParts);
     b *= float(FullParts);
     c *= float(FullParts);
-    bool both = (cuts.load(CutUints * cut + CutFlags) & CutBoth) != 0u;
     int axis = widestOf(n);
     int3 lo = turnedBy(axis, clamp(int3(floor(min(a, min(b, c)) - 1e-3)), 0, FullParts - 1));
     int3 hi = turnedBy(axis, clamp(int3(floor(max(a, max(b, c)) + 1e-3)), 0, FullParts - 1));
@@ -1188,11 +1202,11 @@ public void shutVoxelParts<B : IVoxelReads, R : IVoxelReads, C : IVoxelReads, K 
             reachOf(plane, turned, lo, hi, u, v, 0.501, 2e-3, from, to);
             for (int k = from; k <= to; k++)
             {
-                int3 p = placed(axis, k, u, v);
-                float3 m = float3(p) + 0.5;
+                int3 place = placed(axis, k, u, v);
+                float3 m = float3(place) + 0.5;
                 if (!touches(a - m, b - m, c - m, n, 0.501))
                     continue;
-                uint part = uint(p.x + FullParts * (p.y + FullParts * p.z));
+                uint part = uint(place.x + FullParts * (place.y + FullParts * place.z));
                 fulls.join(at + FullShut + (part >> 5), 1u << (part & 31u));
                 if (both)
                     continue;
@@ -1290,7 +1304,36 @@ int votesOf<F : IVoxelReads>(F fulls, uint at, uint4 parts)
 }
 uint4 shutAt<F : IVoxelReads>(F fulls, uint at) { return uint4(fulls.load(at), fulls.load(at + 1u), fulls.load(at + 2u), fulls.load(at + 3u)); }
 
-// Finds a full cell's shares, whether its open parts are one space, and which of the cell's sides
+// The one plane a full cell holds where its other faces cancel, or 0 where it holds more. The sides
+// of two slabs that touch lie on one another and look opposite ways, so in the sum of the faces'
+// ways by their areas the front alone is left, and no ray comes to the sides behind it. The front
+// has to cover its whole cut through the cell, and no face may stand before it, since a sheet of
+// two faces cancels too.
+uint frontOf<F : IVoxelReads>(F fulls, uint at)
+{
+    float3 way = signedAt(fulls, at + FullWay) / AreaUnit;
+    float area = length(way);
+    if (fulls.load(at + FullOther) != 0u || area < LeastFront)
+        return 0u;
+    float3 n = way / area;
+    float off = float(int(fulls.load(at + FullOff))) / AreaUnit / area;
+    if (abs(off) >= VoxelFarthest || abs(area - planeIn(n, n * off)) > PlaneShare * area)
+        return 0u;
+    // How far a part of the cell reaches from its middle along the front's way.
+    float reach = (abs(n.x) + abs(n.y) + abs(n.z)) * 0.5 / float(FullParts);
+    for (uint part = 0u; part < 512u; part++)
+    {
+        float3 m = (float3(float(part & 7u), float(part >> 3 & 7u), float(part >> 6)) + 0.5) / float(FullParts) - 0.5;
+        float away = dot(n, m) - off;
+        bool shut = (fulls.load(at + FullShut + (part >> 5)) >> (part & 31u) & 1u) != 0u;
+        if (shut ? away > reach + 1.0 / 64.0 : abs(away) < 0.75 * reach)
+            return 0u;
+    }
+    return voxelWayBits(n) | uint((off / VoxelFarthest * 0.5 + 0.5) * 126.0 + 0.5) << 16 | 63u << 26;
+}
+
+// Finds the plane that stands for a full cell where one does, and for each other a full cell's
+// shares, whether its open parts are one space, and which of the cell's sides
 // that space reaches. A space behind faces of one side that takes under a quarter of the cell is
 // the hollow of a thin thing and does not count. The space is grown in the thread's own vectors,
 // since the longest thread of the pass is one whose space winds, and reads of the buffer at each
@@ -1314,6 +1357,12 @@ public void closeVoxelCells<B : IVoxelReads, R : IVoxelReads, C : IVoxelReads, S
     open.d = ~shutAt(fulls, at + FullShut + 12u);
     left = open;
     bool solid = batch.load(levelAt(regions.load(regionAt(r, RegionLevel)), LevelSolid)) != 0u;
+    uint front = solid ? 0u : frontOf(fulls, at);
+    if (front != 0u)
+    {
+        fulls.store(at, front);
+        return;
+    }
     while (!solid && spaces < 2u && anyOf(left))
     {
         Parts now = lowestOf(left);
@@ -1448,10 +1497,18 @@ public void writeVoxelRecords<B : IVoxelReads, R : IVoxelReads, C : IVoxelReads,
     uint3 color1 = threeAt(cells, cell + CellFirst + PlaneColor), color2 = threeAt(cells, cell + CellSecond + PlaneColor);
     if (planes == 3u)
     {
-        records.store(at, fulls.load(FullUints * (cells.load(cell + CellFull) - 1u)));
-        records.store(at + 1u, colorOf(color1 / 2u + color2 / 2u, area1 / 2u + area2 / 2u, glow1 / 2u + glow2 / 2u));
-        records.store(at + 2u, 0u);
-        records.store(at + 3u, 0u);
+        uint full = fulls.load(FullUints * (cells.load(cell + CellFull) - 1u));
+        uint color = colorOf(color1 / 2u + color2 / 2u, area1 / 2u + area2 / 2u, glow1 / 2u + glow2 / 2u);
+        bool front = (full & VoxelFull) == 0u;
+        if (front && dot(meanWay(cells, cell + CellFirst), voxelWayOf(full & 0xFFFFu)) > 0.99)
+            color = colorOf(color1, area1, glow1);
+        else if (front && dot(meanWay(cells, cell + CellSecond), voxelWayOf(full & 0xFFFFu)) > 0.99)
+            color = colorOf(color2, area2, glow2);
+        // The cell has its two places, so a plane that stands for it is written in both.
+        records.store(at, full);
+        records.store(at + 1u, color);
+        records.store(at + 2u, front ? full : 0u);
+        records.store(at + 3u, front ? color : 0u);
         return;
     }
     uint flags = cells.load(cell + CellFlags), pair = 0u;

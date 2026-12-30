@@ -1266,7 +1266,7 @@ filled as solid, by `AddLevel`'s `solid`.
 | `pages` | 1 for 32 pages | Which pages are taken |
 | `batch`, `entries`, `regions`, `chunks`, `counts` | As `VoxelBatch` gives them | What one batch fills, uploaded for it |
 | `touched` | 16 a region of the batch | Zeros as a batch starts |
-| `cuts`, `pairs`, `pieces`, `cells`, `fulls`, `list`, `picked` | 12, 3, 5, 32, 279, 2 and 1 for each one | What the passes hand to one another, of which nothing is read in the next batch |
+| `cuts`, `pairs`, `pieces`, `cells`, `fulls`, `list`, `picked` | 12, 3, 5, 32, 284, 2 and 1 for each one | What the passes hand to one another, of which nothing is read in the next batch |
 
 The first six are the store. They start as zeros and stay from batch to batch, and
 `VoxelStoreShape.Bytes` gives every buffer's size. Several threads change one uint of `regions`,
@@ -1482,7 +1482,7 @@ A box a copy went on in names the copy, by `VoxelLightBox.Copy`. Of the links th
 those alone go again that ended on the copy or come through the box about its thing where it stands,
 and beside them all links of its own cells. Of the ends about it those give up their places whose
 cells the thing comes into. While copies go on and nothing else changes, what waits takes
-`MovingRays` a frame at most, 2,048 by default. The ends whose way to a light crosses the box
+`MovingRays` a frame at most, 4,096 by default. The ends whose way to a light crosses the box
 ask for it first, then come the links of the cells the picture shows, those cells first that wait for
 the most, and the ends' links last. Eight frames after the last turn what waits takes a frame's
 usual share. A copy that comes or goes counts as a change of the store and sends all rays for
@@ -1490,13 +1490,13 @@ usual share. A copy that comes or goes counts as a change of the store and sends
 every link sent again that crosses it, so many copies that move far apart take more rays.
 
 The light on a copy and about it follows by some frames, and the direct light of an engine takes no
-part in it. By readings not committed, in a closed room with a picture of 80 by 45 pixels, a cube a
-unit wide that turned by 0.02 a frame took some 2,200 rays a frame and kept the light on it within
-1% of a light begun after. One that went by 0.05 to 0.16 a frame and stopped had the light beside it
-within 5% of a light begun after 36 to 40 frames later, and until then up to 1.4 times of it. A cube
-1.6 units wide showed up to 1.18 times of it at a turn of 0.015 a frame and 1.3 at 0.04. With
-`MovingRays` at 4,096 the light follows sooner and takes up to twice the rays. An engine that draws
-what bends and fills no thing for it gives those pixels the depth 0.
+part in it. By readings not committed, in a closed room with a picture of 80 by 45 pixels and
+`MovingRays` at 2,048, a cube a unit wide that turned by 0.02 a frame took some 2,200 rays a frame
+and kept the light on it within 1% of a light begun after. One that went by 0.05 to 0.16 a frame and
+stopped had the light beside it within 5% of a light begun after 36 to 40 frames later, and until
+then up to 1.4 times of it. A cube 1.6 units wide showed up to 1.18 times of it at a turn of 0.015 a
+frame and 1.3 at 0.04. At 4,096 the light follows sooner and takes up to twice the rays. An engine
+that draws what bends and fills no thing for it gives those pixels the depth 0.
 
 The light a face sends of its own is not taken into the links.
 

@@ -172,7 +172,7 @@ public sealed record VoxelStoreShape
     /// <summary>
     /// The uints of a cell of more than two ways, as the Slang <c>FullUints</c>.
     /// </summary>
-    public const int FullUints = 279;
+    public const int FullUints = 284;
 
     /// <summary>
     /// The uints of a filled brick in the batch's list, as the Slang <c>ListUints</c>.

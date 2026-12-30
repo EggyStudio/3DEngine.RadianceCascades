@@ -260,7 +260,7 @@ int CutUints = 12;                                       // The uints of a trian
 int PairUints = 3;                                       // The uints of a triangle in a brick, as the Slang PairUints
 int PieceUints = 5;                                      // The uints of a triangle in a cell, as the Slang PieceUints
 int CellUints = 32;                                      // The uints of a filled cell while a batch works on it, as the Slang CellUints
-int FullUints = 279;                                     // The uints of a cell of more than two ways, as the Slang FullUints
+int FullUints = 284;                                     // The uints of a cell of more than two ways, as the Slang FullUints
 int ListUints = 2;                                       // The uints of a filled brick in the batch's list, as the Slang ListUints
 int PageBricks = 16;                                     // The bricks of a page, as the Slang PageBricks
 int PageRecords = 256;                                   // The records of a page, as the Slang PageRecords
@@ -414,7 +414,7 @@ float Kept { get; init; }                                // The part of the ends
 float Noises { get; init; }                              // How many times what chance explains two cells beside one another may differ and still mix, 2 by default
 int JumpAsks { get; init; }                              // The asks of a frame past which the eye counts as having jumped, 16,384 by default
 int JumpFrames { get; init; }                            // The frames after a jump that send all of Rays, 8 by default
-int MovingRays { get; init; }                            // The most rays a frame sends again while copies go on and nothing else changes, 2,048 by default
+int MovingRays { get; init; }                            // The most rays a frame sends again while copies go on and nothing else changes, 4,096 by default
 
 enum VoxelLightPass                                      // The passes of the light kept in the voxel store's cells, in the order of a frame, each a function of rc_voxel_light.slang
 Turn = 0,                                                // turnVoxelLight, one thread

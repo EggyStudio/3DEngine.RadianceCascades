@@ -202,8 +202,9 @@ public sealed class VoxelLightOnCopiesTests(ITestOutputHelper output)
         Assert.InRange(on.Average(), 0.95f, 1.15f);
         Assert.InRange(off.Average(), 0.92f, 1.07f);
         Assert.InRange(rest.Average(), 0.93f, 1.08f);
-        // New cells send their first links beside the rays of what waits.
-        Assert.InRange(sent.Average(), 0, 2f * Coarse.MovingRays);
+        // New cells send their first links beside the rays of what waits, and what waits does not
+        // take all of its rays in each frame.
+        Assert.InRange(sent.Average(), 0, Coarse.MovingRays);
     }
 
     [CpuKernelFact]

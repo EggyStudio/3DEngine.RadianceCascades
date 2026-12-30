@@ -182,10 +182,16 @@ public sealed class VoxelStoreTests(ITestOutputHelper output)
     [CpuKernelTheory]
     [InlineData("slabs", 0f)]
     [InlineData("slabs", 0.01f)]
+    [InlineData("slabs", 0.25f)]
+    [InlineData("slabs", 0.5f)]
     [InlineData("sheets", 0f)]
     [InlineData("sheets", 0.01f)]
+    [InlineData("sheets", 0.25f)]
+    [InlineData("sheets", 0.5f)]
     [InlineData("a corner", 0f)]
     [InlineData("a corner", 0.01f)]
+    [InlineData("a corner", 0.25f)]
+    [InlineData("a corner", 0.5f)]
     public void Walls_That_Only_Touch_Let_No_Ray_Through_Their_Seams(string walls, float part)
     {
         const float cell = 1f / 16f;
@@ -200,18 +206,116 @@ public sealed class VoxelStoreTests(ITestOutputHelper output)
         var rays = new List<Ray>();
         while (rays.Count < 100_000)
         {
-            // Through a place on the walls beside one of their seams, from one side to the other.
-            float along = Within(-1.9f, 1.9f), near = random.Next(-1, 2) + Within(-0.1f, 0.1f);
-            var (through, from) = (new Vector3(along, near, 0), new Vector3(Within(-1.5f, 1.5f), Within(-1.5f, 1.5f), Within(-3, -1)));
+            // Through a place on the walls beside one of their seams, from one side to the other,
+            // and at a corner a hundredth of a cell past its rim, so that the ray meets a wall.
+            float at = part * cell, along = Within(-1.9f, 1.9f), near = random.Next(-1, 2) + at + Within(-0.1f, 0.1f);
+            var (through, from) = (new Vector3(along, near, at), new Vector3(Within(-1.5f, 1.5f), Within(-1.5f, 1.5f), Within(-3, -1)));
             if (walls == "a corner")
-                (through, from) = (new(along, 0, 0), new(Within(-1.5f, 1.5f), Within(-1.5f, -0.2f), Within(0.2f, 1.5f)));
+                (through, from) = (new(along, at - 0.01f * cell, at - 0.01f * cell), new(Within(-1.5f, 1.5f), Within(-1.5f, -0.2f), Within(0.2f, 1.5f)));
             else if ((rays.Count & 1) != 0)
-                through = new(near, along, 0);
+                through = new(near, along, at);
             rays.Add(new(from, Vector3.Normalize(through - from), 1000));
         }
         int past = store.Walk(levels, rays).Count(m => m.Kind == 0);
         output.WriteLine($"SEAM {walls}, their rims {part} into their cells, {past} of 100,000 rays pass");
         Assert.Equal(0, past);
+    }
+
+    // The two faces of a sheet of no thickness lie on one another and look opposite ways, as the
+    // sides of two slabs do that touch, but rays come to them where they stand before a wall.
+    [CpuKernelTheory]
+    [InlineData(0.25f)]
+    [InlineData(0.5f)]
+    [InlineData(0.75f)]
+    public void A_Sheet_Of_Two_Faces_Before_A_Wall_Stops_The_Rays_Along_It(float part)
+    {
+        const float cell = 1f / 16f;
+        float at = part * cell, stands = 0.5f + 0.4f * cell;
+        var scene = Touching("slabs", at);
+        Vector3 a = new(stands, -1.9f, -1), b = new(stands, 1.9f, -1), c = new(stands, 1.9f, at), d = new(stands, -1.9f, at);
+        scene.Add(VoxelScene.Quad(a, b, c, d));
+        scene.Add(VoxelScene.Quad(d, c, b, a));
+        var (store, levels) = (new VoxelStoreOnCpu(Shape()), Levels(cell));
+        var batch = new VoxelBatch(store.Shape);
+        Whole(batch, scene, levels[0], 0);
+        Assert.Empty(VoxelBatch.Refused(store.Fill(batch, scene)));
+        var random = new Random(5);
+        var rays = new List<Ray>();
+        for (int i = 0; i < 100_000; i++)
+        {
+            int side = i % 2 * 2 - 1;
+            var from = new Vector3(stands + 0.2f * side, 3 * random.NextSingle() - 1.5f, at * (0.1f + 0.7f * random.NextSingle()));
+            rays.Add(new(from, new(-side, 0, 0), 0.4f));
+        }
+        int past = store.Walk(levels, rays).Count(m => m.Kind == 0);
+        output.WriteLine($"SEAM a sheet before slabs, their front {part} into its cells, {past} of 100,000 rays pass");
+        Assert.Equal(0, past);
+    }
+
+    // The first uint of each of a cell's two records, by the cell's place in its level.
+    private static (uint First, uint Second) Kept(VoxelStoreOnCpu store, int x, int y, int z)
+    {
+        int regions = store.Shape.Side / 64, spread = 0;
+        uint block = store.Tops[x / 64 + regions * (y / 64 + regions * (z / 64))] & 0x7FFFFFFF;
+        uint slot = store.Blocks[VoxelStoreShape.BlockUints * block + 16 + (x >> 3 & 7) + 8 * (y >> 3 & 7) + 64 * (z >> 3 & 7)];
+        for (int i = 0; i < 3; i++)
+            spread |= (x >> i & 1) << 3 * i | (y >> i & 1) << 3 * i + 1 | (z >> i & 1) << 3 * i + 2;
+        var brick = store.Bricks.AsSpan((int)(VoxelStoreShape.BrickUints * (slot & 0x7FFFFFFF)), VoxelStoreShape.BrickUints);
+        int before = 0;
+        for (int i = 0; i < spread; i++)
+            before += (int)(brick[i >> 5] >> (i & 31) & 1) + (int)(brick[16 + (i >> 5)] >> (i & 31) & 1);
+        Assert.Equal(1u, brick[spread >> 5] >> (spread & 31) & 1);
+        Assert.Equal(1u, brick[16 + (spread >> 5)] >> (spread & 31) & 1);
+        long at = VoxelStoreShape.RecordUints * (brick[36] + before);
+        return (store.Records[at], store.Records[at + VoxelStoreShape.RecordUints]);
+    }
+
+    [CpuKernelTheory]
+    [InlineData("a seam", 0.5f, true)]
+    [InlineData("a seam", 0.25f, true)]
+    [InlineData("a corner that points in", 0.5f, false)]
+    [InlineData("a corner that points in", 0.25f, false)]
+    [InlineData("a corner that points out", 0.5f, false)]
+    [InlineData("a corner that points out", 0.33333333f, false)]
+    [InlineData("a post", 0.3f, false)]
+    [InlineData("a post", 0.05f, false)]
+    [InlineData("a thin wall", 0.3f, false)]
+    [InlineData("a thin wall", 0.1f, false)]
+    public void A_Full_Cell_Is_Written_As_A_Front_Only_Where_One_Whole_Front_Is_Left(string held, float part, bool front)
+    {
+        const float cell = 1f / 16f;
+        var (scene, s, t, far) = (new VoxelScene(), part * cell, (1 - part) * cell, 1f);
+        void Box(Vector3 least, Vector3 most) => scene.Add(VoxelScene.Box((least + most) / 2, (most - least) / 2, Quaternion.Identity));
+        // Each has its middle in the cell from 0 to 1 along each axis, and the seams of its boxes
+        // run through that cell, so three ways or more meet there.
+        if (held is "a seam" or "a corner that points in" or "a thin wall")
+        {
+            Box(new(-far, -far, s), new(cell / 2, far, held == "a thin wall" ? t : far));
+            Box(new(cell / 2, -far, s), new(far, far, held == "a thin wall" ? t : far));
+        }
+        if (held == "a corner that points in")
+            Box(new(cell / 2, -far, -far), new(far, far, s));
+        if (held == "a corner that points out")
+        {
+            Box(new(s, -far, s), new(far, cell / 2, far));
+            Box(new(s, cell / 2, s), new(far, far, far));
+        }
+        if (held == "a post")
+            Box(new(s, s, -far), new(t, t, far));
+        var store = new VoxelStoreOnCpu(Shape());
+        var batch = new VoxelBatch(store.Shape);
+        Whole(batch, scene, Levels(cell)[0], 0);
+        Assert.Empty(VoxelBatch.Refused(store.Fill(batch, scene)));
+        var (first, second) = Kept(store, 128, 128, 128);
+        output.WriteLine($"KEPT {held}, {part} of a cell in, {first:x8} and {second:x8}, {store.Counted[20]} full cells");
+        Assert.Equal(!front, (first >> 24 & 1) != 0);
+        if (!front)
+            return;
+        // A plane whose whole part stands, and the same in the cell's other place.
+        Assert.Equal(63u, first >> 26);
+        Assert.Equal(first, second);
+        var ray = new Ray(new(0.3f * cell, 0.3f * cell, -0.5f), Vector3.UnitZ, 1);
+        Assert.Equal(s, store.Walk(Levels(cell), [ray])[0].Place.Z, 0.01f * cell);
     }
 
     [CpuKernelFact]
