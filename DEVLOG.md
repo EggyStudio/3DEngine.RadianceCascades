@@ -11,9 +11,13 @@ names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit 
 Done that day
 
 - Item 91 at `dee6989a`. A store of the scene's filled voxels, for the rays.
+- Item 111 at `73193bef`. The light kept in the voxels.
+- Item 117 at `d41c695`. A claim that may be won without the key.
 
 Commits that day
 
+- `d41c695` The split store finds every key once where an exchange may write nothing, and the voxel
+  light is held by the mean of its runs.
 - `73193be` The light that bounces between the faces of the voxel store is kept in its cells, which
   a pixel reads without sending a ray.
 - `dee6989` The library holds a store of the filled voxels of a scene, which an engine fills from

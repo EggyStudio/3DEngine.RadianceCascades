@@ -67,7 +67,7 @@ struct PlainUints : IStoreUints
     uint compareExchange(uint index, uint expected, uint desired)
     {
         uint held = uints[index];
-        bool lost = setup[40] > 0.0 && swaps++ % 2u == 0u;
+        bool lost = setup[40] > 1.0 ? expected == ~0u : setup[40] > 0.0 && swaps++ % 2u == 0u;
         if (held == expected && !lost)
             uints[index] = desired;
         return held;

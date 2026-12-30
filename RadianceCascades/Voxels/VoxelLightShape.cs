@@ -82,8 +82,8 @@ public sealed record VoxelLightShape
     public IReadOnlyDictionary<string, long> Bytes => new Dictionary<string, long>
     {
         ["cells"] = 4L * CellUints * (ViewCells + EndCells),
-        ["links"] = 4L * ViewLinks * ViewCells + 4L * EndLinks * EndCells,
-        ["light"] = 4L * (3L * EndCells + 4L * ViewCells),
+        ["links"] = 4L * (ViewLinks + ViewMarks) * ViewCells + 4L * (EndLinks + EndMarks) * EndCells,
+        ["light"] = 4L * (4L * EndCells + 4L * ViewCells),
         ["table"] = 4L * TableSlots,
         ["lists"] = 4L * (ListHeads + ViewCells + EndCells + (1L + ShareUints) * Rays + (long)AskUints * Asks + SeenSlots + StampSlots + Math.Max(ViewCells, EndCells)),
     };
@@ -100,10 +100,11 @@ public sealed record VoxelLightShape
         : null;
 
     /// <summary>
-    /// The dispatches of a frame in order, for a picture of a width and a height. An engine makes
-    /// the writes of each visible to the next.
+    /// The dispatches of a frame in order, for a picture of a width and a height, with the turn
+    /// <see cref="VoxelLightChanges.Next"/> gives for the frame, if any. An engine makes the writes
+    /// of each visible to the next.
     /// </summary>
-    public IReadOnlyList<VoxelLightStep> Steps(int width, int height)
+    public IReadOnlyList<VoxelLightStep> Steps(int width, int height, VoxelLightTurn? turn = null)
     {
         static int Groups(int threads) => (threads + 63) / 64;
         var steps = new List<VoxelLightStep>();
@@ -116,6 +117,10 @@ public sealed record VoxelLightShape
             Over(VoxelLightPass.Tie, asks);
         }
         Round(Asks);
+        // The ends in a turn's first frame. Where the store changed their links in the second, and
+        // the links of the view's cells in the last two.
+        if (turn is not null && (turn.Part == 0 || turn.Boxes.Count > 0))
+            Over(VoxelLightPass.Renew, turn.Part < VoxelLightChanges.Frames / 2 ? EndCells : (ViewCells + 1) / (VoxelLightChanges.Frames / 2));
         Over(VoxelLightPass.Want, ViewCells + EndCells);
         Over(VoxelLightPass.Cut, 1);
         Over(VoxelLightPass.Send, ViewCells + EndCells);
@@ -135,7 +140,9 @@ public sealed record VoxelLightShape
         return steps;
     }
 
-    private const int ListHeads = 192;
+    private const int ViewMarks = 4;
+    private const int EndMarks = 2;
+    private const int ListHeads = 352;
     private const int AskUints = 8;
     private const int ShareUints = 5;
     private const int SeenSlots = 32_768;

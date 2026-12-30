@@ -151,7 +151,8 @@ library's functions, and the engine keeps its bindings, its threads and its atom
 | `IVoxelAtomics` | Adds to, beyond `IVoxelWrites`, joins the bits of or keeps the greatest of a uint that several threads change, an atomic on a GPU | The passes of `rc_voxel_fill` and `rc_voxel_light`, as each one's constraints name it |
 | `IVoxelClaims` | Keeps, beyond `IVoxelAtomics`, the least of a uint, puts a value in it for the one it held and swaps one it expects for another, by which threads claim a uint before one another | The passes of `rc_voxel_light`, as each one's constraints name it |
 | `IVoxelRows` | Clears the cells' uints four at a time | `wipeVoxelCells` |
-| `IVoxelLamps` | Gives the lamps whose light the bounces take, four at most, each with its place, its light and whether it stands | `shadeVoxelEnds`, `lightVoxelEnds` |
+| `IVoxelLamps` | Gives the lamps whose light the bounces take, four at most, each with its place, its light and whether it stands | `renewVoxelLights`, `shadeVoxelEnds`, `castVoxelLinks`, `lightVoxelEnds` |
+| `IVoxelLightBoxes` | Gives the boxes in which the store changed, eight at most, each with its margin | `renewVoxelLights` |
 | `IVoxelRays` | Sends a ray that leaves a face and gives what it meets, which `VoxelStoreRays` does by `walkVoxels` | `claimVoxelLights`, `makeVoxelLights`, `castVoxelLinks`, `shadeVoxelEnds`, `mixVoxelViews` |
 | `IVoxelPicture` | Gives a pixel's depth, its face's way and the way it is shaded by | `noteVoxelPixel` |
 
@@ -1329,12 +1330,15 @@ the sun and the lamps give the pixel themselves.
 | `VoxelLightSettings` | The settings a frame carries, among them how wide a cell is in pixels and what counts as a jump of the eye |
 | `VoxelLightPass` | The passes in their order, each with the Slang function it calls |
 | `VoxelLightStep` | A dispatch of a frame, its pass and its groups |
+| `VoxelLightChanges` | Gathers the boxes in which the store changed and the lights that moved into turns of four frames |
+| `VoxelLightTurn` | One of a turn's frames, with the boxes and the lights it looks for |
+| `VoxelLightBox` | A box in which the store changed, with its margin |
 
 | Buffer | Holds | Bytes at the defaults |
 |---|---|---|
 | `cells` | Eight uints a cell, its key, its place, its state and when it was last needed | 9.4 MB |
-| `links` | A uint a link, the end it leads to and how long its ray was | 37.7 MB |
-| `light` | What the ends send and what the pixels read | 3.9 MB |
+| `links` | A uint a link, the end it leads to and how long its ray was, and behind all of them a bit for each that waits to be sent again | 40.9 MB |
+| `light` | What the ends send, the places they are lit at and what the pixels read | 4.7 MB |
 | `table` | A uint a slot, from a cell's key to its number | 4.2 MB |
 | `lists` | The counts, the free numbers, the asks and the rays of a frame | 5.6 MB |
 
@@ -1348,14 +1352,14 @@ A frame of the light goes in these steps:
 
 1. Write the eye, the picture's corner and steps, the sun and the settings into the Slang
    `VoxelLightFrame`, with the count of frames. `changed` is true in a frame in which the sun, a
-   lamp, the sky or the store changed. It has the light read again and sends no ray again. A cell
-   keeps where its rays ended and which of those places the sun and each lamp reached. So a light's
-   strength and color follow at once, and its shadow does not. A host whose store changes, whose
-   lamp moves or whose sun turns starts the light anew with its buffers at 0, and at first it starts
-   it once its store is filled.
-2. Dispatch `Steps(width, height)` in order, with each pass's writes made visible to the next. The
-   groups are 64 threads, 8 by 8 pixels in the pixels' pass, and no count is read back.
-3. Take each pixel's `VoxelPixelLight` where the pixels' pass writes it. `found` is false where no
+   lamp, the sky or the store changed, and has the light read again.
+2. Name each box in which the store changed by `VoxelLightChanges.Add`, and call `Next` once with
+   the corners of the store's levels, the way to the sun and the lamps' places. Where it gives a
+   turn, write it into the Slang `VoxelLightTurn` and its boxes where `IVoxelLightBoxes` reads them.
+   A lamp that is gone is given as null and keeps its index.
+3. Dispatch `Steps(width, height, turn)` in order, with each pass's writes made visible to the next.
+   The groups are 64 threads, 8 by 8 pixels in the pixels' pass, and no count is read back.
+4. Take each pixel's `VoxelPixelLight` where the pixels' pass writes it. `found` is false where no
    cell stands yet, as in the first frame after the eye jumped.
 
 A frame sends a fourth of `Rays` at most. One that asks for more than `JumpAsks` cells counts as a
@@ -1368,7 +1372,51 @@ link and gives the same light to the bit. A cell that no pixel reads is let go a
 after 48 where more than three quarters of the view's pool are taken, and after 4 to 8 where more
 than seven eighths are. The links such a cell gave up make others read theirs again, so a picture
 that nearly fills the pool rested after 107 frames in one scene and 188 in another, by readings not
-committed.
+committed. Ends that light one another could hand a step of their rounding round for good, so once
+no ray has come for 64 frames an end takes no change below it.
+
+A cell keeps where its rays ended and which of those places the sun and each lamp reached, so a
+light's strength and color follow at once. For the rest a change takes a turn of four frames, which
+goes over the ends in its first and, where the store changed, over the ends' links in its second and
+those of the view's cells in its last two. The links that cross a box or end in one wait to be sent
+again, and with them those that leave from beside it. An end whose way to a light that moved, or
+across a box, may read otherwise asks for that light again from four of its places, which it keeps.
+One whose own face a box touches gives up its places and its color, and every link that leads to it
+is sent again, so it gets them as a new end does and shows the light it had until then. What waits
+takes at most half of a frame's rays while other cells ask for some, and what waited before the turn
+goes ahead of what the turn found. A frame outside a turn runs no pass more. A sun that turned by
+less than half a degree and a lamp that went less than a finest cell are not asked for again until
+their steps add up to it. A light that goes and comes back to its place is asked for by those ends
+alone that took a place while it was gone, so a lamp that blinks sends no rays where nothing else
+changed. If the store changed meanwhile all ends ask for it.
+
+A box is as wide as the thing that changed, since a wider one sends more rays again for the same
+light. A store may fill while the light runs, each batch named by its box. A host that shows a
+change of the store sets `changed` in that frame, which has all links read for a while.
+
+After such a change no link that a pixel's cell reads ends elsewhere than its ray does in the store
+as it stands, and the picture is held to one whose light began after it.
+
+| Change | Runs | Of a light begun after | A run's spread | Without the turn | Rays | Frames to rest |
+|---|---|---|---|---|---|---|
+| A doorway opens | 20 | 1.034 | 0.099 | 0.033 | 71,060 | 32 to 225 |
+| A store fills in four batches | 20 | 0.994 | 0.101 | 0.770 | 365 after the last | 19 to 21 |
+| A lamp goes 4 units | 20 | 1.008 | 0.039 | 1.360 | 3,836 | 22 to 24 |
+| A lamp comes back to ends that came while it was gone | 60 | 1.021 | 0.083 | 0.000 | 3,828 | 24 to 25 |
+| A sun turns to the other side | 20 | 1.002 | 0.001 | 0.723 | 616 | 20 to 21 |
+
+A doorway that shuts leaves a mean of 0.026 of the light and 0.060 at most, where it would leave
+0.99 without the turn. A lamp that moves in each of 200 frames, with rays for 64 to 256 ends a frame
+where some 2,000 wait, leaves none waiting for more than 13 of them, and the picture reads 1.036 of
+a light begun after in the last frame. The runs are those of
+`RC_VOXEL_RUNS=20 dotnet test RadianceCascades.Tests --filter FullyQualifiedName~VoxelLightChangesTests`,
+with 60 in its place for the lamp that comes back, and those without the turn are means of 4 runs,
+by readings not committed.
+
+An end asks a light again from four places, which leans a little to the bright side. Over those 60
+runs the ends held 1.008 of what they hold of a lamp that stood throughout, and those with nine
+places or more 1.060, by readings not committed. It does not add up, since each asking takes the
+place of the one before.
 
 What moves is not in the store, so it neither takes light here nor sends any, and an engine gives a
 pixel on it the depth 0. The light a face sends of its own is not taken into the links.

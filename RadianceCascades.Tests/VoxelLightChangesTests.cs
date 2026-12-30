@@ -1,0 +1,388 @@
+using System.Numerics;
+using Xunit;
+using Xunit.Abstractions;
+using static RadianceCascades.Tests.VoxelLightTests;
+
+namespace RadianceCascades.Tests;
+
+/// <summary>
+/// The light kept in the voxel store's cells after the store, a lamp or the sun changed, held to
+/// one that began after the change.
+/// </summary>
+public sealed class VoxelLightChangesTests(ITestOutputHelper output)
+{
+    private const uint Sky = 0xFFFFF, Lost = 0xFFFFD;
+
+    // The scenes two rows or more light, each with its store, which no light changes.
+    private static readonly Lazy<(Scene Scene, (VoxelStoreOnCpu Store, IReadOnlyList<(Vector3, float)> Levels) Filled)> open = new(() => Stored(Rooms(true)));
+    private static readonly Lazy<(Scene Scene, (VoxelStoreOnCpu Store, IReadOnlyList<(Vector3, float)> Levels) Filled)> shut = new(() => Stored(Rooms(true, true)));
+
+    private static (Scene, (VoxelStoreOnCpu, IReadOnlyList<(Vector3, float)>)) Stored(Scene scene) => (scene, Filled(scene, wide: true));
+
+    // A picture half as wide as the other rows' with cells four times as wide on the walls, in a
+    // store of cells twice as wide, so that a run takes a few seconds.
+    private static readonly VoxelLightSettings Coarse = new() { CellPixels = 16, EndPixels = 16, JumpAsks = 512, JumpFrames = 64 };
+
+    // Runs the light to rest, from the frame of a change on where one is, and says how many rays it
+    // sent meanwhile.
+    private static (int Frames, long Rays) Rested(VoxelLightOnCpu light, bool changed = false)
+    {
+        var (frames, rays) = (0, 0L);
+        do
+        {
+            light.Frame(changed: changed && frames == 0);
+            rays += Rays(light);
+            Assert.True(++frames < 400, "The light does not come to rest in 400 frames.");
+        }
+        while (frames < 6 || Reads(light));
+        return (frames, rays);
+    }
+
+    // Each cell's key and links as they stand, by the cell's number.
+    private static Dictionary<int, (uint, uint, uint, uint[] Links)> Kept(VoxelLightOnCpu light)
+    {
+        var kept = new Dictionary<int, (uint, uint, uint, uint[])>();
+        for (int n = 0; n < light.Shape.ViewCells + light.Shape.EndCells; n++)
+        {
+            var cell = light.Cells.AsSpan(VoxelLightShape.CellUints * n, 4);
+            bool view = n < light.Shape.ViewCells;
+            int at = view ? VoxelLightShape.ViewLinks * n : VoxelLightShape.ViewLinks * light.Shape.ViewCells + VoxelLightShape.EndLinks * (n - light.Shape.ViewCells);
+            if ((cell[3] >> 24 & 1) != 0)
+                kept[n] = (cell[0], cell[1], cell[2], light.Links.AsSpan(at, (int)(cell[3] >> 16 & 127)).ToArray());
+        }
+        return kept;
+    }
+
+    // Sends every link and asks every end's lights again, and gives how many links a cell kept that
+    // end elsewhere since, with the count of all.
+    private static (int Wrong, int All) Again(VoxelLightOnCpu light)
+    {
+        var before = Kept(light);
+        light.Changes.Add(new(-1e4f), new(1e4f));
+        Rested(light);
+        var (wrong, all) = (0, 0);
+        foreach (var (n, after) in Kept(light))
+        {
+            if (!before.TryGetValue(n, out var was) || (was.Item1, was.Item2, was.Item3) != (after.Item1, after.Item2, after.Item3))
+                continue;
+            for (int k = 0; k < Math.Min(was.Links.Length, after.Links.Length); k++)
+            {
+                uint a = was.Links[k], b = after.Links[k];
+                // One of a cell no pixel reads still waits, without its length where its end was
+                // emptied.
+                if ((a & Sky) == Lost || (b & Sky) == Lost || (b & Sky) < Lost && b >> 20 == 0)
+                    continue;
+                all++;
+                wrong += (a & Sky) == Sky != ((b & Sky) == Sky) || (a & Sky) != Sky && a >> 20 != b >> 20 ? 1 : 0;
+            }
+        }
+        return (wrong, all);
+    }
+
+    // Holds what the picture shows once each run's light has taken a change in, as a share of what
+    // one shows that began after the change. No link may end elsewhere than its ray does now. The
+    // bounds lie four times the spread of a mean of two runs from what 20 runs read, 60 for the
+    // lamp that comes back, or farther.
+    private void Holds(string name, Scene after, Func<uint, VoxelLightOnCpu> changed, float least, float most)
+    {
+        var (told, fresh, rays) = (new List<float>(), new List<float>(), new List<long>());
+        foreach (var (draw, _) in Runs)
+        {
+            var light = changed(draw);
+            var (frames, count) = Rested(light, changed: true);
+            rays.Add(count);
+            told.Add(Mean(light, after));
+            var (wrong, all) = Again(light);
+            fresh.Add(Mean(AtRest(after, (light.Store, light.Levels), draw), after));
+            output.WriteLine($"{name}, run {draw}: {told[^1]:g4} after {frames} frames and {count} rays, {fresh[^1]:g4} begun after, {wrong} of {all} links wrong");
+            Assert.Equal(0, wrong);
+        }
+        float over = told.Average() / fresh.Average();
+        double spread = Math.Sqrt(told.Zip(fresh, (a, b) => Math.Pow(a / b - over, 2)).Sum() / Math.Max(told.Count - 1, 1));
+        output.WriteLine($"{name}, the mean of {told.Count} runs {over:f3} of a light begun after, a run's spread {spread:f3}, by {rays.Average():f0} rays");
+        Assert.InRange(over, least, most);
+    }
+
+    private static VoxelLightOnCpu AtRest(Scene scene, (VoxelStoreOnCpu, IReadOnlyList<(Vector3, float)>) filled, uint draw, VoxelLightShape? shape = null, VoxelLightSettings? settings = null)
+    {
+        var light = Lit(scene, filled, draw, shape, settings: settings ?? Coarse, shrink: 2);
+        Rested(light);
+        return light;
+    }
+
+    private static VoxelLightOnCpu Changed(VoxelLightOnCpu light, VoxelLightOnCpu.Lamp? lamp = null, (Vector3, Vector3)? sun = null)
+    {
+        if (lamp is { } moved)
+            light.Lamps[0] = moved;
+        light.Sun = sun ?? light.Sun;
+        return light;
+    }
+
+    private static readonly VoxelLightOnCpu.Lamp Moved = new(Off + new Vector3(-5, 1, -2), new(20));
+
+    [CpuKernelFact]
+    public void A_Doorway_That_Opens_Has_The_Light_Of_One_That_Was_Open()
+    {
+        var ((first, from), (to, then)) = (shut.Value, open.Value);
+        Holds("The doorway opens", to, draw => Door(AtRest(first, from, draw), then.Store, to), 0.75f, 1.32f);
+    }
+
+    [CpuKernelFact]
+    public void A_Doorway_That_Shuts_Lets_No_Light_Stay()
+    {
+        var ((first, from), (to, then), shares) = (open.Value, shut.Value, new List<float>());
+        foreach (var (draw, _) in Runs)
+        {
+            var light = AtRest(first, from, draw);
+            float before = Mean(light, first);
+            Door(light, then.Store, to);
+            var (frames, rays) = Rested(light, changed: true);
+            float left = Mean(light, to);
+            var (wrong, all) = Again(light);
+            output.WriteLine($"The doorway shuts, run {draw}: {before:g4} before and {left:g4} after {frames} frames and {rays} rays, {wrong} of {all} links wrong");
+            Assert.Equal(0, wrong);
+            shares.Add(left / before);
+        }
+        Assert.InRange(shares.Average(), 0, 0.07f);
+    }
+
+    // Hands a light the store in which the leaf came or went, and names the leaf's box.
+    private static VoxelLightOnCpu Door(VoxelLightOnCpu light, VoxelStoreOnCpu then, Scene to)
+    {
+        light.Store = then;
+        light.Changes.Add(Leaf.Low, Leaf.High);
+        light.Look(to.Eye, to.Way);
+        return light;
+    }
+
+    [CpuKernelFact]
+    public void A_Store_Filled_While_The_Light_Runs_Has_The_Light_Of_One_Filled_Before()
+    {
+        const int parts = 4;
+        var scene = Rooms(true);
+        Holds("The store fills in four batches", scene, draw =>
+        {
+            var (store, levels) = Empty(wide: true);
+            var light = Lit(scene, (store, levels), draw, settings: Coarse, shrink: 2);
+            for (int part = 0; part < parts; part++)
+            {
+                // A fourth of each level's box along z.
+                for (int l = 0; l < levels.Count; l++)
+                {
+                    int count = store.Shape.LevelRegions / parts;
+                    float wide = store.Shape.Side * levels[l].Cell;
+                    Fill(store, levels, scene, l, part * count, count);
+                    light.Changes.Add(levels[l].Corner + new Vector3(0, 0, wide * part / parts), levels[l].Corner + new Vector3(wide, wide, wide * (part + 1) / parts));
+                }
+                light.Look(scene.Eye, scene.Way);
+                for (int frame = 0; frame < 10; frame++)
+                    light.Frame(changed: frame == 0);
+            }
+            return light;
+        }, 0.7f, 1.3f);
+    }
+
+    [CpuKernelFact]
+    public void A_Lamp_That_Moves_Takes_Its_Shadows_Along()
+    {
+        var (first, filled) = open.Value;
+        Holds("The lamp moves", first with { Lamp = Moved }, draw => Changed(AtRest(first, filled, draw), Moved), 0.89f, 1.12f);
+    }
+
+    [CpuKernelFact]
+    public void A_Lamp_That_Comes_Back_Lights_What_Came_While_It_Was_Gone()
+    {
+        var (first, filled) = open.Value;
+        Holds("The lamp comes back", first, draw =>
+        {
+            var light = Lit(first, filled, draw, settings: Coarse, shrink: 2);
+            light.Frame();
+            light.Lamps.Clear();
+            Rested(light, changed: true);
+            light.Lamps.Add(first.Lamp!.Value);
+            return light;
+        }, 0.78f, 1.26f);
+    }
+
+    [CpuKernelFact]
+    public void A_Sun_That_Turns_Takes_Its_Shadows_Along()
+    {
+        (Vector3, Vector3) From(float x, float z) => (Vector3.Normalize(new(x, 0.7f, z)), new(3));
+        var first = Yard() with { Sky = new(0.1f), Sun = From(1, 0.4f) };
+        var to = first with { Sun = From(-1, -0.4f) };
+        var filled = Filled(first, wide: true);
+        Holds("The sun turns", to, draw => Changed(AtRest(first, filled, draw), sun: to.Sun), 0.99f, 1.01f);
+    }
+
+    // The ends that wait to ask the lights again, but those no link has found lately, which are let
+    // go soon and ask no more.
+    private static HashSet<int> Waiting(VoxelLightOnCpu light)
+    {
+        var shape = light.Shape;
+        int waits = (VoxelLightShape.ViewLinks + 4) * shape.ViewCells + VoxelLightShape.EndLinks * shape.EndCells + 1;
+        uint lately = 0xFFFFFF - (light.Number / 16 + 2) + 1;
+        return [.. Enumerable.Range(0, shape.EndCells).Where(e => (light.Links[waits + 2 * e] & 31) != 0 && light.Cells[VoxelLightShape.CellUints * (shape.ViewCells + e) + 4] >> 8 <= lately)];
+    }
+
+    /// <summary>
+    /// Ends that light one another could hand a step of the rounding round without end, which would
+    /// run each pass in every frame of a still picture. The light has to come to rest in this draw,
+    /// whose ends form such a round.
+    /// </summary>
+    [CpuKernelFact]
+    public void A_Light_No_Ray_Comes_To_Hands_No_Rounding_Round()
+    {
+        var (first, filled) = open.Value;
+        var light = Changed(AtRest(first, filled, 16), Moved);
+        Rested(light, changed: true);
+        light.Changes.Add(new(-1e4f), new(1e4f));
+        Assert.InRange(Rested(light).Frames, 0, 150);
+    }
+
+    /// <summary>
+    /// A frame has rays for 64 of the ends the lamp faces, more than a turn has frames for, and the
+    /// lamp moves on in each turn. Where those served could come first again, the others would keep
+    /// the light of the first frame for as long as the lamp moves.
+    /// </summary>
+    [CpuKernelFact]
+    public void A_Lamp_That_Moves_In_Every_Frame_Leaves_No_End_Behind()
+    {
+        // The lit room, whose light one run gives nearly as another does.
+        var (rooms, filled) = open.Value;
+        var first = rooms with { Eye = Off + new Vector3(-5.5f, 1.7f, 2.5f), Way = new(0.9f, -0.1f, -0.6f), Reads = p => p.X < Off.X - 0.2f };
+        var wide = Coarse with { CellPixels = 32, EndPixels = 32 };
+        var (moving, stands, fresh) = (new List<float>(), new List<float>(), new List<float>());
+        foreach (var (draw, _) in Runs)
+        {
+            var light = AtRest(first, filled, draw, Small with { Rays = 1_024 }, wide with { JumpAsks = 1, JumpFrames = 400 });
+            light.Settings = wide with { JumpFrames = 0 };
+            var (since, longest, most) = (new Dictionary<int, int>(), 0, 0);
+            for (int frame = 0; frame < 200; frame++)
+            {
+                // Across the room in 40 frames and then about its place there.
+                float along = MathF.Min(frame / 40f, 1), t = frame * 0.9f;
+                light.Lamps[0] = Moved with { Place = Vector3.Lerp(first.Lamp!.Value.Place, Moved.Place, along) + new Vector3(MathF.Cos(t), 0, MathF.Sin(t)) * 0.1f };
+                light.Frame(changed: true);
+                var waiting = Waiting(light);
+                since = waiting.ToDictionary(e => e, e => since.GetValueOrDefault(e) + 1);
+                (longest, most) = (Math.Max(longest, since.Values.DefaultIfEmpty().Max()), Math.Max(most, waiting.Count));
+            }
+            var to = first with { Lamp = light.Lamps[0] };
+            moving.Add(Mean(light, to));
+            var (frames, rays) = Rested(light);
+            stands.Add(Mean(light, to));
+            fresh.Add(Mean(AtRest(to, filled, draw, settings: wide), to));
+            output.WriteLine($"The lamp moves in 200 frames, run {draw}: {moving[^1]:g4} in the last of them, {stands[^1]:g4} at rest after {frames} frames and {rays} rays more, {fresh[^1]:g4} begun after, {most} ends wait at most and one waits {longest} frames");
+            Assert.InRange(longest, 1, 40);
+        }
+        var (last, rest) = (moving.Average() / fresh.Average(), stands.Average() / fresh.Average());
+        output.WriteLine($"The lamp moves in 200 frames, the mean of {moving.Count} runs {last:f3} in the last of them and {rest:f3} at rest of a light begun after");
+        Assert.InRange(last, 0.9f, 1.17f);
+        Assert.InRange(rest, 0.87f, 1.16f);
+    }
+
+    [CpuKernelFact]
+    public void A_Change_No_Ray_Meets_Sends_None_And_Keeps_The_Light_To_The_Bit()
+    {
+        var scene = Closed(Bright);
+        var light = AtRest(scene, Filled(scene, wide: true), 0);
+        var rests = light.Image.ToArray();
+        light.Changes.Add(Off + new Vector3(40, 0, 0), Off + new Vector3(41, 2, 1));
+        for (int frame = 0; frame < 30; frame++)
+        {
+            light.Frame();
+            Assert.Equal(0u, Rays(light));
+            Assert.Equal(rests, light.Image);
+        }
+    }
+
+    // -- The turns
+
+    private static readonly VoxelStoreShape Store = new() { Levels = 3, Side = 256, Finest = 0.25f };
+
+    private static VoxelLightTurn? Next(VoxelLightChanges changes, Vector3? sun = null, params Vector3?[] lamps) =>
+        changes.Next([new(-32), new(-64), new(-128)], sun, lamps);
+
+    [Fact]
+    public void What_Changes_Takes_A_Turn_Of_Four_Frames_And_What_Comes_Meanwhile_The_Next()
+    {
+        var changes = new VoxelLightChanges(Store);
+        Assert.Null(Next(changes, Vector3.UnitY, Vector3.Zero));
+        changes.Add(new(1), new(0));
+        for (int part = 0; part < 8; part++)
+        {
+            if (part == 1)
+                changes.Add(new(40), new(41));
+            var turn = Next(changes, Vector3.UnitY, Vector3.Zero);
+            Assert.NotNull(turn);
+            Assert.Equal((part % 4, 0u, part < 4), (turn.Part, turn.Lights, turn.Opens));
+            // Within the finest level a cell of the second is the margin and beyond it one of the
+            // third.
+            Assert.Equal([part < 4 ? new VoxelLightBox(new(0), new(1), 0.5f) : new(new(40), new(41), 1)], turn.Boxes);
+        }
+        Assert.Null(Next(changes, Vector3.UnitY, Vector3.Zero));
+        changes.Add(new(0), new(1));
+        Assert.True(Next(changes, Vector3.UnitY, Vector3.Zero)?.Opens);
+    }
+
+    [Fact]
+    public void Past_Eight_Boxes_The_Two_That_Lie_Best_Together_Are_One()
+    {
+        var changes = new VoxelLightChanges(Store);
+        for (int box = 0; box < 8; box++)
+            changes.Add(new(4 * box, 0, 0), new(4 * box + 1, 1, 1));
+        changes.Add(new(9, 0, 0), new(10, 1, 1));
+        var boxes = Next(changes)!.Boxes;
+        Assert.Equal(VoxelLightChanges.MostBoxes, boxes.Count);
+        Assert.Contains(boxes, box => (box.Low, box.High) == (new Vector3(8, 0, 0), new Vector3(10, 1, 1)));
+    }
+
+    [Fact]
+    public void A_Light_Is_Asked_Again_Once_It_Went_Its_Step_Or_Came_Back()
+    {
+        var changes = new VoxelLightChanges(Store);
+        Vector3 Sun(float degrees) => Vector3.Transform(Vector3.UnitY, Matrix4x4.CreateRotationX(degrees * MathF.PI / 180));
+        (uint Moved, uint Back)? Lights(float degrees, params Vector3?[] lamps)
+        {
+            var first = Next(changes, Sun(degrees), lamps) is { } turn ? (turn.Lights, turn.Back) : ((uint, uint)?)null;
+            while (first is not null && Next(changes, Sun(degrees), lamps) is not null)
+            {
+            }
+            return first;
+        }
+        Assert.Null(Lights(0, new Vector3(1)));
+        // Steps too small to be asked for add up.
+        Assert.Null(Lights(0.3f, new Vector3(1.1f, 1, 1)));
+        Assert.Equal((1u << VoxelLightShape.Lamps, 0u), Lights(0.6f, new Vector3(1.2f, 1, 1)));
+        Assert.Equal((1u, 0u), Lights(0.6f, new Vector3(1.3f, 1, 1)));
+        Assert.Equal((2u, 0u), Lights(0.6f, new Vector3(1.3f, 1, 1), new Vector3(2)));
+        // One that comes back to its place is told apart from one that comes back elsewhere.
+        Assert.Null(Lights(0.6f, null, new Vector3(2)));
+        Assert.Equal((0u, 1u), Lights(0.6f, new Vector3(1.3f, 1, 1), new Vector3(2)));
+        Assert.Null(Lights(0.6f, null, new Vector3(2)));
+        Assert.Equal((1u, 0u), Lights(0.6f, new Vector3(3), new Vector3(2)));
+        // Where the store changed while it was gone all ends ask for it.
+        Assert.Null(Lights(0.6f, null, new Vector3(2)));
+        changes.Add(new(0), new(1));
+        Assert.Equal((0u, 0u), Lights(0.6f, null, new Vector3(2)));
+        Assert.Equal((1u, 0u), Lights(0.6f, new Vector3(3), new Vector3(2)));
+        // So they do where it moved during a turn and was gone before the next one.
+        changes.Add(new(0), new(1));
+        Assert.NotNull(Next(changes, Sun(0.6f), new Vector3(3), new Vector3(2)));
+        Assert.NotNull(Next(changes, Sun(0.6f), new Vector3(4), new Vector3(2)));
+        Assert.Equal((0u, 0u), Lights(0.6f, null, new Vector3(2)));
+        Assert.Equal((1u, 0u), Lights(0.6f, new Vector3(4), new Vector3(2)));
+    }
+
+    [Fact]
+    public void A_Frame_Without_A_Turn_Runs_No_Pass_More_And_Lights_Alone_Go_Over_The_Ends()
+    {
+        var shape = new VoxelLightShape();
+        var turn = new VoxelLightTurn(0, [], 1, 0, true);
+        Assert.DoesNotContain(shape.Steps(1280, 720), step => step.Pass == VoxelLightPass.Renew);
+        int[] Threads(VoxelLightTurn turn) => [.. Enumerable.Range(0, VoxelLightChanges.Frames).Select(part => 64 * shape.Steps(1280, 720, turn with { Part = part }).Where(step => step.Pass == VoxelLightPass.Renew).Sum(step => step.GroupsX))];
+        Assert.Equal([shape.EndCells, 0, 0, 0], Threads(turn));
+        Assert.Equal([shape.EndCells, shape.EndCells, shape.ViewCells / 2, shape.ViewCells / 2], Threads(turn with { Boxes = [new(new(0), new(1), 1)] }));
+        Assert.Equal(shape.Steps(1280, 720), shape.Steps(1280, 720, turn).Where(step => step.Pass != VoxelLightPass.Renew));
+    }
+}

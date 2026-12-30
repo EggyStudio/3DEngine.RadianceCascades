@@ -49,7 +49,7 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
             Shaped(setup, shape);
             (setup[11], setup[12], setup[13], setup[14], setup[15], setup[16], setup[17]) = (cascade, count, Boxes.Length / 8, 64, 1, FreshFrames, AgreeSpread);
             var middle = against.Against(0, 0, 0);
-            (setup[37], setup[38], setup[39], setup[40]) = (middle.X, middle.Y, middle.Z, Weak ? 1 : 0);
+            (setup[37], setup[38], setup[39], setup[40]) = (middle.X, middle.Y, middle.Z, Barred ? 2 : Weak ? 1 : 0);
             var (low, high) = Change is { } box ? (against.Against(box.Low.X, box.Low.Y, box.Low.Z), against.Against(box.High.X, box.High.Y, box.High.Z))
                 : (Vector3.Zero, Vector3.Zero);
             (setup[18], setup[19], setup[20], setup[21], setup[22], setup[23], setup[24]) = (Change is null ? 0 : 1, low.X, low.Y, low.Z, high.X, high.Y, high.Z);
@@ -117,6 +117,10 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
         // Whether every second exchange a thread makes writes nothing and still gives the value it
         // expected, as WGSL's and Metal's may.
         public bool Weak { get; init; }
+
+        // Whether every exchange that expects SplitNone, by which a thread takes a probe's entry,
+        // writes nothing and still gives the value it expected.
+        public bool Barred { get; init; }
 
         // Asks for a seed at each of points as a hit's place and takes those the pool has room for.
         public void Seed(Vector3 eye, uint frame, float[] points)
@@ -1180,6 +1184,23 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
             hash = (hash ^ u) * 1099511628211ul;
         output.WriteLine($"over 24 frames {string.Join(", ", refused)} probes were refused by cascade, {seeds} seeds stood and {fed} probes of cascade 1 that seeds alone fed, the store's hash {hash:x}");
         Assert.True(refused[0] > 0 && seeds > 0 && fed > 0, "the walk refuses no probe or takes no seed");
+    }
+
+    [CpuKernelFact]
+    public void A_Claim_Whose_Exchanges_All_Write_Nothing_Takes_No_Probe()
+    {
+        // Seen points and hits ask for probes whose keys find their slots and whose entries no
+        // exchange writes, so none is taken, by a point or by an ask.
+        var shape = new SplitStoreShape { Slots = 256, Spacing = 0.5f, Cascades = 5 };
+        var store = new Store(shape, [.. CorridorLitBoxes]) { Barred = true };
+        var all = CorridorFaces();
+        float[] seen = [.. Enumerable.Range(0, all.Length / 8).Where(i => MathF.Abs(all[8 * i]) < 1).SelectMany(i => all.Skip(8 * i).Take(8))];
+        store.Frame(new(0, 1.5f, 0), 1, seen);
+        var (table, pool) = (store.Layout()[4], store.Layout()[5]);
+        int keys = Enumerable.Range(0, shape.TableSlots).Count(s => store.Uints[table + 2 * s] != 0);
+        int taken = Enumerable.Range(0, shape.Entries).Count(e => store.Uints[pool + SplitStoreShape.EntryUints * e] != 0);
+        output.WriteLine($"{keys} keys stand in the table and {taken} entries are taken");
+        Assert.True(keys > 0 && taken == 0, $"{taken} entries are taken for {keys} keys though no exchange gave a key its entry");
     }
 
     [CpuKernelFact]

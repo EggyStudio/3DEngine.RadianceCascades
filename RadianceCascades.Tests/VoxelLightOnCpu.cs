@@ -10,9 +10,8 @@ internal sealed class VoxelLightOnCpu
 {
     internal readonly record struct Lamp(Vector3 Place, Vector3 Light);
 
-    private const int See = 19;
+    private const int See = 20;
 
-    private readonly VoxelStoreOnCpu store;
     private readonly float[] levels;
     private readonly uint[] cells, links, light, table, lists, ways, image, looks;
     private readonly float[] depth;
@@ -20,7 +19,9 @@ internal sealed class VoxelLightOnCpu
 
     internal VoxelLightOnCpu(VoxelStoreOnCpu store, IReadOnlyList<(Vector3 Corner, float Cell)> levels, VoxelLightShape shape, int width, int height)
     {
-        (this.store, Shape, Width, Height) = (store, shape, width, height);
+        (Store, Shape, Width, Height) = (store, shape, width, height);
+        Levels = levels;
+        Changes = new(store.Shape);
         this.levels = [.. levels.SelectMany(l => new[] { l.Corner.X, l.Corner.Y, l.Corner.Z, l.Cell })];
         var bytes = shape.Bytes;
         uint[] Of(string name) => new uint[bytes[name] / 4];
@@ -29,13 +30,23 @@ internal sealed class VoxelLightOnCpu
         looks = new uint[(VoxelLightShape.LookClaims + VoxelLightShape.LookNotes) * ((width + 7) / 8) * ((height + 7) / 8)];
     }
 
+    // The store the rays go through, which a test exchanges for one filled otherwise.
+    internal VoxelStoreOnCpu Store { get; set; }
+
+    internal VoxelLightChanges Changes { get; }
+
+    internal IReadOnlyList<(Vector3 Corner, float Cell)> Levels { get; }
+
+    // Whether what changed is told to the light.
+    internal bool Renews { get; init; } = true;
+
     internal VoxelLightShape Shape { get; }
 
     internal int Width { get; }
 
     internal int Height { get; }
 
-    internal VoxelLightSettings Settings { get; init; } = new();
+    internal VoxelLightSettings Settings { get; set; } = new();
 
     internal List<Lamp> Lamps { get; } = [];
 
@@ -79,23 +90,25 @@ internal sealed class VoxelLightOnCpu
     // Runs a frame, and says whether a light changed since the one before it.
     internal void Frame(bool changed = false, VoxelStoreOnCpu.Order order = VoxelStoreOnCpu.Order.Rising, Action<VoxelLightStep>? after = null)
     {
-        foreach (var step in Shape.Steps(Width, Height))
+        var turn = Renews ? Changes.Next([.. Levels.Select(l => l.Corner)], Sun?.Way, [.. Lamps.Select(l => (Vector3?)l.Place)]) : null;
+        foreach (var step in Shape.Steps(Width, Height, turn))
         {
-            Run((int)step.Pass, step.GroupsX, step.GroupsY, changed, order);
+            Run((int)step.Pass, step.GroupsX, step.GroupsY, changed, order, turn);
             after?.Invoke(step);
         }
         Number++;
     }
 
-    private void Run(int pass, int groupsX, int groupsY, bool changed, VoxelStoreOnCpu.Order order)
+    private void Run(int pass, int groupsX, int groupsY, bool changed, VoxelStoreOnCpu.Order order, VoxelLightTurn? turn = null)
     {
         uint threads = pass is (int)VoxelLightPass.Turn or (int)VoxelLightPass.Cut ? 1 : (uint)groupsX * 64;
         uint stride = new uint[] { 1009, 1013, 1019 }.First(prime => threads % prime != 0);
         uint[] setup =
         [
-            (uint)pass, threads, (uint)order, stride, (uint)levels.Length / 4, (uint)store.Shape.Side,
+            (uint)pass, threads, (uint)order, stride, (uint)levels.Length / 4, (uint)Store.Shape.Side,
             (uint)Shape.ViewCells, (uint)Shape.EndCells, (uint)Shape.TableSlots - 1, (uint)Shape.Rays, (uint)Shape.Asks,
             (uint)Width, (uint)Height, Number, changed ? 1u : 0, Sun is null ? 0u : 1, (uint)Settings.JumpAsks, (uint)Settings.JumpFrames, Slope ? 1u : 0, Draw, Bent ? 1u : 0,
+            (uint)(turn?.Part ?? 0), (uint)(turn?.Boxes.Count ?? 0), turn?.Lights ?? 0, turn?.Opens == true ? 1u : 0, turn?.Back ?? 0,
         ];
         var sun = Sun ?? default;
         float[] Three(Vector3 v) => [v.X, v.Y, v.Z];
@@ -104,8 +117,9 @@ internal sealed class VoxelLightOnCpu
             .. Three(eye), 2 * MathF.Tan(MathF.PI / 6) / 720, .. Three(corner), .. Three(right), .. Three(down), .. Three(sun.Way), .. Three(sun.Light), .. Three(Sky),
             Settings.CellPixels, Settings.EndPixels, Settings.Band, Settings.Kept, Settings.Noises,
             .. Enumerable.Range(0, VoxelLightShape.Lamps).SelectMany(l => l < Lamps.Count ? [.. Three(Lamps[l].Place), .. Three(Lamps[l].Light), 1f] : new float[7]),
+            .. Enumerable.Range(0, VoxelLightChanges.MostBoxes).SelectMany(b => b < turn?.Boxes.Count ? [.. Three(turn.Boxes[b].Low), .. Three(turn.Boxes[b].High), turn.Boxes[b].Margin] : new float[7]),
         ];
-        CpuKernel.Run("voxel_light_cpu.slang", ((uint)groupsX, (uint)groupsY, 1), setup, sent, store.Tops, store.Blocks, store.Bricks, store.Records, levels,
+        CpuKernel.Run("voxel_light_cpu.slang", ((uint)groupsX, (uint)groupsY, 1), setup, sent, Store.Tops, Store.Blocks, Store.Bricks, Store.Records, levels,
             cells, links, light, table, lists, depth, ways, image, looks);
     }
 

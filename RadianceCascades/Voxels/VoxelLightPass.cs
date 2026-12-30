@@ -19,6 +19,13 @@ public enum VoxelLightPass
     /// <summary><c>tieVoxelLights</c>, over the round's asks.</summary>
     Tie,
 
+    /// <summary>
+    /// <c>renewVoxelLights</c>, in the frames of a <see cref="VoxelLightTurn"/> alone, over the
+    /// ends in its first and, where the store changed, over the ends in its second and half of the
+    /// view's cells in each of its last two.
+    /// </summary>
+    Renew,
+
     /// <summary><c>wantVoxelLinks</c>, over the pool.</summary>
     Want,
 

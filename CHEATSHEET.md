@@ -360,7 +360,7 @@ int Asks { get; init; }                                  // The most cells a fra
 int TableSlots { get; }                                  // The slots of the table that finds a cell, the least power of two that leaves half of them free with the pool full
 IReadOnlyDictionary<string, long> Bytes { get; }         // The bytes of each buffer, by the name the passes give it
 string? Fault { get; }                                   // Why the shape cannot be laid out, or null where it can
-IReadOnlyList<VoxelLightStep> Steps(int width, int height);  // The dispatches of a frame in order, for a picture of a width and a height
+IReadOnlyList<VoxelLightStep> Steps(int width, int height, VoxelLightTurn? turn = null);  // The dispatches of a frame in order, for a picture of a width and a height, with the turn Next gives for the frame, if any
 
 record VoxelLightSettings                                // The settings of the light kept in the voxel store's cells, which an engine writes into the Slang VoxelLightFrame, each at the default the module's tests read it at
 VoxelLightSettings();
@@ -377,25 +377,49 @@ Turn = 0,                                                // turnVoxelLight, one 
 Claim = 1,                                               // claimVoxelLights, over the round's asks
 Make = 2,                                                // makeVoxelLights, over the round's asks
 Tie = 3,                                                 // tieVoxelLights, over the round's asks
-Want = 4,                                                // wantVoxelLinks, over the pool
-Cut = 5,                                                 // cutVoxelLinks, one thread
-Send = 6,                                                // sendVoxelLinks, over the pool
-Cast = 7,                                                // castVoxelLinks, over the frame's rays
-Shade = 8,                                               // shadeVoxelEnds, over the places the lamps are asked from
-ListEnds = 9,                                            // listVoxelEnds, over the ends
-LightEnds = 10,                                          // lightVoxelEnds with second false, over the ends listed
-LightEndsAgain = 11,                                     // lightVoxelEnds with second true, over the ends listed
-ListViews = 12,                                          // listVoxelViews, over the view's cells
-Gather = 13,                                             // gatherVoxelViews, over the view's cells listed
-Pick = 14,                                               // pickVoxelViews, over the view's cells
-MixWide = 15,                                            // mixVoxelViews with fine false, over the wide cells picked
-MixFine = 16,                                            // mixVoxelViews with fine true, over the fine cells picked
-Pixels = 17,                                             // clearVoxelLooks, noteVoxelPixel, loadVoxelLooks and lightVoxelPixel with a barrier on the group's memory after each, over the picture in groups of 8 by 8 pixels
-Sweep = 18,                                              // sweepVoxelLights, over a fourth of the pool and the table
+Renew = 4,                                               // renewVoxelLights, in the frames of a VoxelLightTurn alone, over the ends in its first and, where the store changed, over the ends in its second and half of the view's cells in each of its last two
+Want = 5,                                                // wantVoxelLinks, over the pool
+Cut = 6,                                                 // cutVoxelLinks, one thread
+Send = 7,                                                // sendVoxelLinks, over the pool
+Cast = 8,                                                // castVoxelLinks, over the frame's rays
+Shade = 9,                                               // shadeVoxelEnds, over the places the lamps are asked from
+ListEnds = 10,                                           // listVoxelEnds, over the ends
+LightEnds = 11,                                          // lightVoxelEnds with second false, over the ends listed
+LightEndsAgain = 12,                                     // lightVoxelEnds with second true, over the ends listed
+ListViews = 13,                                          // listVoxelViews, over the view's cells
+Gather = 14,                                             // gatherVoxelViews, over the view's cells listed
+Pick = 15,                                               // pickVoxelViews, over the view's cells
+MixWide = 16,                                            // mixVoxelViews with fine false, over the wide cells picked
+MixFine = 17,                                            // mixVoxelViews with fine true, over the fine cells picked
+Pixels = 18,                                             // clearVoxelLooks, noteVoxelPixel, loadVoxelLooks and lightVoxelPixel with a barrier on the group's memory after each, over the picture in groups of 8 by 8 pixels
+Sweep = 19,                                              // sweepVoxelLights, over a fourth of the pool and the table
 
 record struct VoxelLightStep                             // A dispatch of a frame of the light
 VoxelLightStep(VoxelLightPass Pass, int GroupsX, int GroupsY);
 VoxelLightPass Pass { get; init; }                       // The pass it runs
 int GroupsX { get; init; }                               // The groups along x
 int GroupsY { get; init; }                               // The groups along y, 1 but for the picture's
+
+class VoxelLightChanges                                  // Gathers what changed in the voxel store and among the lights into turns of four frames, by which the light in the store's cells sends the rays again that the change touches and no others
+int MostBoxes = 8;                                       // The most boxes of a turn, as the Slang VoxelLightBoxes
+int Frames = 4;                                          // The frames of a turn
+VoxelLightChanges(VoxelStoreShape store);
+float SunStep { get; init; }                             // How far the sun turns before its shadows are asked for again, in degrees, 0.5 by default, its own width
+float LampStep { get; init; }                            // How far a lamp goes before its shadows are asked for again, a finest cell of the store by default
+void Add(Vector3 low, Vector3 high);                     // Names a box in which the store changed
+VoxelLightTurn? Next(IReadOnlyList<Vector3> corners, Vector3? sunWay, IReadOnlyList<Vector3?> lampPlaces);  // The turn a frame is part of, or null where nothing changed, called once a frame before the light's passes with the corner of each level's box, the way to the sun and the lamps' places, null for one that does not stand
+
+record VoxelLightTurn                                    // One of the four frames in which the light looks for the links a change crosses and the ends whose lights it moved, as the Slang VoxelLightTurn
+VoxelLightTurn(int Part, IReadOnlyList<VoxelLightBox> Boxes, uint Lights, uint Back, bool Opens);
+int Part { get; init; }                                  // Which of the turn's frames it is, from 0
+IReadOnlyList<VoxelLightBox> Boxes { get; init; }        // What changed in the store, MostBoxes at most
+uint Lights { get; init; }                               // A bit for each light that moved, the lamps' from the lowest and the sun's after them
+uint Back { get; init; }                                 // A bit for each light that came back to where it stood, which the ends alone ask for that took a place while it was gone
+bool Opens { get; init; }                                // Whether the frame before the turn was in no turn
+
+record struct VoxelLightBox                              // A box of the world in which a walk through the store reads something else than before, as the Slang VoxelLightBox
+VoxelLightBox(Vector3 Low, Vector3 High, float Margin);
+Vector3 Low { get; init; }                               // Its corner toward the lower end of each axis
+Vector3 High { get; init; }                              // Its corner toward the upper end of each axis
+float Margin { get; init; }                              // How much wider on each side a link's way is held against it
 ```

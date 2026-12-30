@@ -12,19 +12,21 @@ namespace RadianceCascades.Tests;
 /// </summary>
 public sealed class VoxelLightTests(ITestOutputHelper output)
 {
-    private const int Width = 160, Height = 90;
+    internal const int Width = 160, Height = 90;
 
     // Off the store's cells, so no wall lies on a face between two of them.
-    private static readonly Vector3 Off = new(0.6f, 0.4f, 0.9f);
+    internal static readonly Vector3 Off = new(0.6f, 0.4f, 0.9f);
 
     // Grays that give back a half and four fifths of the light.
-    private const uint Half = 0xBCBCBC, Bright = 0xE7E7E7;
+    internal const uint Half = 0xBCBCBC, Bright = 0xE7E7E7;
 
-    private static readonly VoxelLightShape Small = new() { ViewCells = 16_384, EndCells = 16_384, Rays = 16_384, Asks = 16_384 };
+    internal static readonly VoxelLightShape Small = new() { ViewCells = 16_384, EndCells = 16_384, Rays = 16_384, Asks = 16_384 };
 
-    private sealed record Scene(VoxelScene Triangles, Vector3 Eye, Vector3 Way)
+    internal sealed record Scene(VoxelScene Triangles, Vector3 Eye, Vector3 Way)
     {
         internal VoxelLightOnCpu.Lamp? Lamp { get; init; }
+
+        internal (Vector3 Way, Vector3 Light)? Sun { get; init; }
 
         internal Vector3 Sky { get; init; }
 
@@ -34,15 +36,15 @@ public sealed class VoxelLightTests(ITestOutputHelper output)
         internal Func<Vector3, bool> Reads { get; init; } = _ => true;
     }
 
-    private static Scene Closed(uint color, bool bent = false) =>
+    internal static Scene Closed(uint color, bool bent = false) =>
         new(new VoxelScene().Add(VoxelScene.Room(Off + new Vector3(0, 2.5f, 0), new(4, 2.5f, 4), 0.2f, Quaternion.Identity, color)), Off + new Vector3(-3, 1.7f, -3), new(0.7f, 0, 0.7f))
         {
             Lamp = new(Off + new Vector3(1.5f, 3.5f, -1), new(20)), Bent = bent,
         };
 
-    // Two rooms with a wall between them, which a doorway of 1 by 2.2 opens or nothing does. The
-    // lamp stands in one and the eye in the other.
-    private static Scene Rooms(bool door)
+    // Two rooms with a wall between them, which a doorway of 1 by 2.2 opens or nothing does, or one
+    // that a leaf shuts. The lamp stands in one and the eye in the other.
+    internal static Scene Rooms(bool door, bool leaf = false)
     {
         var scene = new VoxelScene().Add(VoxelScene.Room(Off + new Vector3(0, 2, 0), new(6, 2, 3), 0.2f, Quaternion.Identity, Half));
         IEnumerable<VoxelScene.Triangle> Wall(Vector3 from, Vector3 to) => VoxelScene.Box(Off + (from + to) / 2, (to - from) / 2, Quaternion.Identity, color: Half);
@@ -50,46 +52,59 @@ public sealed class VoxelLightTests(ITestOutputHelper output)
             scene.Add(Wall(new(-0.1f, 0, -3), new(0.1f, 4, -0.5f))).Add(Wall(new(-0.1f, 0, 0.5f), new(0.1f, 4, 3))).Add(Wall(new(-0.1f, 2.2f, -0.5f), new(0.1f, 4, 0.5f)));
         else
             scene.Add(Wall(new(-0.1f, 0, -3), new(0.1f, 4, 3)));
+        if (leaf)
+            scene.Add(Wall(Leaf.Low - Off, Leaf.High - Off));
         return new(scene, Off + new Vector3(5, 1.7f, -2), new(-0.9f, 0, 0.35f))
         {
             Lamp = new(Off + new Vector3(-3, 3, 1), new(20)), Reads = p => p.X > Off.X + 0.2f,
         };
     }
 
+    // The leaf, which reaches into the wall and the floor about the doorway.
+    internal static (Vector3 Low, Vector3 High) Leaf => (Off + new Vector3(-0.05f, -0.05f, -0.55f), Off + new Vector3(0.05f, 2.25f, 0.55f));
+
     // A floor and a block on it under a sky of one light.
-    private static Scene Yard() =>
+    internal static Scene Yard() =>
         new(new VoxelScene().Add(VoxelScene.Box(Off - new Vector3(0, 0.1f, 0), new(9, 0.1f, 9), Quaternion.Identity, color: Half))
             .Add(VoxelScene.Box(Off + new Vector3(1, 1, 1), new(0.8f, 1, 0.8f), Quaternion.CreateFromAxisAngle(Vector3.UnitY, 0.4f), color: Half)),
             Off + new Vector3(-3, 2, -3), new(0.7f, -0.35f, 0.7f)) { Sky = Vector3.One };
 
-    // The store of a scene, of cells 1/16 wide and as far as its rays go.
-    private static (VoxelStoreOnCpu Store, List<(Vector3, float)> Levels) Filled(Scene scene)
+    // The store of a scene, of cells 1/16 wide or twice that and as far as its rays go.
+    internal static (VoxelStoreOnCpu Store, IReadOnlyList<(Vector3, float)> Levels) Filled(Scene scene, bool wide = false)
     {
-        const int levels = 6;
-        var sizes = new VoxelStoreShape
-        {
-            Levels = levels, Side = 256, Finest = 1f / 16f, Blocks = 256, BrickPages = 2_048, RecordPages = 4_096, Regions = 64,
-            Cuts = 20_000, Pairs = 300_000, Pieces = 1_000_000, Cells = 400_000, Fulls = 32_768,
-        };
-        var (store, placed) = (new VoxelStoreOnCpu(sizes), new List<(Vector3, float)>());
-        for (int l = 0; l < levels; l++)
-        {
-            placed.Add((new Vector3(-sizes.Side / 2 * sizes.CellOf(l)), sizes.CellOf(l)));
-            var batch = new VoxelBatch(sizes);
-            int row = batch.AddLevel(placed[l].Item2, placed[l].Item1, l * sizes.LevelRegions);
-            for (int place = 0; place < sizes.LevelRegions; place++)
-                batch.AddRegion(row, place);
-            scene.Triangles.AddTo(batch, row);
-            Assert.Empty(VoxelBatch.Refused(store.Fill(batch, scene.Triangles)));
-        }
+        var (store, placed) = Empty(wide);
+        for (int l = 0; l < placed.Count; l++)
+            Fill(store, placed, scene, l, 0, store.Shape.LevelRegions);
         return (store, placed);
     }
 
-    private static VoxelLightOnCpu Lit(Scene scene, (VoxelStoreOnCpu Store, List<(Vector3, float)> Levels) filled, uint draw = 0, VoxelLightShape? shape = null)
+    // Fills some of a level's regions, from one place on.
+    internal static void Fill(VoxelStoreOnCpu store, IReadOnlyList<(Vector3 Corner, float Cell)> levels, Scene scene, int level, int first, int count)
     {
-        var light = new VoxelLightOnCpu(filled.Store, filled.Levels, shape ?? Small, Width, Height)
+        var batch = new VoxelBatch(store.Shape);
+        int row = batch.AddLevel(levels[level].Cell, levels[level].Corner, level * store.Shape.LevelRegions);
+        for (int place = first; place < first + count; place++)
+            batch.AddRegion(row, place);
+        scene.Triangles.AddTo(batch, row);
+        Assert.Empty(VoxelBatch.Refused(store.Fill(batch, scene.Triangles)));
+    }
+
+    internal static (VoxelStoreOnCpu Store, IReadOnlyList<(Vector3 Corner, float Cell)> Levels) Empty(bool wide = false)
+    {
+        int levels = wide ? 5 : 6;
+        var sizes = new VoxelStoreShape
         {
-            Draw = draw, Bent = scene.Bent, Sky = scene.Sky, Settings = new() { JumpAsks = 512, JumpFrames = 64 },
+            Levels = levels, Side = 256, Finest = wide ? 1f / 8f : 1f / 16f, Blocks = 256, BrickPages = 2_048, RecordPages = 4_096, Regions = 64,
+            Cuts = 20_000, Pairs = 300_000, Pieces = 1_000_000, Cells = 400_000, Fulls = 32_768,
+        };
+        return (new VoxelStoreOnCpu(sizes), [.. Enumerable.Range(0, levels).Select(l => (new Vector3(-sizes.Side / 2 * sizes.CellOf(l)), sizes.CellOf(l)))]);
+    }
+
+    internal static VoxelLightOnCpu Lit(Scene scene, (VoxelStoreOnCpu Store, IReadOnlyList<(Vector3, float)> Levels) filled, uint draw = 0, VoxelLightShape? shape = null, bool renews = true, VoxelLightSettings? settings = null, int shrink = 1)
+    {
+        var light = new VoxelLightOnCpu(filled.Store, filled.Levels, shape ?? Small, Width / shrink, Height / shrink)
+        {
+            Draw = draw, Bent = scene.Bent, Sky = scene.Sky, Sun = scene.Sun, Renews = renews, Settings = settings ?? new() { JumpAsks = 512, JumpFrames = 64 },
         };
         if (scene.Lamp is { } lamp)
             light.Lamps.Add(lamp);
@@ -97,12 +112,12 @@ public sealed class VoxelLightTests(ITestOutputHelper output)
         return light;
     }
 
-    private static uint Rays(VoxelLightOnCpu light) => light.Lists[4];
+    internal static uint Rays(VoxelLightOnCpu light) => light.Lists[4];
 
-    private static bool Reads(VoxelLightOnCpu light) => light.Lists[12] != 0;
+    internal static bool Reads(VoxelLightOnCpu light) => light.Lists[12] != 0;
 
     // Runs frames until the light rests, no ray sent and no link read, and gives their count.
-    private static int Settle(VoxelLightOnCpu light, VoxelStoreOnCpu.Order order = VoxelStoreOnCpu.Order.Rising)
+    internal static int Settle(VoxelLightOnCpu light, VoxelStoreOnCpu.Order order = VoxelStoreOnCpu.Order.Rising)
     {
         int frames = 0;
         do
@@ -115,11 +130,11 @@ public sealed class VoxelLightTests(ITestOutputHelper output)
         return frames;
     }
 
-    private static float Mean(VoxelLightOnCpu light, Scene scene)
+    internal static float Mean(VoxelLightOnCpu light, Scene scene)
     {
         var (sum, count) = (0.0, 0);
-        for (int y = 0; y < Height; y++)
-            for (int x = 0; x < Width; x++)
+        for (int y = 0; y < light.Height; y++)
+            for (int x = 0; x < light.Width; x++)
                 if (light.Place(x, y) is { } place && scene.Reads(place))
                     (sum, count) = (sum + light.Read(x, y).Y, count + 1);
         return (float)(sum / count);
@@ -242,7 +257,7 @@ public sealed class VoxelLightTests(ITestOutputHelper output)
 
     // The runs a bound is read over, each with rays of its own, two of three with their threads in
     // another order than the count's.
-    private static IEnumerable<(uint Draw, VoxelStoreOnCpu.Order Order)> Runs =>
+    internal static IEnumerable<(uint Draw, VoxelStoreOnCpu.Order Order)> Runs =>
         Enumerable.Range(0, int.Parse(Environment.GetEnvironmentVariable("RC_VOXEL_RUNS") ?? "2")).Select(run => ((uint)run, (VoxelStoreOnCpu.Order)(run % 3)));
 
     // Holds the settled light to the trace, and what it is in the 15th frame after the eye came. A
@@ -371,6 +386,8 @@ public sealed class VoxelLightTests(ITestOutputHelper output)
                 for (int frame = 0; frame < 15; frame++)
                 {
                     light.Frame(changed: frame == 0, order);
+                    // No end came while the lamp was gone, so none asks for it again.
+                    Assert.Equal(0u, Rays(light));
                     mean = Mean(light, scene);
                     if (frame % 2 == 0)
                         said.Add($"{(on ? "on" : "off")} {frame + 1} {mean / before:f4}");
@@ -465,7 +482,7 @@ public sealed class VoxelLightTests(ITestOutputHelper output)
         foreach (var (type, files) in new (Type, string[])[]
         {
             (typeof(VoxelStoreShape), ["rc_voxel_store.slang", "rc_voxel_fill.slang"]), (typeof(VoxelBatch), ["rc_voxel_store.slang", "rc_voxel_fill.slang"]),
-            (typeof(VoxelLightShape), ["rc_voxel_light.slang"]),
+            (typeof(VoxelLightShape), ["rc_voxel_light.slang"]), (typeof(VoxelLightChanges), ["rc_voxel_light.slang"]),
         })
         {
             var sizes = new Dictionary<string, long>();
@@ -474,7 +491,7 @@ public sealed class VoxelLightTests(ITestOutputHelper output)
                     sizes.Add(size.Groups[1].Value, long.Parse(size.Groups[2].Value));
             foreach (var field in type.GetFields(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).Where(f => f.IsLiteral && !alone.Contains(f.Name)))
             {
-                var names = new[] { field.Name, "Voxel" + field.Name, "Batch" + field.Name, field.Name switch { "RefusedAt" => "RegionRefused", "Anew" => "RegionAnew", var name => name } }.Distinct().Where(sizes.ContainsKey).ToList();
+                var names = new[] { field.Name, "Voxel" + field.Name, "Batch" + field.Name, field.Name switch { "RefusedAt" => "RegionRefused", "Anew" => "RegionAnew", "MostBoxes" => "VoxelLightBoxes", "Frames" => "TurnFrames", var name => name } }.Distinct().Where(sizes.ContainsKey).ToList();
                 output.WriteLine($"{type.Name}.{field.Name} {field.GetRawConstantValue()}: {string.Join(", ", names.Select(n => $"{n} {sizes[n]}"))}");
                 Assert.True(names.Count > 0, $"{type.Name}.{field.Name} stands in none of {string.Join(" and ", files)}.");
                 Assert.All(names, n => Assert.Equal(sizes[n], Convert.ToInt64(field.GetRawConstantValue())));

@@ -1048,8 +1048,10 @@ uint splitAskersAt(SplitStore shape, uint slot)
 // IStoreUints.compareExchange does, on a target too whose exchange may write nothing and still give
 // the value it expected, as WGSL's and Metal's may. The uint is loaded after each such exchange,
 // which stands where it holds desired and is made again where it still holds expected. After
-// SplitSwapTries of them it gives SplitNone, which is no key, so a claim of a slot goes on to the
-// next one. Two threads that write the same value may both read it as theirs, so a claim one
+// SplitSwapTries of them it gives the opposite of expected in every bit, which is never expected,
+// so no claim reads as won with nothing written, one of an entry that expects SplitNone among them.
+// For a claim of an empty slot that is SplitNone, which is no key, and the claim goes on to the
+// next slot. Two threads that write the same value may both read it as theirs, so a claim one
 // thread alone may win writes a value of its own.
 uint splitExchange<W : IStoreUints>(W uints, uint index, uint expected, uint desired)
 {
@@ -1061,7 +1063,7 @@ uint splitExchange<W : IStoreUints>(W uints, uint index, uint expected, uint des
         if (uints.load(index) == desired)
             return expected;
     }
-    return SplitNone;
+    return ~expected;
 }
 
 // Asks for the probe of key in a frame. Where the store holds it, it is marked asked for in the
