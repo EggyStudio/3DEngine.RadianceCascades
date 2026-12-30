@@ -143,12 +143,17 @@ library's functions, and the engine keeps its bindings, its threads and its atom
 | `ISweepLight` | Reads the two of those buffers that hold what a pixel takes, the steps a surface stops about each cell and the sum of the light a cell took toward each axis, so a pass that draws binds these two alone | `lightOnto`, `lightAlongBoth` |
 | `ISweepSurfaces` | Shades the surface nearest a cell, the light it sends of its own and the share of the light on it that it reflects | `sendLight` |
 | `ISweepGroup` | Gives a thread group's lanes, its barrier, its shared memory, 27,180 bytes, and the first thread's value to all of them, which WGSL reads through `workgroupUniformLoad` | `sendLight`, `sweepBlock`, `sumSets` |
-| `IVoxelStore` | Reads the store of filled voxels, its levels' boxes and a uint each of its entries, blocks, bricks and records | `walkVoxels`, `voxelLevelOf` |
+| `IVoxelStore` | Reads the store of filled voxels, its levels' boxes and a uint each of its entries, blocks, bricks and records | `walkVoxels`, `VoxelStoreRays` |
+| `IVoxelLevels` | Gives the count of the store's levels, their cells a side and each level's box, for a pass that binds nothing else of the store | `voxelLevelOf` and the passes of `rc_voxel_light`, as each one's constraints name it |
 | `IVoxelTriangles` | Gives a triangle of a copy's mesh where the copy stands, with its color, its open edges, the part of its picture that stands and the light it sends of its own | `cutVoxelTriangles` |
-| `IVoxelReads` | Reads a buffer of uints a pass of the voxel store's fill takes and leaves as it is | The passes of `rc_voxel_fill`, as each one's constraints name it |
-| `IVoxelWrites` | Writes, beyond `IVoxelReads`, a uint that one thread changes | The passes of `rc_voxel_fill`, as each one's constraints name it |
-| `IVoxelAtomics` | Adds to, beyond `IVoxelWrites`, joins the bits of or keeps the greatest of a uint that several threads change, an atomic on a GPU | The passes of `rc_voxel_fill`, as each one's constraints name it |
+| `IVoxelReads` | Reads a buffer of uints a pass over the voxel store takes and leaves as it is | The passes of `rc_voxel_fill` and `rc_voxel_light`, as each one's constraints name it |
+| `IVoxelWrites` | Writes, beyond `IVoxelReads`, a uint that one thread changes | The passes of `rc_voxel_fill` and `rc_voxel_light`, as each one's constraints name it |
+| `IVoxelAtomics` | Adds to, beyond `IVoxelWrites`, joins the bits of or keeps the greatest of a uint that several threads change, an atomic on a GPU | The passes of `rc_voxel_fill` and `rc_voxel_light`, as each one's constraints name it |
+| `IVoxelClaims` | Keeps, beyond `IVoxelAtomics`, the least of a uint, puts a value in it for the one it held and swaps one it expects for another, by which threads claim a uint before one another | The passes of `rc_voxel_light`, as each one's constraints name it |
 | `IVoxelRows` | Clears the cells' uints four at a time | `wipeVoxelCells` |
+| `IVoxelLamps` | Gives the lamps whose light the bounces take, four at most, each with its place, its light and whether it stands | `shadeVoxelEnds`, `lightVoxelEnds` |
+| `IVoxelRays` | Sends a ray that leaves a face and gives what it meets, which `VoxelStoreRays` does by `walkVoxels` | `claimVoxelLights`, `makeVoxelLights`, `castVoxelLinks`, `shadeVoxelEnds`, `mixVoxelViews` |
+| `IVoxelPicture` | Gives a pixel's depth, its face's way and the way it is shaded by | `noteVoxelPixel` |
 
 The swept volume carries the light through the field's own cells along a fixed set of ways, with no
 probe placed and no ray drawn, and [ARCHITECTURE.md](ARCHITECTURE.md) explains how. `rc_sweep.slang`
@@ -1303,6 +1308,92 @@ Of 100,000 rays from inside a closed room of turned walls none leaves it at cell
 of two levels. Under 0.5% of the rays through a yard of walls and small boxes end more than a cell
 from the triangle they meet (`dotnet test RadianceCascades.Tests --filter
 FullyQualifiedName~VoxelStoreTests`).
+
+## The light in the voxel store
+
+`rc_voxel_light.slang` keeps the bounced light of what stands in the voxel store, for an engine that
+draws its picture in its own way and hands each pixel's depth and ways. A pixel sends no ray. It
+reads the four cells about it in its own plane and asks for one that is missing, so the cells follow
+the eye. A cell is one side of a plane in a cell of the store. It keeps where its rays ended, its
+links, and reads the light at those ends again in each frame in which anything changes. A lamp that
+goes off is therefore gone from every bounce a few frames later, and a ray is sent once for as long
+as its cell is read.
+
+A pixel takes the light that bounced onto its surface over π, to be multiplied by its color, and the
+share of the sky open along the way a mirror there would send the eye. An engine adds the light that
+the sun and the lamps give the pixel themselves.
+
+| Type | What it gives |
+|---|---|
+| `VoxelLightShape` | The sizes of the cells' two pools and of a frame's rays and asks, each at a default an engine may leave, every buffer's bytes and a frame's dispatches |
+| `VoxelLightSettings` | The settings a frame carries, among them how wide a cell is in pixels and what counts as a jump of the eye |
+| `VoxelLightPass` | The passes in their order, each with the Slang function it calls |
+| `VoxelLightStep` | A dispatch of a frame, its pass and its groups |
+
+| Buffer | Holds | Bytes at the defaults |
+|---|---|---|
+| `cells` | Eight uints a cell, its key, its place, its state and when it was last needed | 9.4 MB |
+| `links` | A uint a link, the end it leads to and how long its ray was | 37.7 MB |
+| `light` | What the ends send and what the pixels read | 3.9 MB |
+| `table` | A uint a slot, from a cell's key to its number | 4.2 MB |
+| `lists` | The counts, the free numbers, the asks and the rays of a frame | 5.6 MB |
+
+`VoxelLightShape.Bytes` gives each one's size. They start as zeros and stay from frame to frame.
+Several threads change one uint of `cells`, `light`, `table` and `lists`, so an engine declares these
+as `RWStructuredBuffer<Atomic<uint>>`, as `voxel_light_hand_kernel.slang` among the tests' kernels
+does. No pass binds more than eight buffers, the store's four among them. The pixels' pass shares 384
+atomics and 1,536 uints in a group's memory.
+
+A frame of the light goes in these steps:
+
+1. Write the eye, the picture's corner and steps, the sun and the settings into the Slang
+   `VoxelLightFrame`, with the count of frames. `changed` is true in a frame in which the sun, a
+   lamp, the sky or the store changed.
+2. Dispatch `Steps(width, height)` in order, with each pass's writes made visible to the next. The
+   groups are 64 threads, 8 by 8 pixels in the pixels' pass, and no count is read back.
+3. Take each pixel's `VoxelPixelLight` where the pixels' pass writes it. `found` is false where no
+   cell stands yet, as in the first frame after the eye jumped.
+
+A frame sends a fourth of `Rays` at most. One that asks for more than `JumpAsks` cells counts as a
+jump of the eye, and the `JumpFrames` after it send all of them, so a room the eye comes to is lit
+within a few frames. Where the view's pool runs short, the cells farthest from the eye give way to
+cells four times as wide, and where the ends' runs short, a link takes the light of a wider cell.
+
+A still picture comes to rest within some 60 to 95 frames. From then on it sends no ray, reads no
+link and gives the same light to the bit. A cell that no pixel reads is let go after 128 frames, and
+after 48 where more than three quarters of the view's pool are taken. The links such a cell gave up
+make others read theirs again, so a picture that nearly fills the pool rested after 107 frames in one
+scene and 188 in another, by readings not committed.
+
+What moves is not in the store, so it neither takes light here nor sends any, and an engine gives a
+pixel on it the depth 0. The light a face sends of its own is not taken into the links.
+
+The light is as fine as the store's cells. A cell's plane stops a ray over the cell's whole width
+even where its triangles cover a part of it, so a strip narrower than a cell, as beside a curb or
+behind a thin edge, may read too dark or too pale. A pixel where a wall meets a ceiling may stand
+within the wall by up to half a cell and take light from the wall's hollow.
+
+Over six runs, each with rays of its own and four of them with their threads in another order, the
+light at rest is this share of the light traced over the triangles, where a part is 2 units of a
+wall.
+
+| Scene | All of the picture | Its parts | All of it after 15 frames |
+|---|---|---|---|
+| A closed room that gives back 0.5 | 0.984 to 1.006 | 0.954 to 1.042 | 0.975 to 1.000 |
+| A closed room that gives back 0.8 | 0.958 to 0.985 | 0.945 to 1.001 | 0.946 to 0.974 |
+| The first with a normal map of waves | 0.980 to 1.005 | 0.947 to 1.053 | 0.978 to 1.004 |
+| The second with a normal map of waves | 0.952 to 0.996 | 0.941 to 1.014 | 0.940 to 0.980 |
+| A room lit through a doorway alone | 0.838 to 0.984 | 0.678 to 1.173 | 0.916 to 1.081 |
+| A yard under an even sky | 0.999 to 1.000 | 0.993 to 1.003 | 0.999 to 1.000 |
+
+The room behind the doorway is the hardest of them, since few of its rays find the lit room, and it
+reads 0.91 in the mean. Fifteen frames after a lamp goes off a room keeps 0.0007 of its light at
+most, and as long after the lamp goes on it has 0.998 of it. An eye that walks for 40 frames sees
+1.000 to 1.001 of the light it rests in. A dark room beside a lit one takes a mean of 0.000009 at
+most, by the 6 to 47 of 14,400 pixels that stand within the wall between the two. With 1,024 cells
+for a picture that asks for some 7,000 the room reads 0.999 to 1.029 of its trace, with 512 ends in
+place of some 5,000 it reads 0.846 to 1.147, and 9 pixels of 14,400 at most find no light
+(`RC_VOXEL_RUNS=6 dotnet test RadianceCascades.Tests --filter FullyQualifiedName~VoxelLightTests`).
 
 ## The ladder of merges
 

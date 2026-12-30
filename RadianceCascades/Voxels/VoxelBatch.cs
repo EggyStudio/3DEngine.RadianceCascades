@@ -46,7 +46,8 @@ public sealed class VoxelBatch(VoxelStoreShape shape)
     public const int RefusedAt = 5;
 
     /// <summary>
-    /// The uints that keep which bricks of a region a batch's triangles touch, a bit a brick.
+    /// The uints that keep which bricks of a region a batch's triangles touch, a bit a brick, as
+    /// the Slang <c>TouchedUints</c>.
     /// </summary>
     public const int TouchedUints = 16;
 

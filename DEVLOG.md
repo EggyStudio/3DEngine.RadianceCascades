@@ -6,6 +6,17 @@ kept under `.github/assets/readings` as WebP files named by their day, each on t
 says, and the notes written beside them as Markdown files named the same way. A line under Done
 names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit that closed it.
 
+## 2026-12-30
+
+Done that day
+
+- Item 91 at `dee6989a`. A store of the scene's filled voxels, for the rays.
+
+Commits that day
+
+- `dee6989` The library holds a store of the filled voxels of a scene, which an engine fills from
+  its triangles a batch of regions at a time and walks with rays.
+
 ## 2026-12-29
 
 Done that day

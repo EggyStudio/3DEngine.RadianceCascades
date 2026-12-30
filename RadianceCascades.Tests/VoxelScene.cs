@@ -58,8 +58,8 @@ internal sealed class VoxelScene
     }
 
     // A room's inner faces and its outer ones, a wall's thickness farther out.
-    internal static IEnumerable<Triangle> Room(Vector3 middle, Vector3 half, float wall, Quaternion turn) =>
-        Box(middle, half, turn, inward: true).Concat(Box(middle, half + new Vector3(wall), turn));
+    internal static IEnumerable<Triangle> Room(Vector3 middle, Vector3 half, float wall, Quaternion turn, uint color = 0x808080) =>
+        Box(middle, half, turn, inward: true, color).Concat(Box(middle, half + new Vector3(wall), turn, color: color));
 
     internal void AddTo(VoxelBatch batch, int level)
     {
@@ -128,6 +128,12 @@ internal sealed class VoxelStoreOnCpu
     internal VoxelStoreShape Shape { get; }
 
     internal uint[] Tops => tops;
+
+    internal uint[] Blocks => blocks;
+
+    internal uint[] Bricks => bricks;
+
+    internal uint[] Records => records;
 
     internal uint[] Held => held;
 

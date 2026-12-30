@@ -1,0 +1,176 @@
+// The light kept in the voxel store's cells over buffers bound as an engine binds them, those whose
+// uints several threads change as atomics, with the memory the pixels of a group share, so a
+// compile of this kernel holds that each pass takes them on every target the tests compile to. The
+// CPU's compile takes no atomics, so voxel_light_cpu.slang runs the passes over plain uints.
+import rc_voxel_light;
+import rc_voxel_walk;
+import rc_probes;
+
+StructuredBuffer<uint> tops;
+StructuredBuffer<uint> blocks;
+StructuredBuffer<uint> bricks;
+StructuredBuffer<uint> records;
+RWStructuredBuffer<Atomic<uint>> cells;
+RWStructuredBuffer<uint> links;
+RWStructuredBuffer<Atomic<uint>> light;
+RWStructuredBuffer<Atomic<uint>> table;
+RWStructuredBuffer<Atomic<uint>> lists;
+StructuredBuffer<float> depth;
+StructuredBuffer<uint> ways;
+RWStructuredBuffer<float4> image;
+groupshared Atomic<uint> groupClaims[VoxelLookClaims];
+groupshared uint groupNotes[VoxelLookNotes];
+
+struct Sent
+{
+    uint pass;
+    uint levels;
+    uint side;
+    float cell;
+    float4 sky;
+    float4 lamps[2u * VoxelLamps];
+    VoxelLightShape shape;
+    VoxelLightFrame frame;
+};
+ConstantBuffer<Sent> sent;
+
+struct Write : IVoxelWrites
+{
+    RWStructuredBuffer<uint> uints;
+
+    uint load(uint index) { return uints[index]; }
+    void store(uint index, uint value) { uints[index] = value; }
+};
+struct Shared : IVoxelClaims
+{
+    RWStructuredBuffer<Atomic<uint>> uints;
+
+    uint load(uint index) { return uints[index].load(); }
+    void store(uint index, uint value) { uints[index].store(value); }
+    uint add(uint index, uint value) { return uints[index].add(value); }
+    void join(uint index, uint value) { uints[index].or(value); }
+    void most(uint index, uint value) { uints[index].max(value); }
+    void least(uint index, uint value) { uints[index].min(value); }
+    uint put(uint index, uint value) { return uints[index].exchange(value); }
+    uint swap(uint index, uint expected, uint desired) { return uints[index].compareExchange(expected, desired); }
+};
+struct Looks : IVoxelClaims
+{
+    uint load(uint index) { return groupClaims[index].load(); }
+    void store(uint index, uint value) { groupClaims[index].store(value); }
+    uint add(uint index, uint value) { return groupClaims[index].add(value); }
+    void join(uint index, uint value) { groupClaims[index].or(value); }
+    void most(uint index, uint value) { groupClaims[index].max(value); }
+    void least(uint index, uint value) { groupClaims[index].min(value); }
+    uint put(uint index, uint value) { return groupClaims[index].exchange(value); }
+    uint swap(uint index, uint expected, uint desired) { return groupClaims[index].compareExchange(expected, desired); }
+};
+struct Notes : IVoxelWrites
+{
+    uint load(uint index) { return groupNotes[index]; }
+    void store(uint index, uint value) { groupNotes[index] = value; }
+};
+Write writes(RWStructuredBuffer<uint> uints)
+{
+    Write all;
+    all.uints = uints;
+    return all;
+}
+Shared shares(RWStructuredBuffer<Atomic<uint>> uints)
+{
+    Shared all;
+    all.uints = uints;
+    return all;
+}
+
+struct Store : IVoxelStore
+{
+    uint levels() { return sent.levels; }
+    int side() { return int(sent.side); }
+
+    VoxelLevel levelAt(uint level)
+    {
+        VoxelLevel l;
+        l.cell = sent.cell * float(1u << level);
+        l.corner = float3(-0.5 * float(sent.side) * l.cell);
+        l.top = level * 512u;
+        return l;
+    }
+
+    uint topAt(uint index) { return tops[index]; }
+    uint blockAt(uint index) { return blocks[index]; }
+    uint brickAt(uint index) { return bricks[index]; }
+    uint recordAt(uint index) { return records[index]; }
+};
+struct Lamps : IVoxelLamps
+{
+    VoxelLamp lampAt(uint index)
+    {
+        VoxelLamp lamp;
+        lamp.place = sent.lamps[2u * index].xyz;
+        lamp.light = sent.lamps[2u * index + 1u].xyz;
+        lamp.stands = sent.lamps[2u * index].w > 0.0;
+        return lamp;
+    }
+};
+struct Sky : ISky
+{
+    float3 skyAlong(float3 way) { return sent.sky.xyz; }
+};
+struct Picture : IVoxelPicture
+{
+    float depthAt(uint2 pixel) { return depth[pixel.x + sent.frame.size.x * pixel.y]; }
+    uint waysAt(uint2 pixel) { return ways[pixel.x + sent.frame.size.x * pixel.y]; }
+};
+
+[shader("compute")]
+[numthreads(64, 1, 1)]
+void test(uint3 id : SV_DispatchThreadID, uint3 group : SV_GroupID, uint3 local : SV_GroupThreadID)
+{
+    uint i = id.x;
+    VoxelLightShape shape = sent.shape;
+    VoxelLightFrame frame = sent.frame;
+    Store store;
+    VoxelStoreRays<Store> rays = { store };
+    switch (sent.pass)
+    {
+    case 0:
+        if (i == 0u)
+            turnVoxelLight(shape, frame, shares(lists));
+        break;
+    case 1: claimVoxelLights(shape, store, rays, shares(cells), shares(table), shares(lists), i); break;
+    case 2: makeVoxelLights(shape, frame, store, rays, shares(cells), shares(light), shares(table), shares(lists), i); break;
+    case 3: tieVoxelLights(shape, frame, store, shares(cells), writes(links), shares(table), shares(lists), i); break;
+    case 4: wantVoxelLinks(shape, frame, shares(cells), shares(lists), i); break;
+    case 5:
+        if (i == 0u)
+            cutVoxelLinks(shape, shares(lists));
+        break;
+    case 6: sendVoxelLinks(shape, frame, shares(cells), writes(links), shares(lists), i); break;
+    case 7: castVoxelLinks(shape, frame, store, rays, shares(cells), writes(links), shares(lists), i); break;
+    case 8: shadeVoxelEnds(shape, frame, store, rays, Lamps(), shares(cells), shares(light), shares(lists), i); break;
+    case 9: listVoxelEnds(shape, frame, shares(cells), shares(light), shares(lists), i); break;
+    case 10: lightVoxelEnds(shape, frame, store, Lamps(), Sky(), shares(cells), writes(links), shares(light), shares(lists), false, i); break;
+    case 11: lightVoxelEnds(shape, frame, store, Lamps(), Sky(), shares(cells), writes(links), shares(light), shares(lists), true, i); break;
+    case 12: listVoxelViews(shape, frame, shares(cells), shares(lists), i); break;
+    case 13: gatherVoxelViews(shape, frame, store, Sky(), shares(cells), writes(links), shares(light), shares(lists), i); break;
+    case 14: pickVoxelViews(shape, frame, shares(cells), shares(light), shares(lists), i); break;
+    case 15: mixVoxelViews(shape, frame, store, rays, shares(cells), shares(light), shares(table), shares(lists), false, i); break;
+    case 16: mixVoxelViews(shape, frame, store, rays, shares(cells), shares(light), shares(table), shares(lists), true, i); break;
+    case 18: sweepVoxelLights(shape, frame, store, shares(cells), writes(links), shares(table), shares(lists), i); break;
+    }
+    // The pixels' pass by itself, since a barrier stands where every thread of a group comes by.
+    if (sent.pass == 17u)
+    {
+        uint2 at = 8u * group.xy + uint2(local.x & 7u, local.x >> 3);
+        clearVoxelLooks(Looks(), Notes(), local.x);
+        GroupMemoryBarrierWithGroupSync();
+        noteVoxelPixel(frame, store, Picture(), Looks(), Notes(), local.x, at);
+        GroupMemoryBarrierWithGroupSync();
+        loadVoxelLooks(shape, frame, store, shares(cells), shares(light), shares(table), shares(lists), Looks(), Notes(), local.x);
+        GroupMemoryBarrierWithGroupSync();
+        VoxelPixelLight pixel = lightVoxelPixel(shape, frame, store, shares(cells), shares(light), shares(table), Notes(), local.x);
+        if (at.x < frame.size.x && at.y < frame.size.y)
+            image[at.x + frame.size.x * at.y] = float4(pixel.light, pixel.sky);
+    }
+}

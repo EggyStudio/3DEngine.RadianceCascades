@@ -128,12 +128,42 @@ public sealed record VoxelStoreShape
     public const int HeldUints = 33;
 
     /// <summary>
-    /// The bricks of a page, as the Slang <c>BrickPage</c>.
+    /// The uints of a triangle that reaches a brick, as the Slang <c>CutUints</c>.
+    /// </summary>
+    public const int CutUints = 12;
+
+    /// <summary>
+    /// The uints of a triangle in a brick, as the Slang <c>PairUints</c>.
+    /// </summary>
+    public const int PairUints = 3;
+
+    /// <summary>
+    /// The uints of a triangle in a cell, as the Slang <c>PieceUints</c>.
+    /// </summary>
+    public const int PieceUints = 5;
+
+    /// <summary>
+    /// The uints of a filled cell while a batch works on it, as the Slang <c>CellUints</c>.
+    /// </summary>
+    public const int CellUints = 32;
+
+    /// <summary>
+    /// The uints of a cell of more than two ways, as the Slang <c>FullUints</c>.
+    /// </summary>
+    public const int FullUints = 279;
+
+    /// <summary>
+    /// The uints of a filled brick in the batch's list, as the Slang <c>ListUints</c>.
+    /// </summary>
+    public const int ListUints = 2;
+
+    /// <summary>
+    /// The bricks of a page, as the Slang <c>PageBricks</c>.
     /// </summary>
     public const int PageBricks = 16;
 
     /// <summary>
-    /// The records of a page, as the Slang <c>RecordPage</c>.
+    /// The records of a page, as the Slang <c>PageRecords</c>.
     /// </summary>
     public const int PageRecords = 256;
 
@@ -180,12 +210,12 @@ public sealed record VoxelStoreShape
         ["regions"] = 4L * VoxelBatch.RegionUints * Regions,
         ["counts"] = 4L * VoxelBatch.CountUints,
         ["touched"] = 4L * VoxelBatch.TouchedUints * Regions,
-        ["cuts"] = 4L * 12 * Cuts,
-        ["pairs"] = 4L * 3 * Pairs,
-        ["pieces"] = 4L * 5 * Pieces,
-        ["cells"] = 4L * 32 * Cells,
-        ["fulls"] = 4L * 279 * Fulls,
-        ["list"] = 4L * 2 * PageBricks * BrickPages,
+        ["cuts"] = 4L * CutUints * Cuts,
+        ["pairs"] = 4L * PairUints * Pairs,
+        ["pieces"] = 4L * PieceUints * Pieces,
+        ["cells"] = 4L * CellUints * Cells,
+        ["fulls"] = 4L * FullUints * Fulls,
+        ["list"] = 4L * ListUints * PageBricks * BrickPages,
         ["picked"] = 4L * Pieces,
     };
 

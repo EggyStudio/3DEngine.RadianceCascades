@@ -1,9 +1,11 @@
 # Review
 
-Reviewed up to `23124259`, item 110's frame count after item 109's coarse pools at `14b6ba94`,
-pushed on 2026-12-29, their run green on every job. An engine may go to it, and runs
-`takeSeenProbes` after `askSeenProbes` and gathers where no finest probe stands. The heads before
-this one stand in REVIEW-ARCHIVE.md under Earlier wordings.
+Reviewed up to `dee6989a`, item 91's store of filled voxels with its fill and its walk, pushed on
+2026-12-30, its run green on every job. The pass before it is `23124259`. The split is as it stood
+there, so an engine's picture does not change by moving to it. An engine that binds the store reads
+the fill's time on a device in this form, half a millisecond for a slab that comes in, one for the
+cubes and two seconds for all of Sponza. The heads before this one stand in REVIEW-ARCHIVE.md under
+Earlier wordings.
 
 ## Now
 
@@ -11,14 +13,14 @@ The cascades come before everything else in both engines (the direction of 2026-
 2026-12-25 item 75 pauses and the split is made fast, by Decisions 13 and 14. Item 90 is done at
 `e9d2b40b`, item 93 at `fb4ca3f7`, item 96 at `57d007bb`, item 102 at `58510b4c`, item 105 at
 `810c0893`, item 100 at `52db539d`, item 101 at `4198a0de`, item 104 at `b163c3c9`, item 107 at
-`8480a191`, item 113 at `2f688eda`, item 109 at `14b6ba94` and item 110 at `23124259`. Items 106 and
-108 are closed and not taken. By Decision 15 of 2026-12-28 the order from here is item 111's
-kernels, timed on a device as a pack, then item 91's fill and walk as commits of the module, and
-then what moves. Items 99, 103, 98, 92, 95, 97, 68, 112, 114 and 115 wait. The corridor's whole walk
-is run at each commit that touches the split store or the field, its largest step under 0.012. A
-host does not rest by default before item 92 is done. An engine goes from `e9d2b40b` to `810c0893`
-or later and to none between them, nor to `690e4655`. The orders before it stand in
-REVIEW-ARCHIVE.md under Orders of the work and Earlier wordings.
+`8480a191`, item 113 at `2f688eda`, item 109 at `14b6ba94`, item 110 at `23124259` and item 91 at
+`dee6989a`. Items 106 and 108 are closed and not taken. By Decision 15 of 2026-12-28 the order from
+here is item 111's light as a commit of the module, then item 117, and then what moves, item 118.
+Items 99, 103, 98, 92, 95, 97, 68, 112, 114 and 115 wait. The corridor's whole walk is run at each
+commit that touches the split store or the field, its largest step under 0.012. A host does not rest
+by default before item 92 is done. An engine goes from `e9d2b40b` to `810c0893` or later and to none
+between them, nor to `690e4655`. The orders before it stand in REVIEW-ARCHIVE.md under Orders of the
+work and Earlier wordings.
 
 3. **The code's move.** The source is 3DEngine's Rendering/Lighting and Shaders and the bridge's
 render graph, each engine keeping its own resource binding, Slang compiling to SPIR-V for 3DEngine
@@ -424,93 +426,6 @@ pointer. One commit an engine, after item 3's first part.
     read at the binding, decides whether that error shows in a picture, and the lever is ruled on
     there.
 
-91. **A store of the scene's filled voxels, for the rays.** Written on 2026-12-25 from Decision 14,
-    and by Decision 15 with a reach of about 1,000. The field's cells double in width with each
-    cascade, so a ray that lands far from the eye meets a rough shape. A store of the filled cells
-    alone holds fine cells much farther out and is fixed in the world, so the eye's motion changes
-    no cell. Its earlier wordings stand in REVIEW-ARCHIVE.md under Earlier wordings.
-
-    The form is settled on 2026-12-29 by its counts. Boxes of 512 cells a side about the eye, seven
-    levels of cells from 1/16 to 4, each moved by whole regions of 64 cells and holding the whole of
-    its box; the level is taken by place. Bricks of 8 cells a side with a bit a cell. A filled cell
-    keeps one or two planes, faces within 45 degrees being one, each with the light of both its
-    sides, 16 bytes a plane. A cell of one plane met from both sides that a free edge passes, an
-    edge no other triangle of its mesh shares, lets a ray by at the share its faces leave open, as a
-    leaf's or a fence's. A cell of more ways is full, and lets a ray pass by its share only between
-    the sides its one open space reaches; at cells of 4 it is solid. The open space is found in 8
-    parts a side, in 4 for the moving cells of 1/16 and 1/8. A ray that starts at a face in a full
-    cell starts out of it along the face's normal, no farther than two cells, and passes no plane
-    near its start but its own, within 45 degrees. A ray past the last level takes the sky by its
-    way, or going down the light of the ground there.
-
-    It holds 64 MB for Sponza and 139 for hills with 368 houses and 7,560 trees. A weak machine
-    takes 384 cells and six levels from 1/8, 18 and 62.5 MB, and reaches 640. In 500,000 rays the
-    worst of the closed rooms lets out 9 at most up to cells of 1/4, 211 at 1/2 and 675 at 1,
-    against bars of 50, 1,000 and 1,000. The drum of thin walls cut by the edge between cells of 1/2
-    and 1 lets out 1,536, which is taken, since that edge lies over 100 from the eye. Of the rays of
-    16 to 64, 14.5% end over 0.5 too early in the wide scene and 2.0% in Sponza, where a host's
-    field ends 36.1% of the wide scene's so. Trees end most of them. A ray takes about as many
-    instructions as one through the field on a processor.
-
-    The walk is settled. A host timed it on 2026-12-29 at 3.00 ms a million rays in Sponza in a
-    frame's order, where its field's march takes 2.72 in the same run and rays of the device's own
-    0.62, and at 5.02 in the wide scene. The kernel to bring into the module is the one in
-    `pack/straight`, which goes by the inverse's sign in all four places, since a way of exactly 0
-    on an axis stepped sideways in every pack before it. It gives back the place it met, since a
-    start moved out of a full cell shifts the length along the ray. No second pass is built for the
-    longest rays.
-
-    The fill is written as 19 kernels and settled for still things. A host timed it on 2026-12-29.
-    All of Sponza, 38.4 million pieces, takes 184 ms, and the time follows the pieces at about 7.4
-    ms a million. Every region and slot is the one the processor's fill leaves, and of a million
-    rays 0.11% end elsewhere by over half a percent of their length. A level's regions under the
-    next finer level's box are left out but for a rim one finer region wide, since neither the walk
-    nor the light reads them.
-
-    Then it filled live as an eye walked at 4 units a second. In Sponza it takes 0.10 ms a frame,
-    1.27 at the longest, and in a street of many small things 0.36 and 8.5. Four frames in five fill
-    nothing. From nothing the two stand after 68 and 125 ms of the device's time, and hold 52 and
-    125 MB. At nine stops no hole and no stale cell was found.
-
-    Its commit into the module waits for item 111's kernels and brings these with it. One batch over
-    several levels, since a batch costs a host 0.8 ms before its pieces and 0.7 for each 100,000 of
-    them, and a frame of the street holds up to three. Then a least step finer than a region, since
-    single regions there hold 530,000 pieces and take 4.9 ms alone, which is the longest frame under
-    a cap of 250,000. A region's position and its place in fields of their own, for a region given a
-    place outside its level's 512 comes out empty and says nothing, with a row that fails then. The
-    pools' sizes as settings, 40,960 pages of records and 655,360 cells a batch at first, and which
-    region a full pool refused told to the host. The steps of a level with nothing to do left out,
-    the thread that `close` waits on cut shorter, and the host's four trial mends, `wipe` by 16
-    bytes, `rank` over the set bits and `shut` by columns or over a list. Beside the walk's random
-    rays stand rays along each axis and in each plane of two axes.
-
-    And the colors. A triangle's corner colors are taken to linear light before they are summed, and
-    the light takes a record's code to linear light. A copy's own light is written to the record's 8
-    bits for it, which nothing fills yet, so that an end on a lamp's shade sends it.
-
-    And leaves cut out of a card, tried by a host on 2026-12-29. A copy brings the part of its
-    picture that stands, one number. The fill counts how often faces cover a cell, and each stops a
-    ray by that part. The walk stops a ray in a cell passed by chance by the length it runs through
-    it, and a second plane has its share read as the first has. Of 100,000 rays from a tree's leaves
-    close up 4.5% leave it for 5.1% by its triangles, where solid cards let 0.6% go, and a bush
-    reads 10.7% for 9.8%. From cells of the wider levels too many leave, up to ten times at the
-    farthest, which is left so. The walk is 1 to 4% slower with it from two scenes' faces and 8 at
-    most, the fill 8% on cubes with nothing cut and no slower in a whole scene. It comes in with
-    this commit, from the patch and its page in `i91/leaves` of the kept folder, with a row that
-    cuts a card, which the pack's own cases have none of. The step that lifts a ray's start off its
-    face stays.
-
-    What moves is not filled each frame: 1 ms pays for 88,000 cells, some 200 small cubes. A rigid
-    thing is filled once in its own space, a store its copies share. Each frame a coarse grid says
-    which copies' boxes stand where, and a ray that comes to one is turned by the copy's inverse
-    matrix and walks the thing's own cells, its length unchanged. What bends is filled each frame,
-    at cells two wide. This is written down before a kernel is: the grid's cell, the most copies in
-    one, how a copy's scale picks the width of its cells, and the steps a ray among 10,000 cubes,
-    where the walk over two bricks a slot takes 35.5.
-
-    The fill reads no alpha, so leaves cut out of a card stand solid and darken what lies under a
-    tree. That is a question of its own after item 111's light.
-
 92. **The slow climb of a closed bright room.** Written on 2026-12-25 from item 90. In a closed room
     whose faces give back 0.8 of the light, a store that never rests lies 20.7% under a trace with
     every bounce at frame 224 after its lamp came back and 12.5% under it at 896. One that rests
@@ -792,6 +707,27 @@ pointer. One commit an engine, after item 3's first part.
     unlit room seen from far with the pool full may take the sky's light. If this item is taken, the
     gather tells the two apart.
 
+117. **A claim that may be won without the key.** Written on 2026-12-30 from a reading of the fill's
+    atomics. Slang writes compare-and-swap for WGSL and Metal in the weak form, which may fail and
+    still give back the value that was expected. The split's claims, as `askSplitProbe`'s, read that
+    value as won and would then take an entry for a slot that holds no key. No such failure was
+    seen, and SPIR-V has the strong form.
+
+    After the swap the slot is loaded again, and the claim is won only where it holds the key and
+    the swap gave the expected value. Where it still holds none the same slot is tried again, a
+    bounded number of times. Each other swap of the store is read for the same. It holds when the
+    store is the same to the bit where the form is strong, and a row runs the claims over a swap
+    that fails now and then and finds every key once.
+
+118. **What moves, in the voxels.** Written on 2026-12-30 from item 91. What moves is not filled
+    each frame: 1 ms pays for 88,000 cells, some 200 small cubes. A rigid thing is filled once in
+    its own space, a store its copies share. Each frame a coarse grid says which copies' boxes stand
+    where, and a ray that comes to one is turned by the copy's inverse matrix and walks the thing's
+    own cells, its length unchanged. What bends is filled each frame, at cells two wide. This is
+    written down before a kernel is: the grid's cell, the most copies in one, how a copy's scale
+    picks the width of its cells, and the steps a ray among 10,000 cubes, where the walk over two
+    bricks a slot takes 35.5.
+
 ## Verdicts
 
 Verdicts 1 to 6 are settled and stand in REVIEW-ARCHIVE.md under Verdicts settled.
@@ -1028,3 +964,73 @@ thread read 313 uints on average and 1,520 at most, and it keeps the space in fo
 processor, which works a vector a uint at a time, it takes 14 ms for 5 over 3,408 full cells. The bars
 of 0.5 ms a slab, 1 ms for the cubes and two seconds for all of Sponza are for the host to time again
 in this form.
+
+**Item 111, the light, in the library.** `rc_voxel_light.slang` holds light5's passes, laid out by
+`VoxelLightShape` with `VoxelLightSettings`, `VoxelLightPass` and `VoxelLightStep`, and the README has
+a section for a host. The pools and the rule for a jump are settings. What moves and a face's own
+light are left out, and the README says so.
+
+*Against light5.* In a room with a lamp and on a floor under a sun and a sky the cells, the links, the
+light, the table and the picture are light5's to the bit in every frame read of 96, through a walk, a
+lamp that goes off and a jump, by readings not committed. These stand beside that since.
+
+- The guessed half is gone. `make` sends one ray from a cell's width above the place back onto the
+  face and keeps what its color gives back in four bits of the shown way, so no buffer is added. A
+  room of 0.8 with waves on its walls reads 0.958 to 0.990 for 0.944 to 0.976 with the half, six runs
+  each, which is what the flat room reads. At 0.5 nothing changes. A ray that meets nothing leaves
+  the half.
+- A pool nearly full never came to rest, as in light5. A pixel past the reach asks for a wide cell
+  and may never read it, so the cell lapsed and was asked for again. And a pixel within the reach
+  asks for a cell whose own place lies past it, which the sweep let go every fourth frame. The pixel
+  keeps the wide cell it asked for, and the sweep lets go two cells' widths past the reach. The new
+  case has rays in 64 and 14 of its last 140 frames before and in none after.
+- A claim loads its slot again after the swap, as the fill's does.
+
+*The cases*, at rest over the trace, six runs each, four of them with their threads shuffled.
+The suite takes two runs, 7 to 26 seconds a case.
+
+| Scene | All | Parts | After 15 frames | Bounds of the three |
+|---|---|---|---|---|
+| Closed room, 0.5 | 0.984 to 1.006 | 0.954 to 1.042 | 0.975 to 1.000 | 0.95 to 1.03, 0.90 to 1.07, 0.94 to 1.03 |
+| Closed room, 0.8 | 0.958 to 0.985 | 0.945 to 1.001 | 0.946 to 0.974 | 0.93 to 1.02, 0.90 to 1.06, 0.91 to 1.01 |
+| Waves, 0.5 | 0.980 to 1.005 | 0.947 to 1.053 | 0.978 to 1.004 | as at 0.5 |
+| Waves, 0.8 | 0.952 to 0.996 | 0.941 to 1.014 | 0.940 to 0.980 | as at 0.8 |
+| Doorway | 0.838 to 0.984 | 0.678 to 1.173 | 0.916 to 1.081 | 0.75 to 1.05, 0.60 to 1.20, 0.80 to 1.15 |
+| Yard under a sky | 0.999 to 1.000 | 0.993 to 1.003 | 0.999 to 1.000 | 0.99 to 1.01, 0.98 to 1.02, 0.99 to 1.01 |
+
+A lamp that goes off leaves 0.0007 after 15 frames (bound 0.002), and one that goes on gives 0.998
+(0.98). A walk reads 1.000 of the light it rests in (0.98 to 1.02). A pool of 1,024 cells reads
+0.999 to 1.029 (0.95 to 1.07) and one of 512 ends 0.846 to 1.147 (0.7 to 1.3), with 9 pixels of 14,400
+dark at most (28).
+
+*The dark room is not at 0.* 6 to 47 of its 14,400 pixels are lit, the brightest at 0.046, for a mean
+of 0.000009 at most (0.0001). They lie where the wall between the rooms meets the ceiling. The plane
+of a cell with both faces runs between them, so the pixel stands 1 cm within the wall and its rays
+see the hollow. Neither the look at wider cells nor the lean on the wide cell has a part in it. It is
+the store's resolution, as with the slivers.
+
+*The sizes.* `VoxelStoreShape.Bytes` names what were bare numbers, and a row without a kernel reads
+each `static const uint` out of the Slang files against its C# constant. It found `touched`'s 16 bare
+in the fill's kernel, which has a name too.
+
+*What a host changes.* `make` binds the store's four buffers for its ray, eight in all, the most of
+any pass. `cells`, `light`, `table` and `lists` are atomics in every pass that takes them as such,
+and `lists` begins with 192 uints. `VoxelLightFrame` takes the settings by name in place of the bits
+packed beside the eye. `voxel_light_hand_kernel.slang` compiles every pass so for the four targets
+without a warning.
+
+*Open.*
+
+- Bistro at rest takes 0.51 to 0.55 ms in some frames for 0.343. Single cells of the view lapse
+  unread for 128 frames, two and two are made again with 128 rays, and any ray wakes every pass for 16
+  frames. The two mends above are not its cause, since its pool is a quarter full. A room and a
+  doorway here send no ray for 385 frames after they rest. A guess is left. 64 pixels share 128 slots
+  for the cells they read, and where they need more, as in leaves, the order of the threads says
+  which are left out. A count of the pixels without a slot on the host would tell.
+- With over three quarters of the view's pool taken, cells let go early take the links of others
+  with them, and rest came at frames 107 and 188.
+- The room behind the doorway reads 0.91 in the mean, as it did in light4 and light5.
+
+*Not read here* is the time on a device in this form. Light5 took 1.216 ms in the mean on Sponza's
+walk and 1.426 on Bistro's, 3.35 and 4.56 in the longest frame, and 0.441 and 0.392 at rest. The new
+ray a view's cell in `make` comes to that.

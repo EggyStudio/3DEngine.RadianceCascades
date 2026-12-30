@@ -1,0 +1,233 @@
+// The light kept in the voxel store's cells on the CPU, one pass a run over buffers of plain uints,
+// whose threads run one at a time in an order the setup gives, rising, falling or strewn, and the
+// picture it lights, a ray a pixel through the store in a renderer's stead.
+import rc_voxel_light;
+import rc_voxel_walk;
+import rc_probes;
+
+// The pass, its threads, the order, a stride that shares no factor with the threads, the levels,
+// the cells a side of each, then the pool's five sizes, the picture's two, the frame's number,
+// whether a light changed, whether the sun shines, the asks and the frames of a jump, whether the
+// face comes from the depth, the draw and whether a normal map bends the ways.
+RWStructuredBuffer<uint> setup;
+// The eye with a pixel's width, the picture's corner and its two steps, the way to the sun with its
+// light, the sky's light, the widths of the two kinds of cell, the band, the part kept and the
+// noises, then the lamps, a place, a light and whether it stands, 7 floats each.
+RWStructuredBuffer<float> sent;
+RWStructuredBuffer<uint> tops;
+RWStructuredBuffer<uint> blocks;
+RWStructuredBuffer<uint> bricks;
+RWStructuredBuffer<uint> records;
+// A level's corner and the width of its cells, 4 floats, the levels' entries one after another.
+RWStructuredBuffer<float> levels;
+RWStructuredBuffer<uint> cells;
+RWStructuredBuffer<uint> links;
+RWStructuredBuffer<uint> light;
+RWStructuredBuffer<uint> table;
+RWStructuredBuffer<uint> lists;
+RWStructuredBuffer<float> depth;
+RWStructuredBuffer<uint> ways;
+// A pixel's light in a code and the sky's share in 8 bits, one after the other for all pixels.
+RWStructuredBuffer<uint> image;
+// The memory of every group of 8 by 8 pixels, the claims and then the notes.
+RWStructuredBuffer<uint> looks;
+
+struct Uints : IVoxelClaims
+{
+    RWStructuredBuffer<uint> uints;
+    uint first;
+
+    uint load(uint index) { return uints[first + index]; }
+    void store(uint index, uint value) { uints[first + index] = value; }
+    uint add(uint index, uint value) { return put(index, uints[first + index] + value); }
+    void join(uint index, uint value) { uints[first + index] |= value; }
+    void most(uint index, uint value) { uints[first + index] = max(uints[first + index], value); }
+    void least(uint index, uint value) { uints[first + index] = min(uints[first + index], value); }
+    uint put(uint index, uint value)
+    {
+        uint was = uints[first + index];
+        uints[first + index] = value;
+        return was;
+    }
+    uint swap(uint index, uint expected, uint desired)
+    {
+        uint was = uints[first + index];
+        if (was == expected)
+            uints[first + index] = desired;
+        return was;
+    }
+};
+Uints over(RWStructuredBuffer<uint> uints, uint first = 0u)
+{
+    Uints all;
+    all.uints = uints;
+    all.first = first;
+    return all;
+}
+
+struct Store : IVoxelStore
+{
+    uint levels() { return setup[4]; }
+    int side() { return int(setup[5]); }
+
+    VoxelLevel levelAt(uint level)
+    {
+        int regions = side() / VoxelRegionCells;
+        VoxelLevel l;
+        l.corner = float3(::levels[4u * level], ::levels[4u * level + 1u], ::levels[4u * level + 2u]);
+        l.cell = ::levels[4u * level + 3u];
+        l.top = level * uint(regions * regions * regions);
+        return l;
+    }
+
+    uint topAt(uint index) { return tops[index]; }
+    uint blockAt(uint index) { return blocks[index]; }
+    uint brickAt(uint index) { return bricks[index]; }
+    uint recordAt(uint index) { return records[index]; }
+};
+
+float3 sentAt(uint at) { return float3(sent[at], sent[at + 1u], sent[at + 2u]); }
+
+struct Lamps : IVoxelLamps
+{
+    VoxelLamp lampAt(uint index)
+    {
+        VoxelLamp lamp;
+        lamp.place = sentAt(27u + 7u * index);
+        lamp.light = sentAt(30u + 7u * index);
+        lamp.stands = sent[33u + 7u * index] > 0.0;
+        return lamp;
+    }
+};
+
+struct Sky : ISky
+{
+    float3 skyAlong(float3 way) { return sentAt(19u); }
+};
+
+struct Picture : IVoxelPicture
+{
+    float depthAt(uint2 pixel) { return depth[pixel.x + setup[11] * pixel.y]; }
+    uint waysAt(uint2 pixel) { return ways[pixel.x + setup[11] * pixel.y]; }
+};
+
+VoxelLightShape shapeSent()
+{
+    VoxelLightShape shape;
+    shape.view = setup[6];
+    shape.ends = setup[7];
+    shape.slots = setup[8];
+    shape.rays = setup[9];
+    shape.asks = setup[10];
+    return shape;
+}
+VoxelLightFrame frameSent()
+{
+    VoxelLightFrame frame;
+    frame.eye = sentAt(0u);
+    frame.pixel = sent[3];
+    frame.corner = sentAt(4u);
+    frame.right = sentAt(7u);
+    frame.down = sentAt(10u);
+    frame.size = uint2(setup[11], setup[12]);
+    frame.number = setup[13];
+    frame.changed = setup[14] != 0u;
+    frame.sun = setup[15] != 0u;
+    frame.sunWay = sentAt(13u);
+    frame.sunLight = sentAt(16u);
+    frame.cellPixels = sent[22];
+    frame.endPixels = sent[23];
+    frame.band = sent[24];
+    frame.kept = sent[25];
+    frame.noises = sent[26];
+    frame.jumpAsks = setup[16];
+    frame.jumpFrames = setup[17];
+    frame.slope = setup[18] != 0u;
+    frame.draw = setup[19];
+    return frame;
+}
+
+// The way a normal map of waves bends a face to at a place.
+float3 bent(float3 p, float3 n)
+{
+    float3 u = normalize(cross(n, abs(n.x) > 0.5 ? float3(0.0, 1.0, 0.0) : float3(1.0, 0.0, 0.0)));
+    return normalize(n + u * (0.5 * sin(p.x * 9.0 + p.y * 5.0)) + cross(n, u) * (0.5 * sin(p.z * 8.0 - p.y * 7.0)));
+}
+
+// What the pixels of a group see, by a ray each.
+void see(VoxelLightFrame frame, uint2 at)
+{
+    if (at.x >= frame.size.x || at.y >= frame.size.y)
+        return;
+    float3 way = frame.corner + frame.right * (float(at.x) + 0.5) + frame.down * (float(at.y) + 0.5);
+    float long = length(way);
+    uint to = at.x + frame.size.x * at.y;
+    VoxelMet met = walkVoxels(Store(), frame.eye, way / long, 4000.0, float3(0.0), false, to);
+    depth[to] = met.kind == VoxelMissed ? 0.0 : distance(met.place, frame.eye) / long;
+    ways[to] = voxelWayBits(met.face) | voxelWayBits(setup[20] != 0u ? bent(met.place, met.face) : met.face) << 16;
+}
+
+// A group's pixels read the light in the four steps a device's threads take together, each step by
+// all 64 before the next.
+void readPixels(VoxelLightShape shape, VoxelLightFrame frame, uint2 group)
+{
+    uint first = (VoxelLookClaims + VoxelLookNotes) * (group.x + (frame.size.x + 7u) / 8u * group.y);
+    Uints claims = over(looks, first), notes = over(looks, first + VoxelLookClaims);
+    for (uint i = 0u; i < 64u; i++)
+        clearVoxelLooks(claims, notes, i);
+    for (uint i = 0u; i < 64u; i++)
+        noteVoxelPixel(frame, Store(), Picture(), claims, notes, i, 8u * group + uint2(i & 7u, i >> 3));
+    for (uint i = 0u; i < 64u; i++)
+        loadVoxelLooks(shape, frame, Store(), over(cells), over(light), over(table), over(lists), claims, notes, i);
+    for (uint i = 0u; i < 64u; i++)
+    {
+        uint2 at = 8u * group + uint2(i & 7u, i >> 3);
+        if (at.x >= frame.size.x || at.y >= frame.size.y)
+            continue;
+        VoxelPixelLight pixel = lightVoxelPixel(shape, frame, Store(), over(cells), over(light), over(table), notes, i);
+        uint to = at.x + frame.size.x * at.y;
+        image[to] = voxelLightCode(pixel.light);
+        image[frame.size.x * frame.size.y + to] = uint(pixel.sky * 255.0 + 0.5);
+    }
+}
+
+[shader("compute")]
+[numthreads(64, 1, 1)]
+void test(uint3 id : SV_DispatchThreadID, uint3 group : SV_GroupID, uint3 local : SV_GroupThreadID)
+{
+    uint pass = setup[0], threads = setup[1], i = id.x;
+    bool pixels = pass == 17u || pass == 19u;
+    if (i >= threads && !pixels)
+        return;
+    i = setup[2] == 0u || pixels ? i : setup[2] == 1u ? threads - 1u - i : uint(i * setup[3]) % threads;
+    VoxelLightShape shape = shapeSent();
+    VoxelLightFrame frame = frameSent();
+    Store store;
+    VoxelStoreRays<Store> rays = { store };
+    switch (pass)
+    {
+    case 0: turnVoxelLight(shape, frame, over(lists)); break;
+    case 1: claimVoxelLights(shape, store, rays, over(cells), over(table), over(lists), i); break;
+    case 2: makeVoxelLights(shape, frame, store, rays, over(cells), over(light), over(table), over(lists), i); break;
+    case 3: tieVoxelLights(shape, frame, store, over(cells), over(links), over(table), over(lists), i); break;
+    case 4: wantVoxelLinks(shape, frame, over(cells), over(lists), i); break;
+    case 5: cutVoxelLinks(shape, over(lists)); break;
+    case 6: sendVoxelLinks(shape, frame, over(cells), over(links), over(lists), i); break;
+    case 7: castVoxelLinks(shape, frame, store, rays, over(cells), over(links), over(lists), i); break;
+    case 8: shadeVoxelEnds(shape, frame, store, rays, Lamps(), over(cells), over(light), over(lists), i); break;
+    case 9: listVoxelEnds(shape, frame, over(cells), over(light), over(lists), i); break;
+    case 10: lightVoxelEnds(shape, frame, store, Lamps(), Sky(), over(cells), over(links), over(light), over(lists), false, i); break;
+    case 11: lightVoxelEnds(shape, frame, store, Lamps(), Sky(), over(cells), over(links), over(light), over(lists), true, i); break;
+    case 12: listVoxelViews(shape, frame, over(cells), over(lists), i); break;
+    case 13: gatherVoxelViews(shape, frame, store, Sky(), over(cells), over(links), over(light), over(lists), i); break;
+    case 14: pickVoxelViews(shape, frame, over(cells), over(light), over(lists), i); break;
+    case 15: mixVoxelViews(shape, frame, store, rays, over(cells), over(light), over(table), over(lists), false, i); break;
+    case 16: mixVoxelViews(shape, frame, store, rays, over(cells), over(light), over(table), over(lists), true, i); break;
+    case 18: sweepVoxelLights(shape, frame, store, over(cells), over(links), over(table), over(lists), i); break;
+    case 19: see(frame, 8u * group.xy + uint2(local.x & 7u, local.x >> 3)); break;
+    default:
+        if (local.x == 0u)
+            readPixels(shape, frame, group.xy);
+        break;
+    }
+}

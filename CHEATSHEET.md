@@ -253,8 +253,14 @@ int BlockUints = 528;                                    // The uints of a regio
 int BrickUints = 37;                                     // The uints of a brick, as the Slang VoxelBrickUints
 int RecordUints = 2;                                     // The uints of a record, as the Slang VoxelRecordUints
 int HeldUints = 33;                                      // The uints the store keeps of each entry's pages, as the Slang HeldUints
-int PageBricks = 16;                                     // The bricks of a page, as the Slang BrickPage
-int PageRecords = 256;                                   // The records of a page, as the Slang RecordPage
+int CutUints = 12;                                       // The uints of a triangle that reaches a brick, as the Slang CutUints
+int PairUints = 3;                                       // The uints of a triangle in a brick, as the Slang PairUints
+int PieceUints = 5;                                      // The uints of a triangle in a cell, as the Slang PieceUints
+int CellUints = 32;                                      // The uints of a filled cell while a batch works on it, as the Slang CellUints
+int FullUints = 279;                                     // The uints of a cell of more than two ways, as the Slang FullUints
+int ListUints = 2;                                       // The uints of a filled brick in the batch's list, as the Slang ListUints
+int PageBricks = 16;                                     // The bricks of a page, as the Slang PageBricks
+int PageRecords = 256;                                   // The records of a page, as the Slang PageRecords
 int MostGroups = 65535;                                  // The groups a dispatch holds along an axis on the least device, which bounds the pools whose passes run in groups of 64 threads
 VoxelStoreShape();
 int Levels { get; init; }                                // The count of levels, 7 by default
@@ -282,7 +288,7 @@ int LevelAt = 16;                                        // The uint of a batch 
 int LevelUints = 12;                                     // The uints of a level's row, as the Slang LevelUints
 int RegionUints = 48;                                    // The uints of a region's row, as the Slang RegionUints
 int RefusedAt = 5;                                       // The uint of a region's row that says which pools refused it, as the Slang RegionRefused
-int TouchedUints = 16;                                   // The uints that keep which bricks of a region a batch's triangles touch, a bit a brick
+int TouchedUints = 16;                                   // The uints that keep which bricks of a region a batch's triangles touch, a bit a brick, as the Slang TouchedUints
 int CountUints = 28;                                     // The uints of the counts, four for each kind a pass goes over
 int ChunkTriangles = 64;                                 // The triangles of a chunk, one group of Cut
 VoxelBatch(VoxelStoreShape shape);
@@ -338,4 +344,58 @@ Fulls = 16,                                              // Fulls
 Blocks = 32,                                             // Blocks
 Bricks = 64,                                             // BrickPages
 Records = 128,                                           // RecordPages
+
+record VoxelLightShape                                   // The sizes of the light kept in the voxel store's cells, of its pool and of a frame's lists, as rc_voxel_light.slang lays them out, with the dispatches of a frame
+int CellUints = 8;                                       // The uints of a cell, as the Slang CellUints
+int ViewLinks = 64;                                      // The links a cell the pixels read has room for, as the Slang ViewLinks
+int EndLinks = 16;                                       // The links an end has room for, as the Slang EndLinks
+int Lamps = 4;                                           // The lamps whose light the bounces take, as the Slang VoxelLamps
+int LookClaims = 384;                                    // The uints a group of the pixels' pass shares as atomics, as the Slang VoxelLookClaims
+int LookNotes = 1536;                                    // The uints a group of the pixels' pass shares beside them, as the Slang VoxelLookNotes
+VoxelLightShape();
+int ViewCells { get; init; }                             // The cells the pixels read, 98,304 by default
+int EndCells { get; init; }                              // The cells the links end in, 196,608 by default
+int Rays { get; init; }                                  // The most rays a frame sends, 16,384 by default, in the frames after the eye jumped
+int Asks { get; init; }                                  // The most cells a frame's pixels ask for, 65,536 by default, an even count no less than Rays
+int TableSlots { get; }                                  // The slots of the table that finds a cell, the least power of two that leaves half of them free with the pool full
+IReadOnlyDictionary<string, long> Bytes { get; }         // The bytes of each buffer, by the name the passes give it
+string? Fault { get; }                                   // Why the shape cannot be laid out, or null where it can
+IReadOnlyList<VoxelLightStep> Steps(int width, int height);  // The dispatches of a frame in order, for a picture of a width and a height
+
+record VoxelLightSettings                                // The settings of the light kept in the voxel store's cells, which an engine writes into the Slang VoxelLightFrame, each at the default the module's tests read it at
+VoxelLightSettings();
+float CellPixels { get; init; }                          // How many pixels wide a cell the pixels read is at least, 8 by default, by the pixels of a picture 720 lines tall, so a taller picture keeps the same cells
+float EndPixels { get; init; }                           // How many of those pixels wide an end is at least, 16 by default
+float Band { get; init; }                                // The part of a level's reach over which a pixel mixes in the next level's light, 0.2 by default
+float Kept { get; init; }                                // The part of the ends' pool kept for the links of the cells the pixels read, 0.25 by default
+float Noises { get; init; }                              // How many times what chance explains two cells beside one another may differ and still mix, 2 by default
+int JumpAsks { get; init; }                              // The asks of a frame past which the eye counts as having jumped, 16,384 by default
+int JumpFrames { get; init; }                            // The frames after a jump that send all of Rays, 8 by default
+
+enum VoxelLightPass                                      // The passes of the light kept in the voxel store's cells, in the order of a frame, each a function of rc_voxel_light.slang
+Turn = 0,                                                // turnVoxelLight, one thread
+Claim = 1,                                               // claimVoxelLights, over the round's asks
+Make = 2,                                                // makeVoxelLights, over the round's asks
+Tie = 3,                                                 // tieVoxelLights, over the round's asks
+Want = 4,                                                // wantVoxelLinks, over the pool
+Cut = 5,                                                 // cutVoxelLinks, one thread
+Send = 6,                                                // sendVoxelLinks, over the pool
+Cast = 7,                                                // castVoxelLinks, over the frame's rays
+Shade = 8,                                               // shadeVoxelEnds, over the places the lamps are asked from
+ListEnds = 9,                                            // listVoxelEnds, over the ends
+LightEnds = 10,                                          // lightVoxelEnds with second false, over the ends listed
+LightEndsAgain = 11,                                     // lightVoxelEnds with second true, over the ends listed
+ListViews = 12,                                          // listVoxelViews, over the view's cells
+Gather = 13,                                             // gatherVoxelViews, over the view's cells listed
+Pick = 14,                                               // pickVoxelViews, over the view's cells
+MixWide = 15,                                            // mixVoxelViews with fine false, over the wide cells picked
+MixFine = 16,                                            // mixVoxelViews with fine true, over the fine cells picked
+Pixels = 17,                                             // clearVoxelLooks, noteVoxelPixel, loadVoxelLooks and lightVoxelPixel with a barrier on the group's memory after each, over the picture in groups of 8 by 8 pixels
+Sweep = 18,                                              // sweepVoxelLights, over a fourth of the pool and the table
+
+record struct VoxelLightStep                             // A dispatch of a frame of the light
+VoxelLightStep(VoxelLightPass Pass, int GroupsX, int GroupsY);
+VoxelLightPass Pass { get; init; }                       // The pass it runs
+int GroupsX { get; init; }                               // The groups along x
+int GroupsY { get; init; }                               // The groups along y, 1 but for the picture's
 ```

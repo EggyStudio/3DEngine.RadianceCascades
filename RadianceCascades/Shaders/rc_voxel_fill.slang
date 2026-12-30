@@ -26,33 +26,6 @@ module rc_voxel_fill;
 __exported import rc_voxel_store;
 import rc_octahedron;
 
-// A buffer of uints a pass reads.
-public interface IVoxelReads
-{
-    // The uint at index.
-    uint load(uint index);
-}
-
-// A buffer of uints a pass writes, each uint by one thread.
-public interface IVoxelWrites : IVoxelReads
-{
-    // Writes value to the uint at index.
-    void store(uint index, uint value);
-}
-
-// A buffer of uints whose threads change the same uint, which an engine keeps as atomics.
-public interface IVoxelAtomics : IVoxelWrites
-{
-    // Adds value to the uint at index and gives what it held before.
-    uint add(uint index, uint value);
-
-    // Sets the bits of value in the uint at index.
-    void join(uint index, uint value);
-
-    // Keeps the greater of the uint at index and value.
-    void most(uint index, uint value);
-}
-
 // A buffer of uints a pass clears by 16 bytes at a time, an engine's buffer of the cells bound as
 // uint4 for that pass.
 public interface IVoxelRows
@@ -210,11 +183,17 @@ static const uint FullCell = 22u;
 static const uint FullVotes = 23u;
 static const uint FullUints = 279u;
 
+// A filled brick in the batch's list, its number, then its region with its slot above.
+static const uint ListUints = 2u;
+
+// The uints that keep which bricks of a region the batch's triangles touch, a bit a brick.
+static const uint TouchedUints = 16u;
+
 // The bricks and the records of a page, and the uints of a region's own row in the store, one more
 // than its block with a bit above for each eighth that is in, and for each eighth its first page
 // of bricks, their count, its first page of records and their count.
-static const uint BrickPage = 16u;
-static const uint RecordPage = 256u;
+static const uint PageBricks = 16u;
+static const uint PageRecords = 256u;
 static const uint HeldUints = 33u;
 static const uint HeldBlock = 0xFFFFFFu;
 
@@ -502,7 +481,7 @@ public void cutVoxelTriangles<B : IVoxelReads, H : IVoxelReads, T : IVoxelTriang
                 }
                 pairs.store(PairUints * pair, mine);
                 pairs.store(PairUints * pair + 1u, region << 9 | brick);
-                touched.join(16u * region + (brick >> 5), 1u << (brick & 31u));
+                touched.join(TouchedUints * region + (brick >> 5), 1u << (brick & 31u));
             }
         }
 }
@@ -604,7 +583,7 @@ public void openVoxelRegions<B : IVoxelReads, R : IVoxelWrites, M : IVoxelReads,
         {
             uint own = 0u;
             for (uint step = 0u; step < 4u; step++)
-                own += countbits(touched.load(16u * r + maskAt(e, step)) & halfOf(e));
+                own += countbits(touched.load(TouchedUints * r + maskAt(e, step)) & halfOf(e));
             regions.store(eighthAt(r, e, EighthMany), own);
             bricks += own;
         }
@@ -630,9 +609,9 @@ public void openVoxelRegions<B : IVoxelReads, R : IVoxelWrites, M : IVoxelReads,
             for (uint step = 0u; step < 4u; step++)
             {
                 uint w = maskAt(e, step), at = VoxelBlockUints * (block - 1u) + w;
-                blocks.store(at, blocks.load(at) & ~halfOf(e) | touched.load(16u * r + w) & halfOf(e));
+                blocks.store(at, blocks.load(at) & ~halfOf(e) | touched.load(TouchedUints * r + w) & halfOf(e));
             }
-            uint own = regions.load(eighthAt(r, e, EighthMany)), n = (own + BrickPage - 1u) / BrickPage;
+            uint own = regions.load(eighthAt(r, e, EighthMany)), n = (own + PageBricks - 1u) / PageBricks;
             if (own == 0u)
                 continue;
             uint first = takePages(pages, batch.load(BatchBrickAt), batch.load(BatchBrickPageUints), n, from.bricks);
@@ -643,7 +622,7 @@ public void openVoxelRegions<B : IVoxelReads, R : IVoxelWrites, M : IVoxelReads,
             }
             held.store(HeldUints * entry + 1u + 4u * e, first);
             held.store(HeldUints * entry + 2u + 4u * e, n);
-            regions.store(eighthAt(r, e, EighthFirst), first * BrickPage);
+            regions.store(eighthAt(r, e, EighthFirst), first * PageBricks);
         }
         if (refused != 0u)
         {
@@ -675,20 +654,20 @@ public void layVoxelSlots<B : IVoxelReads, R : IVoxelReads, M : IVoxelReads, C :
     if (block == None)
         return;
     uint e = eighthOf(b), at = VoxelBlockUints * block + 16u + b;
-    if ((regions.load(regionAt(r, RegionAsked)) >> e & 1u) != 0u && (touched.load(16u * r + (b >> 5)) >> (b & 31u) & 1u) != 0u)
+    if ((regions.load(regionAt(r, RegionAsked)) >> e & 1u) != 0u && (touched.load(TouchedUints * r + (b >> 5)) >> (b & 31u) & 1u) != 0u)
     {
         // The bricks of the eighth before this one, by the bits that are set.
-        uint step = b >> 6 & 3u, before = countbits(touched.load(16u * r + maskAt(e, step)) & halfOf(e) & ((1u << (b & 31u)) - 1u));
+        uint step = b >> 6 & 3u, before = countbits(touched.load(TouchedUints * r + maskAt(e, step)) & halfOf(e) & ((1u << (b & 31u)) - 1u));
         for (uint s = 0u; s < step; s++)
-            before += countbits(touched.load(16u * r + maskAt(e, s)) & halfOf(e));
+            before += countbits(touched.load(TouchedUints * r + maskAt(e, s)) & halfOf(e));
         uint brick = regions.load(eighthAt(r, e, EighthFirst)) + before;
         blocks.store(at, VoxelStands | brick);
         for (uint k = 0u; k < VoxelBrickUints; k++)
             bricks.store(VoxelBrickUints * brick + k, 0u);
         uint n = counts.add(CountBricks, 1u);
         counts.most(CountBricks + 1u, groupsOf(n + 1u));
-        list.store(2u * n, brick);
-        list.store(2u * n + 1u, r | b << 16);
+        list.store(ListUints * n, brick);
+        list.store(ListUints * n + 1u, r | b << 16);
         return;
     }
     if ((blocks.load(VoxelBlockUints * block + (b >> 5)) >> (b & 31u) & 1u) != 0u)
@@ -808,7 +787,7 @@ public void rankVoxelCells<B : IVoxelReads, R : IVoxelAtomics, C : IVoxelAtomics
 {
     if (thread >= counts.load(CountBricks))
         return;
-    uint brick = list.load(2u * thread), of = list.load(2u * thread + 1u), first = VoxelBrickUints * brick, many = 0u, base;
+    uint brick = list.load(ListUints * thread), of = list.load(ListUints * thread + 1u), first = VoxelBrickUints * brick, many = 0u, base;
     for (uint g = 0u; g < 8u; g++)
     {
         uint at = first + VoxelBefore + (g >> 1);
@@ -1381,14 +1360,14 @@ public void seatVoxelRegions<B : IVoxelReads, R : IVoxelWrites, D : IVoxelWrites
             bricks += held.load(at + 1u);
             if ((asked >> e & 1u) == 0u || records == 0u)
                 continue;
-            uint n = (records + RecordPage - 1u) / RecordPage;
+            uint n = (records + PageRecords - 1u) / PageRecords;
             uint first = takePages(pages, batch.load(BatchRecordAt), batch.load(BatchRecordPageUints), n, from.records);
             refused = first == None;
             if (refused)
                 break;
             held.store(at + 2u, first);
             held.store(at + 3u, n);
-            regions.store(eighthAt(r, e, EighthRecord), first * RecordPage);
+            regions.store(eighthAt(r, e, EighthRecord), first * PageRecords);
         }
         if (refused)
         {
@@ -1415,7 +1394,7 @@ public void shareVoxelRecords<R : IVoxelAtomics, C : IVoxelReads, I : IVoxelRead
 {
     if (thread >= counts.load(CountBricks))
         return;
-    uint first = VoxelBrickUints * list.load(2u * thread), of = list.load(2u * thread + 1u), r = of & 0xFFFFu, e = eighthOf(of >> 16), many = 0u;
+    uint first = VoxelBrickUints * list.load(ListUints * thread), of = list.load(ListUints * thread + 1u), r = of & 0xFFFFu, e = eighthOf(of >> 16), many = 0u;
     if (regions.load(regionAt(r, RegionRefused)) != 0u)
         return;
     for (uint g = 0u; g < 8u; g++)

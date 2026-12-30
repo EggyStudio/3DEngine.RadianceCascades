@@ -68,8 +68,50 @@ public struct VoxelLevel
     public uint top;
 };
 
-// The store as a ray reads it, over buffers an engine binds for reading alone.
-public interface IVoxelStore
+// A buffer of uints a pass reads.
+public interface IVoxelReads
+{
+    // The uint at index.
+    uint load(uint index);
+}
+
+// A buffer of uints a pass writes, each uint by one thread.
+public interface IVoxelWrites : IVoxelReads
+{
+    // Writes value to the uint at index.
+    void store(uint index, uint value);
+}
+
+// A buffer of uints whose threads change the same uint, which an engine keeps as atomics.
+public interface IVoxelAtomics : IVoxelWrites
+{
+    // Adds value to the uint at index and gives what it held before.
+    uint add(uint index, uint value);
+
+    // Sets the bits of value in the uint at index.
+    void join(uint index, uint value);
+
+    // Keeps the greater of the uint at index and value.
+    void most(uint index, uint value);
+}
+
+// A buffer of uints whose threads also claim a uint before one another.
+public interface IVoxelClaims : IVoxelAtomics
+{
+    // Keeps the lesser of the uint at index and value.
+    void least(uint index, uint value);
+
+    // Writes value to the uint at index and gives what it held before.
+    uint put(uint index, uint value);
+
+    // Writes desired to the uint at index where it holds expected and gives what it held before.
+    // WGSL's and Metal's swap may give expected and write nothing, so a pass that claims by it
+    // loads the uint again.
+    uint swap(uint index, uint expected, uint desired);
+}
+
+// The boxes of the store's levels, which an engine gives from its constants.
+public interface IVoxelLevels
 {
     // The count of levels, and the cells a side of each.
     uint levels();
@@ -77,7 +119,11 @@ public interface IVoxelStore
 
     // The level at an index, the finest at 0.
     VoxelLevel levelAt(uint level);
+}
 
+// The store as a ray reads it, over buffers an engine binds for reading alone.
+public interface IVoxelStore : IVoxelLevels
+{
     // A region's entry, its block with the highest bit set, or how many empty regions lie all
     // round an empty one.
     uint topAt(uint index);

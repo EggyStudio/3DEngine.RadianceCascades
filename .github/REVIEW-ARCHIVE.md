@@ -5,6 +5,87 @@ under its size.
 
 ## Items done
 
+91. **A store of the scene's filled voxels, for the rays.** Done at `dee6989a`, pushed on
+    2026-12-30, its run green on every job. Its commit holds the store, the walk and the fill in 19
+    passes, and what moves is item 118. Written on 2026-12-25 from Decision 14, and by Decision 15
+    with a reach of about 1,000. The field's cells double in width with each cascade, so a ray that
+    lands far from the eye meets a rough shape. A store of the filled cells alone holds fine cells
+    much farther out and is fixed in the world, so the eye's motion changes no cell. Its earlier
+    wordings stand in REVIEW-ARCHIVE.md under Earlier wordings.
+
+    The form is settled on 2026-12-29 by its counts. Boxes of 512 cells a side about the eye, seven
+    levels of cells from 1/16 to 4, each moved by whole regions of 64 cells and holding the whole of
+    its box; the level is taken by place. Bricks of 8 cells a side with a bit a cell. A filled cell
+    keeps one or two planes, faces within 45 degrees being one, each with the light of both its
+    sides, 16 bytes a plane. A cell of one plane met from both sides that a free edge passes, an
+    edge no other triangle of its mesh shares, lets a ray by at the share its faces leave open, as a
+    leaf's or a fence's. A cell of more ways is full, and lets a ray pass by its share only between
+    the sides its one open space reaches; at cells of 4 it is solid. The open space is found in 8
+    parts a side, in 4 for the moving cells of 1/16 and 1/8. A ray that starts at a face in a full
+    cell starts out of it along the face's normal, no farther than two cells, and passes no plane
+    near its start but its own, within 45 degrees. A ray past the last level takes the sky by its
+    way, or going down the light of the ground there.
+
+    It holds 64 MB for Sponza and 139 for hills with 368 houses and 7,560 trees. A weak machine
+    takes 384 cells and six levels from 1/8, 18 and 62.5 MB, and reaches 640. In 500,000 rays the
+    worst of the closed rooms lets out 9 at most up to cells of 1/4, 211 at 1/2 and 675 at 1,
+    against bars of 50, 1,000 and 1,000. The drum of thin walls cut by the edge between cells of 1/2
+    and 1 lets out 1,536, which is taken, since that edge lies over 100 from the eye. Of the rays of
+    16 to 64, 14.5% end over 0.5 too early in the wide scene and 2.0% in Sponza, where a host's
+    field ends 36.1% of the wide scene's so. Trees end most of them. A ray takes about as many
+    instructions as one through the field on a processor.
+
+    The walk is settled. A host timed it on 2026-12-29 at 3.00 ms a million rays in Sponza in a
+    frame's order, where its field's march takes 2.72 in the same run and rays of the device's own
+    0.62, and at 5.02 in the wide scene. The kernel to bring into the module is the one in
+    `pack/straight`, which goes by the inverse's sign in all four places, since a way of exactly 0
+    on an axis stepped sideways in every pack before it. It gives back the place it met, since a
+    start moved out of a full cell shifts the length along the ray. No second pass is built for the
+    longest rays.
+
+    The fill is written as 19 kernels and settled for still things. A host timed it on 2026-12-29.
+    All of Sponza, 38.4 million pieces, takes 184 ms, and the time follows the pieces at about 7.4
+    ms a million. Every region and slot is the one the processor's fill leaves, and of a million
+    rays 0.11% end elsewhere by over half a percent of their length. A level's regions under the
+    next finer level's box are left out but for a rim one finer region wide, since neither the walk
+    nor the light reads them.
+
+    Then it filled live as an eye walked at 4 units a second. In Sponza it takes 0.10 ms a frame,
+    1.27 at the longest, and in a street of many small things 0.36 and 8.5. Four frames in five fill
+    nothing. From nothing the two stand after 68 and 125 ms of the device's time, and hold 52 and
+    125 MB. At nine stops no hole and no stale cell was found.
+
+    Its commit into the module waits for item 111's kernels and brings these with it. One batch over
+    several levels, since a batch costs a host 0.8 ms before its pieces and 0.7 for each 100,000 of
+    them, and a frame of the street holds up to three. Then a least step finer than a region, since
+    single regions there hold 530,000 pieces and take 4.9 ms alone, which is the longest frame under
+    a cap of 250,000. A region's position and its place in fields of their own, for a region given a
+    place outside its level's 512 comes out empty and says nothing, with a row that fails then. The
+    pools' sizes as settings, 40,960 pages of records and 655,360 cells a batch at first, and which
+    region a full pool refused told to the host. The steps of a level with nothing to do left out,
+    the thread that `close` waits on cut shorter, and the host's four trial mends, `wipe` by 16
+    bytes, `rank` over the set bits and `shut` by columns or over a list. Beside the walk's random
+    rays stand rays along each axis and in each plane of two axes.
+
+    And the colors. A triangle's corner colors are taken to linear light before they are summed, and
+    the light takes a record's code to linear light. A copy's own light is written to the record's 8
+    bits for it, which nothing fills yet, so that an end on a lamp's shade sends it.
+
+    And leaves cut out of a card, tried by a host on 2026-12-29. A copy brings the part of its
+    picture that stands, one number. The fill counts how often faces cover a cell, and each stops a
+    ray by that part. The walk stops a ray in a cell passed by chance by the length it runs through
+    it, and a second plane has its share read as the first has. Of 100,000 rays from a tree's leaves
+    close up 4.5% leave it for 5.1% by its triangles, where solid cards let 0.6% go, and a bush
+    reads 10.7% for 9.8%. From cells of the wider levels too many leave, up to ten times at the
+    farthest, which is left so. The walk is 1 to 4% slower with it from two scenes' faces and 8 at
+    most, the fill 8% on cubes with nothing cut and no slower in a whole scene. It comes in with
+    this commit, from the patch and its page in `i91/leaves` of the kept folder, with a row that
+    cuts a card, which the pack's own cases have none of. The step that lifts a ray's start off its
+    face stays.
+
+    The fill reads no alpha, so leaves cut out of a card stand solid and darken what lies under a
+    tree. That is a question of its own after item 111's light.
+
 110. **Probes that stand unasked after 100,000 frames.** Done at `23124259`, pushed on 2026-12-29,
     its run green on every job. Written on 2026-12-28 from item 106's readings. With its first frame
     at 100,000 the store fails SplitStill's check that no probe stands unasked. At an engine's 9
@@ -12721,6 +12802,13 @@ The order set on 2026-10-31 for the six modules, this one holding the cascades' 
     next, then item 98, item 92, item 68 and item 91.
 
 ## Earlier wordings
+
+The head up to 2026-12-30:
+
+Reviewed up to `23124259`, item 110's frame count after item 109's coarse pools at `14b6ba94`,
+pushed on 2026-12-29, their run green on every job. An engine may go to it, and runs
+`takeSeenProbes` after `askSeenProbes` and gathers where no finest probe stands. The heads before
+this one stand in REVIEW-ARCHIVE.md under Earlier wordings.
 
 Item 116, closed on 2026-12-29:
 

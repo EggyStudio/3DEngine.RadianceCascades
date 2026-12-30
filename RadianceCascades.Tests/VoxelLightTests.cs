@@ -1,0 +1,442 @@
+using System.Numerics;
+using System.Reflection;
+using System.Text.RegularExpressions;
+using Xunit;
+using Xunit.Abstractions;
+
+namespace RadianceCascades.Tests;
+
+/// <summary>
+/// The light kept in the voxel store's cells, on the CPU, against paths traced over the triangles
+/// the store was filled from.
+/// </summary>
+public sealed class VoxelLightTests(ITestOutputHelper output)
+{
+    private const int Width = 160, Height = 90;
+
+    // Off the store's cells, so no wall lies on a face between two of them.
+    private static readonly Vector3 Off = new(0.6f, 0.4f, 0.9f);
+
+    // Grays that give back a half and four fifths of the light.
+    private const uint Half = 0xBCBCBC, Bright = 0xE7E7E7;
+
+    private static readonly VoxelLightShape Small = new() { ViewCells = 16_384, EndCells = 16_384, Rays = 16_384, Asks = 16_384 };
+
+    private sealed record Scene(VoxelScene Triangles, Vector3 Eye, Vector3 Way)
+    {
+        internal VoxelLightOnCpu.Lamp? Lamp { get; init; }
+
+        internal Vector3 Sky { get; init; }
+
+        internal bool Bent { get; init; }
+
+        // The part of the picture the light is read in, by the place a pixel sees.
+        internal Func<Vector3, bool> Reads { get; init; } = _ => true;
+    }
+
+    private static Scene Closed(uint color, bool bent = false) =>
+        new(new VoxelScene().Add(VoxelScene.Room(Off + new Vector3(0, 2.5f, 0), new(4, 2.5f, 4), 0.2f, Quaternion.Identity, color)), Off + new Vector3(-3, 1.7f, -3), new(0.7f, 0, 0.7f))
+        {
+            Lamp = new(Off + new Vector3(1.5f, 3.5f, -1), new(20)), Bent = bent,
+        };
+
+    // Two rooms with a wall between them, which a doorway of 1 by 2.2 opens or nothing does. The
+    // lamp stands in one and the eye in the other.
+    private static Scene Rooms(bool door)
+    {
+        var scene = new VoxelScene().Add(VoxelScene.Room(Off + new Vector3(0, 2, 0), new(6, 2, 3), 0.2f, Quaternion.Identity, Half));
+        IEnumerable<VoxelScene.Triangle> Wall(Vector3 from, Vector3 to) => VoxelScene.Box(Off + (from + to) / 2, (to - from) / 2, Quaternion.Identity, color: Half);
+        if (door)
+            scene.Add(Wall(new(-0.1f, 0, -3), new(0.1f, 4, -0.5f))).Add(Wall(new(-0.1f, 0, 0.5f), new(0.1f, 4, 3))).Add(Wall(new(-0.1f, 2.2f, -0.5f), new(0.1f, 4, 0.5f)));
+        else
+            scene.Add(Wall(new(-0.1f, 0, -3), new(0.1f, 4, 3)));
+        return new(scene, Off + new Vector3(5, 1.7f, -2), new(-0.9f, 0, 0.35f))
+        {
+            Lamp = new(Off + new Vector3(-3, 3, 1), new(20)), Reads = p => p.X > Off.X + 0.2f,
+        };
+    }
+
+    // A floor and a block on it under a sky of one light.
+    private static Scene Yard() =>
+        new(new VoxelScene().Add(VoxelScene.Box(Off - new Vector3(0, 0.1f, 0), new(9, 0.1f, 9), Quaternion.Identity, color: Half))
+            .Add(VoxelScene.Box(Off + new Vector3(1, 1, 1), new(0.8f, 1, 0.8f), Quaternion.CreateFromAxisAngle(Vector3.UnitY, 0.4f), color: Half)),
+            Off + new Vector3(-3, 2, -3), new(0.7f, -0.35f, 0.7f)) { Sky = Vector3.One };
+
+    // The store of a scene, of cells 1/16 wide and as far as its rays go.
+    private static (VoxelStoreOnCpu Store, List<(Vector3, float)> Levels) Filled(Scene scene)
+    {
+        const int levels = 6;
+        var sizes = new VoxelStoreShape
+        {
+            Levels = levels, Side = 256, Finest = 1f / 16f, Blocks = 256, BrickPages = 2_048, RecordPages = 4_096, Regions = 64,
+            Cuts = 20_000, Pairs = 300_000, Pieces = 1_000_000, Cells = 400_000, Fulls = 32_768,
+        };
+        var (store, placed) = (new VoxelStoreOnCpu(sizes), new List<(Vector3, float)>());
+        for (int l = 0; l < levels; l++)
+        {
+            placed.Add((new Vector3(-sizes.Side / 2 * sizes.CellOf(l)), sizes.CellOf(l)));
+            var batch = new VoxelBatch(sizes);
+            int row = batch.AddLevel(placed[l].Item2, placed[l].Item1, l * sizes.LevelRegions);
+            for (int place = 0; place < sizes.LevelRegions; place++)
+                batch.AddRegion(row, place);
+            scene.Triangles.AddTo(batch, row);
+            Assert.Empty(VoxelBatch.Refused(store.Fill(batch, scene.Triangles)));
+        }
+        return (store, placed);
+    }
+
+    private static VoxelLightOnCpu Lit(Scene scene, (VoxelStoreOnCpu Store, List<(Vector3, float)> Levels) filled, uint draw = 0, VoxelLightShape? shape = null)
+    {
+        var light = new VoxelLightOnCpu(filled.Store, filled.Levels, shape ?? Small, Width, Height)
+        {
+            Draw = draw, Bent = scene.Bent, Sky = scene.Sky, Settings = new() { JumpAsks = 512, JumpFrames = 64 },
+        };
+        if (scene.Lamp is { } lamp)
+            light.Lamps.Add(lamp);
+        light.Look(scene.Eye, scene.Way);
+        return light;
+    }
+
+    private static uint Rays(VoxelLightOnCpu light) => light.Lists[4];
+
+    private static bool Reads(VoxelLightOnCpu light) => light.Lists[12] != 0;
+
+    // Runs frames until the light rests, no ray sent and no link read, and gives their count.
+    private static int Settle(VoxelLightOnCpu light, VoxelStoreOnCpu.Order order = VoxelStoreOnCpu.Order.Rising)
+    {
+        int frames = 0;
+        do
+        {
+            light.Frame(order: order);
+            Assert.True(++frames < 160, "The light does not come to rest in 160 frames.");
+        }
+        while (frames < 3 || Reads(light));
+        Assert.Equal(0u, Rays(light));
+        return frames;
+    }
+
+    private static float Mean(VoxelLightOnCpu light, Scene scene)
+    {
+        var (sum, count) = (0.0, 0);
+        for (int y = 0; y < Height; y++)
+            for (int x = 0; x < Width; x++)
+                if (light.Place(x, y) is { } place && scene.Reads(place))
+                    (sum, count) = (sum + light.Read(x, y).Y, count + 1);
+        return (float)(sum / count);
+    }
+
+    // The pixels that see a face and find no light on it.
+    private static int Dark(VoxelLightOnCpu light) =>
+        Enumerable.Range(0, Width * Height).Count(i => light.Place(i % Width, i / Width) is not null && light.Read(i % Width, i / Width) == Vector3.Zero);
+
+    private static float Linear(uint color)
+    {
+        float c = (color & 255) / 255f;
+        return c <= 0.04045f ? c / 12.92f : MathF.Pow((c + 0.055f) / 1.055f, 2.4f);
+    }
+
+    private static Vector3 Around(Vector3 n, float u, float v)
+    {
+        var a = Vector3.Normalize(Vector3.Cross(n, MathF.Abs(n.X) > 0.5f ? Vector3.UnitY : Vector3.UnitX));
+        float r = MathF.Sqrt(u), t = MathF.Tau * v;
+        return Vector3.Normalize(a * (r * MathF.Cos(t)) + Vector3.Cross(n, a) * (r * MathF.Sin(t)) + n * MathF.Sqrt(1 - u));
+    }
+
+    // The bend of voxel_light_cpu.slang's normal map.
+    private static Vector3 Waves(Vector3 p, Vector3 n)
+    {
+        var u = Vector3.Normalize(Vector3.Cross(n, MathF.Abs(n.X) > 0.5f ? Vector3.UnitY : Vector3.UnitX));
+        return Vector3.Normalize(n + u * (0.5f * MathF.Sin(p.X * 9 + p.Y * 5)) + Vector3.Cross(n, u) * (0.5f * MathF.Sin(p.Z * 8 - p.Y * 7)));
+    }
+
+    // The light about a way at a place of a face, over pi, by paths over the triangles, without
+    // what the lamp gives the place itself. A path below the face starts on the face's own light.
+    private static float Traced(Scene scene, Vector3 place, Vector3 face, Vector3 way, int paths, Random random)
+    {
+        float Lamp(Vector3 p, Vector3 n)
+        {
+            if (scene.Lamp is not { } lamp)
+                return 0;
+            var to = lamp.Place - p;
+            float far = to.Length(), c = Vector3.Dot(n, to) / far;
+            return c > 0 && scene.Triangles.Traced(p, to / far).T >= far - 1e-3f ? lamp.Light.Y * c / (MathF.PI * far * far) : 0;
+        }
+        double sum = 0;
+        int side = (int)MathF.Sqrt(paths);
+        for (int i = 0; i < side * side; i++)
+        {
+            var (from, n, left) = (place + face * 1e-3f, face, 1f);
+            var w = Around(way, (i % side + random.NextSingle()) / side, (i / side + random.NextSingle()) / side);
+            if (Vector3.Dot(w, face) <= 0)
+            {
+                left = Linear(scene.Triangles.Triangles[0].ColorA);
+                sum += left * Lamp(from, face);
+                w = Around(face, random.NextSingle(), random.NextSingle());
+            }
+            for (int bounce = 0; bounce < 24; bounce++)
+            {
+                var (t, met) = scene.Triangles.Traced(from, w);
+                if (met < 0)
+                {
+                    sum += left * scene.Sky.Y;
+                    break;
+                }
+                var s = scene.Triangles.Triangles[met];
+                n = Vector3.Normalize(Vector3.Cross(s.B - s.A, s.C - s.A));
+                n = Vector3.Dot(n, w) > 0 ? -n : n;
+                from += w * t + n * 1e-3f;
+                left *= Linear(s.ColorA);
+                sum += left * Lamp(from, n);
+                float stays = MathF.Min(0.95f, left * 2);
+                if (bounce > 1 && random.NextSingle() > stays)
+                    break;
+                left /= bounce > 1 ? stays : 1;
+                w = Around(n, random.NextSingle(), random.NextSingle());
+            }
+        }
+        return (float)(sum / (side * side));
+    }
+
+    private sealed record Place(int X, int Y, float Light, int Part);
+
+    // Places of the picture with their traced light, each in a part of its wall 2 units wide.
+    private static List<Place> Places(Scene scene, VoxelLightOnCpu light, int count, int paths = 256)
+    {
+        var random = new Random(5);
+        var (places, parts) = (new List<Place>(), new Dictionary<(int, int, int, int), int>());
+        for (int tries = 0; places.Count < count && tries < 20 * count; tries++)
+        {
+            int x = random.Next(Width), y = random.Next(Height);
+            if (light.Place(x, y) is not { } seen || !scene.Reads(seen))
+                continue;
+            var way = Vector3.Normalize(seen - scene.Eye);
+            var (t, met) = scene.Triangles.Traced(scene.Eye, way);
+            if (met < 0)
+                continue;
+            var s = scene.Triangles.Triangles[met];
+            var n = Vector3.Normalize(Vector3.Cross(s.B - s.A, s.C - s.A));
+            n = Vector3.Dot(n, way) > 0 ? -n : n;
+            var place = scene.Eye + way * t;
+            var q = place - Off;
+            int axis = MathF.Abs(n.X) > 0.7f ? 0 : MathF.Abs(n.Y) > 0.7f ? 1 : 2;
+            int At(int a) => a == axis ? (n[a] > 0 ? 100 : 101) + (int)MathF.Floor(q[a]) * 2 : (int)MathF.Floor(q[a] / 2);
+            var part = (axis, At(0), At(1), At(2));
+            parts.TryAdd(part, parts.Count);
+            places.Add(new(x, y, Traced(scene, place, n, scene.Bent ? Waves(place, n) : n, paths, random), parts[part]));
+        }
+        Assert.Equal(count, places.Count);
+        return places;
+    }
+
+    // The light the pixels read over the light traced, over all places and in the parts that are
+    // farthest off, of those with 12 places at least.
+    private static (float Mean, float Least, float Most) Over(VoxelLightOnCpu light, List<Place> places)
+    {
+        float Ratio(IEnumerable<Place> of) => of.Sum(p => light.Read(p.X, p.Y).Y) / of.Sum(p => p.Light);
+        var parts = places.GroupBy(p => p.Part).Where(g => g.Count() >= 12).Select(Ratio).ToList();
+        return (Ratio(places), parts.Min(), parts.Max());
+    }
+
+    // The runs a bound is read over, each with rays of its own, two of three with their threads in
+    // another order than the count's.
+    private static IEnumerable<(uint Draw, VoxelStoreOnCpu.Order Order)> Runs =>
+        Enumerable.Range(0, int.Parse(Environment.GetEnvironmentVariable("RC_VOXEL_RUNS") ?? "2")).Select(run => ((uint)run, (VoxelStoreOnCpu.Order)(run % 3)));
+
+    // Holds the settled light to the trace, and what it is in the 15th frame after the eye came.
+    private void Holds(string name, Scene scene, (float Least, float Most) mean, (float Least, float Most) part, (float Least, float Most) early)
+    {
+        var filled = Filled(scene);
+        List<Place>? places = null;
+        foreach (var (draw, order) in Runs)
+        {
+            var light = Lit(scene, filled, draw);
+            places ??= Places(scene, light, 400);
+            for (int frame = 0; frame < 15; frame++)
+                light.Frame(order: order);
+            var soon = Over(light, places);
+            int frames = 15 + Settle(light, order);
+            var (all, least, most) = Over(light, places);
+            output.WriteLine($"{name}, run {draw}, over the trace {all:f3}, its parts {least:f3} to {most:f3}, after 15 frames {soon.Mean:f3}, {soon.Least:f3} to {soon.Most:f3}, at rest after {frames}, {Dark(light)} pixels dark");
+            Assert.InRange(all, mean.Least, mean.Most);
+            Assert.InRange(least, part.Least, part.Most);
+            Assert.InRange(most, part.Least, part.Most);
+            Assert.InRange(soon.Mean, early.Least, early.Most);
+        }
+    }
+
+    [CpuKernelTheory]
+    [InlineData(Half, false)]
+    [InlineData(Bright, false)]
+    [InlineData(Half, true)]
+    [InlineData(Bright, true)]
+    public void A_Closed_Rooms_Light_Is_The_Traced_One(uint color, bool bent) =>
+        Holds($"A room that gives back {Linear(color):f1}{(bent ? " with waves on its walls" : "")}", Closed(color, bent),
+            color == Bright ? (0.93f, 1.02f) : (0.95f, 1.03f), color == Bright ? (0.90f, 1.06f) : (0.90f, 1.07f), color == Bright ? (0.91f, 1.01f) : (0.94f, 1.03f));
+
+    [CpuKernelFact]
+    public void A_Room_Lit_Through_A_Doorway_Has_The_Traced_Light() =>
+        Holds("The room past the doorway", Rooms(true), (0.75f, 1.05f), (0.60f, 1.20f), (0.80f, 1.15f));
+
+    [CpuKernelFact]
+    public void A_Yard_Under_The_Sky_Has_The_Traced_Light_And_Sees_The_Sky()
+    {
+        Holds("The yard", Yard(), (0.99f, 1.01f), (0.98f, 1.02f), (0.99f, 1.01f));
+        var light = Lit(Yard(), Filled(Yard()));
+        Settle(light);
+        // The floor in front of the eye mirrors the sky alone, and the block's sides the floor.
+        var shares = Enumerable.Range(0, Width).Select(x => light.Open(x, Height - 2)).Order().ToList();
+        output.WriteLine($"The sky's share along the mirrored way on the floor before the eye {shares[0]:f3} to {shares[^1]:f3}");
+        Assert.InRange(shares[0], 0.8f, 1);
+    }
+
+    [CpuKernelFact]
+    public void A_Room_With_No_Opening_Takes_Nothing_From_The_Lit_One_Beside_It()
+    {
+        var scene = Rooms(false);
+        var filled = Filled(scene);
+        foreach (var (draw, order) in Runs)
+        {
+            var light = Lit(scene, filled, draw);
+            int frames = Settle(light, order);
+            int lit = Enumerable.Range(0, Width * Height).Count(i => light.Image[i] != 0);
+            float mean = Enumerable.Range(0, Width * Height).Average(i => light.Read(i % Width, i / Width).Y);
+            output.WriteLine($"The dark room, run {draw}, {lit} of {Width * Height} pixels lit after {frames} frames, a mean of {mean:g3}");
+            // A pixel on a cell where the wall meets the ceiling stands within the wall by up to
+            // half the cell, and what it reads comes from the wall's hollow.
+            Assert.InRange(lit, 0, Width * Height / 100);
+            Assert.InRange(mean, 0, 1e-4f);
+        }
+    }
+
+    [CpuKernelFact]
+    public void A_Still_Room_Keeps_Its_Light_To_The_Bit_And_A_Lamp_Switched_Is_Gone_And_Back_In_15_Frames()
+    {
+        var scene = Closed(Bright);
+        var filled = Filled(scene);
+        foreach (var (draw, order) in Runs)
+        {
+            var light = Lit(scene, filled, draw);
+            Settle(light, order);
+            var rests = light.Image.ToArray();
+            for (int frame = 0; frame < 9; frame++)
+            {
+                light.Frame(order: order);
+                Assert.Equal(rests, light.Image);
+            }
+            float before = Mean(light, scene);
+            var said = new List<string>();
+            foreach (bool on in new[] { false, true })
+            {
+                light.Lamps.Clear();
+                if (on)
+                    light.Lamps.Add(scene.Lamp!.Value);
+                float mean = 0;
+                for (int frame = 0; frame < 15; frame++)
+                {
+                    light.Frame(changed: frame == 0, order);
+                    mean = Mean(light, scene);
+                    if (frame % 2 == 0)
+                        said.Add($"{(on ? "on" : "off")} {frame + 1} {mean / before:f4}");
+                }
+                Assert.InRange(mean / before, on ? 0.98 : 0, on ? 1.01 : 0.002);
+            }
+            output.WriteLine($"The lamp switched, run {draw}, over the light before, {string.Join(", ", said)}");
+        }
+    }
+
+    [CpuKernelTheory]
+    [InlineData(1_024, 2_048)]
+    [InlineData(4_096, 512)]
+    public void A_Pool_Too_Small_For_The_Picture_Lights_It_All_The_Same(int views, int ends)
+    {
+        var scene = Closed(Half);
+        var filled = Filled(scene);
+        List<Place>? places = null;
+        foreach (var (draw, order) in Runs)
+        {
+            var light = Lit(scene, filled, draw, Small with { ViewCells = views, EndCells = ends });
+            places ??= Places(scene, light, 400);
+            for (int frame = 0; frame < 60; frame++)
+                light.Frame(order: order);
+            var (all, least, most) = Over(light, places);
+            int dark = Dark(light);
+            output.WriteLine($"{views} cells and {ends} ends, run {draw}, over the trace {all:f3}, its parts {least:f3} to {most:f3}, {dark} of {Width * Height} pixels dark, {light.Lists[9] - light.Lists[8]} and {light.Lists[11] - light.Lists[10]} taken, {Rays(light)} rays");
+            Assert.InRange(all, ends < views ? 0.7f : 0.95f, ends < views ? 1.3f : 1.07f);
+            Assert.InRange(dark, 0, Width * Height / 500);
+        }
+    }
+
+    [CpuKernelFact]
+    public void An_Eye_That_Walks_Sees_The_Light_It_Rests_In()
+    {
+        var scene = Closed(Half);
+        var filled = Filled(scene);
+        foreach (var (draw, order) in Runs)
+        {
+            var light = Lit(scene, filled, draw);
+            for (int frame = 0; frame < 30; frame++)
+                light.Frame(order: order);
+            // Some 3 units a second at 60 frames, for 40 frames.
+            for (int step = 1; step <= 40; step++)
+            {
+                light.Look(scene.Eye + new Vector3(0.05f * step, 0, 0.02f * step), scene.Way);
+                light.Frame(order: order);
+            }
+            float walks = Mean(light, scene);
+            int dark = Dark(light);
+            Settle(light, order);
+            float ratio = walks / Mean(light, scene);
+            output.WriteLine($"The eye walks, run {draw}, over the light once it rests {ratio:f3}, {dark} pixels dark on the way");
+            Assert.InRange(ratio, 0.98f, 1.02f);
+            Assert.InRange(dark, 0, Width * Height / 500);
+        }
+    }
+
+    /// <summary>
+    /// A picture that takes nearly all of the view's pool sends no ray once it is lit, since a wide
+    /// cell a pixel past the reach asked for is kept, and a cell at the edge of the reach is not
+    /// made and let go in turn.
+    /// </summary>
+    [CpuKernelTheory]
+    [InlineData(0u)]
+    [InlineData(1u)]
+    public void A_Pool_Nearly_Full_Sends_No_Ray_Once_The_Picture_Is_Lit(uint draw)
+    {
+        var scene = Closed(Half, true);
+        var light = Lit(scene, Filled(scene), draw, Small with { ViewCells = 8_192 });
+        var sent = new List<string>();
+        for (int frame = 0; frame < 260; frame++)
+        {
+            light.Frame(order: (VoxelStoreOnCpu.Order)(draw % 3));
+            if (frame >= 120 && light.Lists[4] != 0)
+                sent.Add($"{frame}: {light.Lists[4]}");
+        }
+        output.WriteLine($"The pool nearly full, draw {draw}, rays past frame 120 in {sent.Count} frames{string.Concat(sent.Take(12).Select(s => ", " + s))}, {light.Lists[9] - light.Lists[8]} cells of {light.Shape.ViewCells} taken, reach {BitConverter.UInt32BitsToSingle(light.Lists[14]):f2}");
+        Assert.Empty(sent);
+    }
+
+    [Fact]
+    public void Each_Size_The_Library_Shares_With_Its_Slang_Is_The_Same_In_Both()
+    {
+        // Bounds and counts the C# alone works by, which no kernel names.
+        var alone = new[] { "MostGroups", "CountUints", "ChunkTriangles" };
+        foreach (var (type, files) in new (Type, string[])[]
+        {
+            (typeof(VoxelStoreShape), ["rc_voxel_store.slang", "rc_voxel_fill.slang"]), (typeof(VoxelBatch), ["rc_voxel_store.slang", "rc_voxel_fill.slang"]),
+            (typeof(VoxelLightShape), ["rc_voxel_light.slang"]),
+        })
+        {
+            var sizes = new Dictionary<string, long>();
+            foreach (var file in files)
+                foreach (Match size in Regex.Matches(File.ReadAllText(Path.Combine(Repository.Shaders, file)), @"static const u?int (\w+) = (\d+)u?;"))
+                    sizes.Add(size.Groups[1].Value, long.Parse(size.Groups[2].Value));
+            foreach (var field in type.GetFields(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).Where(f => f.IsLiteral && !alone.Contains(f.Name)))
+            {
+                var names = new[] { field.Name, "Voxel" + field.Name, "Batch" + field.Name, field.Name switch { "RefusedAt" => "RegionRefused", "Anew" => "RegionAnew", var name => name } }.Distinct().Where(sizes.ContainsKey).ToList();
+                output.WriteLine($"{type.Name}.{field.Name} {field.GetRawConstantValue()}: {string.Join(", ", names.Select(n => $"{n} {sizes[n]}"))}");
+                Assert.True(names.Count > 0, $"{type.Name}.{field.Name} stands in none of {string.Join(" and ", files)}.");
+                Assert.All(names, n => Assert.Equal(sizes[n], Convert.ToInt64(field.GetRawConstantValue())));
+            }
+        }
+    }
+}

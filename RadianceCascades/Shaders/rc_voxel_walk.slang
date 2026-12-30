@@ -298,7 +298,7 @@ bool fullAt<S : IVoxelStore>(S store, VoxelLevel level, int3 at)
 }
 
 // The finest level whose box holds a place, or the count of levels where none does.
-public uint voxelLevelOf<S : IVoxelStore>(S store, float3 place)
+public uint voxelLevelOf<S : IVoxelLevels>(S store, float3 place)
 {
     uint levels = store.levels();
     for (uint l = 0u; l < levels; l++)
