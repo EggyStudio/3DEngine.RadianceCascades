@@ -1357,10 +1357,12 @@ they meet (`dotnet test RadianceCascades.Tests --filter FullyQualifiedName~Voxel
 `rc_voxel_light.slang` keeps the bounced light of what stands in the voxel store, for an engine that
 draws its picture in its own way and hands each pixel's depth and ways. A pixel sends no ray. It
 reads the four cells about it in its own plane and asks for one that is missing, so the cells follow
-the eye. A cell is one side of a plane in a cell of the store or of a copy. It keeps where its rays
-ended, its links, and reads the light at those ends again in each frame in which anything changes. A
-lamp that goes off is therefore gone from every bounce a few frames later, and a ray is sent once for
-as long as its cell is read.
+the eye. The 64 pixels of a group look each cell up once for all of them, in a table of 128 places. A
+pixel that finds the table full, or in it a cell of another plane alone, looks its cells up by itself
+and asks for its own. A cell is one side of a plane in a cell of the store or of a copy. It keeps
+where its rays ended, its links, and reads the light at those ends again in each frame in which
+anything changes. A lamp that goes off is therefore gone from every bounce a few frames later, and a
+ray is sent once for as long as its cell is read.
 
 A pixel takes the light that bounced onto its surface over π, to be multiplied by its color, and the
 share of the sky open along the way a mirror there would send the eye. An engine adds the light that

@@ -83,13 +83,13 @@ internal sealed class VoxelLightOnCpu
     internal uint[] Image => image;
 
     // Looks from a place along a way, 60 degrees from top to bottom, and sees the store anew and
-    // what moves where it stands.
-    internal void Look(Vector3 from, Vector3 way)
+    // what moves where it stands. A close look is the middle of a picture of 720 rows.
+    internal void Look(Vector3 from, Vector3 way, bool close = false)
     {
         var ahead = Vector3.Normalize(way);
         var side = Vector3.Normalize(Vector3.Cross(ahead, Vector3.UnitY));
         var up = Vector3.Cross(side, ahead);
-        float tall = MathF.Tan(MathF.PI / 6);
+        float tall = MathF.Tan(MathF.PI / 6) * (close ? Height / 720f : 1);
         (eye, right, down) = (from, side * (2 * tall / Height), up * (-2 * tall / Height));
         corner = ahead - side * (tall * Width / Height) + up * tall;
         Stand();
@@ -166,7 +166,10 @@ internal sealed class VoxelLightOnCpu
     // The light a pixel read, over pi, and the sky's share along its mirrored way.
     internal Vector3 Read(int x, int y) => Colored(image[x + Width * y]);
 
-    internal float Open(int x, int y) => image[Width * Height + x + Width * y] / 255f;
+    internal float Open(int x, int y) => (image[Width * Height + x + Width * y] & 255) / 255f;
+
+    // Whether any cell stood there for a pixel to read.
+    internal bool Found(int x, int y) => image[Width * Height + x + Width * y] >> 8 != 0;
 
     private static Vector3 Colored(uint code) => new Vector3(code & 511, code >> 9 & 511, code >> 18 & 511) * MathF.ScaleB(1, (int)(code >> 27) - 24);
 }

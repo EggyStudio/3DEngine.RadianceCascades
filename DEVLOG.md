@@ -13,10 +13,13 @@ Done that day
 - Item 91 at `dee6989a`. A store of the scene's filled voxels, for the rays.
 - Item 111 at `73193bef`. The light kept in the voxels.
 - Item 117 at `d41c695`. A claim that may be won without the key.
+- Item 118 at `b95b118`. What moves, in the voxels.
 - Item 119 at `a21adcd`. The links renewed where something changed.
 
 Commits that day
 
+- `eb1c30e` Carry light to and from what moves in the voxel store, and cap the rays a frame sends
+  again for it.
 - `b95b118` Fill a thing once and let its copies stand in the voxel walk, and fill no cell whose
   side a face only borders on.
 - `246ebf0` Let an end that goes forget the lights it lacked, and let a frame of a turn of the light

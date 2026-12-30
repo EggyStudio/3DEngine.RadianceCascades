@@ -425,6 +425,57 @@ public sealed class VoxelLightTests(ITestOutputHelper output)
         Assert.InRange(all, ends < views ? 0.7f : 0.95f, ends < views ? 1.3f : 1.07f);
     }
 
+    // Threads in rising, falling and mixed order. The first picture is so coarse that its groups
+    // see more cells than their tables hold. In the others the tops of bars lie in one cell of the
+    // store with the floor they stand on and face the same way.
+    [CpuKernelTheory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void Every_Point_Of_A_Closed_Room_Has_A_Cell_In_Any_Order_Of_The_Threads(int order)
+    {
+        foreach (var (bars, wide, high) in new[] { (0f, 48, 32), (0.05f, 48, 32), (0.035f, 96, 64), (0.0625f, 96, 64) })
+        {
+            var triangles = new VoxelScene().Add(VoxelScene.Room(Off + new Vector3(0, 1.2f, 0), new(2, 1.2f, 1.5f), 0.05f, Quaternion.Identity, Half));
+            for (int bar = -6; bar < 6 && bars > 0; bar++)
+                triangles.Add(VoxelScene.Box(Off + new Vector3(0.31f * bar + 0.1f, bars / 2, 0), new(0.07f, bars / 2, 1.4f), Quaternion.Identity, color: Half));
+            var scene = new Scene(triangles, Off + new Vector3(-1.5f, 1.5f, -1.1f), bars > 0 ? new(0.8f, -1, 0.6f) : new(0.8f, -0.25f, 0.6f));
+            var filled = Filled(scene);
+            var light = new VoxelLightOnCpu(filled.Store, filled.Levels, Small, wide, high) { Settings = new() { JumpAsks = 512, JumpFrames = 64 } };
+            light.Lamps.Add(new(Off + new Vector3(0.4f, 2, 0.3f), new(4)));
+            light.Look(scene.Eye, scene.Way, wide > 48);
+            int lacks = 0;
+            for (int frame = 1; frame <= 80; frame++)
+            {
+                light.Frame(order: (VoxelStoreOnCpu.Order)order);
+                int none = Enumerable.Range(0, wide * high).Count(at => light.Place(at % wide, at / wide) is not null && !light.Found(at % wide, at / wide));
+                lacks = frame < 3 ? 0 : Math.Max(lacks, none);
+            }
+            output.WriteLine($"Bars {bars} high, {wide} by {high}, order {order}, {lacks} points without a cell in a frame at most, {light.Lists[0]} asks and {Rays(light)} rays at rest");
+            Assert.Equal((0, 0u, 0u), (lacks, light.Lists[0], Rays(light)));
+        }
+    }
+
+    // Runs of 40 taken slots, one in every 256, since a table half full comes to runs of some 30.
+    // What takes them is a cell that never stands, the last of the pool.
+    [CpuKernelFact]
+    public void A_Cell_Finds_Its_Slot_Past_A_Long_Run_Of_Taken_Ones()
+    {
+        var scene = Closed(Half);
+        var filled = Filled(scene);
+        var light = new VoxelLightOnCpu(filled.Store, filled.Levels, Small, Width, Height) { Settings = new() { JumpAsks = 512, JumpFrames = 64 } };
+        light.Look(scene.Eye, scene.Way);
+        for (int slot = 0; slot < Small.TableSlots; slot++)
+            light.Table[slot] = slot % 256 < 40 ? 1u << 30 | (uint)(Small.ViewCells + Small.EndCells - 1) : 0;
+        for (int frame = 0; frame < 80; frame++)
+            light.Frame();
+        int lacks = Enumerable.Range(0, Width * Height).Count(at => light.Place(at % Width, at / Width) is not null && !light.Found(at % Width, at / Width));
+        int taken = light.Table.Count(slot => slot > 1);
+        output.WriteLine($"{lacks} points without a cell, {light.Lists[0]} asks and {Rays(light)} rays at rest, {taken} of {Small.TableSlots} slots taken");
+        Assert.InRange(taken, 0, Small.TableSlots / 2);
+        Assert.Equal((0, 0u, 0u), (lacks, light.Lists[0], Rays(light)));
+    }
+
     [CpuKernelFact]
     public void An_Eye_That_Walks_Sees_The_Light_It_Rests_In()
     {

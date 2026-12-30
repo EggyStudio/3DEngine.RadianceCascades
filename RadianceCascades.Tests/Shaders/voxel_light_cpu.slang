@@ -217,7 +217,8 @@ void see(VoxelLightFrame frame, uint2 at)
 }
 
 // A group's pixels read the light in the four steps a device's threads take together, each step by
-// all 64 before the next.
+// all 64 before the next. The threads note their pixels in the run's order, since those that come
+// last may find the group's table full.
 void readPixels(VoxelLightShape shape, VoxelLightFrame frame, uint2 group)
 {
     uint first = (VoxelLookClaims + VoxelLookNotes) * (group.x + (frame.size.x + 7u) / 8u * group.y);
@@ -225,7 +226,10 @@ void readPixels(VoxelLightShape shape, VoxelLightFrame frame, uint2 group)
     for (uint i = 0u; i < 64u; i++)
         clearVoxelLooks(claims, notes, i);
     for (uint i = 0u; i < 64u; i++)
-        noteVoxelPixel(frame, placesSent(), Picture(), claims, notes, i, 8u * group + uint2(i & 7u, i >> 3));
+    {
+        uint o = setup[2] == 0u ? i : setup[2] == 1u ? 63u - i : (37u * i + 11u) & 63u;
+        noteVoxelPixel(frame, placesSent(), Picture(), claims, notes, o, 8u * group + uint2(o & 7u, o >> 3));
+    }
     for (uint i = 0u; i < 64u; i++)
         loadVoxelLooks(shape, frame, placesSent(), over(cells), over(light), over(table), over(lists), claims, notes, i);
     for (uint i = 0u; i < 64u; i++)
@@ -233,10 +237,10 @@ void readPixels(VoxelLightShape shape, VoxelLightFrame frame, uint2 group)
         uint2 at = 8u * group + uint2(i & 7u, i >> 3);
         if (at.x >= frame.size.x || at.y >= frame.size.y)
             continue;
-        VoxelPixelLight pixel = lightVoxelPixel(shape, frame, placesSent(), over(cells), over(light), over(table), notes, i);
+        VoxelPixelLight pixel = lightVoxelPixel(shape, frame, placesSent(), over(cells), over(light), over(table), over(lists), notes, i);
         uint to = at.x + frame.size.x * at.y;
         image[to] = voxelLightCode(pixel.light);
-        image[frame.size.x * frame.size.y + to] = uint(pixel.sky * 255.0 + 0.5);
+        image[frame.size.x * frame.size.y + to] = uint(pixel.sky * 255.0 + 0.5) | (pixel.found ? 256u : 0u);
     }
 }
 

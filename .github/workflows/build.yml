@@ -19,13 +19,18 @@ concurrency:
 
 jobs:
   test:
-    name: test (${{ matrix.os }})
+    name: test (${{ matrix.os }}, ${{ matrix.part.name }})
     strategy:
       fail-fast: false
       matrix:
         # Linux and macOS named rather than the latest labels, so a new release under a label
         # changes nothing with no commit to show for it.
         os: [ubuntu-24.04, windows-latest, macos-15]
+        # The tests of the merge take three fourths of the time, so they run in a job of their own.
+        # The one filter is the other's opposite, so each test runs in one of the two.
+        part:
+          - { name: merge, filter: 'FullyQualifiedName~ProbeMergeTests' }
+          - { name: rest, filter: 'FullyQualifiedName!~ProbeMergeTests' }
     runs-on: ${{ matrix.os }}
     # The bound ends a job whose restore, download of slangc or test hangs (N 6.8).
     timeout-minutes: 90
@@ -52,13 +57,13 @@ jobs:
 
       - run: dotnet build RadianceCascades.slnx -warnaserror
 
-      - run: dotnet test RadianceCascades.Tests --no-build --logger trx --results-directory RadianceCascades.Tests/TestResults
+      - run: dotnet test RadianceCascades.Tests --no-build --filter "${{ matrix.part.filter }}" --logger trx --results-directory RadianceCascades.Tests/TestResults
 
       - uses: actions/upload-artifact@v7
         # Kept for every job, a green one as well as one canceled or failed, since a cut-short run
         # is the one to read and a green one's times by test size the suite against the job's hour.
         if: always()
         with:
-          name: test-results-${{ matrix.os }}
+          name: test-results-${{ matrix.os }}-${{ matrix.part.name }}
           path: RadianceCascades.Tests/TestResults/
           if-no-files-found: ignore

@@ -363,8 +363,10 @@ static const uint MostLooks = 8192u;
 // The parts the pool is swept in, one a frame. Four rounds over them are an epoch.
 static const uint SweepParts = 4u;
 
-// The slots of a key's neighborhood in the table, and the points a key may have.
-static const uint KeySlots = 16u;
+// The slots of a key's neighborhood in the table, and the points a key may have. A key whose
+// neighborhood is taken gets no cell and is asked for in every frame, which wakes every pass, so a
+// neighborhood is longer than the runs of taken slots in a table half full.
+static const uint KeySlots = 64u;
 static const uint KeyPoints = 4u;
 
 uint freeAt(VoxelLightShape shape, bool end) { return ListHeads + (end ? shape.view : 0u); }
@@ -2113,8 +2115,10 @@ public void sweepVoxelLights<L : IVoxelPlaces, C : IVoxelClaims, K : IVoxelWrite
 }
 
 // The memory a group of 64 threads shares while its 8 by 8 pixels read the light, in uints, the
-// slots of a small table its threads claim, kept as atomics, and what they note beside it. About
-// 5 cells stand in a group's table and 37 at most, so each is looked up once for the group.
+// slots of a small table its threads claim, kept as atomics, and what they note beside it. Where
+// a cell is some pixels wide a group sees far fewer cells than it has slots, so each is looked up
+// once for the group. In a picture so coarse that it sees more, a pixel looks up by itself those
+// that found no slot.
 public static const uint VoxelLookClaims = 384u;
 public static const uint VoxelLookNotes = 1600u;
 
@@ -2314,39 +2318,11 @@ public void noteVoxelPixel<L : IVoxelPlaces, D : IVoxelPicture, H : IVoxelClaims
     }
 }
 
-// Loads the cell of a key the group reads, or asks for it and for the wide one it leans on.
-void loadLook<L : IVoxelPlaces, C : IVoxelWrites, G : IVoxelReads, T : IVoxelReads, I : IVoxelClaims, H : IVoxelReads, N : IVoxelWrites>(VoxelLightShape shape, VoxelLightFrame frame, L levels, C cells, G light, T table, I lists, H looks, N notes, uint s)
+// Asks for the cell of a key a pixel stands in and for the wide one it leans on.
+void askLook<L : IVoxelPlaces, C : IVoxelWrites, T : IVoxelReads, I : IVoxelClaims>(VoxelLightShape shape, VoxelLightFrame frame, L levels, C cells, T table, I lists, Space space, uint2 key, float3 p, uint face)
 {
-    if (looks.load(LookHash + s) == 0u)
-        return;
-    uint2 key = uint2(notes.load(NoteKey + 2u * s), notes.load(NoteKey + 2u * s + 1u));
-    uint own = looks.load(LookOwn + s), note = NotePixel + PixelUints * ((own != 0u ? own : looks.load(LookAny + s)) - 1u);
-    uint face = notes.load(note + PixelWays) & 0xFFFFu, l = widthOfKey(key), j = 0u, slot;
-    float3 p = notedPlace(notes, note), n = voxelWayOf(face);
-    Space space = spaceOfKey(levels, key);
-    for (; j < KeyPoints; j++)
-    {
-        uint got = findCell(shape, cells, table, key, j, slot);
-        if (got == 0u)
-            break;
-        uint c = got & GotNumber;
-        Spot spot = spotOf(levels, cells, c);
-        if (!fits(p, n, spot.place, spot.way, spot.cell))
-            continue;
-        if (cells.load(CellUints * c + CellLife) != clockOf(frame))
-            cells.store(CellUints * c + CellLife, clockOf(frame));
-        uint from = shownCell(shape, cells, light, c), shown = shownWay(shape, light, from);
-        if ((shown & ShownStands) == 0u)
-            return;
-        notes.store(NoteCell + s, c + 1u);
-        notePlace(notes, NotePlace + 3u * s, spot.place);
-        notes.store(NoteWay + s, space.moves ? voxelWayBits(spot.way) : cells.load(CellUints * c + CellState) & 0xFFFFu);
-        notes.store(NoteLight + s, light.load(shownAt(shape) + from));
-        notes.store(NoteShown + s, shown);
-        return;
-    }
-    if (own == 0u || j == KeyPoints)
-        return;
+    float3 n = voxelWayOf(face);
+    uint l = widthOfKey(key), slot;
     // Past the reach the wide cell alone is asked for, and a pixel there reads that one.
     float away = distance(p, frame.eye), cell = cellIn(levels, space, l);
     bool reached = asfloat(lists.load(ListReach)) >= away;
@@ -2384,6 +2360,42 @@ void loadLook<L : IVoxelPlaces, C : IVoxelWrites, G : IVoxelReads, T : IVoxelRea
     asksFor(lists, to + AskUints, space, l, at, bits, reached ? AskFine : AskNone);
 }
 
+// Loads the cell of a key the group reads, or asks for it and for the wide one it leans on.
+void loadLook<L : IVoxelPlaces, C : IVoxelWrites, G : IVoxelReads, T : IVoxelReads, I : IVoxelClaims, H : IVoxelReads, N : IVoxelWrites>(VoxelLightShape shape, VoxelLightFrame frame, L levels, C cells, G light, T table, I lists, H looks, N notes, uint s)
+{
+    if (looks.load(LookHash + s) == 0u)
+        return;
+    uint2 key = uint2(notes.load(NoteKey + 2u * s), notes.load(NoteKey + 2u * s + 1u));
+    uint own = looks.load(LookOwn + s), note = NotePixel + PixelUints * ((own != 0u ? own : looks.load(LookAny + s)) - 1u);
+    uint face = notes.load(note + PixelWays) & 0xFFFFu, l = widthOfKey(key), j = 0u, slot;
+    float3 p = notedPlace(notes, note), n = voxelWayOf(face);
+    Space space = spaceOfKey(levels, key);
+    for (; j < KeyPoints; j++)
+    {
+        uint got = findCell(shape, cells, table, key, j, slot);
+        if (got == 0u)
+            break;
+        uint c = got & GotNumber;
+        Spot spot = spotOf(levels, cells, c);
+        if (!fits(p, n, spot.place, spot.way, spot.cell))
+            continue;
+        if (cells.load(CellUints * c + CellLife) != clockOf(frame))
+            cells.store(CellUints * c + CellLife, clockOf(frame));
+        uint from = shownCell(shape, cells, light, c), shown = shownWay(shape, light, from);
+        if ((shown & ShownStands) == 0u)
+            return;
+        notes.store(NoteCell + s, c + 1u);
+        notePlace(notes, NotePlace + 3u * s, spot.place);
+        notes.store(NoteWay + s, space.moves ? voxelWayBits(spot.way) : cells.load(CellUints * c + CellState) & 0xFFFFu);
+        notes.store(NoteLight + s, light.load(shownAt(shape) + from));
+        notes.store(NoteShown + s, shown);
+        return;
+    }
+    if (own == 0u || j == KeyPoints)
+        return;
+    askLook(shape, frame, levels, cells, table, lists, space, key, p, face);
+}
+
 // The third step, a thread two slots of the group's table, looks each key up once for the group.
 public void loadVoxelLooks<L : IVoxelPlaces, C : IVoxelWrites, G : IVoxelReads, T : IVoxelReads, I : IVoxelClaims, H : IVoxelReads, N : IVoxelWrites>(VoxelLightShape shape, VoxelLightFrame frame, L levels, C cells, G light, T table, I lists, H looks, N notes, uint thread)
 {
@@ -2391,35 +2403,68 @@ public void loadVoxelLooks<L : IVoxelPlaces, C : IVoxelWrites, G : IVoxelReads, 
         loadLook(shape, frame, levels, cells, light, table, lists, looks, notes, s);
 }
 
-// The light of the four cells about a place at a level, each looked up by the pixel alone.
+// The light a pixel reads from one column, looked up by itself, with the column's weight. It is
+// nothing where no cell of the column's key fits the pixel or the one that does waits for its
+// light.
+float4 columnAlone<L : IVoxelPlaces, C : IVoxelWrites, G : IVoxelReads, T : IVoxelReads>(VoxelLightShape shape, VoxelLightFrame frame, L levels, C cells, G light, T table, Space space, float3 p, float3 n, float3 bent, bool leaning, uint level, uint q, inout float open)
+{
+    float3 inside = placeIn(space, p), up = wayIn(space, n);
+    float weight;
+    uint side = sideOf(up);
+    uint2 key = keyIn(space, columnOf(inside, up, side, cellIn(levels, space, level), q, weight), level, side, false);
+    for (uint j = 0u; j < KeyPoints; j++)
+    {
+        uint slot, got = findCell(shape, cells, table, key, j, slot);
+        if (got == 0u)
+            break;
+        uint c = got & GotNumber;
+        Spot spot = spotOf(levels, cells, c);
+        uint from = shownCell(shape, cells, light, c), shown = shownWay(shape, light, from);
+        if (!fits(p, n, spot.place, spot.way, spot.cell) || (shown & ShownStands) == 0u)
+            continue;
+        if (cells.load(CellUints * c + CellLife) != clockOf(frame))
+            cells.store(CellUints * c + CellLife, clockOf(frame));
+        open += shareOf(shown) * weight;
+        return float4(voxelLightOf(light.load(shownAt(shape) + from)) * (leaning ? leans(shown, spot.way, bent) : 1.0), 1.0) * weight;
+    }
+    return float4(0.0);
+}
+
+// The same from the four columns of a level about it.
 float4 lightAlone<L : IVoxelPlaces, C : IVoxelWrites, G : IVoxelReads, T : IVoxelReads>(VoxelLightShape shape, VoxelLightFrame frame, L levels, C cells, G light, T table, Space space, float3 p, float3 n, float3 bent, bool leaning, uint level, inout float open)
 {
     float4 sum = float4(0.0);
-    float3 inside = placeIn(space, p), up = wayIn(space, n);
-    float wide = cellIn(levels, space, level);
-    uint side = sideOf(up);
     for (uint q = 0u; q < 4u; q++)
-    {
-        float weight;
-        uint2 key = keyIn(space, columnOf(inside, up, side, wide, q, weight), level, side, false);
-        for (uint j = 0u; j < KeyPoints; j++)
-        {
-            uint slot, got = findCell(shape, cells, table, key, j, slot);
-            if (got == 0u)
-                break;
-            uint c = got & GotNumber;
-            Spot spot = spotOf(levels, cells, c);
-            uint from = shownCell(shape, cells, light, c), shown = shownWay(shape, light, from);
-            if (!fits(p, n, spot.place, spot.way, spot.cell) || (shown & ShownStands) == 0u)
-                continue;
-            if (cells.load(CellUints * c + CellLife) != clockOf(frame))
-                cells.store(CellUints * c + CellLife, clockOf(frame));
-            open += shareOf(shown) * weight;
-            sum += float4(voxelLightOf(light.load(shownAt(shape) + from)) * (leaning ? leans(shown, spot.way, bent) : 1.0), 1.0) * weight;
-            break;
-        }
-    }
+        sum += columnAlone(shape, frame, levels, cells, light, table, space, p, n, bent, leaning, level, q, open);
     return sum;
+}
+
+// Asks for the cell a pixel stands in where none of its key fits the pixel. Another pixel of the
+// group may have answered for the key from another plane, or the group's table may have had no
+// place left for it. A key that holds its four points is not asked for, since it takes no more.
+void askAlone<L : IVoxelPlaces, C : IVoxelWrites, T : IVoxelReads, I : IVoxelClaims>(VoxelLightShape shape, VoxelLightFrame frame, L levels, C cells, T table, I lists, Space space, float3 p, uint face, uint level)
+{
+    float3 n = voxelWayOf(face), inside = placeIn(space, p), up = wayIn(space, n);
+    float wide = cellIn(levels, space, level), weight;
+    uint side = sideOf(up);
+    uint2 key = keyIn(space, columnOf(inside, up, side, wide, ownColumn(inside, side, wide), weight), level, side, false);
+    for (uint j = 0u; j < KeyPoints; j++)
+    {
+        uint slot, got = findCell(shape, cells, table, key, j, slot);
+        if (got == 0u)
+        {
+            askLook(shape, frame, levels, cells, table, lists, space, key, p, face);
+            return;
+        }
+        uint c = got & GotNumber;
+        Spot spot = spotOf(levels, cells, c);
+        if (!fits(p, n, spot.place, spot.way, spot.cell))
+            continue;
+        // It stands and waits for its light.
+        if (cells.load(CellUints * c + CellLife) != clockOf(frame))
+            cells.store(CellUints * c + CellLife, clockOf(frame));
+        return;
+    }
 }
 
 // What a pixel reads, the light its surface takes as light over pi, to be multiplied by its color,
@@ -2432,9 +2477,11 @@ public struct VoxelPixelLight
     public bool found;
 };
 
-// The last step, a thread a pixel, weighs the cells the group loaded by the pixel's nearness. Where
-// none of the four fits, the pixel looks up those of cells four times as wide and then sixteen.
-public VoxelPixelLight lightVoxelPixel<L : IVoxelPlaces, C : IVoxelWrites, G : IVoxelReads, T : IVoxelReads, N : IVoxelReads>(VoxelLightShape shape, VoxelLightFrame frame, L levels, C cells, G light, T table, N notes, uint thread)
+// The last step, a thread a pixel, weighs the cells the group loaded by the pixel's nearness. A
+// column that found no slot in the group's table is looked up by the pixel alone, and so are all
+// four where none of the loaded cells fits. The pixel then asks for the cell it stands in, if there
+// is none, and takes the light of cells four times as wide and then sixteen.
+public VoxelPixelLight lightVoxelPixel<L : IVoxelPlaces, C : IVoxelWrites, G : IVoxelReads, T : IVoxelReads, I : IVoxelClaims, N : IVoxelReads>(VoxelLightShape shape, VoxelLightFrame frame, L levels, C cells, G light, T table, I lists, N notes, uint thread)
 {
     VoxelPixelLight pixel;
     pixel.light = float3(0.0);
@@ -2461,6 +2508,8 @@ public VoxelPixelLight lightVoxelPixel<L : IVoxelPlaces, C : IVoxelWrites, G : I
         for (uint q = 0u; q < 4u; q++)
         {
             uint s = slots >> (8u * q) & 255u;
+            if (s == NoSlot)
+                sum += columnAlone(shape, frame, levels, cells, light, table, space, p, n, bent, leaning, l + k, q, opened);
             if (s == NoSlot || notes.load(NoteCell + s) == 0u)
                 continue;
             float3 way = voxelWayOf(notes.load(NoteWay + s));
@@ -2472,6 +2521,12 @@ public VoxelPixelLight lightVoxelPixel<L : IVoxelPlaces, C : IVoxelWrites, G : I
             opened += shareOf(shown) * weight;
             sum += float4(voxelLightOf(notes.load(NoteLight + s)) * (leaning ? leans(shown, way, bent) : 1.0), 1.0) * weight;
         }
+        // One pixel answers for a key, and where two planes face one way within a cell it may stand
+        // on the other one.
+        if (k == 0u && sum.w <= 1e-3)
+            sum = lightAlone(shape, frame, levels, cells, light, table, space, p, n, bent, leaning, l, opened);
+        if (k == 0u && sum.w <= 1e-3 || (slots >> (8u * ownColumn(inside, side, wide)) & 255u) == NoSlot)
+            askAlone(shape, frame, levels, cells, table, lists, space, p, ways & 0xFFFFu, l + k);
         if (k == 0u)
         {
             near = sum;
