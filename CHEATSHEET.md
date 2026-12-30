@@ -245,4 +245,97 @@ int Refused(ReadOnlySpan<uint> uints, int cascade);      // The probes of a casc
 enum ProbeLayout                                         // Which probes light the surfaces the eye sees, the dense levels by default, which an engine keeps until the split cascades read its scenes nearer their trace
 Dense = 0,                                               // Levels of probes on a grid about the eye, every probe of each level standing whether a surface is near it or not, gathered through the levels an engine hands as IGatherLevels
 Split = 1,                                               // The split cascades' probes, kept only near the surfaces the eye sees in a store laid out by SplitStoreShape, gathered through gatherSurface of rc_split
+
+record VoxelStoreShape                                   // The shape of the store of filled voxels, by which an engine lays out the store's buffers and those its fill works in, each pool at a default an engine may leave
+int RegionCells = 64;                                    // The cells a side of a region, as the Slang VoxelRegionCells
+int BrickCells = 8;                                      // The cells a side of a brick, as the Slang VoxelBrickCells
+int BlockUints = 528;                                    // The uints of a region's block, as the Slang VoxelBlockUints
+int BrickUints = 37;                                     // The uints of a brick, as the Slang VoxelBrickUints
+int RecordUints = 2;                                     // The uints of a record, as the Slang VoxelRecordUints
+int HeldUints = 33;                                      // The uints the store keeps of each entry's pages, as the Slang HeldUints
+int PageBricks = 16;                                     // The bricks of a page, as the Slang BrickPage
+int PageRecords = 256;                                   // The records of a page, as the Slang RecordPage
+int MostGroups = 65535;                                  // The groups a dispatch holds along an axis on the least device, which bounds the pools whose passes run in groups of 64 threads
+VoxelStoreShape();
+int Levels { get; init; }                                // The count of levels, 7 by default
+int Side { get; init; }                                  // The cells a side of each level's box, a multiple of RegionCells, 512 by default
+float Finest { get; init; }                              // The width of the finest level's cells in the engine's world unit, a sixteenth by default
+int SpareEntries { get; init; }                          // The entries for regions kept beside the levels' own, 0 by default
+int Blocks { get; init; }                                // The regions that hold a face the store has room for, a multiple of 32, 1024 by default
+int BrickPages { get; init; }                            // The pages of PageBricks bricks, a multiple of 32, 16384 by default
+int RecordPages { get; init; }                           // The pages of PageRecords records, a multiple of 32, 40960 by default
+int Regions { get; init; }                               // The regions a batch fills at most, 512 by default
+int Cuts { get; init; }                                  // The triangles of a batch that reach a brick it fills, 2,200,000 by default
+int Pairs { get; init; }                                 // The bricks each of a batch's triangles touches, summed over them, 2,400,000 by default
+int Pieces { get; init; }                                // The cells each of a batch's triangles touches, summed over them, 2,600,000 by default
+int Cells { get; init; }                                 // The cells a batch fills, 655,360 by default
+int Fulls { get; init; }                                 // The cells of a batch whose faces take more than two ways, 32,768 by default
+int LevelRegions { get; }                                // The regions of a level
+int Entries { get; }                                     // The entries of the store, a uint each, the levels' regions and past them the spare ones
+int PageUints { get; }                                   // The uints of the buffer that says which pages are taken, a bit a page
+IReadOnlyDictionary<string, long> Bytes { get; }         // The bytes of each of the store's buffers and of those its fill works in, by the name the passes give it
+string? Fault { get; }                                   // Why the shape cannot be laid out, or null where it can
+float CellOf(int level);                                 // The width of a level's cells, the finest at 0
+
+class VoxelBatch                                         // A batch of the voxel store's fill, the regions it fills at any of the store's levels and the triangles that may reach them, laid out as the uints the passes read, with the dispatches that run it
+int LevelAt = 16;                                        // The uint of a batch its levels' rows start at, as the Slang BatchLevelAt
+int LevelUints = 12;                                     // The uints of a level's row, as the Slang LevelUints
+int RegionUints = 48;                                    // The uints of a region's row, as the Slang RegionUints
+int RefusedAt = 5;                                       // The uint of a region's row that says which pools refused it, as the Slang RegionRefused
+int TouchedUints = 16;                                   // The uints that keep which bricks of a region a batch's triangles touch, a bit a brick
+int CountUints = 28;                                     // The uints of the counts, four for each kind a pass goes over
+int ChunkTriangles = 64;                                 // The triangles of a chunk, one group of Cut
+VoxelBatch(VoxelStoreShape shape);
+VoxelStoreShape Shape { get; }                           // The shape of the store the batch fills
+int LevelCount { get; }                                  // The levels the batch names
+int RegionCount { get; }                                 // The regions the batch fills
+int ChunkCount { get; }                                  // The chunks of triangles the batch goes over
+int AddLevel(float cell, Vector3 corner, int top, bool solid = false, (int X, int Y, int Z) innerFrom = default, (int X, int Y, int Z) innerTo = default);  // Names a level to the batch and gives its row, by which its regions and triangles are added
+int AddRegion(int level, int place, int eighths = 255, bool anew = true, int? entry = null);  // Asks for a region of a level and gives its row, by which Refused names it
+void AddTriangles(int level, int copy, int first, int triangles, int copies = 1);  // Adds the triangles of one copy of a mesh or of several in a row, which the batch cuts by the cells of a level
+uint[] Uints();                                          // The batch's own uints, what it fills, the pools' sizes and a row for each level
+uint[] Entries();                                        // For each region of each level the batch names, its row in the batch and the eighths asked for, or 0
+uint[] Regions();                                        // The regions' rows, which the passes write to and an engine reads back for Refused
+uint[] Chunks();                                         // The groups of triangles the batch goes over
+uint[] Counts();                                         // The counts as a batch starts, none of each kind and one group along y and z, which a device takes a dispatch's size from
+IReadOnlyList<VoxelStep> Steps();                        // The dispatches of the batch in their order, none for a batch that names no level, and for one that fills no region the count of empty regions alone
+IReadOnlyList<(int Region, VoxelRefusal By)> Refused(ReadOnlySpan<uint> regions);  // The regions a batch had no room for, by their rows, and the pools that refused them, from the regions' rows read back after it
+
+record struct VoxelStep                                  // A dispatch of a batch
+VoxelStep(VoxelPass Pass, int Groups, int CountsAt);
+VoxelPass Pass { get; init; }                            // The pass it runs
+int Groups { get; init; }                                // The groups it runs, or 0 where a device takes them from the counts
+int CountsAt { get; init; }                              // The byte of the counts' buffer the groups along each axis stand from, for a dispatch whose size the passes before it counted, or -1 where Groups says it
+
+enum VoxelPass                                           // A pass of the voxel store's fill, each named by the Slang function an engine's kernel calls, in the order they run in
+Cut = 0,                                                 // cutVoxelTriangles, over the batch's chunks of 64 triangles, a group a chunk
+Open = 1,                                                // openVoxelRegions, one thread
+Lay = 2,                                                 // layVoxelSlots, over the bricks of each region, 8 groups a region
+Mark = 3,                                                // markVoxelCells, over the triangles in each brick
+Rank = 4,                                                // rankVoxelCells, over the bricks
+Wipe = 5,                                                // wipeVoxelCells, over the cells
+Split = 6,                                               // splitVoxelPieces, over the triangles in each brick
+TurnFirst = 7,                                           // turnVoxelFirst, over the pieces
+JoinFirst = 8,                                           // joinVoxelFirst, over the pieces
+TurnSecond = 9,                                          // turnVoxelSecond, over the pieces
+JoinSecond = 10,                                         // joinVoxelSecond, over the pieces
+Settle = 11,                                             // settleVoxelCells, over the cells
+Pick = 12,                                               // pickVoxelPieces, over the pieces
+Shut = 13,                                               // shutVoxelParts, over the pieces of full cells
+Close = 14,                                              // closeVoxelCells, over the full cells
+Seat = 15,                                               // seatVoxelRegions, one thread
+Share = 16,                                              // shareVoxelRecords, over the bricks
+Write = 17,                                              // writeVoxelRecords, over the cells
+Leap = 18,                                               // leapVoxelRegions, over the regions of each level the batch names
+
+enum VoxelRefusal                                        // The pools that refused a region room in a batch, read from the region's row after the batch
+None = 0,                                                // The region was filled
+Cuts = 1,                                                // Cuts
+Pairs = 2,                                               // Pairs
+Cells = 4,                                               // Cells
+Pieces = 8,                                              // Pieces
+Fulls = 16,                                              // Fulls
+Blocks = 32,                                             // Blocks
+Bricks = 64,                                             // BrickPages
+Records = 128,                                           // RecordPages
 ```

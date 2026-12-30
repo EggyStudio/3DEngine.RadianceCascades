@@ -143,6 +143,12 @@ library's functions, and the engine keeps its bindings, its threads and its atom
 | `ISweepLight` | Reads the two of those buffers that hold what a pixel takes, the steps a surface stops about each cell and the sum of the light a cell took toward each axis, so a pass that draws binds these two alone | `lightOnto`, `lightAlongBoth` |
 | `ISweepSurfaces` | Shades the surface nearest a cell, the light it sends of its own and the share of the light on it that it reflects | `sendLight` |
 | `ISweepGroup` | Gives a thread group's lanes, its barrier, its shared memory, 27,180 bytes, and the first thread's value to all of them, which WGSL reads through `workgroupUniformLoad` | `sendLight`, `sweepBlock`, `sumSets` |
+| `IVoxelStore` | Reads the store of filled voxels, its levels' boxes and a uint each of its entries, blocks, bricks and records | `walkVoxels`, `voxelLevelOf` |
+| `IVoxelTriangles` | Gives a triangle of a copy's mesh where the copy stands, with its color, its open edges, the part of its picture that stands and the light it sends of its own | `cutVoxelTriangles` |
+| `IVoxelReads` | Reads a buffer of uints a pass of the voxel store's fill takes and leaves as it is | The passes of `rc_voxel_fill`, as each one's constraints name it |
+| `IVoxelWrites` | Writes, beyond `IVoxelReads`, a uint that one thread changes | The passes of `rc_voxel_fill`, as each one's constraints name it |
+| `IVoxelAtomics` | Adds to, beyond `IVoxelWrites`, joins the bits of or keeps the greatest of a uint that several threads change, an atomic on a GPU | The passes of `rc_voxel_fill`, as each one's constraints name it |
+| `IVoxelRows` | Clears the cells' uints four at a time | `wipeVoxelCells` |
 
 The swept volume carries the light through the field's own cells along a fixed set of ways, with no
 probe placed and no ray drawn, and [ARCHITECTURE.md](ARCHITECTURE.md) explains how. `rc_sweep.slang`
@@ -1216,6 +1222,87 @@ for (int frame = 0; frame < 32; frame++)
             FieldTriangles.Write(triangles, instance.Vertices, corners, []);
 }
 ```
+
+## The voxel store
+
+The store of filled voxels keeps the scene's faces in cells that stand fixed in the world, for rays
+that run farther than a field's fine cells reach. Its levels are boxes about the eye, each level's
+cells twice as wide as those of the level before it, and a place is read from the finest level whose
+box holds it. At `VoxelStoreShape`'s defaults seven levels of 512 cells a side go from cells of 1/16
+to cells of 4, whose box is 2,048 units wide. A weak device takes six levels of 384 cells from 1/8
+(`new VoxelStoreShape { Levels = 6, Side = 384, Finest = 1f / 8f }`), the widest 1,536. Memory goes
+to the regions of 64 cells a side, the bricks of 8 and the cells that hold a face. The store holds
+what stands still, and what moves is left out of it.
+
+`rc_voxel_walk.slang` holds the walk. `walkVoxels` takes a ray through an engine's `IVoxelStore` and
+gives the place it met, the face's way, its color as linear light and the light it sends of its own
+as a multiple of that color. A ray that leaves a face hands the face's way with it. A cell keeps one
+plane or two, and a cell whose faces take more ways is full and lets a ray by at the share its faces
+leave open, between the sides one open space in it reaches. The coarsest level's full cells are
+filled as solid, by `AddLevel`'s `solid`.
+
+`rc_voxel_fill.slang` holds the fill in 19 passes, which the library's C# lays out.
+
+| Type | What it gives |
+|---|---|
+| `VoxelStoreShape` | The store's levels, the sizes of its pools and of those a batch works in, each at a default an engine may leave, and every buffer's bytes |
+| `VoxelBatch` | What a frame fills, as the uints the passes read, and the dispatches that fill it |
+| `VoxelStep` | A dispatch of a batch, its pass and its groups or the byte of `counts` they stand at |
+| `VoxelPass` | The passes in their order, each with the Slang function it calls |
+| `VoxelRefusal` | The pools that refused a region room |
+
+| Buffer | Uints | Holds |
+|---|---|---|
+| `tops` | 1 an entry | A region's block, or how many empty regions lie all round an empty one |
+| `blocks`, `bricks`, `records` | 528 a region, 37 a brick, 2 a record | The faces |
+| `held` | 33 an entry | The pages each region holds, by its eighths |
+| `pages` | 1 for 32 pages | Which pages are taken |
+| `batch`, `entries`, `regions`, `chunks`, `counts` | As `VoxelBatch` gives them | What one batch fills, uploaded for it |
+| `touched` | 16 a region of the batch | Zeros as a batch starts |
+| `cuts`, `pairs`, `pieces`, `cells`, `fulls`, `list`, `picked` | 12, 3, 5, 32, 279, 2 and 1 for each one | What the passes hand to one another, of which nothing is read in the next batch |
+
+The first six are the store. They start as zeros and stay from batch to batch, and
+`VoxelStoreShape.Bytes` gives every buffer's size. Several threads change one uint of `regions`,
+`counts`, `touched`, `bricks`, `cells` and `fulls`, so an engine declares these as
+`RWStructuredBuffer<Atomic<uint>>`, as `voxel_hand_kernel.slang` among the tests' kernels does, and
+binds `cells` as `uint4` for `wipeVoxelCells`. No pass binds more than nine of the buffers, and
+`cutVoxelTriangles` binds eight and the engine's own triangles.
+
+A frame's fill goes in these steps:
+
+1. Name each level that gains a region or whose box moved with `AddLevel`, ask for the regions with
+   `AddRegion`, and give each level the triangles that may reach them with `AddTriangles`. One batch
+   over several levels runs the passes once.
+2. Upload the batch's five buffers and clear `touched`.
+3. Dispatch `Steps()` in order with each pass's writes made visible to the next. A step whose
+   `CountsAt` is 0 or more takes its groups from `counts` at that byte. A batch of no level has no
+   step, and one of no region has the count of empty regions alone.
+4. Read `regions` back and hand it to `VoxelBatch.Refused`, which names each region a pool had no
+   room for and the pool. A region refused holds nothing, and the others are filled as with room. It
+   is asked for again with all of its eighths once other regions are let go or a pool is larger.
+
+The least step of a fill is an eighth of a region, 32 cells a side. The time of a batch follows its
+pieces, the cells each of its triangles touches, so a cap on a frame's work counts pieces, and a
+frame takes eighths until theirs reach the cap. One eighth may hold more than the cap and is then
+filled alone. A region's first batch asks for `anew`, which lets go what its entry held, and rays
+read the region as empty until its last eighth is in. An eighth of a region that stands is filled
+anew with `anew` false, and rays go on finding the region.
+
+A level's box moves by whole regions. Each region that stays in it is moved to the entry of its new
+place, its uint of `tops` and its 33 of `held` together, while its block, bricks and records stay
+where they are. The `held` uints of a region that leaves go to the entry of one that comes in, with 0
+in `tops`, and the new region's first batch lets go what they name. An engine that would rather keep
+the box until the regions that come in are whole fills them at spare entries
+(`VoxelStoreShape.SpareEntries`, `AddRegion`'s `entry`) and moves the box then. A level leaves out
+the bricks that a finer level's box holds but for a rim of one of the finer level's regions
+(`AddLevel`'s `innerFrom` and `innerTo`), and its regions along that rim are filled anew as the finer
+box moves.
+
+Of 100,000 rays from inside a closed room of turned walls none leaves it at cells of 1/16, 1/8 and
+1/4, 17 do at cells of 1/2 and 175 at cells of 1, and none does where the room lies across the border
+of two levels. Under 0.5% of the rays through a yard of walls and small boxes end more than a cell
+from the triangle they meet (`dotnet test RadianceCascades.Tests --filter
+FullyQualifiedName~VoxelStoreTests`).
 
 ## The ladder of merges
 

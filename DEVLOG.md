@@ -8,8 +8,16 @@ names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit 
 
 ## 2026-12-29
 
+Done that day
+
+- Item 109 at `14b6ba94`. A view that asks for more finest probes than the pool holds.
+- Item 110 at `23124259`. Probes that stand unasked after 100,000 frames.
+
 Commits that day
 
+- `2312425` The test of a still lamp box reads whether a probe was asked for by the frame count of
+  its store, which it hands to the kernel in whole bits, so it holds from a first frame of 100,000
+  and from one near the last a uint holds.
 - `14b6ba9` The pools above the finest hold the most probes a wide floor keeps in each cascade, for
   which a store of 16,384 slots grows from 878,649,200 to 1,131,159,428 bytes and its light is cut
   into two bindings at the fifth cascade.
