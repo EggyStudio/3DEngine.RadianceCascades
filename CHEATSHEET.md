@@ -368,6 +368,7 @@ int? AddThing(Vector3 low, Vector3 high, float? cell = null, int widths = 5);  /
 void RemoveThing(int thing);                             // Lets a thing go that has no copy left
 int? AddCopy(int thing, in Matrix4x4 world);             // Adds a copy of a thing by the matrix that takes the thing to the world, and gives its number, or null where the buffer has no room for one
 void MoveCopy(int copy, in Matrix4x4 world);             // Moves a copy to where a matrix takes its thing
+void Tell(VoxelLightChanges changes);                    // Names to the light the boxes of the copies that came, that went and that went on, called once a frame after they moved and before Next
 void RemoveCopy(int copy);                               // Takes a copy away
 int Stand(Vector3 eye, IReadOnlyList<Vector3> corners);  // Lays out a frame, the grids about the eye, and for each copy the cells it stands in and the width its rays read it at, and gives the count of copies that stand in no grid
 
@@ -392,7 +393,7 @@ int EndLinks = 16;                                       // The links an end has
 int Lamps = 4;                                           // The lamps whose light the bounces take, as the Slang VoxelLamps
 int MostLevels = 7;                                      // The most levels of a store the light is kept in, since a cell's key holds its level in 3 bits and the last of their values is kept for the cells on what moves
 int LookClaims = 384;                                    // The uints a group of the pixels' pass shares as atomics, as the Slang VoxelLookClaims
-int LookNotes = 1536;                                    // The uints a group of the pixels' pass shares beside them, as the Slang VoxelLookNotes
+int LookNotes = 1600;                                    // The uints a group of the pixels' pass shares beside them, as the Slang VoxelLookNotes
 VoxelLightShape();
 int ViewCells { get; init; }                             // The cells the pixels read, 98,304 by default
 int EndCells { get; init; }                              // The cells the links end in, 196,608 by default
@@ -413,6 +414,7 @@ float Kept { get; init; }                                // The part of the ends
 float Noises { get; init; }                              // How many times what chance explains two cells beside one another may differ and still mix, 2 by default
 int JumpAsks { get; init; }                              // The asks of a frame past which the eye counts as having jumped, 16,384 by default
 int JumpFrames { get; init; }                            // The frames after a jump that send all of Rays, 8 by default
+int MovingRays { get; init; }                            // The most rays a frame sends again while copies go on and nothing else changes, 2,048 by default
 
 enum VoxelLightPass                                      // The passes of the light kept in the voxel store's cells, in the order of a frame, each a function of rc_voxel_light.slang
 Turn = 0,                                                // turnVoxelLight, one thread
@@ -448,20 +450,24 @@ int Frames = 4;                                          // The frames of a turn
 VoxelLightChanges(VoxelStoreShape store);
 float SunStep { get; init; }                             // How far the sun turns before its shadows are asked for again, in degrees, 0.5 by default, its own width
 float LampStep { get; init; }                            // How far a lamp goes before its shadows are asked for again, a finest cell of the store by default
+bool Starts { get; }                                     // Whether the next call of Next may start a turn, which takes all that was named before it
 void Add(Vector3 low, Vector3 high);                     // Names a box in which the store changed
 VoxelLightTurn? Next(IReadOnlyList<Vector3> corners, Vector3? sunWay, IReadOnlyList<Vector3?> lampPlaces);  // The turn a frame is part of, or null where nothing changed, called once a frame before the light's passes with the corner of each level's box, the way to the sun and the lamps' places, null for one that does not stand
 
 record struct VoxelLightTurn                             // One of the four frames in which the light looks for the links a change crosses and the ends whose lights it moved, as the Slang VoxelLightTurn
-VoxelLightTurn(int Part, IReadOnlyList<VoxelLightBox> Boxes, uint Lights, uint Back, bool Opens);
+VoxelLightTurn(int Part, IReadOnlyList<VoxelLightBox> Boxes, uint Lights, uint Back, bool Opens, bool Moves);
 int Part { get; init; }                                  // Which of the turn's frames it is, from 0
 IReadOnlyList<VoxelLightBox> Boxes { get; init; }        // What changed in the store, MostBoxes at most, in a list that is filled anew by the next call of Next
 uint Lights { get; init; }                               // A bit for each light that moved, the lamps' from the lowest and the sun's after them
 uint Back { get; init; }                                 // A bit for each light that came back to where it stood, which the ends alone ask for that took a place while it was gone
-bool Opens { get; init; }                                // Whether the frame before the turn was in no turn
+bool Opens { get; init; }                                // Whether more changed than in the turn that ran in the frame before, if one did, so the frames after it send all the rays
+bool Moves { get; init; }                                // Whether nothing changed but the places of copies that stood before
 
 record struct VoxelLightBox                              // A box of the world in which a walk through the store reads something else than before, as the Slang VoxelLightBox
-VoxelLightBox(Vector3 Low, Vector3 High, float Margin);
+uint Several = 4294967295;                               // The Copy of a box in which several copies went on, as the Slang VoxelLightSeveral
+VoxelLightBox(Vector3 Low, Vector3 High, float Margin, uint Copy = 0);
 Vector3 Low { get; init; }                               // Its corner toward the lower end of each axis
 Vector3 High { get; init; }                              // Its corner toward the upper end of each axis
 float Margin { get; init; }                              // How much wider on each side a link's way is held against it
+uint Copy { get; init; }                                 // One more than the number of the copy that went on in it and changed nothing else, or Several, and 0 for a change of the store and a copy that came or went
 ```

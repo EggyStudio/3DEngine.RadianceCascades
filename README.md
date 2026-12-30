@@ -144,6 +144,7 @@ library's functions, and the engine keeps its bindings, its threads and its atom
 | `ISweepSurfaces` | Shades the surface nearest a cell, the light it sends of its own and the share of the light on it that it reflects | `sendLight` |
 | `ISweepGroup` | Gives a thread group's lanes, its barrier, its shared memory, 27,180 bytes, and the first thread's value to all of them, which WGSL reads through `workgroupUniformLoad` | `sendLight`, `sweepBlock`, `sumSets` |
 | `IVoxelStore` | Reads the store of filled voxels, its levels' boxes and a uint each of its entries, blocks, bricks and records | `walkVoxels`, `walkVoxelsAndCopies`, `VoxelStoreRays` |
+| `IVoxelPlaces` | Gives, beyond `IVoxelLevels`, where each copy of what moves stands. `VoxelStill` and `VoxelMoving` are ready, for a store without copies and one with them | The passes of `rc_voxel_light` |
 | `IVoxelLevels` | Gives the count of the store's levels, their cells a side and each level's box, for a pass that binds nothing else of the store | `voxelLevelOf` and the passes of `rc_voxel_light`, as each one's constraints name it |
 | `IVoxelTriangles` | Gives a triangle of a copy's mesh where the copy stands, with its color, its open edges, the part of its picture that stands and the light it sends of its own | `cutVoxelTriangles` |
 | `IVoxelReads` | Reads a buffer of uints a pass over the voxel store takes and leaves as it is | `walkVoxelsAndCopies` and the passes of `rc_voxel_fill` and `rc_voxel_light`, as each one's constraints name it |
@@ -1345,8 +1346,7 @@ binding left keeps it behind another buffer they read and adds its first uint in
 A copy is read at the width whose cells in the world are no wider than the levels' where it stands,
 or `VoxelCopies.Wider` times that. The grids reach 64, 256 and 1,024 units from the eye at the
 default store's cells. A copy stands in the finest of them that reaches it and whose cells are at
-least half as wide as the box about it, so one over 64 units wide stands in none. The light of the
-voxel store, below, lies on the levels alone, and `VoxelStoreRays` walks past the copies.
+least half as wide as the box about it, so one over 64 units wide stands in none.
 
 Of 100,000 rays from inside a closed room that stands turned as a copy none leaves it. Under 1% of
 the rays through 60 turned, stretched and mirrored copies end more than a cell from the triangle
@@ -1357,10 +1357,10 @@ they meet (`dotnet test RadianceCascades.Tests --filter FullyQualifiedName~Voxel
 `rc_voxel_light.slang` keeps the bounced light of what stands in the voxel store, for an engine that
 draws its picture in its own way and hands each pixel's depth and ways. A pixel sends no ray. It
 reads the four cells about it in its own plane and asks for one that is missing, so the cells follow
-the eye. A cell is one side of a plane in a cell of the store. It keeps where its rays ended, its
-links, and reads the light at those ends again in each frame in which anything changes. A lamp that
-goes off is therefore gone from every bounce a few frames later, and a ray is sent once for as long
-as its cell is read.
+the eye. A cell is one side of a plane in a cell of the store or of a copy. It keeps where its rays
+ended, its links, and reads the light at those ends again in each frame in which anything changes. A
+lamp that goes off is therefore gone from every bounce a few frames later, and a ray is sent once for
+as long as its cell is read.
 
 A pixel takes the light that bounced onto its surface over π, to be multiplied by its color, and the
 share of the sky open along the way a mirror there would send the eye. An engine adds the light that
@@ -1388,7 +1388,7 @@ the sun and the lamps give the pixel themselves.
 Several threads change one uint of `cells`, `light`, `table` and `lists`, so an engine declares these
 as `RWStructuredBuffer<Atomic<uint>>`, as `voxel_light_hand_kernel.slang` among the tests' kernels
 does. No pass binds more than eight buffers, the store's four among them. The pixels' pass shares 384
-atomics and 1,536 uints in a group's memory.
+atomics and 1,600 uints in a group's memory.
 
 A frame of the light goes in these steps:
 
@@ -1462,8 +1462,41 @@ runs the ends held 1.008 of what they hold of a lamp that stood throughout, and 
 places or more 1.060, by readings not committed. It does not add up, since each asking takes the
 place of the one before.
 
-What moves is not in the store, so it neither takes light here nor sends any, and an engine gives a
-pixel on it the depth 0. The light a face sends of its own is not taken into the links.
+What moves takes light and sends it as what stands still does. A cell on a copy is counted in the
+space of its thing, so it goes along with the copy and keeps what it knows of its own face, and its
+rays leave from where the copy stands in the frame. An engine whose store has copies hands the
+passes three things more.
+
+1. `VoxelMoving` in place of `VoxelStill` for the levels and `VoxelCopyRays` in place of
+   `VoxelStoreRays` for the rays, both with the copies' buffer.
+2. The number of the copy a pixel shows and one more by `IVoxelPicture.copyAt`, 0 where it shows what
+   stands still, with the matrix of the frame it was drawn in.
+3. A call of `VoxelCopies.Tell` in each frame, after the copies moved and before
+   `VoxelLightChanges.Next`. A copy is named with the box of the places it stood at once a corner of
+   its thing's box went a quarter of the thing's finest cell, or of the store's cell about it where
+   that is wider, and one that came or went at once.
+
+A box a copy went on in names the copy, by `VoxelLightBox.Copy`. Of the links that cross the box
+those alone go again that ended on the copy or come through the box about its thing where it stands,
+and beside them all links of its own cells. Of the ends about it those give up their places whose
+cells the thing comes into. While copies go on and nothing else changes, what waits takes
+`MovingRays` a frame at most, 2,048 by default. The ends whose way to a light crosses the box
+ask for it first, then come the links of the cells the picture shows, those cells first that wait for
+the most, and the ends' links last. Eight frames after the last turn what waits takes a frame's
+usual share. A copy that comes or goes counts as a change of the store and sends all rays for
+`JumpFrames`. Past eight the boxes of a turn are joined, and a box joined from several copies has
+every link sent again that crosses it, so many copies that move far apart take more rays.
+
+The light on a copy and about it follows by some frames, and the direct light of an engine takes no
+part in it. By readings not committed, in a closed room with a picture of 80 by 45 pixels, a cube a
+unit wide that turned by 0.02 a frame took some 2,200 rays a frame and kept the light on it within
+1% of a light begun after. One that went by 0.05 to 0.16 a frame and stopped had the light beside it
+within 5% of a light begun after 36 to 40 frames later, and until then up to 1.4 times of it. A cube
+1.6 units wide showed up to 1.18 times of it at a turn of 0.015 a frame and 1.3 at 0.04. With
+`MovingRays` at 4,096 the light follows sooner and takes up to twice the rays. An engine that draws
+what bends and fills no thing for it gives those pixels the depth 0.
+
+The light a face sends of its own is not taken into the links.
 
 The light is as fine as the store's cells. A cell's plane stops a ray over the cell's whole width
 even where its triangles cover a part of it, so a strip narrower than a cell, as beside a curb or

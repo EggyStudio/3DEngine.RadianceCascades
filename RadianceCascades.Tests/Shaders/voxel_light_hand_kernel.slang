@@ -33,8 +33,16 @@ struct Sent
     VoxelLightFrame frame;
     VoxelLightTurn turn;
     float4 boxes[2u * VoxelLightBoxes];
+    VoxelCopyShape copies;
+    uint copiesAt;
 };
 ConstantBuffer<Sent> sent;
+
+// The copies of what moves lie behind the store's entries, so they take no binding.
+struct Behind : IVoxelReads
+{
+    uint load(uint index) { return tops[sent.copiesAt + index]; }
+};
 
 struct Write : IVoxelWrites
 {
@@ -123,6 +131,7 @@ struct Boxes : IVoxelLightBoxes
         box.low = sent.boxes[2u * index].xyz;
         box.high = sent.boxes[2u * index + 1u].xyz;
         box.margin = sent.boxes[2u * index].w;
+        box.copy = asuint(sent.boxes[2u * index + 1u].w);
         return box;
     }
 };
@@ -134,6 +143,7 @@ struct Picture : IVoxelPicture
 {
     float depthAt(uint2 pixel) { return depth[pixel.x + sent.frame.size.x * pixel.y]; }
     uint waysAt(uint2 pixel) { return ways[pixel.x + sent.frame.size.x * pixel.y]; }
+    uint copyAt(uint2 pixel) { return ways[pixel.x + sent.frame.size.x * (sent.frame.size.y + pixel.y)]; }
 };
 
 [shader("compute")]
@@ -144,34 +154,36 @@ void test(uint3 id : SV_DispatchThreadID, uint3 group : SV_GroupID, uint3 local 
     VoxelLightShape shape = sent.shape;
     VoxelLightFrame frame = sent.frame;
     Store store;
-    VoxelStoreRays<Store> rays = { store };
+    Behind copies;
+    VoxelMoving<Store, Behind> places = { store, sent.copies, copies };
+    VoxelCopyRays<Store, Behind> rays = { store, sent.copies, copies };
     switch (sent.pass)
     {
     case 0:
         if (i == 0u)
             turnVoxelLight(shape, frame, shares(lists));
         break;
-    case 1: claimVoxelLights(shape, store, rays, shares(cells), shares(table), shares(lists), i); break;
-    case 2: makeVoxelLights(shape, frame, store, rays, shares(cells), shares(light), shares(table), shares(lists), i); break;
-    case 3: tieVoxelLights(shape, frame, store, shares(cells), writes(links), shares(table), shares(lists), i); break;
-    case 4: renewVoxelLights(shape, frame, sent.turn, store, Lamps(), Boxes(), shares(cells), writes(links), shares(light), shares(lists), i); break;
+    case 1: claimVoxelLights(shape, places, rays, shares(cells), shares(table), shares(lists), i); break;
+    case 2: makeVoxelLights(shape, frame, places, rays, shares(cells), shares(light), shares(table), shares(lists), i); break;
+    case 3: tieVoxelLights(shape, frame, places, shares(cells), writes(links), shares(table), shares(lists), i); break;
+    case 4: renewVoxelLights(shape, frame, sent.turn, places, Lamps(), Boxes(), shares(cells), writes(links), shares(light), shares(lists), i); break;
     case 5: wantVoxelLinks(shape, frame, shares(cells), writes(links), shares(lists), i); break;
     case 6:
         if (i == 0u)
             cutVoxelLinks(shape, shares(lists));
         break;
     case 7: sendVoxelLinks(shape, frame, shares(cells), writes(links), shares(lists), i); break;
-    case 8: castVoxelLinks(shape, frame, store, rays, Lamps(), shares(cells), writes(links), shares(light), shares(lists), i); break;
-    case 9: shadeVoxelEnds(shape, frame, store, rays, Lamps(), shares(cells), writes(links), shares(light), shares(lists), i); break;
+    case 8: castVoxelLinks(shape, frame, places, rays, Lamps(), shares(cells), writes(links), shares(light), shares(lists), i); break;
+    case 9: shadeVoxelEnds(shape, frame, places, rays, Lamps(), shares(cells), writes(links), shares(light), shares(lists), i); break;
     case 10: listVoxelEnds(shape, frame, shares(cells), shares(light), shares(lists), i); break;
-    case 11: lightVoxelEnds(shape, frame, store, Lamps(), Sky(), shares(cells), writes(links), shares(light), shares(lists), false, i); break;
-    case 12: lightVoxelEnds(shape, frame, store, Lamps(), Sky(), shares(cells), writes(links), shares(light), shares(lists), true, i); break;
+    case 11: lightVoxelEnds(shape, frame, places, Lamps(), Sky(), shares(cells), writes(links), shares(light), shares(lists), false, i); break;
+    case 12: lightVoxelEnds(shape, frame, places, Lamps(), Sky(), shares(cells), writes(links), shares(light), shares(lists), true, i); break;
     case 13: listVoxelViews(shape, frame, shares(cells), shares(lists), i); break;
-    case 14: gatherVoxelViews(shape, frame, store, Sky(), shares(cells), writes(links), shares(light), shares(lists), i); break;
+    case 14: gatherVoxelViews(shape, frame, places, Sky(), shares(cells), writes(links), shares(light), shares(lists), i); break;
     case 15: pickVoxelViews(shape, frame, shares(cells), shares(light), shares(lists), i); break;
-    case 16: mixVoxelViews(shape, frame, store, rays, shares(cells), shares(light), shares(table), shares(lists), false, i); break;
-    case 17: mixVoxelViews(shape, frame, store, rays, shares(cells), shares(light), shares(table), shares(lists), true, i); break;
-    case 19: sweepVoxelLights(shape, frame, store, shares(cells), writes(links), shares(table), shares(lists), i); break;
+    case 16: mixVoxelViews(shape, frame, places, rays, shares(cells), shares(light), shares(table), shares(lists), false, i); break;
+    case 17: mixVoxelViews(shape, frame, places, rays, shares(cells), shares(light), shares(table), shares(lists), true, i); break;
+    case 19: sweepVoxelLights(shape, frame, places, shares(cells), writes(links), shares(table), shares(lists), i); break;
     }
     // The pixels' pass by itself, since a barrier stands where every thread of a group comes by.
     if (sent.pass == 18u)
@@ -179,11 +191,11 @@ void test(uint3 id : SV_DispatchThreadID, uint3 group : SV_GroupID, uint3 local 
         uint2 at = 8u * group.xy + uint2(local.x & 7u, local.x >> 3);
         clearVoxelLooks(Looks(), Notes(), local.x);
         GroupMemoryBarrierWithGroupSync();
-        noteVoxelPixel(frame, store, Picture(), Looks(), Notes(), local.x, at);
+        noteVoxelPixel(frame, places, Picture(), Looks(), Notes(), local.x, at);
         GroupMemoryBarrierWithGroupSync();
-        loadVoxelLooks(shape, frame, store, shares(cells), shares(light), shares(table), shares(lists), Looks(), Notes(), local.x);
+        loadVoxelLooks(shape, frame, places, shares(cells), shares(light), shares(table), shares(lists), Looks(), Notes(), local.x);
         GroupMemoryBarrierWithGroupSync();
-        VoxelPixelLight pixel = lightVoxelPixel(shape, frame, store, shares(cells), shares(light), shares(table), Notes(), local.x);
+        VoxelPixelLight pixel = lightVoxelPixel(shape, frame, places, shares(cells), shares(light), shares(table), Notes(), local.x);
         if (at.x < frame.size.x && at.y < frame.size.y)
             image[at.x + frame.size.x * at.y] = float4(pixel.light, pixel.sky);
     }

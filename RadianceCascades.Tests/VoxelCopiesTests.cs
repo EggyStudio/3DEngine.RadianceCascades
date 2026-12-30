@@ -422,6 +422,129 @@ public sealed class VoxelCopiesTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void A_Copy_That_Goes_On_Is_Named_By_Its_Number_And_Opens_No_Turn()
+    {
+        var (copies, changes) = (new VoxelCopies(Store, new() { Copies = 64, Things = 4 }), new VoxelLightChanges(Store));
+        var (corners, lamps) = (Levels.Select(l => l.Corner).ToArray(), Array.Empty<Vector3?>());
+        // A turn's first frame, whether it opens, whether copies alone went on and the copies its
+        // boxes name.
+        (bool Opens, bool Moves, uint[] Copies) Turn()
+        {
+            copies.Tell(changes);
+            var turn = changes.Next(corners, null, lamps)!.Value;
+            var first = (turn.Opens, turn.Moves, turn.Boxes.Select(box => box.Copy).ToArray());
+            for (int frame = 1; frame < VoxelLightChanges.Frames; frame++)
+                Assert.Equal((first.Opens, first.Moves), changes.Next(corners, null, lamps) is { } next ? (next.Opens, next.Moves) : default);
+            return first;
+        }
+        int thing = copies.AddThing(new(-0.5f), new(0.5f))!.Value;
+        Matrix4x4 At(int number, float on) => Matrix4x4.CreateTranslation(2 * number - 10, on, 0);
+        var numbers = Enumerable.Range(0, 10).Select(i => copies.AddCopy(thing, At(i, 0))!.Value).ToArray();
+        var came = Turn();
+        Assert.Equal((true, false), (came.Opens, came.Moves));
+        Assert.All(came.Copies, copy => Assert.Equal(0u, copy));
+        copies.MoveCopy(numbers[3], At(3, 1));
+        var one = Turn();
+        Assert.Equal((false, true, (uint)numbers[3] + 1), (one.Opens, one.Moves, Assert.Single(one.Copies)));
+        // A change of the store beside it opens one, though a turn of copies ran before.
+        copies.MoveCopy(numbers[3], At(3, 2));
+        changes.Add(new(20), new(21));
+        var both = Turn();
+        Assert.Equal((true, false), (both.Opens, both.Moves));
+        Assert.Equal(new uint[] { 0, (uint)numbers[3] + 1 }, both.Copies.Order());
+        // Past eight the boxes that are joined name none.
+        foreach (int number in numbers)
+            copies.MoveCopy(number, At(number, 3));
+        var many = Turn();
+        Assert.Equal((false, true, VoxelLightChanges.MostBoxes), (many.Opens, many.Moves, many.Copies.Length));
+        Assert.Contains(VoxelLightBox.Several, many.Copies);
+        Assert.DoesNotContain(0u, many.Copies);
+    }
+
+    [Fact]
+    public void What_Moves_Is_Named_To_The_Light_Once_It_Went_A_Quarter_Of_A_Cell()
+    {
+        var (copies, changes) = (new VoxelCopies(Store, new() { Copies = 64, Things = 4 }), new VoxelLightChanges(Store));
+        var (corners, lamps) = (Levels.Select(l => l.Corner).ToArray(), Array.Empty<Vector3?>());
+        // The boxes of a turn that starts in the next frame, whose other frames pass too.
+        IReadOnlyList<VoxelLightBox>? Turn(Action<int>? during = null)
+        {
+            copies.Tell(changes);
+            if (changes.Next(corners, null, lamps) is not { } turn)
+                return null;
+            Assert.Equal(0, turn.Part);
+            var boxes = turn.Boxes.ToArray();
+            for (int frame = 1; frame < VoxelLightChanges.Frames; frame++)
+            {
+                during?.Invoke(frame);
+                copies.Tell(changes);
+                Assert.Equal(frame, changes.Next(corners, null, lamps)!.Value.Part);
+            }
+            return boxes;
+        }
+        void Spans(Vector3 low, Vector3 high, IReadOnlyList<VoxelLightBox>? boxes)
+        {
+            var box = Assert.Single(boxes!);
+            Assert.True(Vector3.Distance(low, box.Low) < 1e-4f && Vector3.Distance(high, box.High) < 1e-4f, $"{box} and not {low} to {high}");
+        }
+        var half = new Vector3(0.5f);
+        int thing = copies.AddThing(-half, half)!.Value, copy = copies.AddCopy(thing, Matrix4x4.Identity)!.Value;
+        Spans(-half, half, Turn());
+        Assert.Null(Turn());
+        // What went less waits until it adds up, and the box spans the way it took.
+        var x = Vector3.UnitX * Cell / 6;
+        copies.MoveCopy(copy, Matrix4x4.CreateTranslation(x));
+        Assert.Null(Turn());
+        copies.MoveCopy(copy, Matrix4x4.CreateTranslation(2 * x));
+        Spans(-half, half + 2 * x, Turn(frame => copies.MoveCopy(copy, Matrix4x4.CreateTranslation((2 + 3 * frame) * x))));
+        Spans(-half + 2 * x, half + 11 * x, Turn());
+        // One that turns on the spot goes by its corners.
+        copies.MoveCopy(copy, Matrix4x4.CreateRotationY(0.02f) * Matrix4x4.CreateTranslation(11 * x));
+        Assert.Null(Turn());
+        copies.MoveCopy(copy, Matrix4x4.CreateRotationY(0.03f) * Matrix4x4.CreateTranslation(11 * x));
+        Assert.NotNull(Turn());
+        // One squeezed to nothing and one taken away are named where they stood, and then no more.
+        copies.MoveCopy(copy, Matrix4x4.CreateScale(1, 0, 1));
+        Assert.NotNull(Turn());
+        Assert.Null(Turn());
+        copies.MoveCopy(copy, Matrix4x4.Identity);
+        Spans(-half, half, Turn());
+        copies.RemoveCopy(copy);
+        Spans(-half, half, Turn());
+        Assert.Null(Turn());
+        // A number that is given out again counts on, by which its cells of light are told apart.
+        uint Count(int number) => copies.Frame[16 + 32 * number + 30];
+        uint before = Count(copy);
+        for (int again = 0; again < 64 && copies.AddCopy(thing, Matrix4x4.Identity) != copy; again++)
+            copies.RemoveCopy(again == 0 ? 1 : again + 1 & 63);
+        Assert.Equal(before + 1, Count(copy));
+    }
+
+    [Fact]
+    public void Copies_Named_To_The_Light_In_Each_Frame_Allocate_Nothing()
+    {
+        var (copies, changes) = (new VoxelCopies(Store, new() { Copies = 64, Things = 4 }), new VoxelLightChanges(Store));
+        var (corners, lamps) = (Levels.Select(l => l.Corner).ToArray(), Array.Empty<Vector3?>());
+        int thing = copies.AddThing(new(-0.5f), new(0.5f))!.Value;
+        var numbers = Enumerable.Range(0, 32).Select(i => copies.AddCopy(thing, Matrix4x4.CreateTranslation(i, 0, 0))!.Value).ToArray();
+        void Frames(int from, int count)
+        {
+            for (int frame = from; frame < from + count; frame++)
+            {
+                foreach (int number in numbers)
+                    copies.MoveCopy(number, Matrix4x4.CreateTranslation(number, 0.01f * frame, 0));
+                copies.Tell(changes);
+                changes.Next(corners, null, lamps);
+                copies.Stand(default, corners);
+            }
+        }
+        Frames(0, 64);
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        Frames(64, 64);
+        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+    }
+
+    [Fact]
     public void A_Frame_Of_Copies_That_Move_Allocates_Nothing()
     {
         var copies = new VoxelCopies(Store, new());

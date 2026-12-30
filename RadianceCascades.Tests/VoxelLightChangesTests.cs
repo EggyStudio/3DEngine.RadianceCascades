@@ -14,18 +14,18 @@ public sealed class VoxelLightChangesTests(ITestOutputHelper output)
     private const uint Sky = 0xFFFFF, Lost = 0xFFFFD;
 
     // The scenes two rows or more light, each with its store, which no light changes.
-    private static readonly Lazy<(Scene Scene, (VoxelStoreOnCpu Store, IReadOnlyList<(Vector3, float)> Levels) Filled)> open = new(() => Stored(Rooms(true)));
+    internal static readonly Lazy<(Scene Scene, (VoxelStoreOnCpu Store, IReadOnlyList<(Vector3, float)> Levels) Filled)> open = new(() => Stored(Rooms(true)));
     private static readonly Lazy<(Scene Scene, (VoxelStoreOnCpu Store, IReadOnlyList<(Vector3, float)> Levels) Filled)> shut = new(() => Stored(Rooms(true, true)));
 
     private static (Scene, (VoxelStoreOnCpu, IReadOnlyList<(Vector3, float)>)) Stored(Scene scene) => (scene, Filled(scene, wide: true));
 
     // A picture half as wide as the other rows' with cells four times as wide on the walls, in a
     // store of cells twice as wide, so that a run takes a few seconds.
-    private static readonly VoxelLightSettings Coarse = new() { CellPixels = 16, EndPixels = 16, JumpAsks = 512, JumpFrames = 64 };
+    internal static readonly VoxelLightSettings Coarse = new() { CellPixels = 16, EndPixels = 16, JumpAsks = 512, JumpFrames = 64 };
 
     // Runs the light to rest, from the frame of a change on where one is, and says how many rays it
     // sent meanwhile.
-    private static (int Frames, long Rays) Rested(VoxelLightOnCpu light, bool changed = false)
+    internal static (int Frames, long Rays) Rested(VoxelLightOnCpu light, bool changed = false)
     {
         var (frames, rays) = (0, 0L);
         do
@@ -55,7 +55,7 @@ public sealed class VoxelLightChangesTests(ITestOutputHelper output)
 
     // Sends every link and asks every end's lights again, and gives how many links a cell kept that
     // end elsewhere since, with the count of all.
-    private static (int Wrong, int All) Again(VoxelLightOnCpu light)
+    internal static (int Wrong, int All) Again(VoxelLightOnCpu light)
     {
         var before = Kept(light);
         light.Changes.Add(new(-1e4f), new(1e4f));
@@ -103,7 +103,7 @@ public sealed class VoxelLightChangesTests(ITestOutputHelper output)
         Assert.InRange(over, least, most);
     }
 
-    private static VoxelLightOnCpu AtRest(Scene scene, (VoxelStoreOnCpu, IReadOnlyList<(Vector3, float)>) filled, uint draw, VoxelLightShape? shape = null, VoxelLightSettings? settings = null)
+    internal static VoxelLightOnCpu AtRest(Scene scene, (VoxelStoreOnCpu Store, IReadOnlyList<(Vector3, float)> Levels) filled, uint draw, VoxelLightShape? shape = null, VoxelLightSettings? settings = null)
     {
         var light = Lit(scene, filled, draw, shape, settings: settings ?? Coarse, shrink: 2);
         Rested(light);
@@ -429,7 +429,7 @@ public sealed class VoxelLightChangesTests(ITestOutputHelper output)
     public void A_Frame_Without_A_Turn_Runs_No_Pass_More_And_Lights_Alone_Go_Over_The_Ends()
     {
         var shape = new VoxelLightShape();
-        var turn = new VoxelLightTurn(0, [], 1, 0, true);
+        var turn = new VoxelLightTurn(0, [], 1, 0, true, false);
         Assert.DoesNotContain(shape.Steps(1280, 720), step => step.Pass == VoxelLightPass.Renew);
         int[] Threads(VoxelLightTurn turn) => [.. Enumerable.Range(0, VoxelLightChanges.Frames).Select(part => 64 * shape.Steps(1280, 720, turn with { Part = part }).Where(step => step.Pass == VoxelLightPass.Renew).Sum(step => step.GroupsX))];
         Assert.Equal([shape.EndCells, 0, 0, 0], Threads(turn));

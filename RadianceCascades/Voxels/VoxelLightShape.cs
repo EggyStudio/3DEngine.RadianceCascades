@@ -74,7 +74,7 @@ public sealed record VoxelLightShape
     /// The uints a group of the pixels' pass shares beside them, as the Slang
     /// <c>VoxelLookNotes</c>.
     /// </summary>
-    public const int LookNotes = 1536;
+    public const int LookNotes = 1600;
 
     /// <summary>
     /// The slots of the table that finds a cell, the least power of two that leaves half of them
@@ -159,7 +159,7 @@ public sealed record VoxelLightShape
     private const int ViewMarks = 4;
     private const int EndMarks = 2;
     private const int ListHeads = 352;
-    private const int AskUints = 8;
+    private const int AskUints = 9;
     private const int ShareUints = 5;
     private const int SeenSlots = 32_768;
     private const int StampSlots = 262_144;
@@ -211,4 +211,10 @@ public sealed record VoxelLightSettings
     /// More of them light a room the eye comes to sooner and make each of those frames dearer.
     /// </summary>
     public int JumpFrames { get; init; } = 8;
+
+    /// <summary>
+    /// The most rays a frame sends again while copies go on and nothing else changes, 2,048 by
+    /// default. More of them have the light about a copy follow it sooner.
+    /// </summary>
+    public int MovingRays { get; init; } = 2_048;
 }

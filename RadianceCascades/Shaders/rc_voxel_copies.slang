@@ -37,13 +37,17 @@ static const uint HeadUints = 16u;
 
 // A copy's uints, the matrix that takes the world to its thing and then the one that takes the
 // thing to the world, each by rows of three factors and a step, the sphere about it, its thing with
-// the width it is read at from bit 16, and the cells it stands in. Two are left.
+// the width it is read at from bit 16, the cells it stands in, the count that tells it from the
+// copies that had its number before, and how much wider than the thing it is along its longest way,
+// 0 for a number no copy has.
 public static const uint VoxelCopyInward = 0u;
 public static const uint VoxelCopyOutward = 12u;
 public static const uint VoxelCopyMiddle = 24u;
 public static const uint VoxelCopyRadius = 27u;
 public static const uint VoxelCopyThing = 28u;
 public static const uint VoxelCopyCells = 29u;
+public static const uint VoxelCopyCount = 30u;
+public static const uint VoxelCopyScale = 31u;
 static const uint CopyUints = 32u;
 
 // A thing's uints, the low corner of its faces with the width of its finest cells, their high
@@ -99,6 +103,96 @@ public float4 voxelGridOf<C : IVoxelReads>(C copies, uint grid)
 {
     return float4(voxelFloats(copies, 4u * grid), asfloat(copies.load(4u * grid + 3u)));
 }
+
+// Where a copy stands, the rows that take a place of the world to its thing and those that take one
+// of the thing to the world, the corner of the thing's finest cells with their width, the width the
+// copy is read at, its count and how much wider than the thing it is.
+public struct VoxelPose
+{
+    public float4 inX;
+    public float4 inY;
+    public float4 inZ;
+    public float4 outX;
+    public float4 outY;
+    public float4 outZ;
+    public float3 low;
+    public float cell;
+    public float scale;
+    public uint width;
+    public uint count;
+
+    // The corners of the box about the thing's faces in its own space.
+    public float3 least;
+    public float3 most;
+};
+public VoxelPose voxelNoPose()
+{
+    VoxelPose p;
+    p.inX = p.inY = p.inZ = p.outX = p.outY = p.outZ = float4(0.0);
+    p.low = p.least = p.most = float3(0.0);
+    p.cell = p.scale = 0.0;
+    p.width = p.count = 0u;
+    return p;
+}
+float4 rowOf<C : IVoxelReads>(C copies, uint at) { return float4(voxelFloats(copies, at), asfloat(copies.load(at + 3u))); }
+public VoxelPose voxelPoseOf<C : IVoxelReads>(VoxelCopyShape shape, C copies, uint copy)
+{
+    uint at = voxelCopyAt(copy), inward = at + VoxelCopyInward, outward = at + VoxelCopyOutward;
+    uint named = copies.load(at + VoxelCopyThing), thing = voxelThingAt(shape, named & 0xFFFFu);
+    VoxelPose p;
+    p.inX = rowOf(copies, inward);
+    p.inY = rowOf(copies, inward + 4u);
+    p.inZ = rowOf(copies, inward + 8u);
+    p.outX = rowOf(copies, outward);
+    p.outY = rowOf(copies, outward + 4u);
+    p.outZ = rowOf(copies, outward + 8u);
+    p.low = voxelFloats(copies, thing + VoxelThingCorner);
+    p.cell = asfloat(copies.load(thing + VoxelThingCell));
+    p.scale = asfloat(copies.load(at + VoxelCopyScale));
+    p.width = named >> 16;
+    p.count = copies.load(at + VoxelCopyCount);
+    p.least = voxelFloats(copies, thing + VoxelThingLow);
+    p.most = voxelFloats(copies, thing + VoxelThingHigh);
+    return p;
+}
+
+// The boxes of the store's levels with the copies beside them, by which the light finds where its
+// cells stand.
+public interface IVoxelPlaces : IVoxelLevels
+{
+    // Whether any copy may stand. A constant false leaves the light no more to do for one than it
+    // has without them.
+    bool moves();
+
+    // Where a copy stands, by its number.
+    VoxelPose poseOf(uint copy);
+}
+
+// The places of a store in which nothing moves.
+public struct VoxelStill<L : IVoxelLevels> : IVoxelPlaces
+{
+    public L still;
+
+    public uint levels() { return still.levels(); }
+    public int side() { return still.side(); }
+    public VoxelLevel levelAt(uint level) { return still.levelAt(level); }
+    public bool moves() { return false; }
+    public VoxelPose poseOf(uint copy) { return voxelNoPose(); }
+};
+
+// The places of a store and of the copies in a buffer.
+public struct VoxelMoving<L : IVoxelLevels, C : IVoxelReads> : IVoxelPlaces
+{
+    public L still;
+    public VoxelCopyShape shape;
+    public C copies;
+
+    public uint levels() { return still.levels(); }
+    public int side() { return still.side(); }
+    public VoxelLevel levelAt(uint level) { return still.levelAt(level); }
+    public bool moves() { return true; }
+    public VoxelPose poseOf(uint copy) { return voxelPoseOf(shape, copies, copy); }
+};
 
 // The cells a copy stands in by the uint that names them, the first of them in 6 bits an axis, how
 // many more along each axis in 2, their grid in 2 and whether it stands at all.

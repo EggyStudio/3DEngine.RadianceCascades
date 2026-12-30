@@ -1,0 +1,224 @@
+using System.Numerics;
+using Xunit;
+using Xunit.Abstractions;
+using static RadianceCascades.Tests.VoxelLightChangesTests;
+using static RadianceCascades.Tests.VoxelLightTests;
+
+namespace RadianceCascades.Tests;
+
+/// <summary>
+/// The light on what moves in the voxel store and the light it leaves on what stands still, held to
+/// the same faces filled into the store and to a light that began after.
+/// </summary>
+public sealed class VoxelLightOnCopiesTests(ITestOutputHelper output)
+{
+    private static VoxelScene Cube(float half) => new VoxelScene().Add(VoxelScene.Box(default, new(half), Quaternion.Identity, color: VoxelLightTests.Half));
+
+    // The room of a lamp, looked at from a corner toward its middle.
+    private static readonly Scene room = Closed(VoxelLightTests.Half) with { Way = new(0.7f, -0.15f, 0.7f) };
+
+    // Fills a thing into a light's store and stands a copy of it.
+    private static int Stand(VoxelLightOnCpu light, VoxelScene faces, Matrix4x4 world)
+    {
+        light.Copies ??= new(light.Store.Shape, new() { Copies = 64, Things = 4, Entries = 1024 });
+        var places = faces.Triangles.SelectMany(t => new[] { t.A, t.B, t.C }).ToList();
+        int thing = light.Copies.AddThing(places.Aggregate(Vector3.Min), places.Aggregate(Vector3.Max))!.Value;
+        var batch = new VoxelBatch(light.Store.Shape, things: true);
+        var (first, count) = light.Copies.Fill(batch, thing);
+        for (int row = first; row < first + count; row++)
+            faces.AddTo(batch, row);
+        Assert.Empty(VoxelBatch.Refused(light.Store.Fill(batch, faces)));
+        return light.Copies.AddCopy(thing, world)!.Value;
+    }
+
+    private static Matrix4x4 At(Vector3 place, float turned = 0) => Matrix4x4.CreateRotationY(turned) * Matrix4x4.CreateRotationX(0.4f * turned) * Matrix4x4.CreateTranslation(Off + place);
+
+    // A store of its own for a light whose things a test fills.
+    private static VoxelLightOnCpu Alone(Scene scene, uint draw) => Lit(scene, Filled(scene, wide: true), draw, settings: Coarse with { JumpFrames = 8 }, shrink: 2);
+
+    // The mean light of the pixels that show a copy, or a place within a box about it, and of the
+    // others.
+    private static (float On, float Off) Means(VoxelLightOnCpu light, Func<int, int, Vector3, bool> on)
+    {
+        var (sums, counts) = (new double[2], new int[2]);
+        for (int y = 0; y < light.Height; y++)
+            for (int x = 0; x < light.Width; x++)
+                if (light.Place(x, y) is { } place)
+                {
+                    int part = on(x, y, place) ? 0 : 1;
+                    sums[part] += light.Read(x, y).Y;
+                    counts[part]++;
+                }
+        Assert.True(counts[0] > 100, $"{counts[0]} pixels show it");
+        return ((float)(sums[0] / counts[0]), (float)(sums[1] / counts[1]));
+    }
+
+    [CpuKernelFact]
+    public void A_Cube_That_Stands_As_A_Copy_Has_The_Light_Of_A_Still_One()
+    {
+        var (half, world) = (0.8f, At(new(-0.4f, 1.2f, 0.3f), 2.2f));
+        Matrix4x4.Invert(world, out var inward);
+        bool On(Vector3 place) => Vector3.Abs(Vector3.Transform(place, inward)) is var p && MathF.Max(p.X, MathF.Max(p.Y, p.Z)) < half + 0.13f;
+        var still = room with { Triangles = new VoxelScene().Add(room.Triangles.Triangles).Add(Cube(half).Triangles.Select(t => t with { A = Vector3.Transform(t.A, world), B = Vector3.Transform(t.B, world), C = Vector3.Transform(t.C, world) })) };
+        var stands = Filled(still, wide: true);
+        var (on, off, apart) = (new List<float>(), new List<float>(), new List<float>());
+        foreach (var (draw, _) in Runs)
+        {
+            var light = Alone(room, draw);
+            Stand(light, Cube(half), world);
+            light.Look(room.Eye, room.Way);
+            var (frames, rays) = Rested(light);
+            var other = AtRest(still, stands, draw);
+            var (a, b) = (Means(light, (x, y, p) => light.Copy(x, y) != 0), Means(other, (x, y, p) => On(p)));
+            var (far, pixels) = (0.0, 0);
+            for (int y = 0; y < light.Height; y++)
+                for (int x = 0; x < light.Width; x++)
+                    if (light.Copy(x, y) != 0 && other.Place(x, y) is { } place && On(place))
+                        (far, pixels) = (far + MathF.Abs(light.Read(x, y).Y - other.Read(x, y).Y), pixels + 1);
+            apart.Add((float)(far / pixels) / b.On);
+            on.Add(a.On / b.On);
+            off.Add(a.Off / b.Off);
+            output.WriteLine($"A cube as a copy, run {draw}: {a.On:g4} on it and {a.Off:g4} about it after {frames} frames and {rays} rays, {b.On:g4} and {b.Off:g4} of the still one, a pixel of it {apart[^1]:f3} apart");
+        }
+        output.WriteLine($"A cube as a copy, the mean of {on.Count} runs {on.Average():f3} of the still one's light on it and {off.Average():f3} about it");
+        Assert.InRange(on.Average(), 0.96f, 1.06f);
+        Assert.InRange(off.Average(), 0.95f, 1.02f);
+    }
+
+    [CpuKernelFact]
+    public void A_Cube_That_Crossed_A_Room_And_Left_Leaves_Its_Light_Behind_Nowhere()
+    {
+        var shares = new List<float>();
+        foreach (var (draw, _) in Runs)
+        {
+            var light = Alone(room, draw);
+            Rested(light);
+            float before = Mean(light, room);
+            Matrix4x4 On(int frame) => At(new(-2 + 0.16f * frame, 1.3f, -1 + 0.08f * frame), 0.1f * frame);
+            int copy = Stand(light, Cube(0.6f), On(0));
+            long rays = 0;
+            for (int frame = 0; frame < 25; frame++)
+            {
+                light.Copies!.MoveCopy(copy, On(frame));
+                light.Look(room.Eye, room.Way);
+                light.Frame();
+                rays += Rays(light);
+            }
+            float with = Mean(light, room);
+            light.Copies!.RemoveCopy(copy);
+            light.Look(room.Eye, room.Way);
+            var after = new List<string>();
+            for (int frame = 1; frame <= 32; frame++)
+            {
+                light.Frame();
+                if ((frame & frame - 1) == 0)
+                    after.Add($"{Mean(light, room) / before:f3} {frame}");
+            }
+            var (frames, more) = Rested(light);
+            float left = Mean(light, room);
+            var (wrong, all) = Again(light);
+            output.WriteLine($"A cube crosses, run {draw}: {before:g4} before, {with:g4} in its last frame after {rays} rays, the share of before {string.Join(", ", after)} frames after it left, {left:g4} at rest after {frames + 32} frames and {more} rays more, {wrong} of {all} links wrong");
+            Assert.Equal(0, wrong);
+            // No cell of the copy stays.
+            Assert.DoesNotContain(Enumerable.Range(0, light.Shape.ViewCells), n => (light.Cells[VoxelLightShape.CellUints * n + 3] >> 24 & 1) != 0 && (light.Cells[VoxelLightShape.CellUints * n + 1] >> 25 & 7) == 7);
+            shares.Add(left / before);
+        }
+        output.WriteLine($"A cube crosses, the mean of {shares.Count} runs {shares.Average():f3} of the light before it came");
+        Assert.InRange(shares.Average(), 0.88f, 1.1f);
+    }
+
+    [CpuKernelFact]
+    public void A_Door_That_Slides_Shut_As_A_Copy_Lets_No_Light_Stay()
+    {
+        var scene = Rooms(true);
+        var (low, high) = Leaf;
+        var shares = new List<float>();
+        foreach (var (draw, _) in Runs)
+        {
+            var light = Alone(scene, draw);
+            Rested(light);
+            float before = Mean(light, scene);
+            // It comes down out of the wall above the doorway, in every second run as a thing of
+            // twice the size that stands at half of it.
+            float size = 1 + draw % 2;
+            var leaf = new VoxelScene().Add(VoxelScene.Box(default, size * (high - low) / 2, Quaternion.Identity, color: VoxelLightTests.Half));
+            Matrix4x4 On(int frame) => Matrix4x4.CreateScale(1 / size) * Matrix4x4.CreateTranslation((low + high) / 2 + new Vector3(0, 1.7f * (1 - frame / 20f), 0));
+            int copy = Stand(light, leaf, On(0));
+            for (int frame = 0; frame <= 20; frame++)
+            {
+                light.Copies!.MoveCopy(copy, On(frame));
+                light.Look(scene.Eye, scene.Way);
+                light.Frame();
+            }
+            var (frames, rays) = Rested(light);
+            float left = Mean(light, scene);
+            var (wrong, all) = Again(light);
+            output.WriteLine($"A copy shuts the doorway, run {draw}: {before:g4} before and {left:g4} after {frames} frames and {rays} rays more, {wrong} of {all} links wrong");
+            Assert.Equal(0, wrong);
+            shares.Add(left / before);
+        }
+        Assert.InRange(shares.Average(), 0, 0.045f);
+    }
+
+    [CpuKernelFact]
+    public void A_Cube_That_Turns_Has_The_Light_Of_One_That_Stood()
+    {
+        var (on, off, rest, sent) = (new List<float>(), new List<float>(), new List<float>(), new List<float>());
+        var place = new Vector3(-0.4f, 1.2f, 0.3f);
+        foreach (var (draw, _) in Runs)
+        {
+            var light = Alone(room, draw);
+            int copy = Stand(light, Cube(0.8f), At(place));
+            light.Look(room.Eye, room.Way);
+            Rested(light);
+            float turned = 0;
+            var (a, frames) = ((On: 0f, Off: 0f), 24);
+            for (int frame = 0; frame < frames; frame++)
+            {
+                light.Copies!.MoveCopy(copy, At(place, turned += 0.015f));
+                light.Look(room.Eye, room.Way);
+                light.Frame();
+                if (frame < frames - 8)
+                    continue;
+                var now = Means(light, (x, y, p) => light.Copy(x, y) != 0);
+                a = (a.On + now.On / 8, a.Off + now.Off / 8);
+                sent.Add(Rays(light));
+            }
+            Rested(light);
+            var c = Means(light, (x, y, p) => light.Copy(x, y) != 0);
+            var (wrong, all) = Again(light);
+            var fresh = Alone(room, draw);
+            Stand(fresh, Cube(0.8f), At(place, turned));
+            fresh.Look(room.Eye, room.Way);
+            Rested(fresh);
+            var b = Means(fresh, (x, y, p) => fresh.Copy(x, y) != 0);
+            output.WriteLine($"A cube turns, run {draw}: {a.On:g4} on it and {a.Off:g4} about it over its last 8 frames, {c.On:g4} and {c.Off:g4} once it rests, {b.On:g4} and {b.Off:g4} begun after, {wrong} of {all} links wrong");
+            Assert.Equal(0, wrong);
+            on.Add(a.On / b.On);
+            off.Add(a.Off / b.Off);
+            rest.Add(c.On / b.On);
+        }
+        output.WriteLine($"A cube turns, the mean of {on.Count} runs {on.Average():f3} on it and {off.Average():f3} about it of a light begun after, {rest.Average():f3} on it at rest, by {sent.Average():f0} rays a frame");
+        Assert.InRange(on.Average(), 0.95f, 1.15f);
+        Assert.InRange(off.Average(), 0.92f, 1.07f);
+        Assert.InRange(rest.Average(), 0.93f, 1.08f);
+        // New cells send their first links beside the rays of what waits.
+        Assert.InRange(sent.Average(), 0, 2f * Coarse.MovingRays);
+    }
+
+    [CpuKernelFact]
+    public void A_Copy_No_Ray_Meets_Leaves_The_Light_As_It_Is_To_The_Bit()
+    {
+        VoxelLightOnCpu Light(bool copy)
+        {
+            var light = Lit(room, Filled(room, wide: true), renews: false, settings: Coarse, shrink: 2);
+            if (copy)
+                Stand(light, Cube(0.8f), At(new(30, 0, 0)));
+            light.Look(room.Eye, room.Way);
+            Settle(light);
+            return light;
+        }
+        var (with, without) = (Light(true), Light(false));
+        Assert.Equal(without.Image, with.Image);
+    }
+}

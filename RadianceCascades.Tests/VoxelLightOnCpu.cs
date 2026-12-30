@@ -1,4 +1,5 @@
 using System.Numerics;
+using Xunit;
 
 namespace RadianceCascades.Tests;
 
@@ -15,6 +16,8 @@ internal sealed class VoxelLightOnCpu
     private readonly float[] levels;
     private readonly uint[] cells, links, light, table, lists, ways, image, looks;
     private readonly float[] depth;
+    private readonly uint[] numbers;
+    private uint[] moving = new uint[16];
     private Vector3 eye, corner, right, down;
 
     internal VoxelLightOnCpu(VoxelStoreOnCpu store, IReadOnlyList<(Vector3 Corner, float Cell)> levels, VoxelLightShape shape, int width, int height)
@@ -27,6 +30,7 @@ internal sealed class VoxelLightOnCpu
         uint[] Of(string name) => new uint[bytes[name] / 4];
         (cells, links, light, table, lists) = (Of("cells"), Of("links"), Of("light"), Of("table"), Of("lists"));
         (depth, ways, image) = (new float[width * height], new uint[width * height], new uint[2 * width * height]);
+        numbers = new uint[width * height];
         looks = new uint[(VoxelLightShape.LookClaims + VoxelLightShape.LookNotes) * ((width + 7) / 8) * ((height + 7) / 8)];
     }
 
@@ -36,6 +40,9 @@ internal sealed class VoxelLightOnCpu
     internal VoxelLightChanges Changes { get; }
 
     internal IReadOnlyList<(Vector3 Corner, float Cell)> Levels { get; }
+
+    // What moves in the store, whose things a test fills.
+    internal VoxelCopies? Copies { get; set; }
 
     // Whether what changed is told to the light.
     internal bool Renews { get; init; } = true;
@@ -75,7 +82,8 @@ internal sealed class VoxelLightOnCpu
 
     internal uint[] Image => image;
 
-    // Looks from a place along a way, 60 degrees from top to bottom, and sees the store anew.
+    // Looks from a place along a way, 60 degrees from top to bottom, and sees the store anew and
+    // what moves where it stands.
     internal void Look(Vector3 from, Vector3 way)
     {
         var ahead = Vector3.Normalize(way);
@@ -84,12 +92,32 @@ internal sealed class VoxelLightOnCpu
         float tall = MathF.Tan(MathF.PI / 6);
         (eye, right, down) = (from, side * (2 * tall / Height), up * (-2 * tall / Height));
         corner = ahead - side * (tall * Width / Height) + up * tall;
+        Stand();
         Run(See, (Width + 7) / 8, (Height + 7) / 8, false, VoxelStoreOnCpu.Order.Rising);
     }
+
+    private void Stand()
+    {
+        if (Copies is null)
+            return;
+        Assert.Equal(0, Copies.Stand(eye, [.. Levels.Select(l => l.Corner)]));
+        if (moving.Length != Copies.Shape.Uints)
+            moving = new uint[Copies.Shape.Uints];
+        Copies.Frame.CopyTo(moving);
+        Copies.Things.CopyTo(moving.AsSpan(Copies.Shape.ThingsAt));
+        foreach (var (pass, groups) in new[] { (0u, Copies.EmptyGroups), (1u, Copies.StandGroups) })
+            if (groups > 0)
+                CpuKernel.Run("voxel_copies_cpu.slang", ((uint)groups, 1, 1), (uint[])[pass, 64 * (uint)groups, 1, 0, (uint)levels.Length / 4, (uint)Store.Shape.Side, .. CopySizes],
+                    Store.Tops, Store.Blocks, Store.Bricks, Store.Records, moving, levels, new float[1], new float[1]);
+    }
+
+    private uint[] CopySizes => Copies is { } of ? [(uint)of.Shape.Copies, (uint)of.Shape.Things, (uint)of.Shape.Entries] : new uint[3];
 
     // Runs a frame, and says whether a light changed since the one before it.
     internal void Frame(bool changed = false, VoxelStoreOnCpu.Order order = VoxelStoreOnCpu.Order.Rising, Action<VoxelLightStep>? after = null)
     {
+        if (Renews)
+            Copies?.Tell(Changes);
         var turn = Renews ? Changes.Next([.. Levels.Select(l => l.Corner)], Sun?.Way, [.. Lamps.Select(l => (Vector3?)l.Place)]) : null;
         foreach (var step in Shape.Steps(Width, Height, turn))
         {
@@ -109,6 +137,8 @@ internal sealed class VoxelLightOnCpu
             (uint)Shape.ViewCells, (uint)Shape.EndCells, (uint)Shape.TableSlots - 1, (uint)Shape.Rays, (uint)Shape.Asks,
             (uint)Width, (uint)Height, Number, changed ? 1u : 0, Sun is null ? 0u : 1, (uint)Settings.JumpAsks, (uint)Settings.JumpFrames, Slope ? 1u : 0, Draw, Bent ? 1u : 0,
             (uint)(turn?.Part ?? 0), (uint)(turn?.Boxes.Count ?? 0), turn?.Lights ?? 0, turn?.Opens == true ? 1u : 0, turn?.Back ?? 0,
+            .. CopySizes, turn?.Moves == true ? 1u : 0, (uint)Settings.MovingRays,
+            .. Enumerable.Range(0, VoxelLightChanges.MostBoxes).Select(b => turn?.Boxes is { } named && b < named.Count ? named[b].Copy : 0),
         ];
         var sun = Sun ?? default;
         float[] Three(Vector3 v) => [v.X, v.Y, v.Z];
@@ -120,8 +150,11 @@ internal sealed class VoxelLightOnCpu
             .. Enumerable.Range(0, VoxelLightChanges.MostBoxes).SelectMany(b => turn?.Boxes is { } boxes && b < boxes.Count ? [.. Three(boxes[b].Low), .. Three(boxes[b].High), boxes[b].Margin] : new float[7]),
         ];
         CpuKernel.Run("voxel_light_cpu.slang", ((uint)groupsX, (uint)groupsY, 1), setup, sent, Store.Tops, Store.Blocks, Store.Bricks, Store.Records, levels,
-            cells, links, light, table, lists, depth, ways, image, looks);
+            cells, links, light, table, lists, depth, ways, image, looks, moving, numbers);
     }
+
+    // One more than the copy a pixel sees, or 0.
+    internal uint Copy(int x, int y) => numbers[x + Width * y];
 
     // Whether a pixel sees a face, and the place it sees.
     internal Vector3? Place(int x, int y)

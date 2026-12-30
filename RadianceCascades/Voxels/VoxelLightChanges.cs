@@ -9,7 +9,18 @@ namespace RadianceCascades;
 /// <param name="Low">Its corner toward the lower end of each axis.</param>
 /// <param name="High">Its corner toward the upper end of each axis.</param>
 /// <param name="Margin">How much wider on each side a link's way is held against it.</param>
-public readonly record struct VoxelLightBox(Vector3 Low, Vector3 High, float Margin);
+/// <param name="Copy">
+/// One more than the number of the copy that went on in it and changed nothing else, or
+/// <see cref="Several"/>, and 0 for a change of the store and a copy that came or went.
+/// </param>
+public readonly record struct VoxelLightBox(Vector3 Low, Vector3 High, float Margin, uint Copy = 0)
+{
+    /// <summary>
+    /// The <see cref="Copy"/> of a box in which several copies went on, as the Slang
+    /// <c>VoxelLightSeveral</c>.
+    /// </summary>
+    public const uint Several = uint.MaxValue;
+}
 
 /// <summary>
 /// One of the four frames in which the light looks for the links a change crosses and the ends
@@ -27,8 +38,12 @@ public readonly record struct VoxelLightBox(Vector3 Low, Vector3 High, float Mar
 /// A bit for each light that came back to where it stood, which the ends alone ask for that took a
 /// place while it was gone.
 /// </param>
-/// <param name="Opens">Whether the frame before the turn was in no turn.</param>
-public readonly record struct VoxelLightTurn(int Part, IReadOnlyList<VoxelLightBox> Boxes, uint Lights, uint Back, bool Opens);
+/// <param name="Opens">
+/// Whether more changed than in the turn that ran in the frame before, if one did, so the frames
+/// after it send all the rays.
+/// </param>
+/// <param name="Moves">Whether nothing changed but the places of copies that stood before.</param>
+public readonly record struct VoxelLightTurn(int Part, IReadOnlyList<VoxelLightBox> Boxes, uint Lights, uint Back, bool Opens, bool Moves);
 
 /// <summary>
 /// Gathers what changed in the voxel store and among the lights into turns of four frames, by which
@@ -71,14 +86,14 @@ public sealed class VoxelLightChanges(VoxelStoreShape store)
     private readonly VoxelStoreShape store = store.Levels <= VoxelLightShape.MostLevels ? store
         : throw new ArgumentException($"A light cell's key holds a level in 3 bits, the last of which tells a cell on a copy, so a store the light is kept in has {VoxelLightShape.MostLevels} levels at most and not {store.Levels}.", nameof(store));
     // A frame of a turn fills these and makes none.
-    private readonly List<(Vector3 Low, Vector3 High)> waiting = new(MostBoxes + 1), boxes = new(MostBoxes);
+    private readonly List<(Vector3 Low, Vector3 High, uint Copy)> waiting = new(MostBoxes + 1), boxes = new(MostBoxes);
     private readonly List<VoxelLightBox> named = new(MostBoxes);
     private readonly Vector3?[] lamps = new Vector3?[VoxelLightShape.Lamps];
     private Vector3? sun;
     private bool began;
     private uint here, moved, back, lights, returned;
     private int part = Frames;
-    private bool opens, turned;
+    private bool opens, moves, stirs, stirred;
 
     /// <summary>
     /// How far the sun turns before its shadows are asked for again, in degrees, 0.5 by default,
@@ -93,12 +108,34 @@ public sealed class VoxelLightChanges(VoxelStoreShape store)
     public float LampStep { get; init; } = store.Finest;
 
     /// <summary>
+    /// Whether the next call of <see cref="Next"/> may start a turn, which takes all that was named
+    /// before it. What moves in every frame is named then and not in the frames between
+    /// (<see cref="VoxelCopies.Tell"/>).
+    /// </summary>
+    public bool Starts => part >= Frames;
+
+    /// <summary>
     /// Names a box in which the store changed. Past <see cref="MostBoxes"/> the two whose common
     /// box adds the least face are taken as one.
     /// </summary>
     public void Add(Vector3 low, Vector3 high)
     {
-        waiting.Add((Vector3.Min(low, high), Vector3.Max(low, high)));
+        stirs = true;
+        Name(low, high, 0);
+    }
+
+    /// <summary>
+    /// Names the box of the places a copy stood at that went on and changed nothing else.
+    /// </summary>
+    internal void Move(Vector3 low, Vector3 high, int copy) => Name(low, high, (uint)copy + 1);
+
+    private void Name(Vector3 low, Vector3 high, uint copy)
+    {
+        (low, high) = (Vector3.Min(low, high), Vector3.Max(low, high));
+        foreach (var box in waiting)
+            if (box.Copy is 0 && Vector3.Min(box.Low, low) == box.Low && Vector3.Max(box.High, high) == box.High)
+                return;
+        waiting.Add((low, high, copy));
         if (waiting.Count <= MostBoxes)
             return;
         var (first, second, least) = (0, 1, float.MaxValue);
@@ -137,7 +174,7 @@ public sealed class VoxelLightChanges(VoxelStoreShape store)
         {
             if (waiting.Count == 0 && (moved | back) == 0)
             {
-                turned = false;
+                stirred = false;
                 return null;
             }
             // A light that is gone in this frame is asked by no end, so where the store changed or
@@ -148,17 +185,18 @@ public sealed class VoxelLightChanges(VoxelStoreShape store)
                     lamps[l] = null;
             if ((old >> lamps.Length & 1) != 0)
                 sun = null;
-            (lights, returned, part, opens) = (moved, back, 0, !turned);
+            // What a copy that goes on asks for comes to little at a time, so it opens no turn.
+            bool more = stirs || (moved | back) != 0;
+            (lights, returned, part, opens, moves, stirred, stirs) = (moved, back, 0, more && !stirred, !more, more, false);
             boxes.Clear();
             boxes.AddRange(waiting);
             waiting.Clear();
             (moved, back) = (0, 0);
         }
-        turned = true;
         named.Clear();
         foreach (var box in boxes)
-            named.Add(new(box.Low, box.High, MarginOf(box, corners)));
-        return new(part++, named, lights, returned, opens);
+            named.Add(new(box.Low, box.High, MarginOf(box, corners), box.Copy));
+        return new(part++, named, lights, returned, opens, moves);
     }
 
     // Notes whether a light stands in this frame and says whether its place is to be taken, since
@@ -179,7 +217,7 @@ public sealed class VoxelLightChanges(VoxelStoreShape store)
 
     // A cell of the level after the widest a walk reads in the box, as an eye farther off walked it
     // before.
-    private float MarginOf((Vector3 Low, Vector3 High) box, IReadOnlyList<Vector3> corners)
+    private float MarginOf((Vector3 Low, Vector3 High, uint Copy) box, IReadOnlyList<Vector3> corners)
     {
         int level = 0;
         while (level < corners.Count - 1 && !Holds(corners[level], store.Side * store.CellOf(level), box))
@@ -187,12 +225,13 @@ public sealed class VoxelLightChanges(VoxelStoreShape store)
         return store.CellOf(level + 1);
     }
 
-    private static bool Holds(Vector3 corner, float wide, (Vector3 Low, Vector3 High) box) =>
+    private static bool Holds(Vector3 corner, float wide, (Vector3 Low, Vector3 High, uint Copy) box) =>
         Vector3.Min(corner, box.Low) == corner && Vector3.Max(corner + new Vector3(wide), box.High) == corner + new Vector3(wide);
 
-    private static (Vector3 Low, Vector3 High) Both((Vector3 Low, Vector3 High) a, (Vector3 Low, Vector3 High) b) => (Vector3.Min(a.Low, b.Low), Vector3.Max(a.High, b.High));
+    private static (Vector3 Low, Vector3 High, uint Copy) Both((Vector3 Low, Vector3 High, uint Copy) a, (Vector3 Low, Vector3 High, uint Copy) b) =>
+        (Vector3.Min(a.Low, b.Low), Vector3.Max(a.High, b.High), a.Copy == b.Copy ? a.Copy : a.Copy is 0 || b.Copy is 0 ? 0 : VoxelLightBox.Several);
 
-    private static float Face((Vector3 Low, Vector3 High) box)
+    private static float Face((Vector3 Low, Vector3 High, uint Copy) box)
     {
         var d = box.High - box.Low;
         return d.X * d.Y + d.Y * d.Z + d.Z * d.X;

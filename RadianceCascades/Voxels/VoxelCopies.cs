@@ -10,9 +10,9 @@ namespace RadianceCascades;
 /// <para>
 /// An engine adds a thing by the box about its faces, fills it with a batch of things
 /// (<see cref="Fill"/>), and adds a copy for each place it stands at. In each frame it moves the
-/// copies that went on, calls <see cref="Stand"/>, uploads <see cref="Frame"/>, and dispatches the
-/// Slang <c>emptyVoxelGrids</c> and then <c>standVoxelCopies</c> by the groups given here. A copy
-/// that moves fills nothing.
+/// copies that went on, names them to the light (<see cref="Tell"/>), calls <see cref="Stand"/>,
+/// uploads <see cref="Frame"/>, and dispatches the Slang <c>emptyVoxelGrids</c> and then
+/// <c>standVoxelCopies</c> by the groups given here. A copy that moves fills nothing.
 /// </para>
 /// <para>
 /// What bends is a thing filled anew in each frame. It takes one width of cells, twice as wide as
@@ -29,6 +29,8 @@ public sealed class VoxelCopies
     private const int FinestCells = 32;
     private const int CopyThing = 28;
     private const int CopyCells = 29;
+    private const int CopyCount = 30;
+    private const int CopyScale = 31;
 
     private struct Thing
     {
@@ -43,6 +45,13 @@ public sealed class VoxelCopies
         public bool Stands;
         public Vector3 Middle, Half;
         public float Longest;
+        // The width of the still store's cells where it stood in the frame before.
+        public float Still;
+        // What the light was told of last, where the copy stood then, the box of its places from
+        // then on, and whether it is to be told again.
+        public bool Told, Due;
+        public Matrix4x4 World, Then;
+        public Vector3 Low, High;
     }
 
     private readonly uint[] uints;
@@ -50,7 +59,10 @@ public sealed class VoxelCopies
     private readonly Thing[] things;
     private readonly Copy[] copies;
     private readonly Queue<int> free = [];
+    private readonly uint[] counts;
+    private readonly List<(Vector3 Low, Vector3 High)> left = [];
     private int highest;
+    private bool tells;
 
     /// <summary>
     /// Keeps things and copies beside a store's levels.
@@ -66,6 +78,7 @@ public sealed class VoxelCopies
         (Store, Shape) = (store, shape);
         uints = new uint[shape.ThingsAt + VoxelCopyShape.ThingUints * shape.Things];
         (taken, things, copies) = (new bool[store.ThingWidths], new Thing[shape.Things], new Copy[shape.Copies]);
+        counts = new uint[shape.Copies];
         Array.Fill(copies, new() { Thing = -1 });
     }
 
@@ -207,7 +220,9 @@ public sealed class VoxelCopies
             number = highest++;
         }
         things[thing].Copies++;
-        copies[number].Thing = thing;
+        copies[number] = new() { Thing = thing, Low = new(float.PositiveInfinity), High = new(float.NegativeInfinity) };
+        // The light tells a copy from those that had its number before by the count.
+        RowOf(number)[CopyCount] = counts[number]++;
         MoveCopy(number, world);
         return number;
     }
@@ -222,7 +237,11 @@ public sealed class VoxelCopies
         ref var thing = ref things[of.Thing];
         of.Stands = Matrix4x4.Invert(world, out var inward);
         if (!of.Stands)
+        {
+            RowOf(copy)[CopyScale] = 0;
+            of.Due = of.Low.X <= of.High.X;
             return;
+        }
         Vector3 half = (thing.High - thing.Low) / 2, x = new(world.M11, world.M12, world.M13), y = new(world.M21, world.M22, world.M23), z = new(world.M31, world.M32, world.M33);
         of.Middle = Vector3.Transform((thing.Low + thing.High) / 2, world);
         of.Half = Vector3.Abs(x) * half.X + Vector3.Abs(y) * half.Y + Vector3.Abs(z) * half.Z;
@@ -235,6 +254,51 @@ public sealed class VoxelCopies
         Write(row[12..], world);
         // A face is met up to a thirty-second of a cell past its rim.
         Write(row[24..], of.Middle, radius * 1.0001f + thing.Cell * of.Longest * (1 << thing.Widths - 1) / 32);
+        row[CopyScale] = BitConverter.SingleToUInt32Bits(of.Longest);
+        (of.Low, of.High) = (Vector3.Min(of.Low, of.Middle - of.Half), Vector3.Max(of.High, of.Middle + of.Half));
+        of.Due = !of.Told;
+        for (int corner = 0; corner < 8 && !of.Due; corner++)
+        {
+            var at = new Vector3((corner & 1) == 0 ? thing.Low.X : thing.High.X, (corner & 2) == 0 ? thing.Low.Y : thing.High.Y, (corner & 4) == 0 ? thing.Low.Z : thing.High.Z);
+            of.Due = Vector3.Distance(Vector3.Transform(at, world), Vector3.Transform(at, of.Then)) >= MathF.Max(thing.Cell * of.Longest, of.Still) / 4;
+        }
+        of.World = world;
+    }
+
+    /// <summary>
+    /// Names to the light the boxes of the copies that came, that went and that went on, called
+    /// once a frame after they moved and before <see cref="VoxelLightChanges.Next"/>.
+    /// </summary>
+    /// <remarks>
+    /// A copy is named once the corner of its box that went farthest went a quarter of its thing's
+    /// finest cell since it was named last, or of the still store's cell about it where that is
+    /// wider. So a turn on the spot counts as a step does, what trembles by less wakes no light and
+    /// what creeps adds up. The box holds all its places from then on and names the copy, so the
+    /// light sends again what may meet it and no more. Nothing is named while a turn runs, and what
+    /// moves meanwhile waits for its end as one box. The copies are told to one light.
+    /// </remarks>
+    public void Tell(VoxelLightChanges changes)
+    {
+        tells = true;
+        if (!changes.Starts)
+            return;
+        foreach (var (low, high) in left)
+            changes.Add(low, high);
+        left.Clear();
+        for (int number = 0; number < highest; number++)
+        {
+            ref var copy = ref copies[number];
+            if (copy.Thing < 0 || !copy.Due)
+                continue;
+            if (copy.Told && copy.Stands)
+                changes.Move(copy.Low, copy.High, number);
+            else
+                changes.Add(copy.Low, copy.High);
+            (copy.Due, copy.Told, copy.Low, copy.High) = (false, copy.Stands, new(float.PositiveInfinity), new(float.NegativeInfinity));
+            if (!copy.Stands)
+                continue;
+            (copy.Low, copy.High, copy.Then) = (copy.Middle - copy.Half, copy.Middle + copy.Half, copy.World);
+        }
     }
 
     /// <summary>
@@ -244,6 +308,8 @@ public sealed class VoxelCopies
     {
         ref var of = ref CopyAt(copy);
         things[of.Thing].Copies--;
+        if (tells && of.Low.X <= of.High.X)
+            left.Add((of.Low, of.High));
         of = new() { Thing = -1 };
         RowOf(copy).Clear();
         free.Enqueue(copy);
@@ -272,23 +338,24 @@ public sealed class VoxelCopies
         }
         uints[12] = (uint)highest;
         uints.AsSpan(13, 3).Clear();
-        int entries = 0, left = 0;
+        int entries = 0, none = 0;
         for (int number = 0; number < highest; number++)
         {
             ref var copy = ref copies[number];
             if (copy.Thing < 0)
                 continue;
             var row = RowOf(number);
-            row[CopyThing] = (uint)copy.Thing | (uint)WidthOf(copy, corners) << 16;
+            copy.Still = Store.CellOf(LevelOf(copy.Middle, corners));
+            row[CopyThing] = (uint)copy.Thing | (uint)WidthOf(copy) << 16;
             row[CopyCells] = copy.Stands ? CellsOf(copy, grids, ref entries) : 0;
             if (row[CopyCells] == 0)
             {
-                left++;
+                none++;
                 continue;
             }
             uints[13 + (row[CopyCells] >> 24 & 3)]++;
         }
-        return left;
+        return none;
     }
 
     // The cells of the finest grid that are at least half as wide as a copy's box and hold it, or
@@ -315,15 +382,22 @@ public sealed class VoxelCopies
 
     // The widest of a thing's cells that in the world are no wider than the still store's about the
     // copy's middle.
-    private int WidthOf(in Copy copy, IReadOnlyList<Vector3> corners)
+    private int WidthOf(in Copy copy)
     {
         ref var thing = ref things[copy.Thing];
-        int level = 0, width = 0;
-        while (level < corners.Count - 1 && !Holds(corners[level], Store.Side * Store.CellOf(level), copy.Middle))
-            level++;
-        while (width < thing.Widths - 1 && thing.Cell * copy.Longest * (2 << width) <= Store.CellOf(level) * Wider * 1.0001f)
+        int width = 0;
+        while (width < thing.Widths - 1 && thing.Cell * copy.Longest * (2 << width) <= copy.Still * Wider * 1.0001f)
             width++;
         return width;
+    }
+
+    // The finest level of the still store that holds a place, or its last.
+    private int LevelOf(Vector3 place, IReadOnlyList<Vector3> corners)
+    {
+        int level = 0;
+        while (level < corners.Count - 1 && !Holds(corners[level], Store.Side * Store.CellOf(level), place))
+            level++;
+        return level;
     }
 
     private static bool Holds(Vector3 corner, float wide, Vector3 place) => Vector3.Min(corner, place) == corner && Vector3.Max(corner + new Vector3(wide), place) == corner + new Vector3(wide);

@@ -17,6 +17,8 @@ Done that day
 
 Commits that day
 
+- `b95b118` Fill a thing once and let its copies stand in the voxel walk, and fill no cell whose
+  side a face only borders on.
 - `246ebf0` Let an end that goes forget the lights it lacked, and let a frame of a turn of the light
   allocate nothing.
 - `a21adcd` The voxel light sends the rays a change of the store crosses again and asks again for a

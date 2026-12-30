@@ -95,7 +95,7 @@ public sealed class VoxelLightTests(ITestOutputHelper output)
         var sizes = new VoxelStoreShape
         {
             Levels = levels, Side = 256, Finest = wide ? 1f / 8f : 1f / 16f, Blocks = 256, BrickPages = 2_048, RecordPages = 4_096, Regions = 64,
-            Cuts = 20_000, Pairs = 300_000, Pieces = 1_000_000, Cells = 400_000, Fulls = 32_768,
+            Cuts = 20_000, Pairs = 300_000, Pieces = 1_000_000, Cells = 400_000, Fulls = 32_768, ThingWidths = 5,
         };
         return (new VoxelStoreOnCpu(sizes), [.. Enumerable.Range(0, levels).Select(l => (new Vector3(-sizes.Side / 2 * sizes.CellOf(l)), sizes.CellOf(l)))]);
     }

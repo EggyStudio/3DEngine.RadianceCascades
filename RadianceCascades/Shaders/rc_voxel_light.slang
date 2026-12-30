@@ -17,11 +17,12 @@
 // the wall's other side, since a cell of the pool is found by its side too, and a short ray joins
 // two places of one cell before they share one light.
 //
-// What moves is not in the store, so no cell stands on it and no link ends on it. The light a face
-// sends of its own is not taken into the links either.
+// A cell on a copy of what moves (rc_voxel_copies) is counted in the space of the copy's thing, so
+// it goes along with the copy, and its rays leave from where the copy stands in the frame. The
+// light a face sends of its own is not taken into the links.
 module rc_voxel_light;
 
-__exported import rc_voxel_store;
+__exported import rc_voxel_copies;
 import rc_voxel_walk;
 import rc_probes;
 
@@ -83,6 +84,9 @@ public struct VoxelLightFrame
     public uint jumpAsks;
     public uint jumpFrames;
 
+    // The most rays a frame sends again for copies that move and nothing else.
+    public uint movingRays;
+
     // Whether a pixel's face is taken from the slope of the depth, for a renderer whose normals are
     // bent by a normal map.
     public bool slope;
@@ -134,8 +138,11 @@ public struct VoxelLightTurn
     // A bit for each light that came back to where it stood.
     public uint back;
 
-    // Whether the frame before the turn was in no turn.
+    // Whether more changed than in the turn before, so the frames after it send all the rays.
     public bool opens;
+
+    // Whether nothing changed but the places of copies that stood before.
+    public bool moves;
 };
 
 // A box of the world in which a walk reads something else than before, and how much wider a link's
@@ -145,7 +152,13 @@ public struct VoxelLightBox
     public float3 low;
     public float3 high;
     public float margin;
+
+    // One more than the number of the copy that went on in it and changed nothing else, or
+    // VoxelLightSeveral where several did, 0 for a change of the store and a copy that came or
+    // went.
+    public uint copy;
 };
+public static const uint VoxelLightSeveral = 0xFFFFFFFFu;
 
 // A turn's boxes, which an engine gives by index.
 public interface IVoxelLightBoxes
@@ -173,6 +186,19 @@ public struct VoxelStoreRays<S : IVoxelStore> : IVoxelRays
     }
 };
 
+// The rays through a store and the copies of what moves, by the library's walk.
+public struct VoxelCopyRays<S : IVoxelStore, C : IVoxelReads> : IVoxelRays
+{
+    public S store;
+    public VoxelCopyShape shape;
+    public C copies;
+
+    public VoxelMet met(float3 origin, float3 way, float to, float3 face, uint seed)
+    {
+        return walkVoxelsAndCopies(store, shape, copies, origin, way, to, face, true, seed);
+    }
+};
+
 // The picture whose pixels read the light.
 public interface IVoxelPicture
 {
@@ -182,6 +208,9 @@ public interface IVoxelPicture
     // The way of a pixel's face in the low 16 bits and in the high 16 the way it is shaded by, each
     // as voxelWayBits gives it, the same where no normal map bends it.
     uint waysAt(uint2 pixel);
+
+    // One more than the number of the copy a pixel shows, or 0 where it shows what stands still.
+    uint copyAt(uint2 pixel);
 }
 
 // A light cell's uints, two of key, the point it stands for, its state, when it was last needed,
@@ -279,8 +308,12 @@ static const uint ListAgainCut = 185u;  // the step the rays of what waits run o
 static const uint ListAgainLeft = 186u; // the rays left for that step
 static const uint ListAgainGot = 187u;  // and those asked for
 static const uint ListStill = 188u;     // the frames since a ray came or a light changed
+static const uint ListMoving = 189u;    // the most rays of what waits for copies that move, or 0
 static const uint ListAgain = 192u;     // the rays of what waits at each step of the order
 static const uint ListHeads = 352u;
+
+// The frames without a turn after which what moved counts as standing.
+static const uint StandsAfter = 8u;
 
 // What an ask is for, an end of a link, a cell that finer ones lean on, a cell a pixel reads, or
 // nothing.
@@ -290,14 +323,17 @@ static const uint AskFine = 2u;
 static const uint AskNone = 3u;
 
 // An ask's uints, its place, its face's way with the level and the kind, a link and its length with
-// the color met, and what the ask found, a cell, a slot of its own or the ask whose slot it shares,
-// with its cell.
-static const uint AskUints = 8u;
+// the color met, what the ask found, a cell, a slot of its own or the ask whose slot it shares,
+// with its cell, and the copy it lies on as a key holds it. Its place and way are those of the
+// space its cell is counted in, since a copy goes on between the frame that asks and the one that
+// answers.
+static const uint AskUints = 9u;
 static const uint AskWay = 3u;
 static const uint AskLink = 4u;
 static const uint AskMet = 5u;
 static const uint AskGot = 6u;
 static const uint AskCell = 7u;
+static const uint AskCopy = 8u;
 static const uint GotCell = 1u << 30;
 static const uint GotSlot = 2u << 30;
 static const uint GotAsk = 3u << 30;
@@ -435,22 +471,147 @@ uint2 keyOf(int3 at, uint level, uint side, bool end)
     uint3 q = uint3(at + (1 << 18)) & 0x7FFFFu;
     return uint2(q.x | q.y << 19, q.y >> 13 | q.z << 6 | level << 25 | side << 28 | (end ? 1u << 31 : 0u));
 }
+
+// The level that says a cell lies on a copy, past the last one a store the light is kept in has.
+// The key then holds the place in the copy's own space in 9 bits an axis and the copy in 30, the
+// width of the cell in 3, each width twice the last from the thing's finest cells on, the copy's
+// number in 14 and in 13 the count that tells it from the ones that had its number before.
+static const uint OnCopy = 7u;
+static const uint WidestOnCopy = 7u;
+static const uint CopyNumberAt = 3u;
+static const uint CopyCountAt = 17u;
+static const uint CopyCountMost = (1u << 13) - 1u;
+
+uint2 keyOnCopy(int3 at, uint copy, uint side, bool end)
+{
+    uint3 q = uint3(at + 256) & 511u;
+    return uint2(q.x | q.y << 9 | q.z << 18 | copy << 27, copy >> 5 | OnCopy << 25 | side << 28 | (end ? 1u << 31 : 0u));
+}
+uint copyOfKey(uint2 key) { return key.x >> 27 | (key.y & 0x1FFFFFFu) << 5; }
+uint numberOf(uint copy) { return copy >> CopyNumberAt & (1u << (CopyCountAt - CopyNumberAt)) - 1u; }
 int3 placeOfKey(uint2 key)
 {
+    if ((key.y >> 25 & 7u) == OnCopy)
+        return int3(int(key.x & 511u), int(key.x >> 9 & 511u), int(key.x >> 18 & 511u)) - 256;
     return int3(int(key.x & 0x7FFFFu), int(key.x >> 19 | (key.y & 63u) << 13), int(key.y >> 6 & 0x7FFFFu)) - (1 << 18);
 }
 uint levelOfKey(uint2 key) { return key.y >> 25 & 7u; }
 uint sideOfKey(uint2 key) { return key.y >> 28 & 7u; }
 uint hashOf(uint2 key, uint point) { return voxelMix(key.x ^ voxelMix(key.y + point * 0x9E3779B9u)); }
 
-// The place and the way a light cell stands for, with its level and side.
+// The space cells are counted in, the world's or a copy's own, whose places start at the corner of
+// its thing's cells. Holds the copy as a key does but for the width of the cell.
+struct Space
+{
+    bool moves;
+    uint copy;
+    VoxelPose pose;
+};
+Space spaceOf<L : IVoxelPlaces>(L levels, bool moves, uint number)
+{
+    Space s;
+    s.moves = moves && levels.moves();
+    s.copy = 0u;
+    s.pose = voxelNoPose();
+    if (s.moves)
+    {
+        s.pose = levels.poseOf(number);
+        s.copy = number << CopyNumberAt | (s.pose.count & CopyCountMost) << CopyCountAt;
+    }
+    return s;
+}
+
+// The space of a copy as a key holds it. One that is gone, whose number another copy may have, has
+// no size.
+Space spaceNamed<L : IVoxelPlaces>(L levels, bool moves, uint copy)
+{
+    Space s = spaceOf(levels, moves, copy >> CopyNumberAt & ((1u << VoxelCopyBits) - 1u));
+    if (moves && s.copy >> CopyNumberAt != copy >> CopyNumberAt)
+        s.pose.scale = 0.0;
+    return s;
+}
+bool gone(Space s) { return s.moves && s.pose.scale <= 0.0; }
+
+// A place and a face's way taken from the world into a space and back.
+float3 placeIn(Space s, float3 p)
+{
+    float4 q = float4(p, 1.0);
+    return s.moves ? float3(dot(s.pose.inX, q), dot(s.pose.inY, q), dot(s.pose.inZ, q)) - s.pose.low : p;
+}
+float3 wayIn(Space s, float3 n)
+{
+    return s.moves ? normalize(s.pose.outX.xyz * n.x + s.pose.outY.xyz * n.y + s.pose.outZ.xyz * n.z) : n;
+}
+float3 placeOut(Space s, float3 p)
+{
+    float4 q = float4(p + s.pose.low, 1.0);
+    return s.moves ? float3(dot(s.pose.outX, q), dot(s.pose.outY, q), dot(s.pose.outZ, q)) : p;
+}
+float3 wayOut(Space s, float3 n)
+{
+    return s.moves ? normalize(s.pose.inX.xyz * n.x + s.pose.inY.xyz * n.y + s.pose.inZ.xyz * n.z) : n;
+}
+
+// The width of a space's cells at a level, or on a copy at a width, in the space and in the world,
+// and the widest there is.
+float cellIn<L : IVoxelLevels>(L levels, Space s, uint level)
+{
+    return s.moves ? s.pose.cell * float(1u << level) : levels.levelAt(level).cell;
+}
+float cellOut<L : IVoxelLevels>(L levels, Space s, uint level)
+{
+    return s.moves ? cellIn(levels, s, level) * s.pose.scale : levels.levelAt(level).cell;
+}
+uint widestOf<L : IVoxelLevels>(L levels, Space s) { return s.moves ? WidestOnCopy : levels.levels() - 1u; }
+uint2 keyIn(Space s, int3 at, uint level, uint side, bool end)
+{
+    return s.moves ? keyOnCopy(at, s.copy | level, side, end) : keyOf(at, level, side, end);
+}
+
+// The level of a key's cell, or its width on a copy, and the space it is counted in.
+uint widthOfKey(uint2 key)
+{
+    uint level = levelOfKey(key);
+    return level == OnCopy ? copyOfKey(key) & 7u : level;
+}
+Space spaceOfKey<L : IVoxelPlaces>(L levels, uint2 key) { return spaceNamed(levels, levelOfKey(key) == OnCopy, copyOfKey(key)); }
+
+// The place and the way a light cell stands for in the world, a way along its face from which those
+// of its links are turned, the width of the cell and its level and side. Beside them the place, the
+// way and the width in the space the cell is counted in, the same for what stands still.
 struct Spot
 {
     float3 place;
     float3 way;
+    float3 edge;
+    float cell;
     uint level;
     uint side;
+    float3 own;
+    float3 up;
+    float wide;
+    Space space;
 };
+float3 edgeOf(float3 n) { return normalize(abs(n.x) > 0.5 ? cross(n, float3(0.0, 1.0, 0.0)) : cross(n, float3(1.0, 0.0, 0.0))); }
+Spot spotAt<L : IVoxelPlaces>(L levels, Space space, uint level, uint side, float3 own, float3 up)
+{
+    Spot s;
+    s.space = space;
+    s.level = level;
+    s.side = side;
+    s.own = own;
+    s.up = up;
+    s.wide = cellIn(levels, space, level);
+    s.cell = cellOut(levels, space, level);
+    s.place = placeOut(space, own);
+    s.way = wayOut(space, up);
+    s.edge = edgeOf(up);
+    // The matrix takes a way along the face to one along it, so the links keep their ways on a
+    // thing that turns.
+    if (space.moves)
+        s.edge = normalize(float3(dot(space.pose.outX.xyz, s.edge), dot(space.pose.outY.xyz, s.edge), dot(space.pose.outZ.xyz, s.edge)));
+    return s;
+}
 
 // A point in 32 bits, its place along the cell's side in 10 bits an axis and its height over it in
 // 12, finer, since the height is read along the plane's way. The height is the plane's at the place
@@ -467,27 +628,24 @@ uint2 keyAt<C : IVoxelReads>(C cells, uint cell)
 {
     return uint2(cells.load(CellUints * cell), cells.load(CellUints * cell + 1u));
 }
-Spot spotOf<L : IVoxelLevels, C : IVoxelReads>(L levels, C cells, uint cell)
+Spot spotOf<L : IVoxelPlaces, C : IVoxelReads>(L levels, C cells, uint cell)
 {
     uint2 key = keyAt(cells, cell);
-    uint at = cells.load(CellUints * cell + CellPoint);
-    Spot s;
-    s.level = levelOfKey(key);
-    s.side = sideOfKey(key);
-    s.way = voxelWayOf(cells.load(CellUints * cell + CellState) & 0xFFFFu);
-    int m = int(s.side >> 1);
+    uint at = cells.load(CellUints * cell + CellPoint), level = widthOfKey(key), side = sideOfKey(key);
+    float3 up = voxelWayOf(cells.load(CellUints * cell + CellState) & 0xFFFFu);
+    Space space = spaceOfKey(levels, key);
+    int m = int(side >> 1);
     float3 f = float3(0.0);
     f[(m + 1) % 3] = (float(at & 1023u) + 0.5) / 1024.0;
     f[(m + 2) % 3] = (float(at >> 10 & 1023u) + 0.5) / 1024.0;
     f[m] = float(at >> 20) / 4095.0 * 1.25 - 0.125;
-    s.place = (float3(placeOfKey(key)) + f) * levels.levelAt(s.level).cell;
-    return s;
+    return spotAt(levels, space, level, side, (float3(placeOfKey(key)) + f) * cellIn(levels, space, level), up);
 }
 
-// A way of the half sphere about a normal by two numbers from 0 to 1, spread by the cosine.
-float3 around(float3 n, float a, float b)
+// A way of the half sphere about a normal by two numbers from 0 to 1, spread by the cosine and
+// turned from a way u along the face.
+float3 around(float3 n, float3 u, float a, float b)
 {
-    float3 u = normalize(abs(n.x) > 0.5 ? cross(n, float3(0.0, 1.0, 0.0)) : cross(n, float3(1.0, 0.0, 0.0)));
     float3 v = cross(n, u);
     float r = sqrt(a), t = 2.0 * 3.14159265 * b;
     return normalize(u * (r * cos(t)) + v * (r * sin(t)) + n * sqrt(max(0.0, 1.0 - a)));
@@ -511,7 +669,7 @@ uint2 partOfLink(uint2 key, uint link)
 
 // The way of a link within its part. The four cells beside one another take the four quarters of
 // it, which quarter each by the part, and a chance places the way in its quarter.
-float3 wayInPart(VoxelLightFrame frame, uint2 key, float3 n, uint link, uint2 part)
+float3 wayInPart(VoxelLightFrame frame, uint2 key, Spot s, uint link, uint2 part)
 {
     int m = int(sideOfKey(key) >> 1);
     int3 at = placeOfKey(key);
@@ -522,11 +680,11 @@ float3 wayInPart(VoxelLightFrame frame, uint2 key, float3 n, uint link, uint2 pa
         turn = voxelMix(j);
     uint x = (part.x & 0xE0000000u) | ((uint(at[(m + 1) % 3]) ^ turn) & 1u) << 28 | (j & 0xFFFFu) << 12;
     uint y = (part.y & 0xE0000000u) | ((uint(at[(m + 2) % 3]) ^ turn >> 1) & 1u) << 28 | (j >> 16) << 12;
-    return around(n, voxelChance(x), voxelChance(y));
+    return around(s.way, s.edge, voxelChance(x), voxelChance(y));
 }
-float3 wayOfLink(VoxelLightFrame frame, uint2 key, float3 n, uint link)
+float3 wayOfLink(VoxelLightFrame frame, uint2 key, Spot s, uint link)
 {
-    return wayInPart(frame, key, n, link, partOfLink(key, link));
+    return wayInPart(frame, key, s, link, partOfLink(key, link));
 }
 
 // A length in 12 bits, in steps of 0.3% from 0.004 units to over 1,000.
@@ -591,12 +749,37 @@ float3 askedPlace<I : IVoxelReads>(I lists, uint at)
     return float3(asfloat(lists.load(at)), asfloat(lists.load(at + 1u)), asfloat(lists.load(at + 2u)));
 }
 uint kindOfAsk(uint way) { return way >> 19 & 3u; }
-uint levelOfAsk(uint way) { return way >> 16 & 7u; }
-uint2 askedKey<L : IVoxelLevels, I : IVoxelReads>(L levels, I lists, uint at)
+Space askedSpace<L : IVoxelPlaces, I : IVoxelReads>(L levels, I lists, uint at)
 {
-    uint w = lists.load(at + AskWay), l = levelOfAsk(w);
-    int3 cell = int3(floor(askedPlace(lists, at) / levels.levelAt(l).cell));
-    return keyOf(cell, l, sideOf(voxelWayOf(w & 0xFFFFu)), kindOfAsk(w) == AskEnd);
+    return spaceNamed(levels, (lists.load(at + AskWay) >> 16 & 7u) == OnCopy, lists.load(at + AskCopy));
+}
+
+// The level an ask names, or the width on a copy, its key, and the spot its cell would have there.
+uint levelOfAsk<I : IVoxelReads>(I lists, uint at)
+{
+    uint level = lists.load(at + AskWay) >> 16 & 7u;
+    return level == OnCopy ? lists.load(at + AskCopy) & 7u : level;
+}
+uint2 askedKey<L : IVoxelPlaces, I : IVoxelReads>(L levels, I lists, uint at)
+{
+    uint w = lists.load(at + AskWay), l = levelOfAsk(lists, at);
+    Space space = askedSpace(levels, lists, at);
+    return keyIn(space, int3(floor(askedPlace(lists, at) / cellIn(levels, space, l))), l, sideOf(voxelWayOf(w & 0xFFFFu)), kindOfAsk(w) == AskEnd);
+}
+Spot askedSpot<L : IVoxelPlaces, I : IVoxelReads>(L levels, I lists, uint at)
+{
+    float3 up = voxelWayOf(lists.load(at + AskWay) & 0xFFFFu);
+    return spotAt(levels, askedSpace(levels, lists, at), levelOfAsk(lists, at), sideOf(up), askedPlace(lists, at), up);
+}
+
+// Writes the place, the way and the cell an ask is for, a level's or a width on a copy.
+void asksFor<I : IVoxelWrites>(I lists, uint at, Space space, uint level, float3 own, uint up, uint kind)
+{
+    lists.store(at, asuint(own.x));
+    lists.store(at + 1u, asuint(own.y));
+    lists.store(at + 2u, asuint(own.z));
+    lists.store(at + AskWay, up | (space.moves ? OnCopy : level) << 16 | kind << 19);
+    lists.store(at + AskCopy, space.moves ? space.copy | level : 0u);
 }
 
 // Starts a round of asks, by one thread. A frame has two, one for what its pixels asked for in the
@@ -617,7 +800,7 @@ public void turnVoxelLight<I : IVoxelAtomics>(VoxelLightShape shape, VoxelLightF
         // What waits is sent with all the rays too once no turn follows the last one.
         uint calm = min(lists.load(ListCalm) + 1u, 255u), wanted = lists.load(ListWanted);
         lists.store(ListCalm, calm);
-        lists.store(ListJump, wanted != 0u && calm > 1u ? max(jump, 1u) : jump);
+        lists.store(ListJump, wanted != 0u && calm > 1u && lists.load(ListMoving) == 0u ? max(jump, 1u) : jump);
         lists.store(ListGot, 0u);
         for (uint s = 0u; s <= StepCount; s++)
         {
@@ -682,18 +865,21 @@ public void turnVoxelLight<I : IVoxelAtomics>(VoxelLightShape shape, VoxelLightF
 uint shuffled(uint i, uint count) { return i * (count % 7919u != 0u ? 7919u : 7907u) % count; }
 
 // Whether a short ray between two places of one cell meets nothing, each lifted off its face.
-bool sees<L : IVoxelLevels, R : IVoxelRays>(L levels, R rays, float3 from, float3 way, float3 to, float3 other, uint level, uint seed)
+bool sees<R : IVoxelRays>(R rays, Spot from, Spot to, uint seed)
 {
-    float lift = min(0.125 * levels.levelAt(level).cell, 0.1);
-    float3 a = from + way * lift, d = to + other * lift - a;
+    float lift = min(0.125 * from.cell, 0.1);
+    float3 a = from.place + from.way * lift, d = to.place + to.way * lift - a;
     float t = length(d);
-    return t < 1e-3 || rays.met(a, d / t, t, way, seed).kind == VoxelMissed;
+    return t < 1e-3 || rays.met(a, d / t, t, from.way, seed).kind == VoxelMissed;
 }
+
+// Whether a cell's point lies in the plane a place lies in, near enough and faced alike.
+bool fits(float3 p, float3 n, float3 q, float3 m, float cell) { return dot(m, n) >= 0.7 && abs(dot(n, q - p)) <= 0.5 * cell; }
 
 // Finds the cell an ask belongs to or claims a slot for it, a thread an ask of the round. A key has
 // up to four points, and an ask joins the first that lies in its plane, for a pixel's own cell, or
 // that a short ray from it sees, so no two rooms that a cell reaches into share a point.
-public void claimVoxelLights<L : IVoxelLevels, R : IVoxelRays, C : IVoxelReads, T : IVoxelClaims, I : IVoxelAtomics>(VoxelLightShape shape, L levels, R rays, C cells, T table, I lists, uint thread)
+public void claimVoxelLights<L : IVoxelPlaces, R : IVoxelRays, C : IVoxelReads, T : IVoxelClaims, I : IVoxelAtomics>(VoxelLightShape shape, L levels, R rays, C cells, T table, I lists, uint thread)
 {
     uint round = lists.load(ListRound);
     if (thread >= round)
@@ -702,10 +888,11 @@ public void claimVoxelLights<L : IVoxelLevels, R : IVoxelRays, C : IVoxelReads, 
     lists.store(at + AskGot, 0u);
     if (kind == AskNone)
         return;
-    uint l = levelOfAsk(w);
     uint2 key = askedKey(levels, lists, at);
-    float3 p = askedPlace(lists, at), n = voxelWayOf(w & 0xFFFFu);
-    float cell = levels.levelAt(l).cell;
+    Spot mine = askedSpot(levels, lists, at);
+    // The copy a pixel of the frame before showed may be gone.
+    if (gone(mine.space))
+        return;
     for (uint j = 0u; j < KeyPoints; j++)
     {
         uint h = hashOf(key, j), got = 0u;
@@ -742,8 +929,8 @@ public void claimVoxelLights<L : IVoxelLevels, R : IVoxelRays, C : IVoxelReads, 
             // A swap may give the value it was to find and write nothing, so the slot is read
             // again. A claim names its ask, and none but the thread that wrote it changes it in
             // this pass.
-            uint mine = 1u << 31 | j << 29 | i;
-            if (table.swap(spare, was, mine) == was && table.load(spare) == mine)
+            uint claim = 1u << 31 | j << 29 | i;
+            if (table.swap(spare, was, claim) == was && table.load(spare) == claim)
             {
                 lists.store(at + AskGot, GotSlot | j);
                 lists.store(at + AskCell, spare);
@@ -752,20 +939,12 @@ public void claimVoxelLights<L : IVoxelLevels, R : IVoxelRays, C : IVoxelReads, 
         }
         if (got == 0u)
             return;
-        float3 q, m;
+        Spot first;
         if (got >> 30 == 1u)
-        {
-            Spot s = spotOf(levels, cells, got & GotNumber);
-            q = s.place;
-            m = s.way;
-        }
+            first = spotOf(levels, cells, got & GotNumber);
         else
-        {
-            uint a = asksAt(shape) + AskUints * (got & GotNumber);
-            q = askedPlace(lists, a);
-            m = voxelWayOf(lists.load(a + AskWay) & 0xFFFFu);
-        }
-        bool joins = kind == AskFine ? dot(m, n) >= 0.7 && abs(dot(n, q - p)) <= 0.5 * cell : sees(levels, rays, p, n, q, m, l, h + i);
+            first = askedSpot(levels, lists, asksAt(shape) + AskUints * (got & GotNumber));
+        bool joins = kind == AskFine ? fits(mine.place, mine.way, first.place, first.way, mine.cell) : sees(rays, mine, first, h + i);
         // The fourth point takes in whoever is left, but for a pixel's own cell.
         if (joins || j == KeyPoints - 1u && kind != AskFine)
         {
@@ -786,10 +965,9 @@ uint ringOfAsk<C : IVoxelReads, I : IVoxelReads>(VoxelLightShape shape, C cells,
 
 // How much light a face gives back, in the bits of a shown way, found once for a cell by a short
 // ray onto the place it stands for. Half where the ray meets nothing.
-uint givesOf<L : IVoxelLevels, R : IVoxelRays>(L levels, R rays, float3 place, float3 way, uint level, uint seed)
+uint givesOf<R : IVoxelRays>(R rays, Spot s, uint seed)
 {
-    float lift = levels.levelAt(level).cell;
-    VoxelMet met = rays.met(place + way * lift, -way, 2.0 * lift, way, seed);
+    VoxelMet met = rays.met(s.place + s.way * s.cell, -s.way, 2.0 * s.cell, s.way, seed);
     float gives = met.kind == VoxelMissed ? 0.5 : saturate(brightness(met.color));
     return 1u + uint(gives * GivesParts + 0.5) << ShownGivesAt;
 }
@@ -797,7 +975,7 @@ uint givesOf<L : IVoxelLevels, R : IVoxelRays>(L levels, R rays, float3 place, f
 // Gives each claimed slot a cell, a thread an ask. A part of the ends' pool is kept for the view's
 // links, an eighth before it from the third ring, and the last 32nd of the view's part from its
 // fine cells, so what lies nearest to the eye is made last to go without.
-public void makeVoxelLights<L : IVoxelLevels, R : IVoxelRays, C : IVoxelWrites, G : IVoxelWrites, T : IVoxelWrites, I : IVoxelAtomics>(VoxelLightShape shape, VoxelLightFrame frame, L levels, R rays, C cells, G light, T table, I lists, uint thread)
+public void makeVoxelLights<L : IVoxelPlaces, R : IVoxelRays, C : IVoxelWrites, G : IVoxelWrites, T : IVoxelWrites, I : IVoxelAtomics>(VoxelLightShape shape, VoxelLightFrame frame, L levels, R rays, C cells, G light, T table, I lists, uint thread)
 {
     if (thread >= lists.load(ListRound))
         return;
@@ -831,10 +1009,11 @@ public void makeVoxelLights<L : IVoxelLevels, R : IVoxelRays, C : IVoxelWrites, 
         return;
     }
     uint2 key = askedKey(levels, lists, at);
-    uint c = CellUints * n, l = levelOfAsk(w);
+    uint c = CellUints * n;
+    Spot s = askedSpot(levels, lists, at);
     cells.store(c, key.x);
     cells.store(c + 1u, key.y);
-    cells.store(c + CellPoint, pointIn(askedPlace(lists, at), w & 0xFFFFu, levels.levelAt(l).cell, sideOfKey(key)));
+    cells.store(c + CellPoint, pointIn(s.own, w & 0xFFFFu, s.wide, sideOfKey(key)));
     cells.store(c + CellState, (w & 0xFFFFu) | StateAlive | j << 25 | (kind == AskWide ? StateWide : 0u));
     cells.store(c + CellLife, end ? lifeOf(frame, ring) : clockOf(frame));
     cells.store(c + CellWide, 0u);
@@ -852,7 +1031,7 @@ public void makeVoxelLights<L : IVoxelLevels, R : IVoxelRays, C : IVoxelWrites, 
     {
         for (uint k = 0u; k < 3u; k++)
             light.store(meanAt(shape) + k * shape.view + n, 0u);
-        light.store(shownAt(shape) + shape.view + n, givesOf(levels, rays, askedPlace(lists, at), voxelWayOf(w & 0xFFFFu), l, n));
+        light.store(shownAt(shape) + shape.view + n, givesOf(rays, s, n));
     }
     table.store(slot, slotOfCell(hashOf(key, j), n));
     lists.store(at + AskCell, n);
@@ -873,7 +1052,7 @@ uint cellOfAsk<I : IVoxelReads>(VoxelLightShape shape, I lists, uint at)
 // of links. An end without a cell is the next wider one that stands there. The first four links of
 // an end give it places the lamps are asked from, and one of four after them, by chance, since
 // links beside one another in the order end beside one another.
-public void tieVoxelLights<L : IVoxelLevels, C : IVoxelClaims, K : IVoxelWrites, T : IVoxelReads, I : IVoxelAtomics>(VoxelLightShape shape, VoxelLightFrame frame, L levels, C cells, K links, T table, I lists, uint thread)
+public void tieVoxelLights<L : IVoxelPlaces, C : IVoxelClaims, K : IVoxelWrites, T : IVoxelReads, I : IVoxelAtomics>(VoxelLightShape shape, VoxelLightFrame frame, L levels, C cells, K links, T table, I lists, uint thread)
 {
     uint round = lists.load(ListRound);
     if (thread >= round)
@@ -899,10 +1078,11 @@ public void tieVoxelLights<L : IVoxelLevels, C : IVoxelClaims, K : IVoxelWrites,
     if (n == ~0u)
     {
         float3 p = askedPlace(lists, at);
+        Space space = askedSpace(levels, lists, at);
         uint side = sideOf(voxelWayOf(w & 0xFFFFu)), slot;
-        for (uint l = levelOfAsk(w) + 1u; l < levels.levels() && n == ~0u; l++)
+        for (uint l = levelOfAsk(lists, at) + 1u; l <= widestOf(levels, space) && n == ~0u; l++)
         {
-            uint f = findCell(shape, cells, table, keyOf(int3(floor(p / levels.levelAt(l).cell)), l, side, true), 0u, slot);
+            uint f = findCell(shape, cells, table, keyIn(space, int3(floor(p / cellIn(levels, space, l))), l, side, true), 0u, slot);
             if (f != 0u)
                 n = f & GotNumber;
         }
@@ -991,8 +1171,20 @@ void wantsLinks<I : IVoxelAtomics>(I lists, uint steps, uint kind, uint from, ui
         wants(lists, steps, from + 80u, to + 80u);
 }
 
-// The step at which an end asks the lights again, with the first links of the ends.
-static const uint AskStep = 8u;
+// The step after the last of a cell's links that wait where copies alone went on. The cells that
+// wait for the most go first until all wait for as many, since those are the cells beside the copy,
+// and the cells the picture reads go before the ends.
+uint lastAgain(uint kind) { return kind == KindEnd ? ViewLinks + EndLinks : ViewLinks; }
+
+// The links of those a cell waits for that are sent once the first steps of the order are done.
+uint againBy(bool moving, uint kind, uint all, uint step)
+{
+    return min(all, moving ? max(step + all, lastAgain(kind)) - lastAgain(kind) : linksBy(kind, step));
+}
+
+// The step at which an end asks the lights again, with the first links of the ends, and before all
+// others where copies alone went on, since a shadow on an end is a part of every link to it.
+uint askStep<I : IVoxelReads>(I lists) { return lists.load(ListMoving) != 0u ? 0u : 8u; }
 
 // What an end waits for of the list that is served, 0 for one that no link has found lately, which
 // is let go soon.
@@ -1016,12 +1208,16 @@ public void wantVoxelLinks<C : IVoxelReads, K : IVoxelReads, I : IVoxelAtomics>(
     if (lists.load(ListWaits) == 0u)
         return;
     uint again = kind == KindRests ? 0u : countOf(marksOf(shape, links, cell, lists.load(ListServed)));
-    wantsLinks(lists, ListAgain, kind, 0u, again);
+    if (lists.load(ListMoving) != 0u)
+        wants(lists, ListAgain, lastAgain(kind) - again, lastAgain(kind));
+    else
+        wantsLinks(lists, ListAgain, kind, 0u, again);
     uint asks = asksAgain(shape, frame, cells, links, lists, cell, state);
     if (asks != 0u)
     {
-        lists.add(ListAgain + AskStep, AskCost);
-        lists.add(ListAgain + AskStep + 1u, 0u - AskCost);
+        uint step = askStep(lists);
+        lists.add(ListAgain + step, AskCost);
+        lists.add(ListAgain + step + 1u, 0u - AskCost);
         again += AskCost;
     }
     if (again != 0u)
@@ -1050,7 +1246,9 @@ public void cutVoxelLinks<I : IVoxelWrites>(VoxelLightShape shape, I lists)
     if (again != 0u)
     {
         uint2 fresh = cutOf(lists, ListSteps, most);
-        uint room = max(most / 2u, fresh.x == StepCount ? fresh.y : 0u);
+        uint room = max(most / 2u, fresh.x == StepCount ? fresh.y : 0u), moving = lists.load(ListMoving);
+        if (moving != 0u && lists.load(ListJump) == 0u && lists.load(ListCalm) <= StandsAfter)
+            room = min(room, moving);
         uint2 cut = cutOf(lists, ListAgain, room);
         lists.store(ListAgainCut, cut.x);
         lists.store(ListAgainLeft, cut.y);
@@ -1068,7 +1266,9 @@ bool sendsAgain<C : IVoxelReads, K : IVoxelWrites, I : IVoxelAtomics>(VoxelLight
 {
     uint list = lists.load(ListServed), step = lists.load(ListAgainCut), left = lists.load(ListAgainLeft);
     uint2 marks = kind == KindRests ? uint2(0u) : marksOf(shape, links, cell, list);
-    uint all = countOf(marks), to = min(all, linksBy(kind, step)), next = StepCount > step ? min(all, linksBy(kind, step + 1u)) : to;
+    uint all = countOf(marks);
+    bool moving = lists.load(ListMoving) != 0u;
+    uint to = againBy(moving, kind, all, step), next = StepCount > step ? againBy(moving, kind, all, step + 1u) : to;
     if (next > to && lists.add(ListAgainGot, 1u) < left)
         to = next;
     if (to != 0u)
@@ -1086,7 +1286,8 @@ bool sendsAgain<C : IVoxelReads, K : IVoxelWrites, I : IVoxelAtomics>(VoxelLight
         setMarks(shape, links, cell, list, marks);
     }
     uint asks = asksAgain(shape, frame, cells, links, lists, cell, state);
-    if (asks != 0u && (step > AskStep || step == AskStep && lists.add(ListAgainGot, AskCost) + AskCost <= left))
+    uint askAt = askStep(lists);
+    if (asks != 0u && (step > askAt || step == askAt && lists.add(ListAgainGot, AskCost) + AskCost <= left))
     {
         lists.store(raysAt(shape) + lists.add(ListRays, 1u), RayAsks | cell << 6 | asks);
         links.store(waitsAt(shape, cell), links.load(waitsAt(shape, cell)) & WaitsFor << WaitsLacks);
@@ -1134,14 +1335,14 @@ float lampAt(float3 p, float3 n, float3 lamp)
 }
 
 // The most a lamp gives a cell's side, at the place of its plane nearest to the lamp.
-float lampMost(Spot s, float cell, float3 lamp)
+float lampMost(Spot s, float3 lamp)
 {
-    float3 low = floor(s.place / cell) * cell, q = lamp - s.way * dot(s.way, lamp - s.place);
+    float3 to = placeIn(s.space, lamp), low = floor(s.own / s.wide) * s.wide, q = to - s.up * dot(s.up, to - s.own);
     int m = int(s.side >> 1), a = (m + 1) % 3, b = (m + 2) % 3;
-    q[a] = clamp(q[a], low[a], low[a] + cell);
-    q[b] = clamp(q[b], low[b], low[b] + cell);
-    q[m] = s.place[m] - (s.way[a] * (q[a] - s.place[a]) + s.way[b] * (q[b] - s.place[b])) / s.way[m];
-    return lampAt(q, s.way, lamp);
+    q[a] = clamp(q[a], low[a], low[a] + s.wide);
+    q[b] = clamp(q[b], low[b], low[b] + s.wide);
+    q[m] = s.own[m] - (s.up[a] * (q[a] - s.own[a]) + s.up[b] * (q[b] - s.own[b])) / s.up[m];
+    return lampAt(placeOut(s.space, q), s.way, lamp);
 }
 
 // A place's part of the most, in 10 bits. A place off the cell's plane may have twice the most.
@@ -1161,7 +1362,7 @@ uint lightsAway<P : IVoxelLamps>(VoxelLightFrame frame, P lamps)
 
 // The lights among some that reach a place on an end, the sun as a count, then two lamps a uint,
 // each as a part of the most it gives the end.
-uint3 lightsReach<L : IVoxelLevels, R : IVoxelRays, P : IVoxelLamps>(VoxelLightFrame frame, L levels, R rays, P lamps, Spot s, float3 p, uint which, uint seed)
+uint3 lightsReach<R : IVoxelRays, P : IVoxelLamps>(VoxelLightFrame frame, R rays, P lamps, Spot s, float3 p, uint which, uint seed)
 {
     uint3 sums = uint3(0u);
     if ((which & VoxelSunBit) != 0u && frame.sun && dot(s.way, frame.sunWay) > 0.0 && rays.met(p, frame.sunWay, 4000.0, s.way, seed).kind == VoxelMissed)
@@ -1171,7 +1372,7 @@ uint3 lightsReach<L : IVoxelLevels, R : IVoxelRays, P : IVoxelLamps>(VoxelLightF
         VoxelLamp lamp = lamps.lampAt(k);
         if (!lamp.stands || (which >> k & 1u) == 0u)
             continue;
-        float whole = lampMost(s, levels.levelAt(s.level).cell, lamp.place), here = lampAt(p, s.way, lamp.place);
+        float whole = lampMost(s, lamp.place), here = lampAt(p, s.way, lamp.place);
         if (whole <= 0.0 || here <= 0.0)
             continue;
         float3 d = lamp.place - p;
@@ -1191,22 +1392,22 @@ uint3 lightsReach<L : IVoxelLevels, R : IVoxelRays, P : IVoxelLamps>(VoxelLightF
 uint3 colorParts(float3 color, uint seed) { return min(uint3(floor(color * 63.0 + voxelChance(voxelMix(seed ^ 0x5BD1E995u)))), 63u); }
 uint tintOf(uint3 parts) { return parts.x | parts.y << 10 | parts.z << 20; }
 
-// A place on an end in a byte, the square of its cell's side it lies in, and the place on the end's
-// plane at that square's middle.
-uint placeCode(Spot s, float cell, float3 p)
+// A place on an end in a byte, the square of its cell's side it lies in, from a place in the end's
+// own space, and the place in the world on the end's plane at that square's middle.
+uint placeCode(Spot s, float3 own)
 {
     int m = int(s.side >> 1), a = (m + 1) % 3, b = (m + 2) % 3;
-    float3 f = saturate(p / cell - floor(s.place / cell)) * 16.0;
+    float3 f = saturate(own / s.wide - floor(s.own / s.wide)) * 16.0;
     return min(uint(f[a]), 15u) | min(uint(f[b]), 15u) << 4;
 }
-float3 placeOnFace(Spot s, float cell, uint code)
+float3 placeOnFace(Spot s, uint code)
 {
     int m = int(s.side >> 1), a = (m + 1) % 3, b = (m + 2) % 3;
-    float3 low = floor(s.place / cell) * cell, q = s.place;
-    q[a] = low[a] + (float(code & 15u) + 0.5) / 16.0 * cell;
-    q[b] = low[b] + (float(code >> 4 & 15u) + 0.5) / 16.0 * cell;
-    q[m] = s.place[m] - (s.way[a] * (q[a] - s.place[a]) + s.way[b] * (q[b] - s.place[b])) / s.way[m];
-    return q;
+    float3 low = floor(s.own / s.wide) * s.wide, q = s.own;
+    q[a] = low[a] + (float(code & 15u) + 0.5) / 16.0 * s.wide;
+    q[b] = low[b] + (float(code >> 4 & 15u) + 0.5) / 16.0 * s.wide;
+    q[m] = s.own[m] - (s.up[a] * (q[a] - s.own[a]) + s.up[b] * (q[b] - s.own[b])) / s.up[m];
+    return placeOut(s.space, q);
 }
 
 // Asks the sun and the lamps for their light from a place where a link ended, a thread a place. An
@@ -1214,14 +1415,14 @@ float3 placeOnFace(Spot s, float cell, uint code)
 // what reaches them as a part of the most, so a light's strength, color and angle are taken as they
 // stand each frame and only its shadow is as old as the rays. It marks the lights that do not stand
 // as ones the end lacks. All threads of a frame mark the same, so none undoes another's.
-public void shadeVoxelEnds<L : IVoxelLevels, R : IVoxelRays, P : IVoxelLamps, C : IVoxelAtomics, K : IVoxelWrites, G : IVoxelClaims, I : IVoxelReads>(VoxelLightShape shape, VoxelLightFrame frame, L levels, R rays, P lamps, C cells, K links, G light, I lists, uint thread)
+public void shadeVoxelEnds<L : IVoxelPlaces, R : IVoxelRays, P : IVoxelLamps, C : IVoxelAtomics, K : IVoxelWrites, G : IVoxelClaims, I : IVoxelReads>(VoxelLightShape shape, VoxelLightFrame frame, L levels, R rays, P lamps, C cells, K links, G light, I lists, uint thread)
 {
     if (thread >= lists.load(ListShares))
         return;
     uint at = sharesAt(shape) + ShareUints * thread, n = lists.load(at + 3u), color = lists.load(at + 4u);
     Spot s = spotOf(levels, cells, n);
-    float3 p = askedPlace(lists, at);
-    uint3 sums = lightsReach(frame, levels, rays, lamps, s, p + s.way * 0.001, ~0u, thread);
+    float3 own = askedPlace(lists, at);
+    uint3 sums = lightsReach(frame, rays, lamps, s, placeOut(s.space, own) + s.way * 0.001, ~0u, thread);
     uint places = cells.add(CellUints * n + CellMet, 1u << 18 | sums.x << 25) >> 18 & 127u;
     if (sums.y != 0u)
         cells.add(CellUints * n + CellLamps, sums.y);
@@ -1238,7 +1439,7 @@ public void shadeVoxelEnds<L : IVoxelLevels, R : IVoxelRays, P : IVoxelLamps, C 
     uint kept = places < EndPlaces ? places : uint(voxelChance(voxelMix(lists.load(at) ^ places * 0x9E3779B9u)) * float(places + 1u));
     if (kept >= EndPlaces)
         return;
-    uint code = placeCode(s, levels.levelAt(s.level).cell, p), to = placesAt(shape) + n - shape.view, held = light.load(to);
+    uint code = placeCode(s, own), to = placesAt(shape) + n - shape.view, held = light.load(to);
     for (uint tries = 0u; tries < 8u && (held >> (8u * kept) & 255u) != code; tries++)
     {
         light.swap(to, held, held & ~(255u << (8u * kept)) | code << (8u * kept));
@@ -1248,7 +1449,7 @@ public void shadeVoxelEnds<L : IVoxelLevels, R : IVoxelRays, P : IVoxelLamps, C 
 
 // Asks the lights again for an end, from the places it keeps, and replaces what it held of each by
 // what they find, as a part of as many places as the end has. One that went meanwhile is lacked.
-void askAgain<L : IVoxelLevels, R : IVoxelRays, P : IVoxelLamps, C : IVoxelWrites, K : IVoxelWrites, G : IVoxelReads>(VoxelLightShape shape, VoxelLightFrame frame, L levels, R rays, P lamps, C cells, K links, G light, uint n, uint asks, uint seed)
+void askAgain<L : IVoxelPlaces, R : IVoxelRays, P : IVoxelLamps, C : IVoxelWrites, K : IVoxelWrites, G : IVoxelReads>(VoxelLightShape shape, VoxelLightFrame frame, L levels, R rays, P lamps, C cells, K links, G light, uint n, uint asks, uint seed)
 {
     uint away = lightsAway(frame, lamps), waits = asks & ~away, held = links.load(waitsAt(shape, n));
     links.store(waitsAt(shape, n), held & ~(waits << WaitsLacks) | (asks & away) << WaitsLacks);
@@ -1257,10 +1458,12 @@ void askAgain<L : IVoxelLevels, R : IVoxelRays, P : IVoxelLamps, C : IVoxelWrite
     if (kept == 0u)
         return;
     Spot s = spotOf(levels, cells, n);
-    float cell = levels.levelAt(s.level).cell, times = float(places) / float(kept);
+    if (gone(s.space))
+        return;
+    float times = float(places) / float(kept);
     uint3 sums = uint3(0u);
     for (uint k = 0u; k < kept; k++)
-        sums += lightsReach(frame, levels, rays, lamps, s, placeOnFace(s, cell, codes >> (8u * k) & 255u) + s.way * 0.001, waits, seed * EndPlaces + k);
+        sums += lightsReach(frame, rays, lamps, s, placeOnFace(s, codes >> (8u * k) & 255u) + s.way * 0.001, waits, seed * EndPlaces + k);
     if ((waits & VoxelSunBit) != 0u)
         cells.store(c + CellMet, met & (1u << 25) - 1u | uint(float(sums.x) * times + 0.5) << 25);
     for (uint l = 0u; l < VoxelLamps; l++)
@@ -1275,8 +1478,8 @@ void askAgain<L : IVoxelLevels, R : IVoxelRays, P : IVoxelLamps, C : IVoxelWrite
 // Walks a ray and asks for the end it meets, a thread a ray. An end is a third as wide as its link
 // is long, no finer than a few pixels from the eye and no finer than the store is there, so the
 // ends of a cell's links are few where they lie far. Of an end that waits for its lights it asks
-// those in its place.
-public void castVoxelLinks<L : IVoxelLevels, R : IVoxelRays, P : IVoxelLamps, C : IVoxelWrites, K : IVoxelWrites, G : IVoxelWrites, I : IVoxelWrites>(VoxelLightShape shape, VoxelLightFrame frame, L levels, R rays, P lamps, C cells, K links, G light, I lists, uint thread)
+// those in its place. A cell whose copy is gone sends nothing more, and the sweep lets it go.
+public void castVoxelLinks<L : IVoxelPlaces, R : IVoxelRays, P : IVoxelLamps, C : IVoxelWrites, K : IVoxelWrites, G : IVoxelWrites, I : IVoxelWrites>(VoxelLightShape shape, VoxelLightFrame frame, L levels, R rays, P lamps, C cells, K links, G light, I lists, uint thread)
 {
     if (thread >= lists.load(ListRays))
         return;
@@ -1288,23 +1491,24 @@ public void castVoxelLinks<L : IVoxelLevels, R : IVoxelRays, P : IVoxelLamps, C 
         return;
     }
     Spot s = spotOf(levels, cells, cell);
-    float3 way = wayOfLink(frame, keyAt(cells, cell), s.way, k);
-    VoxelMet met = rays.met(s.place + s.way * 0.001, way, 4000.0, s.way, ray);
+    float3 way = wayOfLink(frame, keyAt(cells, cell), s, k);
+    VoxelMet met;
+    met.kind = VoxelMissed;
+    if (!gone(s.space))
+        met = rays.met(s.place + s.way * 0.001, way, 4000.0, s.way, ray);
     if (met.kind == VoxelMissed)
     {
-        links.store(linkAt(shape, cell) + k, LinkSky);
+        links.store(linkAt(shape, cell) + k, gone(s.space) ? LinkLost : LinkSky);
         lists.store(at + AskWay, AskNone << 19);
         return;
     }
     float t = distance(met.place, s.place), least = max(t / 3.0, frame.endPixels * frame.pixel * distance(met.place, frame.eye));
-    uint l = met.level;
-    while (l + 1u < levels.levels() && levels.levelAt(l).cell < least)
+    Space space = spaceOf(levels, met.copy != 0u, met.copy - 1u);
+    uint l = space.moves ? space.pose.width : met.level;
+    while (l < widestOf(levels, space) && cellOut(levels, space, l) < least)
         l++;
     uint3 color = colorParts(met.color, ray);
-    lists.store(at, asuint(met.place.x));
-    lists.store(at + 1u, asuint(met.place.y));
-    lists.store(at + 2u, asuint(met.place.z));
-    lists.store(at + AskWay, voxelWayBits(met.face) | l << 16 | AskEnd << 19);
+    asksFor(lists, at, space, l, placeIn(space, met.place), voxelWayBits(wayIn(space, met.face)), AskEnd);
     lists.store(at + AskLink, linkAt(shape, cell) + k);
     lists.store(at + AskMet, lengthBits(t) | color.x << 12 | color.y << 18 | color.z << 24);
 }
@@ -1324,7 +1528,7 @@ public void listVoxelEnds<C : IVoxelReads, G : IVoxelReads, I : IVoxelAtomics>(V
 
 // An end's light by its color, its links' mean with the sun and its lamps. From is the part of the
 // light its links read.
-uint lightOfEnd<L : IVoxelLevels, P : IVoxelLamps, Y : ISky, C : IVoxelReads, K : IVoxelReads, G : IVoxelReads>(VoxelLightShape shape, VoxelLightFrame frame, L levels, P lamps, Y sky, C cells, K links, G light, uint end, uint from)
+uint lightOfEnd<L : IVoxelPlaces, P : IVoxelLamps, Y : ISky, C : IVoxelReads, K : IVoxelReads, G : IVoxelReads>(VoxelLightShape shape, VoxelLightFrame frame, L levels, P lamps, Y sky, C cells, K links, G light, uint end, uint from)
 {
     uint n = end + shape.view, c = CellUints * n, state = cells.load(c + CellState);
     uint met = cells.load(c + CellMet), places = met >> 18 & 127u;
@@ -1332,6 +1536,9 @@ uint lightOfEnd<L : IVoxelLevels, P : IVoxelLamps, Y : ISky, C : IVoxelReads, K 
     if (places == 0u)
         return light.load(from + end);
     Spot s = spotOf(levels, cells, n);
+    // An end whose copy is gone shows what it had until no link leads to it.
+    if (gone(s.space))
+        return light.load(from + end);
     uint2 key = keyAt(cells, n);
     float3 sum = float3(0.0);
     uint sent = min(sentOf(state), EndLinks), count = 0u, at = linkAt(shape, n);
@@ -1340,7 +1547,7 @@ uint lightOfEnd<L : IVoxelLevels, P : IVoxelLamps, Y : ISky, C : IVoxelReads, K 
         uint to = links.load(at + k) & LinkEnd;
         if (to == LinkPending || to == LinkLost)
             continue;
-        sum += to == LinkSky ? sky.skyAlong(wayOfLink(frame, key, s.way, k)) : voxelLightOf(light.load(from + to));
+        sum += to == LinkSky ? sky.skyAlong(wayOfLink(frame, key, s, k)) : voxelLightOf(light.load(from + to));
         count++;
     }
     if (count > 0u)
@@ -1353,7 +1560,7 @@ uint lightOfEnd<L : IVoxelLevels, P : IVoxelLamps, Y : ISky, C : IVoxelReads, K 
     {
         VoxelLamp lamp = lamps.lampAt(l);
         if (lamp.stands)
-            sum += lamp.light * (lampMost(s, levels.levelAt(s.level).cell, lamp.place) / PartOf * seen * float((l < 2u ? sums.x : sums.y) >> (16u * (l & 1u)) & 0xFFFFu));
+            sum += lamp.light * (lampMost(s, lamp.place) / PartOf * seen * float((l < 2u ? sums.x : sums.y) >> (16u * (l & 1u)) & 0xFFFFu));
     }
     uint tint = light.load(tintAt(shape) + end);
     return voxelLightCode(sum * float3(float(tint & 1023u), float(tint >> 10 & 1023u), float(tint >> 20 & 1023u)) / (63.0 * float(min(places, 16u))));
@@ -1362,7 +1569,7 @@ uint lightOfEnd<L : IVoxelLevels, P : IVoxelLamps, Y : ISky, C : IVoxelReads, K 
 // Reads the links of the ends listed, a thread one of them, in two dispatches. The first makes
 // their light from the light before it into a part of its own and the second reads that part, so
 // light takes two bounces a frame and no thread reads what another writes.
-public void lightVoxelEnds<L : IVoxelLevels, P : IVoxelLamps, Y : ISky, C : IVoxelReads, K : IVoxelReads, G : IVoxelWrites, I : IVoxelWrites>(VoxelLightShape shape, VoxelLightFrame frame, L levels, P lamps, Y sky, C cells, K links, G light, I lists, bool second, uint thread)
+public void lightVoxelEnds<L : IVoxelPlaces, P : IVoxelLamps, Y : ISky, C : IVoxelReads, K : IVoxelReads, G : IVoxelWrites, I : IVoxelWrites>(VoxelLightShape shape, VoxelLightFrame frame, L levels, P lamps, Y sky, C cells, K links, G light, I lists, bool second, uint thread)
 {
     if (thread >= lists.load(ListEndOnes))
         return;
@@ -1404,7 +1611,10 @@ uint stampAt(VoxelLightShape shape, uint2 key, int2 step)
 {
     int3 at = placeOfKey(key);
     int m = int(sideOfKey(key) >> 1);
-    uint h = voxelMix(uint(at[(m + 2) % 3] + step.y) + (key.y >> 25 & 63u) * 0x9E3779B9u);
+    uint of = key.y >> 25 & 63u;
+    if (levelOfKey(key) == OnCopy)
+        of ^= voxelMix(copyOfKey(key));
+    uint h = voxelMix(uint(at[(m + 2) % 3] + step.y) + of * 0x9E3779B9u);
     return stampsAt(shape) + (voxelMix(uint(at[(m + 1) % 3] + step.x) ^ h) & (StampSlots - 1u));
 }
 bool stirs<C : IVoxelReads, I : IVoxelReads>(VoxelLightShape shape, VoxelLightFrame frame, C cells, I lists, uint cell)
@@ -1427,14 +1637,17 @@ public void listVoxelViews<C : IVoxelReads, I : IVoxelAtomics>(VoxelLightShape s
 // Reads the links of the view's cells listed, a thread one of them. Takes the mean of their light,
 // the mean way it comes by, the sky's share along the way the eye is mirrored in the cell, and how
 // far chance may have put the mean off.
-public void gatherVoxelViews<L : IVoxelLevels, Y : ISky, C : IVoxelWrites, K : IVoxelReads, G : IVoxelWrites, I : IVoxelWrites>(VoxelLightShape shape, VoxelLightFrame frame, L levels, Y sky, C cells, K links, G light, I lists, uint thread)
+public void gatherVoxelViews<L : IVoxelPlaces, Y : ISky, C : IVoxelWrites, K : IVoxelReads, G : IVoxelWrites, I : IVoxelWrites>(VoxelLightShape shape, VoxelLightFrame frame, L levels, Y sky, C cells, K links, G light, I lists, uint thread)
 {
     if (thread >= lists.load(ListLeads))
         return;
     uint n = lists.load(onesAt(shape) + thread), state = cells.load(CellUints * n + CellState);
     uint2 key = keyAt(cells, n);
-    float3 normal = voxelWayOf(state & 0xFFFFu), sum = float3(0.0), way = float3(0.0);
-    float3 mirrored = reflect(normalize(spotOf(levels, cells, n).place - frame.eye), normal);
+    Spot s = spotOf(levels, cells, n);
+    if (gone(s.space))
+        return;
+    float3 normal = s.way, sum = float3(0.0), way = float3(0.0);
+    float3 mirrored = reflect(normalize(s.place - frame.eye), normal);
     uint sent = min(sentOf(state), ViewLinks), count = 0u, at = linkAt(shape, n);
     float squares = 0.0, open = 0.0, near = 0.0;
     for (uint k = 0u; k < sent; k++)
@@ -1442,7 +1655,7 @@ public void gatherVoxelViews<L : IVoxelLevels, Y : ISky, C : IVoxelWrites, K : I
         uint end = links.load(at + k) & LinkEnd;
         if (end == LinkPending || end == LinkLost)
             continue;
-        float3 w = wayOfLink(frame, key, normal, k), l = end == LinkSky ? sky.skyAlong(w) : voxelLightOf(light.load(end));
+        float3 w = wayOfLink(frame, key, s, k), l = end == LinkSky ? sky.skyAlong(w) : voxelLightOf(light.load(end));
         float b = brightness(l);
         sum += l;
         squares += b * b;
@@ -1492,24 +1705,23 @@ public void pickVoxelViews<C : IVoxelReads, G : IVoxelReads, I : IVoxelAtomics>(
         lists.store(onesAt(shape) + shape.view - 1u - lists.add(ListFineOnes, 1u), cell);
 }
 
-// Whether a cell's point lies in the plane a place lies in, near enough and faced alike.
-bool fits(float3 p, float3 n, float3 q, float3 m, float cell) { return dot(m, n) >= 0.7 && abs(dot(n, q - p)) <= 0.5 * cell; }
-
 // Mixes what the view's cells listed show, a thread one of them, the wide ones in one dispatch and
 // the fine ones in the next. A cell shows the mean of its links and of those of the eight beside it
 // in its plane, by their counts, and the wide cell's light while those are few. A cell beside
 // counts where a short ray finds it in sight and its light is as near as chance allows, so the mix
 // smooths chance and keeps the edge of a shadow.
-public void mixVoxelViews<L : IVoxelLevels, R : IVoxelRays, C : IVoxelWrites, G : IVoxelWrites, T : IVoxelReads, I : IVoxelAtomics>(VoxelLightShape shape, VoxelLightFrame frame, L levels, R rays, C cells, G light, T table, I lists, bool fine, uint thread)
+public void mixVoxelViews<L : IVoxelPlaces, R : IVoxelRays, C : IVoxelWrites, G : IVoxelWrites, T : IVoxelReads, I : IVoxelAtomics>(VoxelLightShape shape, VoxelLightFrame frame, L levels, R rays, C cells, G light, T table, I lists, bool fine, uint thread)
 {
     if (thread >= lists.load(fine ? ListFineOnes : ListWideOnes))
         return;
     uint n = lists.load(fine ? onesAt(shape) + shape.view - 1u - thread : onesAt(shape) + thread), c = CellUints * n;
     Spot s = spotOf(levels, cells, n);
+    if (gone(s.space))
+        return;
     int m = int(s.side >> 1), a = (m + 1) % 3, b = (m + 2) % 3;
     uint packedNoise = cells.load(c + CellNoise), ownWay = light.load(meanAt(shape) + shape.view + n), sights = cells.load(c + CellSights);
-    float cell = levels.levelAt(s.level).cell, own = float(packedNoise & 127u), noise = asfloat(packedNoise), all = own;
-    float3 g = s.place / cell, mean = voxelLightOf(light.load(meanAt(shape) + n)), sum = mean * own, way = voxelWayOf(ownWay) * (brightness(mean) * own);
+    float own = float(packedNoise & 127u), noise = asfloat(packedNoise), all = own;
+    float3 g = s.own / s.wide, mean = voxelLightOf(light.load(meanAt(shape) + n)), sum = mean * own, way = voxelWayOf(ownWay) * (brightness(mean) * own);
     float near = float(ownWay >> 24), open = near * float(ownWay >> 16 & 255u);
     for (uint d = 0u; d < 8u; d++)
     {
@@ -1518,8 +1730,8 @@ public void mixVoxelViews<L : IVoxelLevels, R : IVoxelRays, C : IVoxelWrites, G 
         float3 o = g;
         o[a] = floor(g[a]) + float(step.x) + 0.5;
         o[b] = floor(g[b]) + float(step.y) + 0.5;
-        o[m] = g[m] - (s.way[a] * (o[a] - g[a]) + s.way[b] * (o[b] - g[b])) / s.way[m];
-        uint2 key = keyOf(int3(floor(o)), s.level, s.side, false);
+        o[m] = g[m] - (s.up[a] * (o[a] - g[a]) + s.up[b] * (o[b] - g[b])) / s.up[m];
+        uint2 key = keyIn(s.space, int3(floor(o)), s.level, s.side, false);
         for (uint j = 0u; j < KeyPoints; j++)
         {
             uint slot, got = findCell(shape, cells, table, key, j, slot);
@@ -1527,7 +1739,7 @@ public void mixVoxelViews<L : IVoxelLevels, R : IVoxelRays, C : IVoxelWrites, G 
                 break;
             uint e = got & GotNumber, otherNoise = cells.load(CellUints * e + CellNoise), sent = otherNoise & 127u;
             Spot t = spotOf(levels, cells, e);
-            if (!fits(s.place, s.way, t.place, t.way, cell))
+            if (!fits(s.place, s.way, t.place, t.way, s.cell))
                 continue;
             // Whether a neighbor is in sight is asked once it has links, so the rays for sight come
             // as spread over the frames as the links do.
@@ -1543,7 +1755,7 @@ public void mixVoxelViews<L : IVoxelLevels, R : IVoxelRays, C : IVoxelWrites, G 
                     lists.store(stampAt(shape, keyAt(cells, n), int2(0)), frame.number + 2u);
                     break;
                 }
-                sights = sights & ~(15u << bits) | (mark | (sees(levels, rays, s.place, s.way, t.place, t.way, s.level, n + d) ? 8u : 0u)) << bits;
+                sights = sights & ~(15u << bits) | (mark | (sees(rays, s, t, n + d) ? 8u : 0u)) << bits;
             }
             if ((sights >> bits & 8u) == 0u)
                 break;
@@ -1566,7 +1778,7 @@ public void mixVoxelViews<L : IVoxelLevels, R : IVoxelRays, C : IVoxelWrites, G 
     // A cell near what changed in the store asks its face's color again.
     uint gives = shownWay(shape, light, n) >> ShownGivesAt << ShownGivesAt;
     if (gives == 0u)
-        gives = givesOf(levels, rays, s.place, s.way, s.level, n);
+        gives = givesOf(rays, s, n);
     if (all > 0.0)
     {
         sum /= all;
@@ -1648,7 +1860,7 @@ bool crosses(float3 from, float3 way, float to, float3 low, float3 high)
 // The lights an end asks again since they moved, since they came back and it lacks them, or since
 // their way to it comes through a box that changed. Its places lie anywhere in its cell, so the box
 // is held wider by one.
-uint lightsCrossed<P : IVoxelLamps, B : IVoxelLightBoxes>(VoxelLightFrame frame, VoxelLightTurn turn, P lamps, B boxes, Spot s, float cell, uint lacks)
+uint lightsCrossed<P : IVoxelLamps, B : IVoxelLightBoxes>(VoxelLightFrame frame, VoxelLightTurn turn, P lamps, B boxes, Spot s, uint lacks)
 {
     uint waits = 0u;
     for (uint l = 0u; l <= VoxelLamps; l++)
@@ -1658,7 +1870,7 @@ uint lightsCrossed<P : IVoxelLamps, B : IVoxelLightBoxes>(VoxelLightFrame frame,
         if (l < VoxelLamps)
         {
             VoxelLamp lamp = lamps.lampAt(l);
-            if (!lamp.stands || lampMost(s, cell, lamp.place) <= 0.0)
+            if (!lamp.stands || lampMost(s, lamp.place) <= 0.0)
                 continue;
             to = max(distance(lamp.place, s.place), 1e-6);
             way = (lamp.place - s.place) / to;
@@ -1669,11 +1881,30 @@ uint lightsCrossed<P : IVoxelLamps, B : IVoxelLightBoxes>(VoxelLightFrame frame,
         for (uint b = 0u; b < turn.boxes && !asks; b++)
         {
             VoxelLightBox box = boxes.boxAt(b);
-            asks = crosses(s.place, way, to, box.low - box.margin - cell, box.high + box.margin + cell);
+            asks = crosses(s.place, way, to, box.low - box.margin - s.cell, box.high + box.margin + s.cell);
         }
         waits |= asks ? 1u << l : 0u;
     }
     return waits;
+}
+
+// Whether an end lies on a copy, by its number.
+bool endsOn<C : IVoxelReads>(C cells, uint end, uint number)
+{
+    uint2 key = keyAt(cells, end);
+    return levelOfKey(key) == OnCopy && numberOf(copyOfKey(key)) == number;
+}
+
+// A way of the world in a copy's space at the length its scale gives it.
+float3 turnedIn(Space s, float3 way) { return float3(dot(s.pose.inX.xyz, way), dot(s.pose.inY.xyz, way), dot(s.pose.inZ.xyz, way)); }
+
+// Whether the box about a copy's thing, where it stands, comes into an end's cell. Such an end
+// would keep the places the copy covers and the light on them, so it is emptied as by a change of
+// the store.
+bool standsIn(Space went, Spot s)
+{
+    float3 at = placeIn(went, s.place) + went.pose.low, off = max(max(went.pose.least - at, at - went.pose.most), 0.0);
+    return !gone(went) && max(max(off.x, off.y), off.z) * went.pose.scale <= s.cell;
 }
 
 // Marks what a turn's changes touch. In the turn's first frame it goes over the ends, a thread an
@@ -1686,7 +1917,11 @@ uint lightsCrossed<P : IVoxelLamps, B : IVoxelLightBoxes>(VoxelLightFrame frame,
 // of a cell beside a box are too, since a ray that starts in a full cell looks up to two cells
 // about for a way out of it. A view's cell near a box asks which cells beside it are in sight and
 // how much light its face gives back.
-public void renewVoxelLights<L : IVoxelLevels, P : IVoxelLamps, B : IVoxelLightBoxes, C : IVoxelWrites, K : IVoxelWrites, G : IVoxelWrites, I : IVoxelAtomics>(VoxelLightShape shape, VoxelLightFrame frame, VoxelLightTurn turn, L levels, P lamps, B boxes, C cells, K links, G light, I lists, uint thread)
+//
+// A copy that moves lies in the box it names, so its own cells send all their links again and its
+// ends ask the lights again. An end on it keeps its places and its color, which go along with it,
+// and a view's cell what it knows of those beside it.
+public void renewVoxelLights<L : IVoxelPlaces, P : IVoxelLamps, B : IVoxelLightBoxes, C : IVoxelWrites, K : IVoxelWrites, G : IVoxelWrites, I : IVoxelAtomics>(VoxelLightShape shape, VoxelLightFrame frame, VoxelLightTurn turn, L levels, P lamps, B boxes, C cells, K links, G light, I lists, uint thread)
 {
     uint into = lists.load(turn.part == 0u ? ListNext : ListInto);
     if (thread == 0u)
@@ -1694,6 +1929,8 @@ public void renewVoxelLights<L : IVoxelLevels, P : IVoxelLamps, B : IVoxelLightB
         lists.store(ListCalm, 0u);
         if (turn.part == 0u)
             lists.store(ListInto, into);
+        if (turn.part == 0u)
+            lists.store(ListMoving, turn.moves ? frame.movingRays : 0u);
         if (turn.part == 0u && turn.opens)
             lists.store(ListJump, max(lists.load(ListJump), frame.jumpFrames));
     }
@@ -1706,7 +1943,9 @@ public void renewVoxelLights<L : IVoxelLevels, P : IVoxelLamps, B : IVoxelLightB
     if ((state & StateAlive) == 0u)
         return;
     Spot s = spotOf(levels, cells, n);
-    float cell = levels.levelAt(s.level).cell, near = 1e9;
+    if (gone(s.space))
+        return;
+    float near = 1e9;
     uint sent = min(sentOf(state), end ? EndLinks : ViewLinks), ahead = 0u;
     bool beside = false, touched = false;
     for (uint b = 0u; b < turn.boxes; b++)
@@ -1715,8 +1954,11 @@ public void renewVoxelLights<L : IVoxelLevels, P : IVoxelLamps, B : IVoxelLightB
         float3 off = max(max(box.low - s.place, s.place - box.high), 0.0);
         float far = max(max(off.x, off.y), off.z);
         near = min(near, far);
-        beside = beside || far <= 1.5 * box.margin;
-        touched = touched || far <= box.margin + cell;
+        // A copy that went on changed no cell of the store, so beside it nothing is lost but on the
+        // copy itself.
+        bool goes = box.copy != 0u;
+        beside = beside || far <= 1.5 * box.margin && (!goes || s.space.moves && (box.copy == VoxelLightSeveral || numberOf(s.space.copy) == box.copy - 1u));
+        touched = touched || far <= box.margin + s.cell && (box.copy == 0u || box.copy == VoxelLightSeveral || standsIn(spaceOf(levels, true, box.copy - 1u), s));
         // No link leaves a face to a box that lies behind it.
         float3 corner = select(s.way > 0.0, box.high + box.margin, box.low - box.margin);
         ahead |= dot(corner - s.place, s.way) >= 0.0 ? 1u << b : 0u;
@@ -1724,7 +1966,7 @@ public void renewVoxelLights<L : IVoxelLevels, P : IVoxelLamps, B : IVoxelLightB
     if (turn.part == 0u)
     {
         uint at = waitsAt(shape, n), held = links.load(at), before = held & (WaitsFor | WaitsList), waits = 0u;
-        if (touched)
+        if (touched && !s.space.moves)
         {
             uint e = n - shape.view;
             cells.store(c + CellMet, 0u);
@@ -1736,7 +1978,7 @@ public void renewVoxelLights<L : IVoxelLevels, P : IVoxelLamps, B : IVoxelLightB
         }
         else
         {
-            uint asks = lightsCrossed(frame, turn, lamps, boxes, s, cell, held >> WaitsLacks);
+            uint asks = lightsCrossed(frame, turn, lamps, boxes, s, held >> WaitsLacks);
             waits = before != 0u ? before | asks : asks != 0u ? asks | (into != 0u ? WaitsList : 0u) : 0u;
             waits |= held & WaitsFor << WaitsLacks;
         }
@@ -1758,17 +2000,36 @@ public void renewVoxelLights<L : IVoxelLevels, P : IVoxelLamps, B : IVoxelLightB
             links.store(first + k, to);
             again = true;
         }
-        float t = to >= LinkLost ? 4000.0 : lengthOf(link) * 1.004;
-        float3 way = again ? s.way : wayOfLink(frame, key, s.way, k);
-        for (uint left = again ? 0u : ahead; left != 0u && !again; left &= left - 1u)
-        {
-            VoxelLightBox box = boxes.boxAt(firstbitlow(left));
-            again = crosses(s.place, way, t, box.low - box.margin, box.high + box.margin);
-        }
         if (again && k < 32u)
             marks.x |= 1u << k;
         else if (again)
             marks.y |= 1u << (k - 32u);
+    }
+    for (uint left = beside ? 0u : ahead; left != 0u; left &= left - 1u)
+    {
+        VoxelLightBox box = boxes.boxAt(firstbitlow(left));
+        Space went = spaceOf(levels, box.copy != 0u && box.copy != VoxelLightSeveral, box.copy - 1u);
+        float slack = went.pose.cell * float(1u << went.pose.width);
+        float3 from = placeIn(went, s.place) + went.pose.low;
+        for (uint k = 0u; k < sent; k++)
+        {
+            if (((k < 32u ? marks.x >> k : marks.y >> (k - 32u)) & 1u) != 0u)
+                continue;
+            uint link = links.load(first + k), to = link & LinkEnd;
+            float t = to >= LinkLost ? 4000.0 : lengthOf(link) * 1.004;
+            float3 way = wayOfLink(frame, key, s, k);
+            if (!crosses(s.place, way, t, box.low - box.margin, box.high + box.margin))
+                continue;
+            // Of the links about a copy that went on those alone end elsewhere that ended on it or
+            // come through the box about it where it stands.
+            if (went.moves && !gone(went) && !(to < LinkLost && endsOn(cells, shape.view + to, box.copy - 1u))
+                && !crosses(from, turnedIn(went, way), t, went.pose.least - slack, went.pose.most + slack))
+                continue;
+            if (k < 32u)
+                marks.x |= 1u << k;
+            else
+                marks.y |= 1u << (k - 32u);
+        }
     }
     if (any(marks != 0u))
     {
@@ -1781,10 +2042,10 @@ public void renewVoxelLights<L : IVoxelLevels, P : IVoxelLamps, B : IVoxelLightB
             lists.add(ListWaits, count);
         }
     }
-    if (!end && near <= 2.0 * cell)
+    if (!end && !s.space.moves && near <= 2.0 * s.cell)
     {
         cells.store(c + CellSights, 0u);
-        if (near <= cell)
+        if (near <= s.cell)
         {
             uint at = shownAt(shape) + shape.view + n;
             light.store(at, light.load(at) & (1u << ShownGivesAt) - 1u);
@@ -1799,7 +2060,7 @@ public void renewVoxelLights<L : IVoxelLevels, P : IVoxelLamps, B : IVoxelLightB
 // rounds. In the first the view's cells mark what they link to as the first ring, in the second
 // that ring marks the next, in the third that one the last, and in the fourth each end that neither
 // this epoch nor the one before marked is let go, so no link names a cell that is gone.
-public void sweepVoxelLights<L : IVoxelLevels, C : IVoxelClaims, K : IVoxelWrites, T : IVoxelWrites, I : IVoxelAtomics>(VoxelLightShape shape, VoxelLightFrame frame, L levels, C cells, K links, T table, I lists, uint thread)
+public void sweepVoxelLights<L : IVoxelPlaces, C : IVoxelClaims, K : IVoxelWrites, T : IVoxelWrites, I : IVoxelAtomics>(VoxelLightShape shape, VoxelLightFrame frame, L levels, C cells, K links, T table, I lists, uint thread)
 {
     uint n = SweepParts * thread + frame.number % SweepParts, round = frame.number / SweepParts % 4u;
     if (n < shape.view)
@@ -1813,8 +2074,8 @@ public void sweepVoxelLights<L : IVoxelLevels, C : IVoxelClaims, K : IVoxelWrite
             // A cell stands up to two of its widths from the pixel that asked for it, so one is let
             // go only that far past the reach, or it would be made again in the next frame.
             Spot spot = spotOf(levels, cells, n);
-            float past = distance(spot.place, frame.eye) - 2.0 * levels.levelAt(spot.level).cell;
-            if (age > most || (state & StateWide) == 0u && past > asfloat(lists.load(ListReach)))
+            float past = distance(spot.place, frame.eye) - 2.0 * spot.cell;
+            if (gone(spot.space) || age > most || (state & StateWide) == 0u && past > asfloat(lists.load(ListReach)))
                 letGo(shape, cells, links, table, lists, n);
             else
             {
@@ -1855,7 +2116,7 @@ public void sweepVoxelLights<L : IVoxelLevels, C : IVoxelClaims, K : IVoxelWrite
 // slots of a small table its threads claim, kept as atomics, and what they note beside it. About
 // 5 cells stand in a group's table and 37 at most, so each is looked up once for the group.
 public static const uint VoxelLookClaims = 384u;
-public static const uint VoxelLookNotes = 1536u;
+public static const uint VoxelLookNotes = 1600u;
 
 static const uint LookSlots = 128u;
 static const uint LookHash = 0u;        // a key's hash, by which a slot is claimed
@@ -1867,10 +2128,11 @@ static const uint NotePlace = 384u;     // three uints a slot
 static const uint NoteWay = 768u;
 static const uint NoteLight = 896u;
 static const uint NoteShown = 1024u;
-static const uint NotePixel = 1152u;    // six uints a pixel, its place, its ways and its slots
-static const uint PixelUints = 6u;
+static const uint NotePixel = 1152u;    // seven uints a pixel, its place, its ways, slots and copy
+static const uint PixelUints = 7u;
 static const uint PixelWays = 3u;
 static const uint PixelSlots = 4u;      // four slots in a uint for each of two levels
+static const uint PixelCopy = 6u;       // one more than the copy's number
 static const uint NoSlot = 255u;
 
 float3 notedPlace<N : IVoxelReads>(N notes, uint at)
@@ -1885,20 +2147,21 @@ void notePlace<N : IVoxelWrites>(N notes, uint at, float3 place)
 }
 
 // How wide a cell a pixel reads at a place, the level of it, and how much of the next level's light
-// it mixes in over the last part of the level's reach.
+// it mixes in over the last part of the level's reach. On a copy the width of its cells stands for
+// the level, and none is finer than the ones rays read it at.
 float wantedAt(VoxelLightFrame frame, float3 p) { return frame.cellPixels * frame.pixel * distance(p, frame.eye); }
-uint levelFor<L : IVoxelLevels>(L levels, float3 p, float wanted)
+uint levelFor<L : IVoxelLevels>(L levels, Space space, float3 p, float wanted)
 {
-    uint most = levels.levels() - 1u, l = min(voxelLevelOf(levels, p), most);
-    while (l < most && levels.levelAt(l).cell < wanted)
+    uint most = widestOf(levels, space), l = space.moves ? space.pose.width : min(voxelLevelOf(levels, p), most);
+    while (l < most && cellOut(levels, space, l) < wanted)
         l++;
     return l;
 }
-float mixOf<L : IVoxelLevels>(VoxelLightFrame frame, L levels, uint level, float wanted)
+float mixOf<L : IVoxelLevels>(VoxelLightFrame frame, L levels, Space space, uint level, float wanted)
 {
-    if (frame.band <= 0.0 || level + 1u >= levels.levels())
+    if (frame.band <= 0.0 || level >= widestOf(levels, space))
         return 0.0;
-    return saturate((wanted / levels.levelAt(level).cell - (1.0 - frame.band)) / frame.band);
+    return saturate((wanted / cellOut(levels, space, level) - (1.0 - frame.band)) / frame.band);
 }
 
 // The cell of one of the four columns about a place, where the place's plane crosses the column's
@@ -1995,7 +2258,7 @@ public void clearVoxelLooks<H : IVoxelWrites, N : IVoxelWrites>(H looks, N notes
 
 // The second step, a thread a pixel, puts the keys of the four cells about it into the group's
 // table, eight where two levels mix.
-public void noteVoxelPixel<L : IVoxelLevels, D : IVoxelPicture, H : IVoxelClaims, N : IVoxelWrites>(VoxelLightFrame frame, L levels, D picture, H looks, N notes, uint thread, uint2 at)
+public void noteVoxelPixel<L : IVoxelPlaces, D : IVoxelPicture, H : IVoxelClaims, N : IVoxelWrites>(VoxelLightFrame frame, L levels, D picture, H looks, N notes, uint thread, uint2 at)
 {
     uint note = NotePixel + PixelUints * thread;
     notes.store(note + PixelWays, ~0u);
@@ -2006,23 +2269,28 @@ public void noteVoxelPixel<L : IVoxelLevels, D : IVoxelPicture, H : IVoxelClaims
     float depth = picture.depthAt(at);
     if (depth <= 0.0)
         return;
-    uint ways = picture.waysAt(at);
+    uint ways = picture.waysAt(at), copy = picture.copyAt(at);
+    Space space = spaceOf(levels, copy != 0u, copy - 1u);
+    if (gone(space))
+        return;
     float3 p = pixelAt(frame, int2(at), depth);
     if (frame.slope)
         ways = ways & 0xFFFF0000u | voxelWayBits(faceOf(frame, picture, int2(at), depth, p, voxelWayOf(ways >> 16)));
     float3 n = voxelWayOf(ways & 0xFFFFu);
     notePlace(notes, note, p);
     notes.store(note + PixelWays, ways);
+    notes.store(note + PixelCopy, copy);
     float wanted = wantedAt(frame, p);
-    uint l = levelFor(levels, p, wanted), many = mixOf(frame, levels, l, wanted) > 0.0 ? 2u : 1u, side = sideOf(n);
+    float3 inside = placeIn(space, p), up = wayIn(space, n);
+    uint l = levelFor(levels, space, p, wanted), many = mixOf(frame, levels, space, l, wanted) > 0.0 ? 2u : 1u, side = sideOf(up);
     for (uint k = 0u; k < many; k++)
     {
-        float cell = levels.levelAt(l + k).cell;
-        uint own = ownColumn(p, side, cell), slots = 0u;
+        float wide = cellIn(levels, space, l + k);
+        uint own = ownColumn(inside, side, wide), slots = 0u;
         for (uint q = 0u; q < 4u; q++)
         {
             float weight;
-            uint2 key = keyOf(columnOf(p, n, side, cell, q, weight), l + k, side, false);
+            uint2 key = keyIn(space, columnOf(inside, up, side, wide, q, weight), l + k, side, false);
             uint h = hashOf(key, 0u) | 1u, slot = NoSlot;
             for (uint t = 0u; t < 12u && slot == NoSlot; t++)
             {
@@ -2047,15 +2315,15 @@ public void noteVoxelPixel<L : IVoxelLevels, D : IVoxelPicture, H : IVoxelClaims
 }
 
 // Loads the cell of a key the group reads, or asks for it and for the wide one it leans on.
-void loadLook<L : IVoxelLevels, C : IVoxelWrites, G : IVoxelReads, T : IVoxelReads, I : IVoxelClaims, H : IVoxelReads, N : IVoxelWrites>(VoxelLightShape shape, VoxelLightFrame frame, L levels, C cells, G light, T table, I lists, H looks, N notes, uint s)
+void loadLook<L : IVoxelPlaces, C : IVoxelWrites, G : IVoxelReads, T : IVoxelReads, I : IVoxelClaims, H : IVoxelReads, N : IVoxelWrites>(VoxelLightShape shape, VoxelLightFrame frame, L levels, C cells, G light, T table, I lists, H looks, N notes, uint s)
 {
     if (looks.load(LookHash + s) == 0u)
         return;
     uint2 key = uint2(notes.load(NoteKey + 2u * s), notes.load(NoteKey + 2u * s + 1u));
     uint own = looks.load(LookOwn + s), note = NotePixel + PixelUints * ((own != 0u ? own : looks.load(LookAny + s)) - 1u);
-    uint face = notes.load(note + PixelWays) & 0xFFFFu, l = levelOfKey(key), j = 0u, slot;
+    uint face = notes.load(note + PixelWays) & 0xFFFFu, l = widthOfKey(key), j = 0u, slot;
     float3 p = notedPlace(notes, note), n = voxelWayOf(face);
-    float cell = levels.levelAt(l).cell;
+    Space space = spaceOfKey(levels, key);
     for (; j < KeyPoints; j++)
     {
         uint got = findCell(shape, cells, table, key, j, slot);
@@ -2063,7 +2331,7 @@ void loadLook<L : IVoxelLevels, C : IVoxelWrites, G : IVoxelReads, T : IVoxelRea
             break;
         uint c = got & GotNumber;
         Spot spot = spotOf(levels, cells, c);
-        if (!fits(p, n, spot.place, spot.way, cell))
+        if (!fits(p, n, spot.place, spot.way, spot.cell))
             continue;
         if (cells.load(CellUints * c + CellLife) != clockOf(frame))
             cells.store(CellUints * c + CellLife, clockOf(frame));
@@ -2072,7 +2340,7 @@ void loadLook<L : IVoxelLevels, C : IVoxelWrites, G : IVoxelReads, T : IVoxelRea
             return;
         notes.store(NoteCell + s, c + 1u);
         notePlace(notes, NotePlace + 3u * s, spot.place);
-        notes.store(NoteWay + s, cells.load(CellUints * c + CellState) & 0xFFFFu);
+        notes.store(NoteWay + s, space.moves ? voxelWayBits(spot.way) : cells.load(CellUints * c + CellState) & 0xFFFFu);
         notes.store(NoteLight + s, light.load(shownAt(shape) + from));
         notes.store(NoteShown + s, shown);
         return;
@@ -2080,10 +2348,11 @@ void loadLook<L : IVoxelLevels, C : IVoxelWrites, G : IVoxelReads, T : IVoxelRea
     if (own == 0u || j == KeyPoints)
         return;
     // Past the reach the wide cell alone is asked for, and a pixel there reads that one.
-    float away = distance(p, frame.eye);
+    float away = distance(p, frame.eye), cell = cellIn(levels, space, l);
     bool reached = asfloat(lists.load(ListReach)) >= away;
-    uint wide = min(l + 2u, levels.levels() - 1u);
-    uint leaned = reached ? 0u : findCell(shape, cells, table, keyOf(int3(floor(p / levels.levelAt(wide).cell)), wide, sideOf(n), false), 0u, slot);
+    float3 inside = placeIn(space, p), up = wayIn(space, n);
+    uint wide = min(l + 2u, widestOf(levels, space));
+    uint leaned = reached ? 0u : findCell(shape, cells, table, keyIn(space, int3(floor(inside / cellIn(levels, space, wide))), wide, sideOf(up), false), 0u, slot);
     if (leaned != 0u)
     {
         // The pixel may read fine cells beside it and never this one. It is kept all the same,
@@ -2105,38 +2374,34 @@ void loadLook<L : IVoxelLevels, C : IVoxelWrites, G : IVoxelReads, T : IVoxelRea
     // it stands in the cell.
     int3 column = placeOfKey(key);
     int m = int(sideOfKey(key) >> 1), o1 = (m + 1) % 3, o2 = (m + 2) % 3;
-    float3 g = p / cell, mid = float3(column) + 0.5, at = p;
-    mid[m] = g[m] - (n[o1] * (mid[o1] - g[o1]) + n[o2] * (mid[o2] - g[o2])) / n[m];
+    float3 g = inside / cell, mid = float3(column) + 0.5, at = inside;
+    mid[m] = g[m] - (up[o1] * (mid[o1] - g[o1]) + up[o2] * (mid[o2] - g[o2])) / up[m];
     float into = clamp(g[m], float(column[m]) + 0.002, float(column[m]) + 0.998) - g[m], whole = mid[m] - g[m];
     if (into != 0.0)
         at = (g + (mid - g) * saturate(abs(whole) > 1e-6 ? into / whole : 1.0)) * cell;
-    for (uint k = 0u; k < 2u; k++)
-    {
-        uint to = asksAt(shape) + AskUints * (a + k);
-        float3 from = k == 0u ? p : at;
-        lists.store(to, asuint(from.x));
-        lists.store(to + 1u, asuint(from.y));
-        lists.store(to + 2u, asuint(from.z));
-        lists.store(to + AskWay, face | (k == 0u ? wide : l) << 16 | (k == 0u ? AskWide : reached ? AskFine : AskNone) << 19);
-    }
+    uint to = asksAt(shape) + AskUints * a, bits = space.moves ? voxelWayBits(up) : face;
+    asksFor(lists, to, space, wide, inside, bits, AskWide);
+    asksFor(lists, to + AskUints, space, l, at, bits, reached ? AskFine : AskNone);
 }
 
 // The third step, a thread two slots of the group's table, looks each key up once for the group.
-public void loadVoxelLooks<L : IVoxelLevels, C : IVoxelWrites, G : IVoxelReads, T : IVoxelReads, I : IVoxelClaims, H : IVoxelReads, N : IVoxelWrites>(VoxelLightShape shape, VoxelLightFrame frame, L levels, C cells, G light, T table, I lists, H looks, N notes, uint thread)
+public void loadVoxelLooks<L : IVoxelPlaces, C : IVoxelWrites, G : IVoxelReads, T : IVoxelReads, I : IVoxelClaims, H : IVoxelReads, N : IVoxelWrites>(VoxelLightShape shape, VoxelLightFrame frame, L levels, C cells, G light, T table, I lists, H looks, N notes, uint thread)
 {
     for (uint s = thread; s < LookSlots; s += 64u)
         loadLook(shape, frame, levels, cells, light, table, lists, looks, notes, s);
 }
 
 // The light of the four cells about a place at a level, each looked up by the pixel alone.
-float4 lightAlone<L : IVoxelLevels, C : IVoxelWrites, G : IVoxelReads, T : IVoxelReads>(VoxelLightShape shape, VoxelLightFrame frame, L levels, C cells, G light, T table, float3 p, float3 n, float3 bent, bool leaning, uint side, uint level, inout float open)
+float4 lightAlone<L : IVoxelPlaces, C : IVoxelWrites, G : IVoxelReads, T : IVoxelReads>(VoxelLightShape shape, VoxelLightFrame frame, L levels, C cells, G light, T table, Space space, float3 p, float3 n, float3 bent, bool leaning, uint level, inout float open)
 {
     float4 sum = float4(0.0);
-    float cell = levels.levelAt(level).cell;
+    float3 inside = placeIn(space, p), up = wayIn(space, n);
+    float wide = cellIn(levels, space, level);
+    uint side = sideOf(up);
     for (uint q = 0u; q < 4u; q++)
     {
         float weight;
-        uint2 key = keyOf(columnOf(p, n, side, cell, q, weight), level, side, false);
+        uint2 key = keyIn(space, columnOf(inside, up, side, wide, q, weight), level, side, false);
         for (uint j = 0u; j < KeyPoints; j++)
         {
             uint slot, got = findCell(shape, cells, table, key, j, slot);
@@ -2145,7 +2410,7 @@ float4 lightAlone<L : IVoxelLevels, C : IVoxelWrites, G : IVoxelReads, T : IVoxe
             uint c = got & GotNumber;
             Spot spot = spotOf(levels, cells, c);
             uint from = shownCell(shape, cells, light, c), shown = shownWay(shape, light, from);
-            if (!fits(p, n, spot.place, spot.way, cell) || (shown & ShownStands) == 0u)
+            if (!fits(p, n, spot.place, spot.way, spot.cell) || (shown & ShownStands) == 0u)
                 continue;
             if (cells.load(CellUints * c + CellLife) != clockOf(frame))
                 cells.store(CellUints * c + CellLife, clockOf(frame));
@@ -2169,7 +2434,7 @@ public struct VoxelPixelLight
 
 // The last step, a thread a pixel, weighs the cells the group loaded by the pixel's nearness. Where
 // none of the four fits, the pixel looks up those of cells four times as wide and then sixteen.
-public VoxelPixelLight lightVoxelPixel<L : IVoxelLevels, C : IVoxelWrites, G : IVoxelReads, T : IVoxelReads, N : IVoxelReads>(VoxelLightShape shape, VoxelLightFrame frame, L levels, C cells, G light, T table, N notes, uint thread)
+public VoxelPixelLight lightVoxelPixel<L : IVoxelPlaces, C : IVoxelWrites, G : IVoxelReads, T : IVoxelReads, N : IVoxelReads>(VoxelLightShape shape, VoxelLightFrame frame, L levels, C cells, G light, T table, N notes, uint thread)
 {
     VoxelPixelLight pixel;
     pixel.light = float3(0.0);
@@ -2181,14 +2446,17 @@ public VoxelPixelLight lightVoxelPixel<L : IVoxelLevels, C : IVoxelWrites, G : I
     float3 p = notedPlace(notes, note), n = voxelWayOf(ways & 0xFFFFu), bent = voxelWayOf(ways >> 16);
     bool leaning = (ways & 0xFFFFu) != ways >> 16;
     float wanted = wantedAt(frame, p);
-    uint l = levelFor(levels, p, wanted), side = sideOf(n);
-    float part = mixOf(frame, levels, l, wanted);
+    uint copy = notes.load(note + PixelCopy);
+    Space space = spaceOf(levels, copy != 0u, copy - 1u);
+    float3 inside = placeIn(space, p), up = wayIn(space, n);
+    uint l = levelFor(levels, space, p, wanted), side = sideOf(up);
+    float part = mixOf(frame, levels, space, l, wanted);
     float4 near = float4(0.0), far = float4(0.0);
     float2 open = float2(0.0);
     for (uint k = 0u; k < (part > 0.0 ? 2u : 1u); k++)
     {
         uint slots = notes.load(note + PixelSlots + k);
-        float cell = levels.levelAt(l + k).cell, opened = 0.0;
+        float cell = cellOut(levels, space, l + k), wide = cellIn(levels, space, l + k), opened = 0.0;
         float4 sum = float4(0.0);
         for (uint q = 0u; q < 4u; q++)
         {
@@ -2199,7 +2467,7 @@ public VoxelPixelLight lightVoxelPixel<L : IVoxelLevels, C : IVoxelWrites, G : I
             if (!fits(p, n, notedPlace(notes, NotePlace + 3u * s), way, cell))
                 continue;
             float weight;
-            columnOf(p, n, side, cell, q, weight);
+            columnOf(inside, up, side, wide, q, weight);
             uint shown = notes.load(NoteShown + s);
             opened += shareOf(shown) * weight;
             sum += float4(voxelLightOf(notes.load(NoteLight + s)) * (leaning ? leans(shown, way, bent) : 1.0), 1.0) * weight;
@@ -2215,8 +2483,8 @@ public VoxelPixelLight lightVoxelPixel<L : IVoxelLevels, C : IVoxelWrites, G : I
             open.y = opened;
         }
     }
-    for (uint up = 2u; up <= 4u && near.w <= 1e-3; up += 2u)
-        near = lightAlone(shape, frame, levels, cells, light, table, p, n, bent, leaning, side, min(l + up, levels.levels() - 1u), open.x);
+    for (uint more = 2u; more <= 4u && near.w <= 1e-3; more += 2u)
+        near = lightAlone(shape, frame, levels, cells, light, table, space, p, n, bent, leaning, min(l + more, widestOf(levels, space)), open.x);
     bool nearFound = near.w > 1e-3, farFound = far.w > 1e-3;
     if (nearFound)
     {
