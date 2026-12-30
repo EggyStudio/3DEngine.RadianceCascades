@@ -13,7 +13,9 @@
 // its high corner from 22, the steps the frame's origin moved by along each axis from 25, and the
 // pools laid out on the CPU from 28, the side of the square the finest pool's slots cover and the
 // first entries of the pools of cascades 1 to 8, as an engine hands them, and the world's middle
-// from 37, taken against the eye as the points and the boxes are. A point is two float4,
+// from 37, taken against the eye as the points and the boxes are, and 1 at 40 for an exchange that
+// writes nothing every second time a thread makes one and still gives the value it expected, as
+// WGSL's and Metal's may. A point is two float4,
 // its place with 1 in w where the eye sees it, then its normal, and a box two, its low corner with
 // the light it sends in w, then its high corner. The corner each point's ask keeps for its trace
 // takes a uint a point, where an engine's takes a byte.
@@ -47,6 +49,9 @@ struct SetupChange : ISplitChanges
     float3 changeHigh(uint k) { return float3(setup[22], setup[23], setup[24]); }
 }
 
+// The exchanges the thread has made.
+static uint swaps = 0u;
+
 struct PlainUints : IStoreUints
 {
     uint load(uint index) { return uints[index]; }
@@ -62,7 +67,8 @@ struct PlainUints : IStoreUints
     uint compareExchange(uint index, uint expected, uint desired)
     {
         uint held = uints[index];
-        if (held == expected)
+        bool lost = setup[40] > 0.0 && swaps++ % 2u == 0u;
+        if (held == expected && !lost)
             uints[index] = desired;
         return held;
     }
@@ -173,6 +179,13 @@ void test(uint3 id : SV_DispatchThreadID)
         askSeenProbes(seen, hits, store, frame, shape, index);
     else if (pass == 29u && index < uint(setup[12]))
         takeSeenProbes(seen, store, frame, shape, index);
+    else if (pass == 30u && index < uint(setup[12]))
+        // Each point as the place a ray hits, whose light asks for a seed where no probe is by it.
+        taken[index] = float4(splitHitLight(store, kept, frame, shape, seen.placeAt(index), seen.normalAt(index), true), 1.0);
+    else if (pass == 31u)
+        countSeedAsks(store, frame, shape, index);
+    else if (pass == 32u)
+        takeSeedAsks(store, frame, shape, index);
     else if (pass == 3u)
         askCascadeProbes(store, frame, shape, uint(setup[11]), index);
     else if (pass == 4u && index < uint(setup[12]))

@@ -14,6 +14,8 @@ Done that day
 
 Commits that day
 
+- `73193be` The light that bounces between the faces of the voxel store is kept in its cells, which
+  a pixel reads without sending a ray.
 - `dee6989` The library holds a store of the filled voxels of a scene, which an engine fills from
   its triangles a batch of regions at a time and walks with rays.
 

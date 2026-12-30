@@ -24,7 +24,7 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
         public readonly uint[] LightSums = new uint[shape.Sums];
         public readonly uint[] RaySums = new uint[shape.Sums];
         public readonly float[] Light = new float[4 * shape.Lights];
-        private readonly float[] setup = new float[40];
+        private readonly float[] setup = new float[41];
         public readonly float[] Boxes = boxes is { Length: > 0 } ? boxes : [1000, 1000, 1000, 0, 1001, 1001, 1001, 0];
 
         // The corner each seen point's ask keeps for the frame's trace (IVisiblePoints'
@@ -49,7 +49,7 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
             Shaped(setup, shape);
             (setup[11], setup[12], setup[13], setup[14], setup[15], setup[16], setup[17]) = (cascade, count, Boxes.Length / 8, 64, 1, FreshFrames, AgreeSpread);
             var middle = against.Against(0, 0, 0);
-            (setup[37], setup[38], setup[39]) = (middle.X, middle.Y, middle.Z);
+            (setup[37], setup[38], setup[39], setup[40]) = (middle.X, middle.Y, middle.Z, Weak ? 1 : 0);
             var (low, high) = Change is { } box ? (against.Against(box.Low.X, box.Low.Y, box.Low.Z), against.Against(box.High.X, box.High.Y, box.High.Z))
                 : (Vector3.Zero, Vector3.Zero);
             (setup[18], setup[19], setup[20], setup[21], setup[22], setup[23], setup[24]) = (Change is null ? 0 : 1, low.X, low.Y, low.Z, high.X, high.Y, high.Z);
@@ -113,6 +113,18 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
         // The spreads past which a way's frames disagree with its light, 0 for a way that keeps its
         // history always.
         public float AgreeSpread { get; init; }
+
+        // Whether every second exchange a thread makes writes nothing and still gives the value it
+        // expected, as WGSL's and Metal's may.
+        public bool Weak { get; init; }
+
+        // Asks for a seed at each of points as a hit's place and takes those the pool has room for.
+        public void Seed(Vector3 eye, uint frame, float[] points)
+        {
+            Run(30, eye, frame, points, points.Length / 8);
+            Run(31, eye, frame, points, shape.TableSlots);
+            Run(32, eye, frame, points, shape.TableSlots);
+        }
 
         // The box the frame changed, whose ways that may cross it its keeping lets go
         // (keepSplitLight with changes), or none.
@@ -272,7 +284,7 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
             new SplitStoreShape { Slots = 2048 }, new SplitStoreShape { Cascades = 8 }, new SplitStoreShape { Slots = 1 << 15, Cascades = 7 },
         })
         {
-            var setup = new float[40];
+            var setup = new float[41];
             setup[0] = 26;
             Shaped(setup, shape);
             var taken = new float[72];
@@ -1126,6 +1138,48 @@ public sealed class SplitStoreTests(ITestOutputHelper output)
             output.WriteLine(said);
             Assert.True(missing == 0 && moved == 0 && wrong == 0 && held.Values.Distinct().Count() == held.Count && refused[0] > 100 && refused[^1] == 0 && (!together || refused[..^1].All(r => r > 0)), said);
         }
+    }
+
+    [CpuKernelFact]
+    public void A_Split_Store_Is_The_Same_To_The_Bit_Where_Every_Second_Exchange_Writes_Nothing()
+    {
+        // The lit corridor seen from an eye that walks along it, once through exchanges that always
+        // write and once through ones that every second time write nothing and still give the value
+        // they expected. Hits ahead of the seen part ask for seeds while the pools have room, and
+        // from frame 13 the eye sees more than they hold, so probes are taken, refused, served in
+        // another's entry, kept and let go, and seeds taken. A claim that trusts the value alone
+        // leaves its probe out of the table.
+        var all = CorridorFaces();
+        float[] Between(float low, float high) => [.. Enumerable.Range(0, all.Length / 8).Where(i => i % 3 == 0 && all[8 * i] >= low && all[8 * i] <= high).SelectMany(i => all.Skip(8 * i).Take(8))];
+        var shape = new SplitStoreShape { Slots = 256, Spacing = 0.5f, Cascades = 5 };
+        var (sure, weak) = (new Store(shape, [.. CorridorLitBoxes]) { FreshFrames = 16 }, new Store(shape, [.. CorridorLitBoxes]) { FreshFrames = 16, Weak = true });
+        var (table, pool) = (sure.Layout()[4], sure.Layout()[5]);
+        var (refused, seeds, fed) = (new int[shape.Cascades], 0, 0);
+        for (uint frame = 1; frame <= 24; frame++)
+        {
+            var x = -8 + 0.5f * frame;
+            var (eye, seen, hit) = (new Vector3(x, 1.5f, 0), Between(x - 0.5f, x + (frame <= 12 ? 0.5f : 6)), Between(x + 2, x + 3));
+            foreach (var store in new[] { sure, weak })
+            {
+                store.Frame(eye, frame, seen, rays: true);
+                store.Seed(eye, frame, hit);
+            }
+            for (int c = 0; c < shape.Cascades; c++)
+                refused[c] += SplitStoreShape.Refused(sure.Uints, c);
+            seeds += Enumerable.Range(0, shape.PoolProbes(0)).Count(e => sure.Uints[pool + SplitStoreShape.EntryUints * e] != 0 && sure.Uints[pool + SplitStoreShape.EntryUints * e + 3] != 0);
+            fed += Enumerable.Range(shape.PoolFirst(1), shape.PoolProbes(1)).Count(e => sure.Uints[pool + SplitStoreShape.EntryUints * e] != 0 && sure.Uints[pool + SplitStoreShape.EntryUints * e + 3] != 0);
+            var keys = Enumerable.Range(0, shape.TableSlots).Select(s => weak.Uints[table + 2 * s]).Where(k => k != 0).ToArray();
+            var lost = weak.Keys().Keys.Except(keys).Count();
+            var apart = Enumerable.Range(0, shape.Uints).Count(i => sure.Uints[i] != weak.Uints[i]);
+            var said = $"at frame {frame} {apart} uints of {shape.Uints} differ, {lost} probes of the pools stand in no slot and {keys.Length - keys.Distinct().Count()} keys in two";
+            Assert.True(apart == 0 && lost == 0 && keys.Distinct().Count() == keys.Length && sure.LightSums.AsSpan().SequenceEqual(weak.LightSums)
+                && sure.RaySums.AsSpan().SequenceEqual(weak.RaySums) && sure.Light.AsSpan().SequenceEqual(weak.Light), said);
+        }
+        var hash = 14695981039346656037ul;
+        foreach (var u in sure.Uints.Concat(sure.LightSums).Concat(sure.RaySums).Concat(sure.Light.Select(BitConverter.SingleToUInt32Bits)))
+            hash = (hash ^ u) * 1099511628211ul;
+        output.WriteLine($"over 24 frames {string.Join(", ", refused)} probes were refused by cascade, {seeds} seeds stood and {fed} probes of cascade 1 that seeds alone fed, the store's hash {hash:x}");
+        Assert.True(refused[0] > 0 && seeds > 0 && fed > 0, "the walk refuses no probe or takes no seed");
     }
 
     [CpuKernelFact]

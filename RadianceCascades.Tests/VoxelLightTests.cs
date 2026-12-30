@@ -228,13 +228,16 @@ public sealed class VoxelLightTests(ITestOutputHelper output)
         return places;
     }
 
-    // The light the pixels read over the light traced, over all places and in the parts that are
-    // farthest off, of those with 12 places at least.
-    private static (float Mean, float Least, float Most) Over(VoxelLightOnCpu light, List<Place> places)
+    private static float[] Taken(VoxelLightOnCpu light, List<Place> places) => [.. places.Select(p => light.Read(p.X, p.Y).Y)];
+
+    // The light taken at the places over the light traced, over all of them and in the parts that
+    // are farthest off, of those with 12 places at least.
+    private static (float Mean, float Least, float Most) Over(float[] taken, List<Place> places)
     {
-        float Ratio(IEnumerable<Place> of) => of.Sum(p => light.Read(p.X, p.Y).Y) / of.Sum(p => p.Light);
-        var parts = places.GroupBy(p => p.Part).Where(g => g.Count() >= 12).Select(Ratio).ToList();
-        return (Ratio(places), parts.Min(), parts.Max());
+        float Ratio(IEnumerable<int> of) => of.Sum(i => taken[i]) / of.Sum(i => places[i].Light);
+        var all = Enumerable.Range(0, places.Count);
+        var parts = all.GroupBy(i => places[i].Part).Where(g => g.Count() >= 12).Select(Ratio).ToList();
+        return (Ratio(all), parts.Min(), parts.Max());
     }
 
     // The runs a bound is read over, each with rays of its own, two of three with their threads in
@@ -242,26 +245,45 @@ public sealed class VoxelLightTests(ITestOutputHelper output)
     private static IEnumerable<(uint Draw, VoxelStoreOnCpu.Order Order)> Runs =>
         Enumerable.Range(0, int.Parse(Environment.GetEnvironmentVariable("RC_VOXEL_RUNS") ?? "2")).Select(run => ((uint)run, (VoxelStoreOnCpu.Order)(run % 3)));
 
-    // Holds the settled light to the trace, and what it is in the 15th frame after the eye came.
-    private void Holds(string name, Scene scene, (float Least, float Most) mean, (float Least, float Most) part, (float Least, float Most) early)
+    // Holds the settled light to the trace, and what it is in the 15th frame after the eye came. A
+    // draw of the rays moves the whole picture one way, by a fifteenth where little of the light
+    // finds its way in, so the mean of the runs is held and not each of them. A bound lies four
+    // times the spread of a mean of two runs from what 20 runs and more read, or farther.
+    private void Holds(string name, Scene scene, (float Least, float Most) mean, (float Least, float Most) part, (float Least, float Most) early, int paths = 256)
     {
         var filled = Filled(scene);
         List<Place>? places = null;
+        var (soon, rest) = (new List<float[]>(), new List<float[]>());
         foreach (var (draw, order) in Runs)
         {
             var light = Lit(scene, filled, draw);
-            places ??= Places(scene, light, 400);
+            places ??= Places(scene, light, 400, paths);
             for (int frame = 0; frame < 15; frame++)
                 light.Frame(order: order);
-            var soon = Over(light, places);
+            soon.Add(Taken(light, places));
             int frames = 15 + Settle(light, order);
-            var (all, least, most) = Over(light, places);
-            output.WriteLine($"{name}, run {draw}, over the trace {all:f3}, its parts {least:f3} to {most:f3}, after 15 frames {soon.Mean:f3}, {soon.Least:f3} to {soon.Most:f3}, at rest after {frames}, {Dark(light)} pixels dark");
-            Assert.InRange(all, mean.Least, mean.Most);
-            Assert.InRange(least, part.Least, part.Most);
-            Assert.InRange(most, part.Least, part.Most);
-            Assert.InRange(soon.Mean, early.Least, early.Most);
+            rest.Add(Taken(light, places));
+            output.WriteLine($"{name}, run {draw}, over the trace {Said(Over(rest[^1], places))}, after 15 frames {Said(Over(soon[^1], places))}, at rest after {frames}, {Dark(light)} pixels dark");
         }
+        var (all, least, most) = Over(Middle(rest), places!);
+        var first = Over(Middle(soon), places!);
+        output.WriteLine($"{name}, the mean of {rest.Count} runs {Said((all, least, most))}, a run's spread {Spread(rest, places!):f3}, after 15 frames {Said(first)}, a run's spread {Spread(soon, places!):f3}");
+        Assert.InRange(all, mean.Least, mean.Most);
+        Assert.InRange(least, part.Least, part.Most);
+        Assert.InRange(most, part.Least, part.Most);
+        Assert.InRange(first.Mean, early.Least, early.Most);
+    }
+
+    private static string Said((float Mean, float Least, float Most) over) => $"{over.Mean:f3}, its parts {over.Least:f3} to {over.Most:f3}";
+
+    // The light taken at each place in the mean of the runs.
+    private static float[] Middle(List<float[]> runs) => [.. Enumerable.Range(0, runs[0].Length).Select(i => runs.Average(run => run[i]))];
+
+    // How far a run's whole picture lies from the mean of the runs, as a standard deviation.
+    private static double Spread(List<float[]> runs, List<Place> places)
+    {
+        var over = runs.Select(run => (double)Over(run, places).Mean).ToList();
+        return Math.Sqrt(over.Sum(o => (o - over.Average()) * (o - over.Average())) / Math.Max(over.Count - 1, 1));
     }
 
     [CpuKernelTheory]
@@ -269,13 +291,28 @@ public sealed class VoxelLightTests(ITestOutputHelper output)
     [InlineData(Bright, false)]
     [InlineData(Half, true)]
     [InlineData(Bright, true)]
-    public void A_Closed_Rooms_Light_Is_The_Traced_One(uint color, bool bent) =>
-        Holds($"A room that gives back {Linear(color):f1}{(bent ? " with waves on its walls" : "")}", Closed(color, bent),
-            color == Bright ? (0.93f, 1.02f) : (0.95f, 1.03f), color == Bright ? (0.90f, 1.06f) : (0.90f, 1.07f), color == Bright ? (0.91f, 1.01f) : (0.94f, 1.03f));
+    public void A_Closed_Rooms_Light_Is_The_Traced_One(uint color, bool bent)
+    {
+        // Waves on the walls bend each cell's rays by its place, which widens a run's spread by
+        // half to twice.
+        var (mean, part, early) = (color == Bright, bent) switch
+        {
+            (false, false) => ((0.95f, 1.03f), (0.90f, 1.07f), (0.94f, 1.03f)),
+            (false, true) => ((0.94f, 1.04f), (0.90f, 1.08f), (0.94f, 1.04f)),
+            (true, false) => ((0.93f, 1.02f), (0.90f, 1.06f), (0.91f, 1.01f)),
+            (true, true) => ((0.90f, 1.03f), (0.89f, 1.06f), (0.89f, 1.02f)),
+        };
+        Holds($"A room that gives back {Linear(color):f1}{(bent ? " with waves on its walls" : "")}", Closed(color, bent), mean, part, early);
+    }
 
+    /// <summary>
+    /// Few rays of the room find the lit one, so a run's whole picture spreads by 0.07 of its
+    /// light. The trace takes four times the paths of the other rows, since 256 of them leave a
+    /// part of a wall 0.06 off and 1,024 half of that.
+    /// </summary>
     [CpuKernelFact]
     public void A_Room_Lit_Through_A_Doorway_Has_The_Traced_Light() =>
-        Holds("The room past the doorway", Rooms(true), (0.75f, 1.05f), (0.60f, 1.20f), (0.80f, 1.15f));
+        Holds("The room past the doorway", Rooms(true), (0.70f, 1.11f), (0.65f, 1.28f), (0.75f, 1.18f), 1_024);
 
     [CpuKernelFact]
     public void A_Yard_Under_The_Sky_Has_The_Traced_Light_And_Sees_The_Sky()
@@ -283,7 +320,7 @@ public sealed class VoxelLightTests(ITestOutputHelper output)
         Holds("The yard", Yard(), (0.99f, 1.01f), (0.98f, 1.02f), (0.99f, 1.01f));
         var light = Lit(Yard(), Filled(Yard()));
         Settle(light);
-        // The floor in front of the eye mirrors the sky alone, and the block's sides the floor.
+        // The floor in front of the eye mirrors the sky alone.
         var shares = Enumerable.Range(0, Width).Select(x => light.Open(x, Height - 2)).Order().ToList();
         output.WriteLine($"The sky's share along the mirrored way on the floor before the eye {shares[0]:f3} to {shares[^1]:f3}");
         Assert.InRange(shares[0], 0.8f, 1);
@@ -352,18 +389,23 @@ public sealed class VoxelLightTests(ITestOutputHelper output)
         var scene = Closed(Half);
         var filled = Filled(scene);
         List<Place>? places = null;
+        var taken = new List<float[]>();
         foreach (var (draw, order) in Runs)
         {
             var light = Lit(scene, filled, draw, Small with { ViewCells = views, EndCells = ends });
             places ??= Places(scene, light, 400);
             for (int frame = 0; frame < 60; frame++)
                 light.Frame(order: order);
-            var (all, least, most) = Over(light, places);
+            taken.Add(Taken(light, places));
             int dark = Dark(light);
-            output.WriteLine($"{views} cells and {ends} ends, run {draw}, over the trace {all:f3}, its parts {least:f3} to {most:f3}, {dark} of {Width * Height} pixels dark, {light.Lists[9] - light.Lists[8]} and {light.Lists[11] - light.Lists[10]} taken, {Rays(light)} rays");
-            Assert.InRange(all, ends < views ? 0.7f : 0.95f, ends < views ? 1.3f : 1.07f);
+            output.WriteLine($"{views} cells and {ends} ends, run {draw}, over the trace {Said(Over(taken[^1], places))}, {dark} of {Width * Height} pixels dark, {light.Lists[9] - light.Lists[8]} and {light.Lists[11] - light.Lists[10]} taken, {Rays(light)} rays");
             Assert.InRange(dark, 0, Width * Height / 500);
         }
+        // With a tenth of the ends asked for a run's whole picture spreads by a tenth, so the mean
+        // of the runs is held here too.
+        float all = Over(Middle(taken), places!).Mean;
+        output.WriteLine($"{views} cells and {ends} ends, the mean of {taken.Count} runs {all:f3}, a run's spread {Spread(taken, places!):f3}");
+        Assert.InRange(all, ends < views ? 0.7f : 0.95f, ends < views ? 1.3f : 1.07f);
     }
 
     [CpuKernelFact]

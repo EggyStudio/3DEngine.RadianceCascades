@@ -307,7 +307,8 @@ public interface IStoreUints
     uint add(uint index, uint value);
 
     // Writes desired to the uint at index where it holds expected and gives what it held before,
-    // an atomic compare and exchange, by which a probe's key takes a slot.
+    // an atomic compare and exchange, by which a probe's key takes a slot. It may write nothing
+    // and still give expected, as a target's weak form does (splitExchange).
     uint compareExchange(uint index, uint expected, uint desired);
 }
 
@@ -459,6 +460,15 @@ public static const uint SplitEntryUints = 12u;
 // its probe, up to SplitKeptRays, where the cells before were as wide as its cascade's spacing
 // (splitWakeKept).
 public static const float SplitWakeRays = 512.0;
+
+// How many times an exchange that wrote nothing is made again (splitExchange), past any run of such
+// failures a device's threads are known to meet.
+static const uint SplitSwapTries = 8u;
+
+// The bit of a table's slot's entry that marks the point whose thread takes the slot's probe for
+// all its points (takeSeenProbes), the point's index in the bits below it, which it writes over
+// with an entry or with SplitLeft before its pass ends.
+static const uint SplitTaker = 0x80000000u;
 
 // How many slots of the table a key's search passes along from its own before it gives up, which
 // at a table eight times the finest pool's slots is past any run a key meets but one built to meet
@@ -1034,19 +1044,41 @@ uint splitAskersAt(SplitStore shape, uint slot)
     return splitAsksAt(shape) + SplitAskUints * slot + SplitAskUints - 1u;
 }
 
+// Writes desired to the uint at index where it holds expected and gives what it held before, as
+// IStoreUints.compareExchange does, on a target too whose exchange may write nothing and still give
+// the value it expected, as WGSL's and Metal's may. The uint is loaded after each such exchange,
+// which stands where it holds desired and is made again where it still holds expected. After
+// SplitSwapTries of them it gives SplitNone, which is no key, so a claim of a slot goes on to the
+// next one. Two threads that write the same value may both read it as theirs, so a claim one
+// thread alone may win writes a value of its own.
+uint splitExchange<W : IStoreUints>(W uints, uint index, uint expected, uint desired)
+{
+    for (uint t = 0u; t < SplitSwapTries; t++)
+    {
+        uint was = uints.compareExchange(index, expected, desired);
+        if (was != expected)
+            return was;
+        if (uints.load(index) == desired)
+            return expected;
+    }
+    return SplitNone;
+}
+
 // Asks for the probe of key in a frame. Where the store holds it, it is marked asked for in the
 // frame, and where it does not, the thread that takes its key's slot of the table takes an entry of
 // its cascade's pool for it, the light that entry keeps read as none from the frame it is taken.
 // Gives its entry, or SplitNone where the table or the pool is full or another thread took its slot
 // this frame and has yet to give it one, which marks it asked for itself. A key a full pool refuses
 // an entry is kept in the pool's free list past the entries free there, where askCascadeProbes
-// finds it.
+// finds it. Two threads that both read a refused key as theirs (splitExchange) keep it there twice,
+// and askCascadeProbes may then serve it two entries. The slot leads to the one written last, and
+// keepSplitProbes frees the other at the frame after.
 public uint askSplitProbe<W : IStoreUints>(W uints, SplitFrame frame, SplitStore shape, uint key)
 {
     for (uint k = 0u; k < SplitSearch; k++)
     {
         uint slot = splitSlotAt(shape, key, k);
-        uint held = uints.compareExchange(slot, 0u, key);
+        uint held = splitExchange(uints, slot, 0u, key);
         if (held == 0u)
         {
             uint cascade = splitCascadeOfKey(key);
@@ -1057,9 +1089,13 @@ public uint askSplitProbe<W : IStoreUints>(W uints, SplitFrame frame, SplitStore
                     uints.store(splitFreeAt(shape) + splitPoolFirst(shape, cascade) + taken, key);
                 return SplitNone;
             }
+            // The entry is this thread's alone, so of two that both read the key as theirs one
+            // gives the slot its entry, and the other's stays free from the frame after
+            // (keepSplitProbes).
             uint entry = uints.load(splitFreeAt(shape) + splitPoolFirst(shape, cascade) + taken);
+            if (splitExchange(uints, slot + 1u, SplitNone, entry) != SplitNone)
+                return SplitNone;
             splitTakeEntry(uints, frame, shape, key, entry, frame.frame, cascade > 0u ? frame.frame : 0u, 0u);
-            uints.store(slot + 1u, entry);
             return entry;
         }
         if (held == key)
@@ -1108,16 +1144,15 @@ uint splitRoom(SplitStore shape, uint cascade, uint taken)
 }
 
 // Sets bit in the uint at index, whose other bits other threads set at once, by compare and
-// exchange, as the store's uints add and do not or.
+// exchange, as the store's uints add and do not or. The uint is loaded after each exchange, so one
+// that wrote nothing (splitExchange) is made again.
 void setSplitBit<W : IStoreUints>(W uints, uint index, uint bit)
 {
     uint held = uints.load(index);
     while ((held & bit) == 0u)
     {
-        uint was = uints.compareExchange(index, held, held | bit);
-        if (was == held)
-            return;
-        held = was;
+        uints.compareExchange(index, held, held | bit);
+        held = uints.load(index);
     }
 }
 
@@ -1138,16 +1173,15 @@ float splitCarried<W : IStoreUints>(W uints, uint index)
 }
 
 // Lowers the uint at index to value where it holds more, by compare and exchange, so the least of
-// the values a pass's threads give it stands whatever order they reach it in.
+// the values a pass's threads give it stands whatever order they reach it in. The uint is loaded
+// after each exchange, as setSplitBit loads its own.
 void splitLower<W : IStoreUints>(W uints, uint index, uint value)
 {
     uint held = uints.load(index);
     while (value < held)
     {
-        uint was = uints.compareExchange(index, held, value);
-        if (was == held)
-            return;
-        held = was;
+        uints.compareExchange(index, held, value);
+        held = uints.load(index);
     }
 }
 
@@ -1381,7 +1415,7 @@ bool splitKeepProbe<W : IStoreUints>(W uints, SplitFrame frame, SplitStore shape
         for (uint k = 0u; k < SplitSearch; k++)
         {
             uint slot = splitSlotAt(shape, key, k);
-            uint held = uints.compareExchange(slot, 0u, key);
+            uint held = splitExchange(uints, slot, 0u, key);
             if (held == 0u)
             {
                 uints.store(slot + 1u, entry);
@@ -1446,7 +1480,7 @@ public void askSeenProbes<P : IVisiblePoints, H : IRayHits, W : IStoreUints>(P p
     uint key = splitKey(0u, cell);
     for (uint k = 0u; k < SplitSearch; k++)
     {
-        uint held = uints.compareExchange(splitSlotAt(shape, key, k), 0u, key);
+        uint held = splitExchange(uints, splitSlotAt(shape, key, k), 0u, key);
         if (held != 0u && held != key)
             continue;
         uint slot = splitSlotIndex(shape, key, k);
@@ -1487,7 +1521,9 @@ public void takeSeenProbes<P : IVisiblePoints, W : IStoreUints>(P points, W uint
     uint key = splitKey(0u, cell);
     uint slot;
     findSplitProbe(uints, shape, key, slot);
-    if (slot == SplitNone || uints.compareExchange(splitTableAt(shape) + 2u * slot + 1u, SplitNone, SplitLeft) != SplitNone)
+    // The mark is the thread's own until it gives the slot its entry or leaves it, so one alone of
+    // a probe's points takes it (splitExchange).
+    if (slot == SplitNone || splitExchange(uints, splitTableAt(shape) + 2u * slot + 1u, SplitNone, SplitTaker | index) != SplitNone)
         return;
     uint bins = splitSeenBinsAt(shape);
     uint bin = splitSeenBin(frame, shape, cell);
@@ -1502,6 +1538,7 @@ public void takeSeenProbes<P : IVisiblePoints, W : IStoreUints>(P points, W uint
         uints.store(splitTableAt(shape) + 2u * slot + 1u, entry);
         return;
     }
+    uints.store(splitTableAt(shape) + 2u * slot + 1u, SplitLeft);
     uints.add(SplitSeenRefused, 1u);
     if (shape.cascades > 1u && uints.load(splitSeenEdgeAt(frame, shape, frame.frame + 1u)) == 0u)
     {
@@ -1525,10 +1562,8 @@ void splitRefuseSeen<W : IStoreUints>(W uints, SplitFrame frame, SplitStore shap
     uint was = uints.load(edge);
     while (was == 0u || bin + 1u < was)
     {
-        uint got = uints.compareExchange(edge, was, bin + 1u);
-        if (got == was)
-            break;
-        was = got;
+        uints.compareExchange(edge, was, bin + 1u);
+        was = uints.load(edge);
     }
     if (shape.cascades > 1u)
         splitAskInStead(uints, frame, shape, splitKey(1u, (cell + 1) >> 1));
@@ -1640,7 +1675,7 @@ void splitServeRefused<W : IStoreUints>(W uints, SplitFrame frame, SplitStore sh
             continue;
         uint left;
         findSplitProbe(uints, shape, held, left);
-        if (left == SplitNone || uints.load(splitAskersAt(shape, left)) != 0u || uints.compareExchange(at, held, key) != held)
+        if (left == SplitNone || uints.load(splitAskersAt(shape, left)) != 0u || splitExchange(uints, at, held, key) != held)
             continue;
         uints.store(splitTableAt(shape) + 2u * left + 1u, SplitLeft);
         splitTakeEntry(uints, frame, shape, key, entry, frame.frame, 0u, 0u);
@@ -1677,7 +1712,7 @@ void splitAskAbove<W : IStoreUints>(W uints, SplitFrame frame, SplitStore shape,
     uint aboveAt = splitPoolAt(shape) + SplitEntryUints * above;
     uint fed = above != SplitNone ? uints.load(aboveAt + 3u) : 0u;
     if (fed != 0u && seeds)
-        uints.compareExchange(aboveAt + 3u, fed, frame.frame);
+        splitExchange(uints, aboveAt + 3u, fed, frame.frame);
     else if (fed != 0u)
     {
         if (splitSeedFed(uints, frame, aboveAt))
@@ -2650,7 +2685,7 @@ void askHitProbe<W : IStoreUints>(W uints, SplitFrame frame, SplitStore shape, f
     for (uint k = 0u; k < SplitSearch; k++)
     {
         uint slot = splitSlotIndex(shape, key, k);
-        uint held = uints.compareExchange(splitTableAt(shape) + 2u * slot, 0u, key);
+        uint held = splitExchange(uints, splitTableAt(shape) + 2u * slot, 0u, key);
         if (held == 0u || held == key)
         {
             uint place = splitSeedPlace(frame, shape, nearest, p);

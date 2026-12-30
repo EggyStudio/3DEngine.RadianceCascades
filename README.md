@@ -1348,7 +1348,11 @@ A frame of the light goes in these steps:
 
 1. Write the eye, the picture's corner and steps, the sun and the settings into the Slang
    `VoxelLightFrame`, with the count of frames. `changed` is true in a frame in which the sun, a
-   lamp, the sky or the store changed.
+   lamp, the sky or the store changed. It has the light read again and sends no ray again. A cell
+   keeps where its rays ended and which of those places the sun and each lamp reached. So a light's
+   strength and color follow at once, and its shadow does not. A host whose store changes, whose
+   lamp moves or whose sun turns starts the light anew with its buffers at 0, and at first it starts
+   it once its store is filled.
 2. Dispatch `Steps(width, height)` in order, with each pass's writes made visible to the next. The
    groups are 64 threads, 8 by 8 pixels in the pixels' pass, and no count is read back.
 3. Take each pixel's `VoxelPixelLight` where the pixels' pass writes it. `found` is false where no
@@ -1360,10 +1364,11 @@ within a few frames. Where the view's pool runs short, the cells farthest from t
 cells four times as wide, and where the ends' runs short, a link takes the light of a wider cell.
 
 A still picture comes to rest within some 60 to 95 frames. From then on it sends no ray, reads no
-link and gives the same light to the bit. A cell that no pixel reads is let go after 128 frames, and
-after 48 where more than three quarters of the view's pool are taken. The links such a cell gave up
-make others read theirs again, so a picture that nearly fills the pool rested after 107 frames in one
-scene and 188 in another, by readings not committed.
+link and gives the same light to the bit. A cell that no pixel reads is let go after 128 frames,
+after 48 where more than three quarters of the view's pool are taken, and after 4 to 8 where more
+than seven eighths are. The links such a cell gave up make others read theirs again, so a picture
+that nearly fills the pool rested after 107 frames in one scene and 188 in another, by readings not
+committed.
 
 What moves is not in the store, so it neither takes light here nor sends any, and an engine gives a
 pixel on it the depth 0. The light a face sends of its own is not taken into the links.
@@ -1373,27 +1378,30 @@ even where its triangles cover a part of it, so a strip narrower than a cell, as
 behind a thin edge, may read too dark or too pale. A pixel where a wall meets a ceiling may stand
 within the wall by up to half a cell and take light from the wall's hollow.
 
-Over six runs, each with rays of its own and four of them with their threads in another order, the
-light at rest is this share of the light traced over the triangles, where a part is 2 units of a
-wall.
+A draw of the rays moves the whole picture one way, so a light is judged by the mean of several
+runs. Each run has rays of its own, and two of three have their threads in another order. The light
+is given as a share of the light traced over the triangles, where a part is 2 units of a wall and a
+run's spread is the standard deviation of the whole picture from run to run.
 
-| Scene | All of the picture | Its parts | All of it after 15 frames |
-|---|---|---|---|
-| A closed room that gives back 0.5 | 0.984 to 1.006 | 0.954 to 1.042 | 0.975 to 1.000 |
-| A closed room that gives back 0.8 | 0.958 to 0.985 | 0.945 to 1.001 | 0.946 to 0.974 |
-| The first with a normal map of waves | 0.980 to 1.005 | 0.947 to 1.053 | 0.978 to 1.004 |
-| The second with a normal map of waves | 0.952 to 0.996 | 0.941 to 1.014 | 0.940 to 0.980 |
-| A room lit through a doorway alone | 0.838 to 0.984 | 0.678 to 1.173 | 0.916 to 1.081 |
-| A yard under an even sky | 0.999 to 1.000 | 0.993 to 1.003 | 0.999 to 1.000 |
+| Scene | Runs | All of the picture | A run's spread | Its parts | After 15 frames |
+|---|---|---|---|---|---|
+| A closed room that gives back 0.5 | 20 | 0.990 | 0.007 | 0.959 to 1.026 | 0.983 |
+| A closed room that gives back 0.8 | 20 | 0.970 | 0.009 | 0.952 to 0.985 | 0.958 |
+| The first with a normal map of waves | 20 | 0.989 | 0.013 | 0.951 to 1.028 | 0.987 |
+| The second with a normal map of waves | 20 | 0.968 | 0.018 | 0.951 to 0.985 | 0.955 |
+| A room lit through a doorway alone | 40 | 0.907 | 0.071 | 0.844 to 0.959 | 0.966 |
+| A yard under an even sky | 20 | 1.000 | 0.000 | 0.995 to 1.002 | 1.000 |
 
-The room behind the doorway is the hardest of them, since few of its rays find the lit room, and it
-reads 0.91 in the mean. Fifteen frames after a lamp goes off a room keeps 0.0007 of its light at
-most, and as long after the lamp goes on it has 0.998 of it. An eye that walks for 40 frames sees
-1.000 to 1.001 of the light it rests in. A dark room beside a lit one takes a mean of 0.000009 at
-most, by the 6 to 47 of 14,400 pixels that stand within the wall between the two. With 1,024 cells
-for a picture that asks for some 7,000 the room reads 0.999 to 1.029 of its trace, with 512 ends in
-place of some 5,000 it reads 0.846 to 1.147, and 9 pixels of 14,400 at most find no light
-(`RC_VOXEL_RUNS=6 dotnet test RadianceCascades.Tests --filter FullyQualifiedName~VoxelLightTests`).
+The room behind the doorway is the hardest of them, since few of its rays find the lit room. One run
+of it reads 0.80 to 1.11 and its parts 0.69 to 1.33. Fifteen frames after a lamp goes off a room
+keeps 0.0007 of its light at most, and as long after the lamp goes on it has 0.998 of it. An eye
+that walks for 40 frames sees 1.000 to 1.001 of the light it rests in. A dark room beside a lit one
+takes a mean of 0.000009 at most, by the 6 to 69 of 14,400 pixels that stand within the wall between
+the two. With 1,024 cells for a picture that asks for some 7,000 the room reads 0.994 to 1.029 of
+its trace, with 512 ends in place of some 5,000 it reads 0.837 to 1.182, and 9 pixels of 14,400 at
+most find no light. The runs are those of
+`RC_VOXEL_RUNS=20 dotnet test RadianceCascades.Tests --filter FullyQualifiedName~VoxelLightTests`,
+with 40 for the doorway.
 
 ## The ladder of merges
 
