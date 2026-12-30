@@ -17,7 +17,8 @@ public readonly record struct VoxelLightBox(Vector3 Low, Vector3 High, float Mar
 /// </summary>
 /// <param name="Part">Which of the turn's frames it is, from 0.</param>
 /// <param name="Boxes">
-/// What changed in the store, <see cref="VoxelLightChanges.MostBoxes"/> at most.
+/// What changed in the store, <see cref="VoxelLightChanges.MostBoxes"/> at most, in a list that is
+/// filled anew by the next call of <see cref="VoxelLightChanges.Next"/>.
 /// </param>
 /// <param name="Lights">
 /// A bit for each light that moved, the lamps' from the lowest and the sun's after them.
@@ -27,7 +28,7 @@ public readonly record struct VoxelLightBox(Vector3 Low, Vector3 High, float Mar
 /// place while it was gone.
 /// </param>
 /// <param name="Opens">Whether the frame before the turn was in no turn.</param>
-public sealed record VoxelLightTurn(int Part, IReadOnlyList<VoxelLightBox> Boxes, uint Lights, uint Back, bool Opens);
+public readonly record struct VoxelLightTurn(int Part, IReadOnlyList<VoxelLightBox> Boxes, uint Lights, uint Back, bool Opens);
 
 /// <summary>
 /// Gathers what changed in the voxel store and among the lights into turns of four frames, by which
@@ -51,6 +52,10 @@ public sealed record VoxelLightTurn(int Part, IReadOnlyList<VoxelLightBox> Boxes
 /// An engine keeps one of these beside each light and makes both anew together.
 /// </para>
 /// </remarks>
+/// <param name="store">
+/// The store's shape, of <see cref="VoxelLightShape.MostLevels"/> levels at most.
+/// </param>
+/// <exception cref="ArgumentException">The store has more levels.</exception>
 public sealed class VoxelLightChanges(VoxelStoreShape store)
 {
     /// <summary>
@@ -63,12 +68,15 @@ public sealed class VoxelLightChanges(VoxelStoreShape store)
     /// </summary>
     public const int Frames = 4;
 
-    private readonly List<(Vector3 Low, Vector3 High)> waiting = [];
+    private readonly VoxelStoreShape store = store.Levels <= VoxelLightShape.MostLevels ? store
+        : throw new ArgumentException($"A light cell's key holds a level in 3 bits, the last of which tells a cell on a copy, so a store the light is kept in has {VoxelLightShape.MostLevels} levels at most and not {store.Levels}.", nameof(store));
+    // A frame of a turn fills these and makes none.
+    private readonly List<(Vector3 Low, Vector3 High)> waiting = new(MostBoxes + 1), boxes = new(MostBoxes);
+    private readonly List<VoxelLightBox> named = new(MostBoxes);
     private readonly Vector3?[] lamps = new Vector3?[VoxelLightShape.Lamps];
     private Vector3? sun;
     private bool began;
     private uint here, moved, back, lights, returned;
-    private (Vector3 Low, Vector3 High)[] boxes = [];
     private int part = Frames;
     private bool opens, turned;
 
@@ -140,12 +148,17 @@ public sealed class VoxelLightChanges(VoxelStoreShape store)
                     lamps[l] = null;
             if ((old >> lamps.Length & 1) != 0)
                 sun = null;
-            (boxes, lights, returned, part, opens) = ([.. waiting], moved, back, 0, !turned);
+            (lights, returned, part, opens) = (moved, back, 0, !turned);
+            boxes.Clear();
+            boxes.AddRange(waiting);
             waiting.Clear();
             (moved, back) = (0, 0);
         }
         turned = true;
-        return new(part++, [.. boxes.Select(box => new VoxelLightBox(box.Low, box.High, MarginOf(box, corners)))], lights, returned, opens);
+        named.Clear();
+        foreach (var box in boxes)
+            named.Add(new(box.Low, box.High, MarginOf(box, corners)));
+        return new(part++, named, lights, returned, opens);
     }
 
     // Notes whether a light stands in this frame and says whether its place is to be taken, since

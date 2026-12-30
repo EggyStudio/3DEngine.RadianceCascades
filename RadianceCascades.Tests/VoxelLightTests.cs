@@ -478,7 +478,7 @@ public sealed class VoxelLightTests(ITestOutputHelper output)
     public void Each_Size_The_Library_Shares_With_Its_Slang_Is_The_Same_In_Both()
     {
         // Bounds and counts the C# alone works by, which no kernel names.
-        var alone = new[] { "MostGroups", "CountUints", "ChunkTriangles" };
+        var alone = new[] { "MostGroups", "CountUints", "ChunkTriangles", "MostLevels" };
         foreach (var (type, files) in new (Type, string[])[]
         {
             (typeof(VoxelStoreShape), ["rc_voxel_store.slang", "rc_voxel_fill.slang"]), (typeof(VoxelBatch), ["rc_voxel_store.slang", "rc_voxel_fill.slang"]),

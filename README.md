@@ -1356,9 +1356,11 @@ A frame of the light goes in these steps:
 2. Name each box in which the store changed by `VoxelLightChanges.Add`, and call `Next` once with
    the corners of the store's levels, the way to the sun and the lamps' places. Where it gives a
    turn, write it into the Slang `VoxelLightTurn` and its boxes where `IVoxelLightBoxes` reads them.
-   A lamp that is gone is given as null and keeps its index.
+   A lamp that is gone is given as null and keeps its index. The turn's list of boxes is filled anew
+   by the next call.
 3. Dispatch `Steps(width, height, turn)` in order, with each pass's writes made visible to the next.
-   The groups are 64 threads, 8 by 8 pixels in the pixels' pass, and no count is read back.
+   The groups are 64 threads, 8 by 8 pixels in the pixels' pass, and no count is read back. An
+   engine whose frames allocate nothing hands `Steps` a list it keeps.
 4. Take each pixel's `VoxelPixelLight` where the pixels' pass writes it. `found` is false where no
    cell stands yet, as in the first frame after the eye jumped.
 

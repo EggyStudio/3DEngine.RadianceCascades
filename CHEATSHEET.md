@@ -350,6 +350,7 @@ int CellUints = 8;                                       // The uints of a cell,
 int ViewLinks = 64;                                      // The links a cell the pixels read has room for, as the Slang ViewLinks
 int EndLinks = 16;                                       // The links an end has room for, as the Slang EndLinks
 int Lamps = 4;                                           // The lamps whose light the bounces take, as the Slang VoxelLamps
+int MostLevels = 7;                                      // The most levels of a store the light is kept in, since a cell's key holds its level in 3 bits and the last of their values is kept for the cells on what moves
 int LookClaims = 384;                                    // The uints a group of the pixels' pass shares as atomics, as the Slang VoxelLookClaims
 int LookNotes = 1536;                                    // The uints a group of the pixels' pass shares beside them, as the Slang VoxelLookNotes
 VoxelLightShape();
@@ -361,6 +362,7 @@ int TableSlots { get; }                                  // The slots of the tab
 IReadOnlyDictionary<string, long> Bytes { get; }         // The bytes of each buffer, by the name the passes give it
 string? Fault { get; }                                   // Why the shape cannot be laid out, or null where it can
 IReadOnlyList<VoxelLightStep> Steps(int width, int height, VoxelLightTurn? turn = null);  // The dispatches of a frame in order, for a picture of a width and a height, with the turn Next gives for the frame, if any
+void Steps(List<VoxelLightStep> steps, int width, int height, VoxelLightTurn? turn = null);  // Fills a list with the dispatches of a frame, for an engine that keeps one so that a frame allocates nothing
 
 record VoxelLightSettings                                // The settings of the light kept in the voxel store's cells, which an engine writes into the Slang VoxelLightFrame, each at the default the module's tests read it at
 VoxelLightSettings();
@@ -409,10 +411,10 @@ float LampStep { get; init; }                            // How far a lamp goes 
 void Add(Vector3 low, Vector3 high);                     // Names a box in which the store changed
 VoxelLightTurn? Next(IReadOnlyList<Vector3> corners, Vector3? sunWay, IReadOnlyList<Vector3?> lampPlaces);  // The turn a frame is part of, or null where nothing changed, called once a frame before the light's passes with the corner of each level's box, the way to the sun and the lamps' places, null for one that does not stand
 
-record VoxelLightTurn                                    // One of the four frames in which the light looks for the links a change crosses and the ends whose lights it moved, as the Slang VoxelLightTurn
+record struct VoxelLightTurn                             // One of the four frames in which the light looks for the links a change crosses and the ends whose lights it moved, as the Slang VoxelLightTurn
 VoxelLightTurn(int Part, IReadOnlyList<VoxelLightBox> Boxes, uint Lights, uint Back, bool Opens);
 int Part { get; init; }                                  // Which of the turn's frames it is, from 0
-IReadOnlyList<VoxelLightBox> Boxes { get; init; }        // What changed in the store, MostBoxes at most
+IReadOnlyList<VoxelLightBox> Boxes { get; init; }        // What changed in the store, MostBoxes at most, in a list that is filled anew by the next call of Next
 uint Lights { get; init; }                               // A bit for each light that moved, the lamps' from the lowest and the sun's after them
 uint Back { get; init; }                                 // A bit for each light that came back to where it stood, which the ends alone ask for that took a place while it was gone
 bool Opens { get; init; }                                // Whether the frame before the turn was in no turn

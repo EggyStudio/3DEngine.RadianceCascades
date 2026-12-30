@@ -117,7 +117,7 @@ internal sealed class VoxelLightOnCpu
             .. Three(eye), 2 * MathF.Tan(MathF.PI / 6) / 720, .. Three(corner), .. Three(right), .. Three(down), .. Three(sun.Way), .. Three(sun.Light), .. Three(Sky),
             Settings.CellPixels, Settings.EndPixels, Settings.Band, Settings.Kept, Settings.Noises,
             .. Enumerable.Range(0, VoxelLightShape.Lamps).SelectMany(l => l < Lamps.Count ? [.. Three(Lamps[l].Place), .. Three(Lamps[l].Light), 1f] : new float[7]),
-            .. Enumerable.Range(0, VoxelLightChanges.MostBoxes).SelectMany(b => b < turn?.Boxes.Count ? [.. Three(turn.Boxes[b].Low), .. Three(turn.Boxes[b].High), turn.Boxes[b].Margin] : new float[7]),
+            .. Enumerable.Range(0, VoxelLightChanges.MostBoxes).SelectMany(b => turn?.Boxes is { } boxes && b < boxes.Count ? [.. Three(boxes[b].Low), .. Three(boxes[b].High), boxes[b].Margin] : new float[7]),
         ];
         CpuKernel.Run("voxel_light_cpu.slang", ((uint)groupsX, (uint)groupsY, 1), setup, sent, Store.Tops, Store.Blocks, Store.Bricks, Store.Records, levels,
             cells, links, light, table, lists, depth, ways, image, looks);

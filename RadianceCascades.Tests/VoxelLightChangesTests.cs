@@ -225,6 +225,26 @@ public sealed class VoxelLightChangesTests(ITestOutputHelper output)
     }
 
     /// <summary>
+    /// A number keeps no word of the lights its last end lacked, since the next end that takes it
+    /// would ask for lights it does not lack.
+    /// </summary>
+    [CpuKernelFact]
+    public void An_End_Let_Go_At_Rest_Leaves_Its_Number_Clear()
+    {
+        var ((first, from), (to, then)) = (shut.Value, open.Value);
+        var light = Door(AtRest(first, from, 0), then.Store, to);
+        for (int frame = 0; frame < 96; frame++)
+            light.Frame(changed: frame == 0);
+        var shape = light.Shape;
+        int waits = (VoxelLightShape.ViewLinks + 4) * shape.ViewCells + VoxelLightShape.EndLinks * shape.EndCells + 1;
+        var gone = Enumerable.Range(0, (int)light.Lists[11]).Where(e => (light.Cells[VoxelLightShape.CellUints * (shape.ViewCells + e) + 3] >> 24 & 1) == 0).ToList();
+        int kept = gone.Count(e => light.Links[waits + 2 * e] != 0);
+        output.WriteLine($"{gone.Count} of {light.Lists[11]} ends are gone, {kept} of whose numbers hold what they lacked");
+        Assert.NotEmpty(gone);
+        Assert.Equal(0, kept);
+    }
+
+    /// <summary>
     /// Ends that light one another could hand a step of the rounding round without end, which would
     /// run each pass in every frame of a still picture. The light has to come to rest in this draw,
     /// whose ends form such a round.
@@ -313,8 +333,9 @@ public sealed class VoxelLightChangesTests(ITestOutputHelper output)
         {
             if (part == 1)
                 changes.Add(new(40), new(41));
-            var turn = Next(changes, Vector3.UnitY, Vector3.Zero);
-            Assert.NotNull(turn);
+            var next = Next(changes, Vector3.UnitY, Vector3.Zero);
+            Assert.NotNull(next);
+            var turn = next.Value;
             Assert.Equal((part % 4, 0u, part < 4), (turn.Part, turn.Lights, turn.Opens));
             // Within the finest level a cell of the second is the margin and beyond it one of the
             // third.
@@ -332,9 +353,39 @@ public sealed class VoxelLightChangesTests(ITestOutputHelper output)
         for (int box = 0; box < 8; box++)
             changes.Add(new(4 * box, 0, 0), new(4 * box + 1, 1, 1));
         changes.Add(new(9, 0, 0), new(10, 1, 1));
-        var boxes = Next(changes)!.Boxes;
+        var boxes = Next(changes)!.Value.Boxes;
         Assert.Equal(VoxelLightChanges.MostBoxes, boxes.Count);
         Assert.Contains(boxes, box => (box.Low, box.High) == (new Vector3(8, 0, 0), new Vector3(10, 1, 1)));
+    }
+
+    [Fact]
+    public void A_Store_Of_More_Levels_Than_A_Key_Holds_Is_Refused()
+    {
+        _ = new VoxelLightChanges(new VoxelStoreShape { Levels = VoxelLightShape.MostLevels });
+        var refused = Assert.Throws<ArgumentException>(() => new VoxelLightChanges(new VoxelStoreShape { Levels = VoxelLightShape.MostLevels + 1 }));
+        Assert.Contains("7 levels at most and not 8", refused.Message);
+    }
+
+    [Fact]
+    public void A_Frame_Of_A_Turn_Allocates_Nothing()
+    {
+        var changes = new VoxelLightChanges(Store);
+        Vector3[] corners = [new(-32), new(-64), new(-128)];
+        var lamps = new Vector3?[1];
+        var steps = new List<VoxelLightStep>();
+        var shape = new VoxelLightShape();
+        long before = 0;
+        for (int frame = 0; frame < 96; frame++)
+        {
+            // The first turns grow what is kept.
+            if (frame == 32)
+                before = GC.GetAllocatedBytesForCurrentThread();
+            for (int box = 0; box < 3; box++)
+                changes.Add(new(4 * box + frame), new(4 * box + frame + 1));
+            lamps[0] = new Vector3(frame);
+            shape.Steps(steps, 1280, 720, changes.Next(corners, Vector3.UnitY, lamps));
+        }
+        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
     }
 
     [Fact]

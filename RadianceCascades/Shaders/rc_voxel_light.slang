@@ -1620,6 +1620,10 @@ void letGo<C : IVoxelWrites, K : IVoxelWrites, T : IVoxelWrites, I : IVoxelAtomi
     bool end = cell >= shape.view;
     if (lists.load(ListWaits) != 0u)
         forget(shape, links, lists, cell, end);
+    // With nothing that waits an end may still hold which lights it lacked, and its number is
+    // another end's next.
+    else if (end && links.load(waitsAt(shape, cell)) != 0u)
+        links.store(waitsAt(shape, cell), 0u);
     lists.store(freeAt(shape, end) + lists.add(end ? ListFreeEnds : ListFreeView, 1u), cell);
 }
 void markEnds<C : IVoxelClaims, K : IVoxelReads>(VoxelLightShape shape, VoxelLightFrame frame, C cells, K links, uint cell, uint sent, uint ring)

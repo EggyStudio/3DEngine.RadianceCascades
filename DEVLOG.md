@@ -16,6 +16,8 @@ Done that day
 
 Commits that day
 
+- `a21adcd` The voxel light sends the rays a change of the store crosses again and asks again for a
+  light that moved or came back.
 - `d41c695` The split store finds every key once where an exchange may write nothing, and the voxel
   light is held by the mean of its runs.
 - `73193be` The light that bounces between the faces of the voxel store is kept in its cells, which

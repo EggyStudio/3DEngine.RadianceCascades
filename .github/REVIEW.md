@@ -1025,6 +1025,24 @@ reads a flag at the end of some 3.1 million links with full pools.
 *`splitExchange`* gives `~expected` after its 8 tries, and its comment says why. A case whose swaps
 all write nothing took 172 entries for 172 keys before and takes none now.
 
+**Two things of item 119 mended.** The first is a fault. An end let go while nothing waits kept
+which lights it had lacked, and the next end that took its number asked once for a light it did not
+lack. In the doorway that shuts, 202 of 4,970 ends are let go within 96 frames, and all 202 numbers
+held such bits. `letGo` clears them whatever waits, and
+`An_End_Let_Go_At_Rest_Leaves_Its_Number_Clear` failed before it.
+
+The second is what a frame of a turn allocates. `VoxelLightChanges.Next` made 702 bytes a frame, the
+mean of 64 frames with three boxes and a lamp that moves. It fills lists it keeps, `VoxelLightTurn`
+is a value, and `VoxelLightShape.Steps` has a form that fills an engine's list.
+`A_Frame_Of_A_Turn_Allocates_Nothing` reads 0 bytes for both together. The turn's boxes are the same
+list in every turn, so a host that keeps a turn past the next call copies them.
+
+The whole suite ran once on it under 16 GB with a peak of 11,684 MB. Of 493 tests 486 passed, 5 were
+skipped and 2 failed. The check of the sizes lacked `MostLevels` among the bounds the C# alone has,
+and passes since. `A_Lamp_Switched_Or_The_Sun_Stepped_On_The_Split_Probes_Given_The_Box_It_Lights`
+ran out of memory after 75 s beside others, as it did in item 91's suite. Alone it passes in 140 s
+with a peak of 8,017 MB, since its three cases hold their stores side by side whatever is free.
+
 **Item 118, the form of what moves.** Nothing is built. Figures marked *read* are from item 91's
 readings or from a count over its 10,000 cubes and a million rays, by readings not committed. The
 others are what I expect.
@@ -1091,6 +1109,37 @@ stands. `pixels` takes the place and the face through the inverse matrix and rea
 it as it does on what stands, with the wide cell as its first light. On a thing that bends the host
 gives the place in the mesh at rest, which is the key, and the pixel leaves its own place in the
 world in the cell for the cell's rays.
+
+*Where a copy's number and count stand in a key.* A key has 57 bits of place, 3 of level, 3 of side
+and 1 of kind. A store's levels go from 0 to 6, so the level 7 says that a cell lies on a copy, and
+its 57 bits of place are read another way.
+
+| Bits | Holds | Enough for |
+|---|---|---|
+| 3 | The width of the thing's cells | The five widths from 128 cells a side down to 8, and three more |
+| 27 | The place in the thing's own space, 9 an axis | 512 cells a side, four times what a thing has |
+| 14 | The copy's number | 16,384 copies |
+| 13 | The count of the number | 8,192 copies one after another under one number |
+
+Numbers are given out in turn, so one comes back only after all the others that are free. A cell of
+a copy that is gone would be taken for a new copy's only where it outlived 8,192 copies of its
+number.
+
+This holds for a store of seven levels at most, which is the default and reaches 1,024 from the eye.
+With nine levels or more two cells of different levels would have one key. `VoxelLightChanges`
+refuses more than `VoxelLightShape.MostLevels`, since the store has no key without the light. A host
+that needs an eighth level finds room for it with level and side as one number of 6 bits.
+
+*When a copy names a box.* Once the corner of its box that went farthest went a quarter of the
+thing's finest cell since the copy last named one, so a turn on the spot counts as well as a step.
+The box spans the thing's places from then to now. What trembles by less names none, wakes nothing
+and sends no ray, and what creeps adds up. Until it names one, a link that ends on it is off by a
+quarter of a cell at most, which is less than the cell's own width hides.
+
+*What a host reads.* One cube of a fourth of a unit that turns in a corner of a room at rest, over
+300 frames, by the time of each of the light's passes, beside the same room with the cube still.
+More than 0.3 ms over rest makes a wake by region an item. The module reads the threads and the rays
+each pass takes in the same case, so a device's time can be told apart by pass.
 
 *What I expect it to cost.*
 
