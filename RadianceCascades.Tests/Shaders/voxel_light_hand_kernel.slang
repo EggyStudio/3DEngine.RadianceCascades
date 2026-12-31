@@ -189,10 +189,14 @@ void test(uint3 id : SV_DispatchThreadID, uint3 group : SV_GroupID, uint3 local 
         GroupMemoryBarrierWithGroupSync();
         noteVoxelPixel(frame, places, Picture(), Looks(), Notes(), local.x, at);
         GroupMemoryBarrierWithGroupSync();
-        loadVoxelLooks(shape, frame, places, shares(cells), shares(light), shares(table), shares(lists), Looks(), Notes(), local.x);
+        loadVoxelLooks(shape, frame, places, Lamps(), shares(cells), shares(light), shares(table), shares(lists), Looks(), Notes(), local.x);
         GroupMemoryBarrierWithGroupSync();
-        VoxelPixelLight pixel = lightVoxelPixel(shape, frame, places, shares(cells), shares(light), shares(table), shares(lists), Notes(), local.x);
-        if (at.x < frame.size.x && at.y < frame.size.y)
-            image[at.x + frame.size.x * at.y] = float4(pixel.light, pixel.sky);
+        VoxelPixelLight pixel = lightVoxelPixel(shape, frame, places, Lamps(), shares(cells), shares(light), shares(table), shares(lists), Notes(), local.x);
+        uint to = at.x + frame.size.x * at.y, all = frame.size.x * frame.size.y;
+        if (at.x >= frame.size.x || at.y >= frame.size.y)
+            return;
+        image[to] = float4(pixel.light, pixel.sky);
+        image[all + to] = float4(pixel.lamps, 0.0);
+        image[2u * all + to] = float4(float2(pixel.brightest), pixel.parts);
     }
 }

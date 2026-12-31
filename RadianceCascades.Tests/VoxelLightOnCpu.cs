@@ -28,9 +28,14 @@ internal sealed class VoxelLightOnCpu
         Changes = new(store.Shape);
         this.levels = [.. levels.SelectMany(l => new[] { l.Corner.X, l.Corner.Y, l.Corner.Z, l.Cell })];
         var bytes = shape.Bytes;
-        uint[] Of(string name) => new uint[bytes[name] / 4];
+        uint[] Of(string name)
+        {
+            var uints = new uint[bytes[name] / 4 + Behind];
+            uints.AsSpan(^Behind..).Fill(Untouched);
+            return uints;
+        }
         (cells, links, light, table, lists) = (Of("cells"), Of("links"), Of("light"), Of("table"), Of("lists"));
-        (depth, ways, image) = (new float[width * height], new uint[width * height], new uint[2 * width * height]);
+        (depth, ways, image) = (new float[width * height], new uint[width * height], new uint[4 * width * height]);
         numbers = new uint[width * height];
         looks = new uint[(VoxelLightShape.LookClaims + VoxelLightShape.LookNotes) * ((width + 7) / 8) * ((height + 7) / 8)];
     }
@@ -64,6 +69,12 @@ internal sealed class VoxelLightOnCpu
     internal Vector3 Sky { get; set; }
 
     internal bool Slope { get; init; } = true;
+
+    // Whether the pixels take the lamps' own light.
+    internal bool PixelLamps { get; init; }
+
+    // The rays each pass of the last frame walked.
+    internal uint[] Walked { get; } = new uint[See + 1];
 
     internal uint Draw { get; init; }
 
@@ -115,6 +126,10 @@ internal sealed class VoxelLightOnCpu
 
     private uint[] CopySizes => Copies is { } of ? [(uint)of.Shape.Copies, (uint)of.Shape.Things, (uint)of.Shape.Entries] : new uint[3];
 
+    // Uints behind each of the light's buffers, which no pass may write.
+    private const int Behind = 64;
+    private const uint Untouched = 0xA5A5A5A5;
+
     // Runs a frame, and says whether a light changed since the one before it.
     internal void Frame(bool changed = false, VoxelStoreOnCpu.Order order = VoxelStoreOnCpu.Order.Rising, Action<VoxelLightStep>? after = null)
     {
@@ -128,6 +143,8 @@ internal sealed class VoxelLightOnCpu
             Run((int)step.Pass, step.GroupsX, step.GroupsY, changed, order, turn);
             after?.Invoke(step);
         }
+        foreach (var (name, uints) in new[] { ("cells", cells), ("links", links), ("light", light), ("table", table), ("lists", lists) })
+            Assert.True(uints.AsSpan(^Behind..).IndexOfAnyExcept(Untouched) < 0, $"A pass of frame {Number} wrote behind {name}.");
         Number++;
     }
 
@@ -143,7 +160,7 @@ internal sealed class VoxelLightOnCpu
             (uint)(turn?.Part ?? 0), (uint)(turn?.Boxes.Count ?? 0), turn?.Sun == true ? 1u : 0, turn?.Opens == true ? 1u : 0, turn?.SunBack == true ? 1u : 0,
             .. CopySizes, turn?.Moves == true ? 1u : 0, (uint)Settings.MovingRays,
             .. Enumerable.Range(0, VoxelLightChanges.MostBoxes).Select(b => turn?.Boxes is { } named && b < named.Count ? named[b].Copy : 0),
-            (uint)Changes.LampCount, turn?.Lamps == true ? 1u : 0,
+            (uint)Changes.LampCount, turn?.Lamps == true ? 1u : 0, PixelLamps ? 1u : 0, 0,
         ];
         var sun = Sun ?? default;
         float[] Three(Vector3 v) => [v.X, v.Y, v.Z];
@@ -156,6 +173,7 @@ internal sealed class VoxelLightOnCpu
         ];
         CpuKernel.Run("voxel_light_cpu.slang", ((uint)groupsX, (uint)groupsY, 1), setup, sent, Store.Tops, Store.Blocks, Store.Bricks, Store.Records, levels,
             cells, links, light, table, lists, depth, ways, image, looks, moving, numbers);
+        Walked[pass] = setup[^1];
     }
 
     // One more than the copy a pixel sees, or 0.
@@ -172,6 +190,16 @@ internal sealed class VoxelLightOnCpu
     internal Vector3 Read(int x, int y) => Colored(image[x + Width * y]);
 
     internal float Open(int x, int y) => (image[Width * Height + x + Width * y] & 255) / 255f;
+
+    // The light the lamps give a pixel themselves, over pi, and the two brightest of them with the
+    // part of each that is not hidden.
+    internal Vector3 ReadLamps(int x, int y) => Colored(image[2 * Width * Height + x + Width * y]);
+
+    internal ((int Lamp, float Part) First, (int Lamp, float Part) Second) Brightest(int x, int y)
+    {
+        uint held = image[3 * Width * Height + x + Width * y];
+        return (((int)(held & 511), (held >> 9 & 127) / 127f), ((int)(held >> 16 & 511), (held >> 25) / 127f));
+    }
 
     // Whether any cell stood there for a pixel to read.
     internal bool Found(int x, int y) => image[Width * Height + x + Width * y] >> 8 != 0;

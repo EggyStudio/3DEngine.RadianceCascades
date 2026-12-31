@@ -10,6 +10,10 @@ names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit 
 
 Commits that day
 
+- `2e310b4` A cell of the voxel light names four lamps and draws eight of the others, so a pixel has
+  their own light with its shadows.
+- `f47d55d` A pixel finds a cell of the voxel light behind one of the same key that was let go, and
+  asks for no second one.
 - `8cf27b7` The bounces take the light of up to 256 lamps, of which each end keeps two by name and
   draws from the rest.
 

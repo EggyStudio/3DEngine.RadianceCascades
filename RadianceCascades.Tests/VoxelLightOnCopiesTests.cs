@@ -12,13 +12,13 @@ namespace RadianceCascades.Tests;
 /// </summary>
 public sealed class VoxelLightOnCopiesTests(ITestOutputHelper output)
 {
-    private static VoxelScene Cube(float half) => new VoxelScene().Add(VoxelScene.Box(default, new(half), Quaternion.Identity, color: VoxelLightTests.Half));
+    internal static VoxelScene Cube(float half) => new VoxelScene().Add(VoxelScene.Box(default, new(half), Quaternion.Identity, color: VoxelLightTests.Half));
 
     // The room of a lamp, looked at from a corner toward its middle.
-    private static readonly Scene room = Closed(VoxelLightTests.Half) with { Way = new(0.7f, -0.15f, 0.7f) };
+    internal static readonly Scene room = Closed(VoxelLightTests.Half) with { Way = new(0.7f, -0.15f, 0.7f) };
 
     // Fills a thing into a light's store and stands a copy of it.
-    private static int Stand(VoxelLightOnCpu light, VoxelScene faces, Matrix4x4 world)
+    internal static int Stand(VoxelLightOnCpu light, VoxelScene faces, Matrix4x4 world)
     {
         light.Copies ??= new(light.Store.Shape, new() { Copies = 64, Things = 4, Entries = 1024 });
         var places = faces.Triangles.SelectMany(t => new[] { t.A, t.B, t.C }).ToList();
@@ -31,10 +31,10 @@ public sealed class VoxelLightOnCopiesTests(ITestOutputHelper output)
         return light.Copies.AddCopy(thing, world)!.Value;
     }
 
-    private static Matrix4x4 At(Vector3 place, float turned = 0) => Matrix4x4.CreateRotationY(turned) * Matrix4x4.CreateRotationX(0.4f * turned) * Matrix4x4.CreateTranslation(Off + place);
+    internal static Matrix4x4 At(Vector3 place, float turned = 0) => Matrix4x4.CreateRotationY(turned) * Matrix4x4.CreateRotationX(0.4f * turned) * Matrix4x4.CreateTranslation(Off + place);
 
     // A store of its own for a light whose things a test fills.
-    private static VoxelLightOnCpu Alone(Scene scene, uint draw) => Lit(scene, Filled(scene, wide: true), draw, settings: Coarse with { JumpFrames = 8 }, shrink: 2);
+    internal static VoxelLightOnCpu Alone(Scene scene, uint draw, bool pixelLamps = false) => Lit(scene, Filled(scene, wide: true), draw, settings: Coarse with { JumpFrames = 8 }, shrink: 2, pixelLamps: pixelLamps);
 
     // The mean light of the pixels that show a copy, or a place within a box about it, and of the
     // others.

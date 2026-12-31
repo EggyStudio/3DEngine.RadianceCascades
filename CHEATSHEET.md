@@ -394,7 +394,7 @@ int Lamps = 256;                                         // The most lamps whose
 int LampBytes = 8192;                                    // The bytes of the lamps' table that WriteLamps fills, two rows of four floats a lamp
 int MostLevels = 7;                                      // The most levels of a store the light is kept in, since a cell's key holds its level in 3 bits and the last of their values is kept for the cells on what moves
 int LookClaims = 384;                                    // The uints a group of the pixels' pass shares as atomics, as the Slang VoxelLookClaims
-int LookNotes = 1600;                                    // The uints a group of the pixels' pass shares beside them, as the Slang VoxelLookNotes
+int LookNotes = 1856;                                    // The uints a group of the pixels' pass shares beside them, as the Slang VoxelLookNotes
 VoxelLightShape();
 int ViewCells { get; init; }                             // The cells the pixels read, 98,304 by default
 int EndCells { get; init; }                              // The cells the links end in, 196,608 by default

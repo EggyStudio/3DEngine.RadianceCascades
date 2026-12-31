@@ -1088,3 +1088,126 @@ were. The light's own rows, 47 cases, pass with bounds as they stood.
 That a rested engine view wakes by this alone is not shown. Its readings, 3 asks in 2,025 frames and
 7 in 4,024, are of this kind and size, and the same reading with this commit says whether any are
 left.
+
+**Item 124, second commit, the pixels' lamps.** The figures are readings not committed but for the
+rows named. With the frame's `pixelLamps` a cell of the view names four lamps and draws eight of the
+others. In the frame it is made it asks each from its own place, and after its first 16 links the
+four from three more places of its side. A pixel works out the first two of each cell at its own
+place and takes the others from the cell. No pass is added, and no pass more holds the copies' walk.
+
+| Bar | Reading |
+|---|---|
+| Light within 5% of the trace, 20 draws of the street with 49 lamps | 0.998 |
+| The same with 49 more behind its walls | 0.998 |
+| The two rooms, over the trace through the store | 0.996 |
+| Spread over the draws in the street, 3% at the middle and 8% at nine tenths | 1.1% and 2.2% |
+| The same with the 49 hidden | 1.8% and 3.8%, with four draws 3.6% and 7.3% |
+| None passes a wall 0.05 thick | 0 in the house, 0.006% of the picture beside the thin walls |
+| No ray to a lamp at rest | 0 rays, and the picture stays to the bit |
+| A lamp that goes off | gone in the same frame, by 0 rays |
+
+*The two rooms* read 0.938 of the trace through the triangles at my grid of points. By pixels the
+side of the eye reads 0.961 of the triangles and 0.991 of the trace through the store, which itself
+reads 0.970 of the triangles. So the voxels are the cause, the bar is the trace through the store,
+and the patches at 0.2 to 0.7 are in it. In the rooms 0.8% of the light lies where the store's ray
+gives none. Those I looked at stand on the door's jamb, one pixel wide, where the face the depth
+gives leans.
+
+*The spread behind a thin wall and at a door.* On the floor within 0.6 behind a wall 0.05 thick it is
+0.0% at the middle and at most 1.6% at nine tenths, and about the doorway 0.0% and 1.3%. In the room
+with 18 lamps, 15 of them past the doorway, nine tenths read 12.3% over all lit pixels and 2.3% over
+those with a fifth of the mean light or more. The row holds the second.
+
+*On a walk* of the street with 49 lamps, 320 by 180, turning by 0.8 degrees a frame:
+
+| Reading | With the lamps | Without |
+|---|---|---|
+| Rays of the cast in a frame, at most | 19,872 | 20,644 |
+| Rays to links and to lights, the mean | 7,438 and 6,228 | 14,017 and 1,205 |
+| Frames until a cell has asked its lamps, middle and nine tenths | 0 and 1 | |
+| From all four places | 8 and 12 | |
+| Until it has 16 links | 0 and 7 | 0 and 5 |
+| Until it has 64 | 53 and 74 | 28 and 49 |
+
+So the rays stay under what a frame sends today, and the price is that a new cell's bounced light is
+whole 25 frames later. A lamp that a cell gives up on the way is a ray that no count held, so a cell
+that asks counts 12 more. At 0 more the 64 links come after 47 frames and a small walk sends 20,746
+rays, past the 16,384 a frame may. At 12 it sends 16,512, and its row holds it under 17,408.
+
+*In instructions*, on the CPU at 160 by 90 with 49 lamps, in millions:
+
+| Pass | Before | `pixelLamps` unset | Set |
+|---|---|---|---|
+| The pixels | 101 | 107 | 222 |
+| `Want` at rest | 6.8 | 8.1 | 8.3 |
+| `Renew`, one mover, in each of the last two frames of a turn | 1,009 | | 1,413 |
+| The same with two movers | 1,904 | | 2,646 |
+
+So the pixels' pass is 2.2 times what it was, with up to eight lamps worked out a pixel, two of each
+cell it reads. `Renew` grows by two fifths in the half of a turn that goes over the view's cells, and
+your 0.2 ms at the corner with all its lamps is the reading that says whether a list of the lamps
+near the boxes comes first.
+
+*A wall let light by.* A cell on a wall right beside a corner could take its place on the far side of
+it, since the test only looked whether the place lay in the wall and not whether it had left its own
+column. In a house without a lamp before a lit street, the picture had 0.0006 in the mean and 1.4 in
+its brightest pixel, and has 0 and 0. The mend is in this commit and changes the bounced light of
+such cells too.
+
+*The rows*, each over 20 runs of its own, over the trace through the store or a light begun after:
+
+| Row | Mean | A run's spread |
+|---|---|---|
+| The street of 14 lamps and 14 behind walls | 0.997 | 0.0001 |
+| The two rooms | 0.998 | 0.0002 |
+| Thin walls on a floor | 0.999 | 0.0001 |
+| The room with 18 lamps | 0.988 | 0.0008 |
+| A doorway opens to one lamp, in the 8th frame and at rest | 0.999 | 0 |
+| A doorway opens to 18, the same | 0.997 | 0.0003 |
+| A lamp moves, one of 18 moves, one of 18 comes | 1.000 | under 0.0001 |
+| The lamps left after two go, in the same frame | 0.989 | 0.0003 |
+| The second frame after a jump | 0.975 | 0.018 |
+| A walk | 0.993 | 0.008 |
+| On a copy, over the same faces in the store | 0.971 | 0.001 |
+| On it once it has turned | 0.967 | 0.0001 |
+
+*For a host.* `loadVoxelLooks` and `lightVoxelPixel` take the lamps after the levels, so the pixels'
+pass binds their table too. `VoxelPixelLight` gives the lamps' own light as `lamps`, over pi as the
+bounced one, and by index the two that give the most as `brightest` with the part of each that is
+not hidden as `parts`. The group's notes are 1,856 uints, and `light` grows from 5.5 to 7.1 MB.
+`pixelLamps` once set stays set, and a host that leaves it unset gets the light it had but for the
+cells beside a corner. The figures of the light's rows are then those of `f47d55d` with that mend,
+to the last digit, the street's aside, which I did not compare. A turn runs `Renew` in its last two
+frames for a lamp alone too, whether or not the flag is set. Thin things and small moving ones cast
+no shadow, as you accepted for the first form.
+
+*A cell's names, the fault you held the commit for.* It is as you read it. A cell made on a number
+wrote one uint past its four names, into the first name of the cell on the next number, which then
+had lamp 0 there with the part of its own first lamp. The names are cleared by a count of their own
+since. Two rows hold it, and both failed before the mend.
+
+| Row | Before, 2 draws | After, 20 draws | A run's spread |
+|---|---|---|---|
+| A walk that gives numbers out again, over a light begun where it ends | 0.80 and 0.91 | 0.999 | 0.0002 |
+| Its darkest square of 20 by 20 pixels | 0.66 and 0.76 | 0.994 | 0.002 |
+| Its brightest | 1.01 and 1.07 | 1.002 | 0.001 |
+| Pools of 256 cells and 256 ends that give out their last numbers | a pass writes behind `light` in the first frame | none in 16 frames | |
+
+The walk has 3,072 cells, and in each draw 1,602 to 1,633 numbers stand for another cell after it
+than before. It is looked at once no cell has asked and no ray has gone for six frames, 16 frames
+after the eye stands. The light is not at rest by then, since it is still read without a ray. The
+harness has 64 uints behind each of the five buffers and looks at them after every frame, so every
+row of the light that runs on it holds this too.
+
+*The walk's figures further up* are not read again. That walk is 60 frames long in a pool of 98,304
+cells and the row's 16 frames, and a cell stands 128 frames unread in a pool that is not full. So
+few numbers can have come back in either, and I did not count them.
+
+*A pool nearly full is read for longer.* I met this on the way and have not looked for its cause. A
+still picture of 2,349 cells in a pool of 2,560 was read until frame 160 in one draw of 19, the last
+120 of them without a ray or an ask, and the other draws rested sooner. In a pool of 3,072 that draw
+rests at frame 53.
+
+*What ran.* The whole suite once, before the mend of the names, with one row of 574 failing. It held
+the turn of a lamp to the ends alone, and holds the sun and a lamp each to what they go over since.
+After the mend the light's rows and the source checks ran and passed, and the suite did not.

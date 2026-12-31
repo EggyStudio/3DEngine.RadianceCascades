@@ -152,7 +152,7 @@ library's functions, and the engine keeps its bindings, its threads and its atom
 | `IVoxelAtomics` | Adds to, beyond `IVoxelWrites`, joins the bits of or keeps the greatest of a uint that several threads change, an atomic on a GPU | The passes of `rc_voxel_fill` and `rc_voxel_light`, as each one's constraints name it |
 | `IVoxelClaims` | Keeps, beyond `IVoxelAtomics`, the least of a uint, puts a value in it for the one it held and swaps one it expects for another, by which threads claim a uint before one another | `standVoxelCopies` and the passes of `rc_voxel_light`, as each one's constraints name it |
 | `IVoxelRows` | Clears the cells' uints four at a time | `wipeVoxelCells` |
-| `IVoxelLamps` | Gives the lamps whose light the bounces take, four at most, each with its place, its light and whether it stands | `renewVoxelLights`, `shadeVoxelEnds`, `castVoxelLinks`, `lightVoxelEnds` |
+| `IVoxelLamps` | Gives the lamps whose light the bounces take and the pixels where they are to, 256 at most, each with its place, its light, the most it may give and whether it stands | `renewVoxelLights`, `shadeVoxelEnds`, `castVoxelLinks`, `lightVoxelEnds`, `loadVoxelLooks`, `lightVoxelPixel` |
 | `IVoxelLightBoxes` | Gives the boxes in which the store changed, eight at most, each with its margin | `renewVoxelLights` |
 | `IVoxelRays` | Sends a ray that leaves a face and gives what it meets, which `VoxelStoreRays` does by `walkVoxels` | `claimVoxelLights`, `makeVoxelLights`, `castVoxelLinks`, `shadeVoxelEnds`, `mixVoxelViews` |
 | `IVoxelPicture` | Gives a pixel's depth, its face's way and the way it is shaded by | `noteVoxelPixel` |
@@ -1365,8 +1365,10 @@ anything changes. A lamp that goes off is therefore gone from every bounce a few
 ray is sent once for as long as its cell is read.
 
 A pixel takes the light that bounced onto its surface over π, to be multiplied by its color, and the
-share of the sky open along the way a mirror there would send the eye. An engine adds the light that
-the sun and the lamps give the pixel themselves.
+share of the sky open along the way a mirror there would send the eye. Where the frame's `pixelLamps`
+is set it takes the light the lamps give it themselves in the same measure, apart from the first, and
+the two that give it the most. An engine adds the light that the sun gives the pixel itself, and that
+of the lamps where it leaves `pixelLamps` unset.
 
 | Type | What it gives |
 |---|---|
@@ -1383,7 +1385,7 @@ the sun and the lamps give the pixel themselves.
 |---|---|---|
 | `cells` | Eight uints a cell, its key, its place, its state and when it was last needed | 9.4 MB |
 | `links` | A uint a link, the end it leads to and how long its ray was, and behind all of them a bit for each that waits to be sent again | 40.9 MB |
-| `light` | What the ends send, the places they are lit at, the lamps they drew and what the pixels read | 5.5 MB |
+| `light` | What the ends send, the places they are lit at, the lamps they drew, what the pixels read and the lamps the view's cells name and drew | 7.1 MB |
 | `table` | A uint a slot, from a cell's key to its number | 4.2 MB |
 | `lists` | The counts, the free numbers, the asks and the rays of a frame | 5.6 MB |
 
@@ -1391,14 +1393,15 @@ the sun and the lamps give the pixel themselves.
 Several threads change one uint of `cells`, `light`, `table` and `lists`, and in `shadeVoxelEnds` of
 `links` too, so an engine declares these as `RWStructuredBuffer<Atomic<uint>>`, as
 `voxel_light_hand_kernel.slang` among the tests' kernels does. No pass binds more than eight
-buffers, the store's four among them. The pixels' pass shares 384 atomics and 1,600 uints in a
+buffers, the store's four among them. The pixels' pass shares 384 atomics and 1,856 uints in a
 group's memory.
 
 A frame of the light goes in these steps:
 
 1. Write the eye, the picture's corner and steps, the sun and the settings into the Slang
    `VoxelLightFrame`, with the count of frames. `changed` is true in a frame in which the sun, a
-   lamp, the sky or the store changed, and has the light read again.
+   lamp, the sky or the store changed, and has the light read again. `pixelLamps` says whether the
+   pixels take the lamps' own light. Once set it stays set.
 2. Name each box in which the store changed by `VoxelLightChanges.Add`, and call `Next` once with
    the corners of the store's levels, the way to the sun and the lamps, 256 at most. Where it gives a
    turn, write it into the Slang `VoxelLightTurn` and its boxes where `IVoxelLightBoxes` reads them.
@@ -1433,23 +1436,36 @@ gives a lamp that goes on and off the most it will give, and one whose own faces
 its size, within which no face stops its light. A lamp much smaller than a cell of the store is best
 left out of the store, since the cell that holds it stops light all over.
 
+With `pixelLamps` a cell of the view names four lamps and draws eight of the others. In the frame it
+is made it asks each from its own place, before it sends any link, so a pixel has its lamps one frame
+after its cell is asked for. After its first sixteen links it asks the four from three more
+places of its side, and keeps for each the part of them a ray came through from, which makes a
+shadow's edge as wide as a cell. A pixel works out the first two of each cell it reads at its own
+place, so close to a lamp the light changes from pixel to pixel, and takes the others by what they
+give the cell. All of it is worked out anew in each frame from the lamps as they stand, so a lamp
+that goes off is gone in the same frame and sends no ray. A thing much thinner than a cell casts no
+shadow of its own.
+
+`VoxelPixelLight` names the two lamps that give the pixel the most, each with the part of it that is
+not hidden, for what a surface mirrors of them, and 256 where there is none.
+
 A cell keeps where its rays ended and which of those places the sun and each lamp reached, so a
 light's strength and color follow at once. For the rest a change takes a turn of four frames, which
 goes over the ends in its first and, where the store changed, over the ends' links in its second and
-those of the view's cells in its last two. The links that cross a box or end in one wait to be sent
-again, and with them those that leave from beside it. An end whose way to a light that moved, or
-across a box, may read otherwise asks for that light again from four of its places, which it keeps.
-One whose own face a box touches gives up its places and its color, and every link that leads to it
-is sent again, so it gets them as a new end does and shows the light it had until then. What waits
-takes at most half of a frame's rays while other cells ask for some, and what waited before the turn
-goes ahead of what the turn found. A frame outside a turn runs no pass more. A sun that turned by
-less than half a degree and a lamp that went less than a finest cell are not asked for again until
-their steps add up to it. A light that goes and comes back to its place is asked for by those ends
-alone that took a place while it was gone, so a lamp that blinks sends no rays where nothing else
-changed. If the store changed meanwhile all ends ask for it. An end that neither names nor drew a
-lamp that comes, moves or has a box on its way chooses anew where the lamp may give it more than the
-least it named, and draws anew where it may give less. Where all such lamps come to under a
-sixteenth of what the end may take, it does so with a chance as large as their part of that.
+those of the view's cells in its last two, with the lamps these name. The links that cross a box or
+end in one wait to be sent again, and with them those that leave from beside it. An end whose way to
+a light that moved, or across a box, may read otherwise asks for that light again from four of its
+places, which it keeps. One whose own face a box touches gives up its places and its color, and every
+link that leads to it is sent again, so it gets them as a new end does and shows the light it had
+until then. What waits takes at most half of a frame's rays while other cells ask for some, and what
+waited before the turn goes ahead of what the turn found. A frame outside a turn runs no pass more. A
+sun that turned by less than half a degree and a lamp that went less than a finest cell are not asked
+for again until their steps add up to it. A light that goes and comes back to its place is asked for
+by those ends alone that took a place while it was gone, so a lamp that blinks sends no rays where
+nothing else changed. If the store changed meanwhile all ends ask for it. An end that neither names
+nor drew a lamp that comes, moves or has a box on its way chooses anew where the lamp may give it
+more than the least it named, and draws anew where it may give less. Where all such lamps come to
+under a sixteenth of what the end may take, it does so with a chance as large as their part of that.
 
 A box is as wide as the thing that changed, since a wider one sends more rays again for the same
 light. A store may fill while the light runs, each batch named by its box. A host that shows a

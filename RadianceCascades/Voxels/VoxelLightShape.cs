@@ -80,7 +80,7 @@ public sealed record VoxelLightShape
     /// The uints a group of the pixels' pass shares beside them, as the Slang
     /// <c>VoxelLookNotes</c>.
     /// </summary>
-    public const int LookNotes = 1600;
+    public const int LookNotes = 1856;
 
     /// <summary>
     /// The slots of the table that finds a cell, the least power of two that leaves half of them
@@ -95,7 +95,7 @@ public sealed record VoxelLightShape
     {
         ["cells"] = 4L * CellUints * (ViewCells + EndCells),
         ["links"] = 4L * (ViewLinks + ViewMarks) * ViewCells + 4L * (EndLinks + EndMarks) * EndCells,
-        ["light"] = 4L * (5L * EndCells + 4L * ViewCells),
+        ["light"] = 4L * (5L * EndCells + 8L * ViewCells),
         ["table"] = 4L * TableSlots,
         ["lists"] = 4L * (ListHeads + ViewCells + EndCells + (1L + ShareUints) * Rays + (long)AskUints * Asks + SeenSlots + StampSlots + Math.Max(ViewCells, EndCells)),
     };
@@ -141,8 +141,8 @@ public sealed record VoxelLightShape
         }
         Round(Asks);
         // The ends in a turn's first frame. Where the store changed their links in the second, and
-        // the links of the view's cells in the last two.
-        if (turn is { } now && (now.Part == 0 || now.Boxes.Count > 0))
+        // the view's cells in the last two, which name lamps as the ends do.
+        if (turn is { } now && (now.Part == 0 || now.Boxes.Count > 0 || now.Lamps && now.Part >= VoxelLightChanges.Frames / 2))
             Over(VoxelLightPass.Renew, now.Part < VoxelLightChanges.Frames / 2 ? EndCells : (ViewCells + 1) / (VoxelLightChanges.Frames / 2));
         Over(VoxelLightPass.Want, ViewCells + EndCells);
         Over(VoxelLightPass.Cut, 1);

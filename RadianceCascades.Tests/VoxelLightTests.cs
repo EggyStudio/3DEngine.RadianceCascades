@@ -139,11 +139,11 @@ public sealed class VoxelLightTests(ITestOutputHelper output)
         return (new VoxelStoreOnCpu(sizes), [.. Enumerable.Range(0, levels).Select(l => (new Vector3(-sizes.Side / 2 * sizes.CellOf(l)), sizes.CellOf(l)))]);
     }
 
-    internal static VoxelLightOnCpu Lit(Scene scene, (VoxelStoreOnCpu Store, IReadOnlyList<(Vector3, float)> Levels) filled, uint draw = 0, VoxelLightShape? shape = null, bool renews = true, VoxelLightSettings? settings = null, int shrink = 1)
+    internal static VoxelLightOnCpu Lit(Scene scene, (VoxelStoreOnCpu Store, IReadOnlyList<(Vector3, float)> Levels) filled, uint draw = 0, VoxelLightShape? shape = null, bool renews = true, VoxelLightSettings? settings = null, int shrink = 1, bool pixelLamps = false)
     {
         var light = new VoxelLightOnCpu(filled.Store, filled.Levels, shape ?? Small, Width / shrink, Height / shrink)
         {
-            Draw = draw, Bent = scene.Bent, Sky = scene.Sky, Sun = scene.Sun, Renews = renews, Settings = settings ?? new() { JumpAsks = 512, JumpFrames = 64 },
+            Draw = draw, PixelLamps = pixelLamps, Bent = scene.Bent, Sky = scene.Sky, Sun = scene.Sun, Renews = renews, Settings = settings ?? new() { JumpAsks = 512, JumpFrames = 64 },
         };
         if (scene.Lamp is { } lamp)
             light.Lamps.Add(lamp);
@@ -557,7 +557,7 @@ public sealed class VoxelLightTests(ITestOutputHelper output)
         for (int frame = 0; frame < 80; frame++)
             light.Frame();
         int lacks = Enumerable.Range(0, Width * Height).Count(at => light.Place(at % Width, at / Width) is not null && !light.Found(at % Width, at / Width));
-        int taken = light.Table.Count(slot => slot > 1);
+        int taken = light.Table.Take(Small.TableSlots).Count(slot => slot > 1);
         output.WriteLine($"{lacks} points without a cell, {light.Lists[0]} asks and {Rays(light)} rays at rest, {taken} of {Small.TableSlots} slots taken");
         Assert.InRange(taken, 0, Small.TableSlots / 2);
         Assert.Equal((0, 0u, 0u), (lacks, light.Lists[0], Rays(light)));

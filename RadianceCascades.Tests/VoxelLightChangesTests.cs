@@ -15,7 +15,7 @@ public sealed class VoxelLightChangesTests(ITestOutputHelper output)
 
     // The scenes two rows or more light, each with its store, which no light changes.
     internal static readonly Lazy<(Scene Scene, (VoxelStoreOnCpu Store, IReadOnlyList<(Vector3, float)> Levels) Filled)> open = new(() => Stored(Rooms(true)));
-    private static readonly Lazy<(Scene Scene, (VoxelStoreOnCpu Store, IReadOnlyList<(Vector3, float)> Levels) Filled)> shut = new(() => Stored(Rooms(true, true)));
+    internal static readonly Lazy<(Scene Scene, (VoxelStoreOnCpu Store, IReadOnlyList<(Vector3, float)> Levels) Filled)> shut = new(() => Stored(Rooms(true, true)));
 
     private static (Scene, (VoxelStoreOnCpu, IReadOnlyList<(Vector3, float)>)) Stored(Scene scene) => (scene, Filled(scene, wide: true));
 
@@ -105,9 +105,9 @@ public sealed class VoxelLightChangesTests(ITestOutputHelper output)
         Assert.InRange(over, least, most);
     }
 
-    internal static VoxelLightOnCpu AtRest(Scene scene, (VoxelStoreOnCpu Store, IReadOnlyList<(Vector3, float)> Levels) filled, uint draw, VoxelLightShape? shape = null, VoxelLightSettings? settings = null)
+    internal static VoxelLightOnCpu AtRest(Scene scene, (VoxelStoreOnCpu Store, IReadOnlyList<(Vector3, float)> Levels) filled, uint draw, VoxelLightShape? shape = null, VoxelLightSettings? settings = null, bool pixelLamps = false)
     {
-        var light = Lit(scene, filled, draw, shape, settings: settings ?? Coarse, shrink: 2);
+        var light = Lit(scene, filled, draw, shape, settings: settings ?? Coarse, shrink: 2, pixelLamps: pixelLamps);
         Rested(light);
         return light;
     }
@@ -120,7 +120,7 @@ public sealed class VoxelLightChangesTests(ITestOutputHelper output)
         return light;
     }
 
-    private static readonly VoxelLightOnCpu.Lamp Moved = new(Off + new Vector3(-5, 1, -2), new(20));
+    internal static readonly VoxelLightOnCpu.Lamp Moved = new(Off + new Vector3(-5, 1, -2), new(20));
 
     [CpuKernelFact]
     public void A_Doorway_That_Opens_Has_The_Light_Of_One_That_Was_Open()
@@ -149,7 +149,7 @@ public sealed class VoxelLightChangesTests(ITestOutputHelper output)
     }
 
     // Hands a light the store in which the leaf came or went, and names the leaf's box.
-    private static VoxelLightOnCpu Door(VoxelLightOnCpu light, VoxelStoreOnCpu then, Scene to)
+    internal static VoxelLightOnCpu Door(VoxelLightOnCpu light, VoxelStoreOnCpu then, Scene to)
     {
         light.Store = then;
         light.Changes.Add(Leaf.Low, Leaf.High);
@@ -213,7 +213,7 @@ public sealed class VoxelLightChangesTests(ITestOutputHelper output)
     }
 
     // The two rooms with 18 lamps, 15 of them in the far one, more than an end names or draws.
-    private static Scene Crowded(Scene rooms)
+    internal static Scene Crowded(Scene rooms)
     {
         var random = new Random(7);
         VoxelLightOnCpu.Lamp At(float x, float light) =>
@@ -224,7 +224,7 @@ public sealed class VoxelLightChangesTests(ITestOutputHelper output)
     // The same with one of the far lamps ten times as bright, elsewhere, or gone.
     private static Scene With(Scene scene, VoxelLightOnCpu.Lamp? lamp) => scene with { Lamps = [.. scene.Lamps.Take(4), .. lamp is { } l ? new[] { l } : [], .. scene.Lamps.Skip(5)] };
 
-    private static readonly VoxelLightOnCpu.Lamp Great = new(Off + new Vector3(-1.2f, 1, 0.2f), new(20));
+    internal static readonly VoxelLightOnCpu.Lamp Great = new(Off + new Vector3(-1.2f, 1, 0.2f), new(20));
 
     [CpuKernelFact]
     public void A_Doorway_That_Opens_Lets_In_The_Light_Of_Lamps_That_Were_Given_Up()
@@ -539,14 +539,16 @@ public sealed class VoxelLightChangesTests(ITestOutputHelper output)
         Assert.Throws<ArgumentException>(() => changes.Next([new(-32), new(-64), new(-128)], null, new VoxelLamp?[VoxelLightShape.Lamps + 1]));
     }
 
+    // A sun alone goes over the ends, a lamp over the view's cells too, since these name lamps.
     [Fact]
-    public void A_Frame_Without_A_Turn_Runs_No_Pass_More_And_Lights_Alone_Go_Over_The_Ends()
+    public void A_Frame_Without_A_Turn_Runs_No_Pass_More_And_Lights_Alone_Go_Over_What_Asks_Them()
     {
         var shape = new VoxelLightShape();
         var turn = new VoxelLightTurn(0, [], false, false, true, true, false);
         Assert.DoesNotContain(shape.Steps(1280, 720), step => step.Pass == VoxelLightPass.Renew);
         int[] Threads(VoxelLightTurn turn) => [.. Enumerable.Range(0, VoxelLightChanges.Frames).Select(part => 64 * shape.Steps(1280, 720, turn with { Part = part }).Where(step => step.Pass == VoxelLightPass.Renew).Sum(step => step.GroupsX))];
-        Assert.Equal([shape.EndCells, 0, 0, 0], Threads(turn));
+        Assert.Equal([shape.EndCells, 0, 0, 0], Threads(turn with { Sun = true, Lamps = false }));
+        Assert.Equal([shape.EndCells, 0, shape.ViewCells / 2, shape.ViewCells / 2], Threads(turn));
         Assert.Equal([shape.EndCells, shape.EndCells, shape.ViewCells / 2, shape.ViewCells / 2], Threads(turn with { Boxes = [new(new(0), new(1), 1)] }));
         Assert.Equal(shape.Steps(1280, 720), shape.Steps(1280, 720, turn).Where(step => step.Pass != VoxelLightPass.Renew));
     }

@@ -9,8 +9,8 @@ import rc_probes;
 // the cells a side of each, then the pool's five sizes, the picture's two, the frame's number,
 // whether a light changed, whether the sun shines, the asks and the frames of a jump, whether the
 // face comes from the depth, the draw, whether a normal map bends the ways, a turn's part, its
-// boxes, its lights, whether it opens and the lights that came back, and the sizes of the copies'
-// buffer.
+// boxes, its lights, whether it opens and the lights that came back, the sizes of the copies'
+// buffer, whether the pixels take the lamps' own light, and the count of the rays a pass walked.
 RWStructuredBuffer<uint> setup;
 // The eye with a pixel's width, the picture's corner and its two steps, the way to the sun with its
 // light, the sky's light, the widths of the two kinds of cell, the band, the part kept and the
@@ -30,7 +30,8 @@ RWStructuredBuffer<uint> table;
 RWStructuredBuffer<uint> lists;
 RWStructuredBuffer<float> depth;
 RWStructuredBuffer<uint> ways;
-// A pixel's light in a code and the sky's share in 8 bits, one after the other for all pixels.
+// A pixel's light in a code, the sky's share in 8 bits, the lamps' own light in a code, and the two
+// brightest of them in 9 bits each with 7 for the part of each, one after the other for all pixels.
 RWStructuredBuffer<uint> image;
 // The memory of every group of 8 by 8 pixels, the claims and then the notes.
 RWStructuredBuffer<uint> looks;
@@ -100,6 +101,18 @@ struct Lamps : IVoxelLamps
     {
         uint at = 83u + 8u * index;
         return voxelLampOf(float4(sentAt(at), sent[at + 3u]), float4(sentAt(at + 4u), sent[at + 7u]));
+    }
+};
+
+// The rays of the passes, counted as they go.
+struct Counted : IVoxelRays
+{
+    VoxelCopyRays<Store, Uints> rays;
+
+    VoxelMet met(float3 from, float3 way, float to, float3 face, uint seed)
+    {
+        setup[42] += 1u;
+        return rays.met(from, way, to, face, seed);
     }
 };
 
@@ -176,6 +189,7 @@ VoxelLightFrame frameSent()
     frame.jumpFrames = setup[17];
     frame.movingRays = setup[30];
     frame.lamps = setup[39];
+    frame.pixelLamps = setup[41] != 0u;
     frame.slope = setup[18] != 0u;
     frame.draw = setup[19];
     return frame;
@@ -230,16 +244,19 @@ void readPixels(VoxelLightShape shape, VoxelLightFrame frame, uint2 group)
         noteVoxelPixel(frame, placesSent(), Picture(), claims, notes, o, 8u * group + uint2(o & 7u, o >> 3));
     }
     for (uint i = 0u; i < 64u; i++)
-        loadVoxelLooks(shape, frame, placesSent(), over(cells), over(light), over(table), over(lists), claims, notes, i);
+        loadVoxelLooks(shape, frame, placesSent(), Lamps(), over(cells), over(light), over(table), over(lists), claims, notes, i);
     for (uint i = 0u; i < 64u; i++)
     {
         uint2 at = 8u * group + uint2(i & 7u, i >> 3);
         if (at.x >= frame.size.x || at.y >= frame.size.y)
             continue;
-        VoxelPixelLight pixel = lightVoxelPixel(shape, frame, placesSent(), over(cells), over(light), over(table), over(lists), notes, i);
-        uint to = at.x + frame.size.x * at.y;
+        VoxelPixelLight pixel = lightVoxelPixel(shape, frame, placesSent(), Lamps(), over(cells), over(light), over(table), over(lists), notes, i);
+        uint to = at.x + frame.size.x * at.y, all = frame.size.x * frame.size.y;
+        uint2 parts = uint2(pixel.parts * 127.0 + 0.5);
         image[to] = voxelLightCode(pixel.light);
-        image[frame.size.x * frame.size.y + to] = uint(pixel.sky * 255.0 + 0.5) | (pixel.found ? 256u : 0u);
+        image[all + to] = uint(pixel.sky * 255.0 + 0.5) | (pixel.found ? 256u : 0u);
+        image[2u * all + to] = voxelLightCode(pixel.lamps);
+        image[3u * all + to] = pixel.brightest.x | parts.x << 9 | pixel.brightest.y << 16 | parts.y << 25;
     }
 }
 
@@ -256,7 +273,7 @@ void test(uint3 id : SV_DispatchThreadID, uint3 group : SV_GroupID, uint3 local 
     VoxelLightFrame frame = frameSent();
     Store store;
     VoxelMoving<Store, Uints> places = placesSent();
-    VoxelCopyRays<Store, Uints> rays = { store, copiesSent(), over(copies) };
+    Counted rays = { { store, copiesSent(), over(copies) } };
     switch (pass)
     {
     case 0: turnVoxelLight(shape, frame, over(lists)); break;
