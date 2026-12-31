@@ -11,9 +11,12 @@ names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit 
 Done that day
 
 - Item 124 at `8cf27b7`. The light of many lamps in the cells.
+- Item 127 at `a5686d3`. A part of the picture is twice as bright some frames after a jump.
 
 Commits that day
 
+- `5abba74` A fine cell shows its own links from the 16th on, and the order of the links turns from
+  one block of cells to the next.
 - `a5686d3` Hold the most a lamp gives a cell to what its own place allows, so no end flashes where
   a plane passes a lamp.
 - `3b045ec` Among many lamps the voxel light on what turns and the links beside it each have their

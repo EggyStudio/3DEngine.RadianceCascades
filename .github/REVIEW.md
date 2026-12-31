@@ -1,13 +1,11 @@
 # Review
 
-Reviewed up to `a5686d3`, pushed on 2026-12-31, its run green on every job. Since `fe4509c` one walk
-over the lamps finds all the draws of an ask (`4ddad4b`), the cells on copies that move and the asks
-each have a sweep of their own beside the waiting links (`3b045ec`), and the most a lamp gives a
-cell is held to 64 times what it gives the cell's own place, so no end flashes where a plane passes
-a lamp (`a5686d3`). A host changes nothing for them. The heads `lists` keeps go on to 342, in the
-room that was there. An engine takes the three together. An engine that stands before `fe4509c`
-reads the head before this one too, for `pixelLamps` and what the pixels' pass binds. The heads
-before this one stand in REVIEW-ARCHIVE.md under Earlier wordings.
+Reviewed up to `5abba74`, pushed on 2026-12-31, its run green on every job. Since `a5686d3` a fine
+cell shows its own links from the 16th on, its wide neighbor's light standing until then, and the
+order in which a cell sends its links turns by chance from one block of four cells to the next. So
+no part of a street is far too bright after a jump of the eye, and a street rests with less than
+half the spread between two draws. A host changes nothing for it. The heads before this one stand in
+REVIEW-ARCHIVE.md under Earlier wordings.
 
 ## Now
 
@@ -17,16 +15,16 @@ The cascades come before everything else in both engines (the direction of 2026-
 `810c0893`, item 100 at `52db539d`, item 101 at `4198a0de`, item 104 at `b163c3c9`, item 107 at
 `8480a191`, item 113 at `2f688eda`, item 109 at `14b6ba94`, item 110 at `23124259`, item 91 at
 `dee6989a`, item 111 at `73193bef`, item 117 at `d41c695`, item 119 at `a21adcd`, item 118 at
-`eb1c30e`, item 122 at `1326965`, item 120 at `4924196` and item 124 at `fe4509c`. Items 106 and 108
-are closed and not taken. By Decision 15 of 2026-12-28 the order from here is item 127, the light
-too bright after a jump, then item 123's third step, the asks cut into parts, item 130, the cells
-whose place is shut in, item 129, the colored blotches of many lamps, item 128, the steps in a still
-dark room, item 123's other steps, what a thing that moves wakes, item 126, the rays of a sun's
-turn, and item 121, the seams of walls thinner than a cell. Items 99, 103, 98, 92, 95, 97, 68, 112,
-114 and 115 wait. The corridor's whole walk is run at each commit that touches the split store or
-the field, its largest step under 0.012. A host does not rest by default before item 92 is done. An
-engine goes from `e9d2b40b` to `810c0893` or later and to none between them, nor to `690e4655`. The
-orders before it stand in REVIEW-ARCHIVE.md under Orders of the work and Earlier wordings.
+`eb1c30e`, item 122 at `1326965`, item 120 at `4924196`, item 124 at `fe4509c` and item 127 at
+`5abba74`. Items 106 and 108 are closed and not taken. By Decision 15 of 2026-12-28 the order from
+here is item 123's third step, the asks cut into parts, item 131, the asks a mover owes, item 130,
+the cells whose place is shut in, item 129, the colored blotches of many lamps, item 128, the steps
+in a still dark room, item 123's other steps, what a thing that moves wakes, item 126, the rays of a
+sun's turn, and item 121, the seams of walls thinner than a cell. Items 99, 103, 98, 92, 95, 97, 68,
+112, 114 and 115 wait. The corridor's whole walk is run at each commit that touches the split store
+or the field, its largest step under 0.012. A host does not rest by default before item 92 is done.
+An engine goes from `e9d2b40b` to `810c0893` or later and to none between them, nor to `690e4655`.
+The orders before it stand in REVIEW-ARCHIVE.md under Orders of the work and Earlier wordings.
 
 3. **The code's move.** The source is 3DEngine's Rendering/Lighting and Shaders and the bridge's
 render graph, each engine keeping its own resource binding, Slang compiling to SPIR-V for 3DEngine
@@ -667,27 +665,6 @@ pointer. One commit an engine, after item 3's first part.
     after in half the frames it takes today, when a sun led on by such steps leaves no edge behind,
     and when nothing is asked at rest.
 
-127. **A part of the picture is twice as bright some frames after a jump.** Written on 2026-12-31
-    from item 124's first reply. After the eye jumps, the road between two fronts reads 1.05 of its
-    trace in the 6th frame, 1.11 in the 10th, 1.87 in the 15th, 1.32 in the 20th, 1.20 in the 30th
-    and 1.04 in the 45th. The light of four lamps does the same, so it is older than the 256. A cut
-    of the camera shows it as a flash.
-
-    The bright squares beside a mover, a fault of their own, are mended at `a5686d3`, 9 of 20 draws
-    of the street before and none since, and in an engine's three recordings of a street by night
-    eight flashes before and none since. The reply holds the cause, the forms and the figures.
-
-    What is left is the road after a jump. All fine cells get their first links in the same few
-    frames, and the first eight go to the same 8 of 16 parts of the half sphere in every cell, so
-    the cells beside one can not even them out. The mend is that a fine cell's own links count from
-    the 16th on, its wide neighbor's light standing until then. It holds when no part of the street,
-    of the two rooms and of the room past the doorway reads over 1.25 of the larger of its trace and
-    its own light at rest in any frame after a jump, in the mean of 20 draws, when no draw reads far
-    over 1.6 of it, and when the light is no later than before. Read with it is a slow walk along a
-    street, the picture's largest step from a frame to the next with the mend and without, and
-    whether item 128's steps grow or shrink by it. One part of the street rests at 1.36 of its
-    trace, which is named in the reply.
-
 128. **A still dark room steps while its light comes to rest.** Written on 2026-12-31 from an
     engine's recording. An eye walks from a street into a closed dark room and stands. 1,282,887
     links wait then, 4,096 of them go a frame, and the fine cells' 609,024 stand last in the order.
@@ -710,6 +687,10 @@ pointer. One commit an engine, after item 3's first part.
     It holds when no more blocks step on that walk than with the split, which has 0.0 to 0.2 a
     frame, when the light at rest is what it is today to the bit, and when the frames until rest and
     the cells mixed in a frame are no more than today, or named.
+
+    With `5abba74` 4,170 blocks step until the room past the doorway rests, for 5,489, the largest
+    step 28.4 for 38.6. What is left comes from the 75th frame on, when the fine cells pass their
+    16th link and take over from the wide ones, 53 blocks a frame at first and 3 at the 280th.
 
 129. **Many small colored lamps leave colored blotches.** Written on 2026-12-31 from an engine's
     pictures of a street by night with 130 lamps, many of them small and colored. The far fronts
@@ -752,7 +733,9 @@ pointer. One commit an engine, after item 3's first part.
     First a row of its own, a wall with grooves and ledges a tenth to a half of a cell deep, in
     cells of 0.5, each cell's light over the mean of the trace over the pixels that read it, and
     where the rays that are met near end, in the cell the place lies in, in the one beside it or on
-    a true face. Then the ways, each read alone, the choice in a reply before the kernel.
+    a true face. Then the ways, each read alone, the choice in a reply before the kernel. With it
+    stands the side wall between two houses of the row's street, 12 places that rest at 1.45 of
+    their trace, since the one place of each cell traces to 0.050 where its pixels trace to 0.033.
 
     The links may leave from several of the cell's places, as its asks of the lamps do, which evens
     the steps and may leave the level low. A cell that finds itself shut in after its first links
@@ -765,6 +748,42 @@ pointer. One commit an engine, after item 3's first part.
     ones, each over its trace, when the steps over 1.5 the trace does not have are a third of
     today's, when no row on thin walls, doorways and closed rooms moves by more than its spread, and
     when the cast at rest and with a mover takes no longer.
+
+131. **The asks a mover owes are far more than a frame sends.** Written on 2026-12-31 from an
+    engine's reading of a street corner by night, one cube turning among 130 lamps with 4,096 rays a
+    frame at most. The cells on the copy want some 156,000 rays and the marked cells beside it
+    614,000, so a round takes 190 frames at the least.
+
+    On the faces of the cube the middle ask is 46 frames old, nine tenths 399 and the oldest 565,
+    and they hold 0.67 to 0.72 of the lamps' light they have at rest in the same pose. The faces so
+    carry dark spots, where a cell has lost a strong lamp, since its names were chosen in a pose the
+    cube has left. The bounced light lacks nothing. The floor beside it asks after 300 to 350
+    frames.
+
+    The engine timed `Cast` by the bound of rays, `a5686d3` beside the asks cut into parts. At 4,096
+    rays it takes 2.62 and 1.33 ms, at 16,384 3.30 and 1.43, at 65,536 4.46 and 1.77, and the faces
+    hold 0.72, 0.92 and 1.00 with the parts. So the count costs little. Of the 1.33 ms some 2,570
+    links with one ray a thread take 0.19 and some 315 asks with up to 12 rays one after the other
+    1.05, and choosing their lamps 0.12 to 0.3 of that. Of the lamps over 1% of a cell's light those
+    whose way crosses the cube want 22,000 to 47,000 rays a frame, and the named ones alone some
+    2,000.
+
+    Four steps, each read alone and each a commit where it holds. A frame with a copy keeps the
+    bound of rays of any other, so the quarter `cutVoxelLinks` holds it to goes. Each ray of an ask
+    gets a thread of its own, the lamps chosen in a pass before, which writes a list of rays, and
+    each ray writes what it saw into a place of its own. A cell on the copy chooses its names each
+    turn by what each lamp could give it in the pose of the frame, without a ray, and keeps the
+    share it sees of a lamp until that lamp's own ray is sent. And in a frame what a lamp's change
+    owes goes first, then the names whose way crosses the box of the copy, then all else.
+
+    A row of counts stands beside them, in a scene of some 3,000 cells on the copy and 12,000 marked
+    beside it, with the rays wanted and sent a frame and the ages, and it fails where the copy's
+    cells do not move in the kernel.
+
+    It holds when in that scene nine tenths of the asks a mover owes for a cell's names are at most
+    15 frames old and the oldest 30, when the faces of a turning cube hold at least 0.95 of the
+    lamps' light they have at rest in the same pose, and when the cast with the mover is under 1 ms
+    at 16,384 rays.
 
 ## Verdicts
 
@@ -928,121 +947,88 @@ a side. So the processor's 23% says nothing of the device there, and the rays of
 is left. The sweeps send fewer of them a frame, which is the next thing to read. The head 27 of the
 lists holds the rays both sweeps came to in a frame, those of the copies' links among them.
 
-**Item 127, the bright squares, done.** They stood with the sweeps too, in 9 of 20 draws of 200
-frames with 49 lamps and in 7 at `fe4509c`, 7 to 92 times the light at rest and up to 174 of 241
-squares at once. In the draw I stopped, one end on the cube itself goes from 5 to 5,020 in one
-frame and its links hand that on.
+**Item 123, step 3, done.** An ask of the lamps goes over some frames. While copies go on a thread
+sends one part of it, three names from four places each and three rays to the places beside the
+cell's own at most, or eight rays to the draws. In every other frame it sends up to three parts. All
+its rays leave from one loop with one walk, in Cast and in Shade alike. What is left of an ask
+stands apart from what its cell waits for, in two uints a cell behind the marks, which takes the
+links from 40.9 to 43.3 MB. A cell that chooses anew shows its last names until all of the ask is
+through.
 
-An end keeps the part of the most a lamp may give its cell's square, times the most as it stands
-now, and the ends of far links on the cube are 64 and 128 cells wide and reach far past the face.
-When the plane of a side turns past a lamp, the most goes from 0.0002 to some 1,800 in a frame.
-A lamp carried through a doorway does the same to the wall that stands beside it. The review was
-right about the lamps drawn for the rest as well. Their sum is of the mosts at the ask, and where
-five or ten lamps stand in the plane then, each draw hands on a part of it once the side has turned.
+What a frame's threads do with a cube that turns, on the processor at 4,096 rays, `5abba74` and then
+the cut asks, the mean of 240 frames of one draw, by readings not committed.
 
-So the mend is not the one I named first, twice what a named lamp gives the places an end keeps. It
-leaves the sum as it is, 7 of 16 draws past the bound, and takes 5% of the street's light at rest.
-The most itself is held to 64 times what the lamp gives the cell's own place. What a lamp gives any
-place of a plane goes to nothing with its height over the plane, so the most does too, and the walk
-that sums, the walk that draws and the read all take the one number. It costs one short sum and no
-ray.
+| | 49 lamps | 130 lamps |
+|---|---|---|
+| Loads of the longest thread of Cast | 2,238 and 752 | 2,136 and 615 |
+| Groups of 64 threads, the sum of their longest | 23,995 and 7,880 | 21,044 and 7,503 |
+| Lamps the longest thread reads | 551 and 145 | 1,434 and 368 |
+| All loads | 171,189 and 187,014 | 163,856 and 178,719 |
 
-The two rows, over 8 draws, without their bounds. The one turns a side's plane to 5 mm of a lamp, or of five, lets the
-ends ask there and turns on. The other carries a lamp through the doorway of the two rooms. A row
-holds where no end is over twice the most the lamps may give any face.
+The builds in bytes of SPIR-V, by the tests' own kernel.
 
-| Row | The most they give a face | Brightest end before | With the mend |
+| | `5abba74` | Cut |
+|---|---|---|
+| Cast | 466,128 | 192,628 |
+| Shade | 333,008 | 121,668 |
+| Cast with Shade | 780,076 | 295,020 |
+| All other passes | 782,576 | 799,708 |
+
+On an engine's device, the corner by night with 130 lamps and the cube turning, `a5686d3` and the
+cut asks in ms of Cast, the mean and the longest of two runs, with the bound of `cutVoxelLinks`
+lifted for the last two rows.
+
+| Rays a frame | `a5686d3` | Cut | The faces' own light over rest |
 |---|---|---|---|
-| One lamp beside the cube | 32 | 4,660 to 38,400 | 7 to 31 |
-| Five lamps beside it | 159 | 20,200 to 61,400 | 20 to 48 |
-| Ten, a reading not committed | 325 | 18,300 to 59,500 | 54 to 153 |
-| A lamp carried through a doorway | 25 | 244 to 7,776 | 12 to 26 |
+| 4,096 | 2.62 and 4.70 | 1.33 and 1.85 | 0.67 to 0.72 and 0.72 |
+| 16,384 | 3.30 and 5.82 | 1.43 and 1.85 | 0.94 and 0.92 |
+| 65,536 | 4.46 and 7.48 | 1.77 and 2.44 | 1.01 and 1.00 |
 
-None of 20 draws of the street with the cube shows a bright square with it but the one beside the
-cube, twice its light at rest as before.
+So Cast halves and misses 1 ms, and item 131 takes on what is left. Shade takes 0.34 ms with both
+forms and the light at rest what it took.
 
-*At rest*, over the trace, each form with the same draws, by readings not committed:
+The longest waits over 600 frames with 49 lamps, the mean and the longest in frames. The turn does
+not begin an ask anew that is under way.
 
-| Scene | Draws | Before | With the mend |
-|---|---|---|---|
-| The rooms, the doorway and the yard | 8 | 0.907 to 1.000 | the same in three digits |
-| The street of 14 lamps and 14 behind walls | 8 | 1.041 by 0.064 | 1.014 by 0.063 |
-| A room with a lamp 50 cm off its wall | 8 | 1.042 by 0.030 | the same |
-| The same with wide ends | 8 | 1.056 by 0.039 | the same |
-| A room with a lamp 10 cm off its wall | 40 | 1.240 by 0.290 | 1.029 by 0.274 |
-| The same with wide ends | 8 | 1.330 by 0.467 | 1.151 by 0.516 |
+| | `5abba74` | Cut |
+|---|---|---|
+| Links of the view | 18 and 42 | 17 and 41 |
+| Links of the ends | 30 and 76 | 27 and 75 |
+| Asks of the view | 65 and 114 | 55 and 94 |
+| Asks of the ends | 64 and 159 | 54 and 109 |
 
-So close to a wall the light falls by more than the 5% that were allowed, and it falls onto its
-trace. A part of nothing that chance rounds up to one step of the 1,023 was worth much there, and
-the mend holds that as well. 16 times in place of 64 takes 5% of the street under its trace, and
-256 leaves the lamp near the wall 21% over it.
+The ages on the cube, 377 cells of the view, the mean, nine tenths and the oldest in frames.
 
-The road after a jump has no copy and no lamp that moves. It comes next.
+| | 49 lamps, `5abba74` | Cut | 130 lamps, `5abba74` | Cut |
+|---|---|---|---|---|
+| A name shown light, by its own ray | 14.0, 22, 186 | 9.7, 18, 98 | 14.5, 22, 185 | 10.0, 19, 90 |
+| A name shown dark, by its own ray | 11.0, 21, 103 | 12.2, 26, 97 | 8.7, 19, 43 | 13.1, 31, 76 |
+| The names, by the start of the ask | 10.9, 21, 74 | 11.8, 21, 101 | 11.1, 21, 82 | 12.3, 21, 110 |
+| The rest | 10.5, 20, 43 | 9.2, 18, 29 | 10.5, 20, 27 | 9.2, 18, 39 |
 
-An engine asked whether the head 27 of the lists may pass the cap. It may. It counts the rays the
-sweeps came to, and those past the room are counted and not sent.
+The 3.3 and 8 frames I gave first came from a cube that stood still. My test named the box of a turn
+and never handed the new pose to the passes.
 
-**Item 127, the road after a jump, done.** The light of the ends is at its rest by the 6th frame,
-and no end passes its light on too early. The fault is which ways the links go. All cells of a wall
-send them in one order of the 64 parts of the half sphere, and all of them in the same frames, two a
-frame after the first 16. The light of the road comes from few bright fronts. While a cell has fewer
-than its 64 links, a front in one of the parts sent first counts up to twice what it should, in
-every cell of the wall and in every draw. The wide cell beneath had its 64 by the 6th frame and read
-0.89 to 1.05 of the trace all along, but the fine cell's own links had put it out by the 16th.
+After a change with 18 lamps the light reads at least 0.984 of one begun after it in the eighth
+frame and 0.997 in the tenth. `5abba74` reached 0.985 in the eighth only by going to 45,565 rays in
+a frame that has 16,384, which nobody had seen. It counted no ray to the lamps that come in the
+place of hidden ones. An ask that chooses its lamps anew counts three rays for each name for those,
+so a view's cell with four counts 12 and an end with two counts 6. The ten frames after the three
+changes send 19,720, 17,803 and 18,947 rays at most, and one of a walk 16,468. What is over comes
+from ends that find more lamps hidden than the mean, 22.7 rays an ask for 18 behind the doorway. The
+row holds every one of those frames under 20,480. An ask that keeps its names counts none for hidden
+lamps, since an end waited 51 frames for a lamp that moves in every frame where all asks did, and
+waits 32 so. The longest thread in the frames after a change takes 2,824 loads for 3,464.
 
-Two changes mend it. A fine cell's own links count from the 16th on, while its wide cell shows. And
-the order of the parts is turned by chance from one block of four cells to the next, with four
-shifts within the block by which nine cells that mix have all 16 parts at four links each and all 64
-at 16. The parts themselves stay, each sent once. The second came under your bar and costs nothing
-at rest, so both are in.
+The same change beside a cube that turns takes 21 to 24 frames to 0.985 with both forms. The links
+the cube woke wait for the same rays and take half of them. It is item 131's to read, with the order
+in a frame.
 
-*After a jump*, 20 draws each, by readings not committed. A part is held to the larger of its trace
-and its own light at rest.
+Shade is not equal to the bit, since its rays draw their chances in another order. Over 20 draws the
+closed rooms read 0.994, 0.975, 0.987 and 0.962 of their trace for 0.990, 0.970, 0.989 and 0.968
+before, a run's spread 0.009 to 0.015, and the yard 1.000. The README's table has the new figures.
 
-| | Before | The rule of the 16 links | Both |
-|---|---|---|---|
-| The street, the worst part in the mean of the draws | 1.64 | 1.24 | 1.05 |
-| The street, the worst part of one draw | 2.05 | 1.61 | 1.46 |
-| The room past the doorway, in the mean | 1.35 | 1.19 | 1.04 |
-| The room past the doorway, one draw | 1.61 | 1.49 | 1.67 |
-| The street off its own rest in the 9th, 12th, 15th and 18th frame | 0.114, 0.115, 0.143, 0.104 | 0.092, 0.092, 0.097, 0.095 | 0.086, 0.086, 0.086, 0.096 |
-| The street at rest, one draw's spread | 0.069 | 0.069 | 0.030 |
-| The room at rest, one draw's spread, 60 draws | 0.078 | 0.078 | 0.085 |
-
-The street is within 10% of its rest for good from the 6th frame on with either form, and from the
-21st before. The room is so from the 24th frame with all three. In the 24th frame alone the street
-is farther off with both, 0.082 for 0.063. A closed lit room stays within 1.06. The 1.67 is a draw's
-4th frame, where the cells have some eight links. 5 of 60 draws read 1.48 to 1.67 there and none
-over 1.30 before. The room's spread of 0.085 for 0.078 is within chance.
-
-*A slow walk*, 3 units a second for 120 frames and then a stand, 3 draws at 320 by 180 with 1,024
-rays a frame. A step is a block of 8 by 8 pixels that moves by over 2 of 255 from one frame to the
-next.
-
-| | Before | The rule of the 16 links | Both |
-|---|---|---|---|
-| The street, blocks of 880 that step in a frame of the walk | 16.5 | 16.3 | 16.1 |
-| The largest step of a frame, in the mean and at most | 10.1 and 29.5 | 10.2 and 29.7 | 10.0 and 29.6 |
-| The light within 4 units of the eye over its trace, at the walk's end and at rest | 0.982 and 1.022 | 1.021 and 1.022 | 1.041 and 1.026 |
-| The same off its own rest, place by place, at the walk's end | 0.081 | 0.062 | 0.058 |
-| Blocks that step from the stand to rest, all together | 2,205 | 1,387 | 416 |
-| The largest of those steps | 13.7 | 12.6 | 10.2 |
-| Frames from the stand to rest | 243 | 243 | 234 |
-
-*A dark room*, item 128. The eye walks through the doorway into the room past it and stands. 5,489
-blocks step until rest before, 4,417 with the rule and 4,170 with both, the largest step 38.6, 37.7
-and 28.4, and the light rests after 335, 335 and 339 frames. So the rule makes that better by a
-fifth and not worse. What is left are the steps from the 75th frame on, when the fine cells pass
-their 16th link and take over, 53 blocks a frame at first and 3 at the 280th. That is what the bound
-of item 128 is for.
-
-*The part that rests too bright* is the side wall of the first house, 3.2 units up and 2 units
-behind its front, 12 places in the dark gap between two houses. It rests at 1.36 of its trace before
-and 1.45 with both. The one place each of its cells sends its links from traces to 0.050 where the
-places read there trace to 0.033. No other part of the street is over 1.12, so it makes no item by
-your word. Links that leave from several of a cell's places may mend it with the grooves the engine
-finds, which is not read.
-
-The row `A_Street_The_Eye_Came_To_Is_Nowhere_Far_Brighter_Than_At_Rest` holds the brightest part of
-two draws' mean in the first 30 frames to 1.4. Ten pairs read 1.58 to 1.73 before, 1.21 to 1.28 with
-the rule alone and 1.06 to 1.23 with both.
+`An_Ask_Goes_On_While_Its_Cell_Is_Marked_Again` marks each cell with an ask under way in every frame
+beside a run with a turn's own marks. The asks take 2.8 and 2.9 frames in the mean and 14 and 12 at
+most, and 29 in the mean in a kernel that begins them anew. The row counts the rays of a thread as
+well.

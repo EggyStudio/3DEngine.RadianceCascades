@@ -5,6 +5,30 @@ under its size.
 
 ## Items done
 
+127. **A part of the picture is twice as bright some frames after a jump.** Done at `a5686d3` and
+    `5abba74`, both pushed on 2026-12-31, their runs green on every job. The brightest part of the
+    street after a jump reads 1.05 of the larger of its trace and its rest in the mean of 20 draws
+    for 1.64, the room past the doorway 1.04 for 1.35, and the most in one draw is 1.46 and 1.67.
+    Written on 2026-12-31 from item 124's first reply. After the eye jumps, the road between two
+    fronts reads 1.05 of its trace in the 6th frame, 1.11 in the 10th, 1.87 in the 15th, 1.32 in the
+    20th, 1.20 in the 30th and 1.04 in the 45th. The light of four lamps does the same, so it is
+    older than the 256. A cut of the camera shows it as a flash.
+
+    The bright squares beside a mover, a fault of their own, are mended at `a5686d3`, 9 of 20 draws
+    of the street before and none since, and in an engine's three recordings of a street by night
+    eight flashes before and none since. The reply holds the cause, the forms and the figures.
+
+    What is left is the road after a jump. All fine cells get their first links in the same few
+    frames, and the first eight go to the same 8 of 16 parts of the half sphere in every cell, so
+    the cells beside one can not even them out. The mend is that a fine cell's own links count from
+    the 16th on, its wide neighbor's light standing until then. It holds when no part of the street,
+    of the two rooms and of the room past the doorway reads over 1.25 of the larger of its trace and
+    its own light at rest in any frame after a jump, in the mean of 20 draws, when no draw reads far
+    over 1.6 of it, and when the light is no later than before. Read with it is a slow walk along a
+    street, the picture's largest step from a frame to the next with the mend and without, and
+    whether item 128's steps grow or shrink by it. One part of the street rests at 1.36 of its
+    trace, which is named in the reply.
+
 124. **The light of many lamps in the cells.** Done at `8cf27b7` and `fe4509c`, both pushed on
     2026-12-31, their runs green on every job. The bounces take 256 lamps, and a pixel has their own
     light from its cells, 0.998 of the trace over 20 draws in the street of 49 lamps, with 49 more
@@ -3051,6 +3075,125 @@ Done in `3f99457` on 2026-12-18, green in run 50369907097.
     whether that is grain or later light, and nothing is mended in the split for it.
 
 ## Replies archived
+
+**Item 127, the road after a jump, done.** The light of the ends is at its rest by the 6th frame,
+and no end passes its light on too early. The fault is which ways the links go. All cells of a wall
+send them in one order of the 64 parts of the half sphere, and all of them in the same frames, two a
+frame after the first 16. The light of the road comes from few bright fronts. While a cell has fewer
+than its 64 links, a front in one of the parts sent first counts up to twice what it should, in
+every cell of the wall and in every draw. The wide cell beneath had its 64 by the 6th frame and read
+0.89 to 1.05 of the trace all along, but the fine cell's own links had put it out by the 16th.
+
+Two changes mend it. A fine cell's own links count from the 16th on, while its wide cell shows. And
+the order of the parts is turned by chance from one block of four cells to the next, with four
+shifts within the block by which nine cells that mix have all 16 parts at four links each and all 64
+at 16. The parts themselves stay, each sent once. The second came under your bar and costs nothing
+at rest, so both are in.
+
+*After a jump*, 20 draws each, by readings not committed. A part is held to the larger of its trace
+and its own light at rest.
+
+| | Before | The rule of the 16 links | Both |
+|---|---|---|---|
+| The street, the worst part in the mean of the draws | 1.64 | 1.24 | 1.05 |
+| The street, the worst part of one draw | 2.05 | 1.61 | 1.46 |
+| The room past the doorway, in the mean | 1.35 | 1.19 | 1.04 |
+| The room past the doorway, one draw | 1.61 | 1.49 | 1.67 |
+| The street off its own rest in the 9th, 12th, 15th and 18th frame | 0.114, 0.115, 0.143, 0.104 | 0.092, 0.092, 0.097, 0.095 | 0.086, 0.086, 0.086, 0.096 |
+| The street at rest, one draw's spread | 0.069 | 0.069 | 0.030 |
+| The room at rest, one draw's spread, 60 draws | 0.078 | 0.078 | 0.085 |
+
+The street is within 10% of its rest for good from the 6th frame on with either form, and from the
+21st before. The room is so from the 24th frame with all three. In the 24th frame alone the street
+is farther off with both, 0.082 for 0.063. A closed lit room stays within 1.06. The 1.67 is a draw's
+4th frame, where the cells have some eight links. 5 of 60 draws read 1.48 to 1.67 there and none
+over 1.30 before. The room's spread of 0.085 for 0.078 is within chance.
+
+*A slow walk*, 3 units a second for 120 frames and then a stand, 3 draws at 320 by 180 with 1,024
+rays a frame. A step is a block of 8 by 8 pixels that moves by over 2 of 255 from one frame to the
+next.
+
+| | Before | The rule of the 16 links | Both |
+|---|---|---|---|
+| The street, blocks of 880 that step in a frame of the walk | 16.5 | 16.3 | 16.1 |
+| The largest step of a frame, in the mean and at most | 10.1 and 29.5 | 10.2 and 29.7 | 10.0 and 29.6 |
+| The light within 4 units of the eye over its trace, at the walk's end and at rest | 0.982 and 1.022 | 1.021 and 1.022 | 1.041 and 1.026 |
+| The same off its own rest, place by place, at the walk's end | 0.081 | 0.062 | 0.058 |
+| Blocks that step from the stand to rest, all together | 2,205 | 1,387 | 416 |
+| The largest of those steps | 13.7 | 12.6 | 10.2 |
+| Frames from the stand to rest | 243 | 243 | 234 |
+
+*A dark room*, item 128. The eye walks through the doorway into the room past it and stands. 5,489
+blocks step until rest before, 4,417 with the rule and 4,170 with both, the largest step 38.6, 37.7
+and 28.4, and the light rests after 335, 335 and 339 frames. So the rule makes that better by a
+fifth and not worse. What is left are the steps from the 75th frame on, when the fine cells pass
+their 16th link and take over, 53 blocks a frame at first and 3 at the 280th. That is what the bound
+of item 128 is for.
+
+*The part that rests too bright* is the side wall of the first house, 3.2 units up and 2 units
+behind its front, 12 places in the dark gap between two houses. It rests at 1.36 of its trace before
+and 1.45 with both. The one place each of its cells sends its links from traces to 0.050 where the
+places read there trace to 0.033. No other part of the street is over 1.12, so it makes no item by
+your word. Links that leave from several of a cell's places may mend it with the grooves the engine
+finds, which is not read.
+
+The row `A_Street_The_Eye_Came_To_Is_Nowhere_Far_Brighter_Than_At_Rest` holds the brightest part of
+two draws' mean in the first 30 frames to 1.4. Ten pairs read 1.58 to 1.73 before, 1.21 to 1.28 with
+the rule alone and 1.06 to 1.23 with both.
+
+**Item 127, the bright squares, done.** They stood with the sweeps too, in 9 of 20 draws of 200
+frames with 49 lamps and in 7 at `fe4509c`, 7 to 92 times the light at rest and up to 174 of 241
+squares at once. In the draw I stopped, one end on the cube itself goes from 5 to 5,020 in one
+frame and its links hand that on.
+
+An end keeps the part of the most a lamp may give its cell's square, times the most as it stands
+now, and the ends of far links on the cube are 64 and 128 cells wide and reach far past the face.
+When the plane of a side turns past a lamp, the most goes from 0.0002 to some 1,800 in a frame.
+A lamp carried through a doorway does the same to the wall that stands beside it. The review was
+right about the lamps drawn for the rest as well. Their sum is of the mosts at the ask, and where
+five or ten lamps stand in the plane then, each draw hands on a part of it once the side has turned.
+
+So the mend is not the one I named first, twice what a named lamp gives the places an end keeps. It
+leaves the sum as it is, 7 of 16 draws past the bound, and takes 5% of the street's light at rest.
+The most itself is held to 64 times what the lamp gives the cell's own place. What a lamp gives any
+place of a plane goes to nothing with its height over the plane, so the most does too, and the walk
+that sums, the walk that draws and the read all take the one number. It costs one short sum and no
+ray.
+
+The two rows, over 8 draws, without their bounds. The one turns a side's plane to 5 mm of a lamp, or of five, lets the
+ends ask there and turns on. The other carries a lamp through the doorway of the two rooms. A row
+holds where no end is over twice the most the lamps may give any face.
+
+| Row | The most they give a face | Brightest end before | With the mend |
+|---|---|---|---|
+| One lamp beside the cube | 32 | 4,660 to 38,400 | 7 to 31 |
+| Five lamps beside it | 159 | 20,200 to 61,400 | 20 to 48 |
+| Ten, a reading not committed | 325 | 18,300 to 59,500 | 54 to 153 |
+| A lamp carried through a doorway | 25 | 244 to 7,776 | 12 to 26 |
+
+None of 20 draws of the street with the cube shows a bright square with it but the one beside the
+cube, twice its light at rest as before.
+
+*At rest*, over the trace, each form with the same draws, by readings not committed:
+
+| Scene | Draws | Before | With the mend |
+|---|---|---|---|
+| The rooms, the doorway and the yard | 8 | 0.907 to 1.000 | the same in three digits |
+| The street of 14 lamps and 14 behind walls | 8 | 1.041 by 0.064 | 1.014 by 0.063 |
+| A room with a lamp 50 cm off its wall | 8 | 1.042 by 0.030 | the same |
+| The same with wide ends | 8 | 1.056 by 0.039 | the same |
+| A room with a lamp 10 cm off its wall | 40 | 1.240 by 0.290 | 1.029 by 0.274 |
+| The same with wide ends | 8 | 1.330 by 0.467 | 1.151 by 0.516 |
+
+So close to a wall the light falls by more than the 5% that were allowed, and it falls onto its
+trace. A part of nothing that chance rounds up to one step of the 1,023 was worth much there, and
+the mend holds that as well. 16 times in place of 64 takes 5% of the street under its trace, and
+256 leaves the lamp near the wall 21% over it.
+
+The road after a jump has no copy and no lamp that moves. It comes next.
+
+An engine asked whether the head 27 of the lists may pass the cap. It may. It counts the rays the
+sweeps came to, and those past the room are counted and not sent.
 
 **Item 123, the lamps of an ask, done.** One walk over the lamps adds up what is left to draw from
 and one more finds all of a cell's draws, where each draw took both walks of its own. Every buffer
@@ -14287,6 +14430,17 @@ The order set on 2026-10-31 for the six modules, this one holding the cascades' 
     next, then item 98, item 92, item 68 and item 91.
 
 ## Earlier wordings
+
+The head up to 2026-12-31, before the light after a jump:
+
+Reviewed up to `a5686d3`, pushed on 2026-12-31, its run green on every job. Since `fe4509c` one walk
+over the lamps finds all the draws of an ask (`4ddad4b`), the cells on copies that move and the asks
+each have a sweep of their own beside the waiting links (`3b045ec`), and the most a lamp gives a
+cell is held to 64 times what it gives the cell's own place, so no end flashes where a plane passes
+a lamp (`a5686d3`). A host changes nothing for them. The heads `lists` keeps go on to 342, in the
+room that was there. An engine takes the three together. An engine that stands before `fe4509c`
+reads the head before this one too, for `pixelLamps` and what the pixels' pass binds. The heads
+before this one stand in REVIEW-ARCHIVE.md under Earlier wordings.
 
 The bright squares of item 127 as they stood in the item before their mend:
 

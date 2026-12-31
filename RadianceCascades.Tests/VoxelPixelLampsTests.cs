@@ -166,8 +166,10 @@ public sealed class VoxelPixelLampsTests(ITestOutputHelper output)
         Assert.Equal(0, rays);
     }
 
-    // What the lamps give eight frames after a change and at rest, over what a light begun after
-    // the change shows, in the two rooms with one lamp or 18.
+    // What the lamps give eight and ten frames after a change and at rest, over what a light begun
+    // after the change shows, in the two rooms with one lamp or 18. With 18 nearly each cell asks
+    // again, some 140,000 rays of the 16,384 a frame has. An ask counts as the mean of what asks
+    // send to the lamps behind hidden ones, so a frame passes its rays by a fourth at most.
     [CpuKernelTheory]
     [InlineData("the doorway opens")]
     [InlineData("the doorway opens to 18")]
@@ -181,7 +183,8 @@ public sealed class VoxelPixelLampsTests(ITestOutputHelper output)
         var (before, after) = (opens ? shut.Value : open.Value, Of(open.Value.Scene));
         if (!opens)
             after = many ? after with { Lamps = [.. after.Lamps.Select((l, i) => i == 4 ? Great : l)] } : after with { Lamp = Moved };
-        var (soon, rested) = (new List<float>(), new List<float>());
+        var (soon, later, rested) = (new List<float>(), new List<float>(), new List<float>());
+        uint most = 0;
         foreach (var (draw, _) in Runs)
         {
             var light = Lit(Of(before.Scene), before.Filled, draw, settings: Coarse, shrink: 2, pixelLamps: true);
@@ -193,14 +196,21 @@ public sealed class VoxelPixelLampsTests(ITestOutputHelper output)
             else
                 light.Lamps[many ? 4 : 0] = many ? Great : Moved;
             float fresh = Shown(AtRest(after, open.Value.Filled, draw, pixelLamps: true)).Average();
-            for (int frame = 0; frame < 8; frame++)
-                light.Frame(changed: frame == 0);
-            soon.Add(Shown(light).Average() / fresh);
+            for (int frame = 1; frame <= 10; frame++)
+            {
+                light.Frame(changed: frame == 1);
+                most = Math.Max(most, light.Walked[(int)VoxelLightPass.Cast]);
+                if (frame is 8 or 10)
+                    (frame == 8 ? soon : later).Add(Shown(light).Average() / fresh);
+            }
             Rested(light);
             rested.Add(Shown(light).Average() / fresh);
         }
-        Holds($"{how}, in the eighth frame", soon, 0.985f, 1.015f);
+        output.WriteLine($"{how}, {most} rays in a frame at most");
+        Holds($"{how}, in the eighth frame", soon, many ? 0.975f : 0.985f, 1.015f);
+        Holds($"{how}, in the tenth frame", later, 0.985f, 1.015f);
         Holds($"{how}, at rest", rested, 0.985f, 1.015f);
+        Assert.InRange(most, 1u, 20_480u);
     }
 
     [CpuKernelFact]

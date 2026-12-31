@@ -1384,7 +1384,7 @@ of the lamps where it leaves `pixelLamps` unset.
 | Buffer | Holds | Bytes at the defaults |
 |---|---|---|
 | `cells` | Eight uints a cell, its key, its place, its state and when it was last needed | 9.4 MB |
-| `links` | A uint a link, the end it leads to and how long its ray was, and behind all of them a bit for each that waits to be sent again | 40.9 MB |
+| `links` | A uint a link, the end it leads to and how long its ray was, behind all of them a bit for each that waits to be sent again, and two uints a cell for an ask of the lamps under way | 43.3 MB |
 | `light` | What the ends send, the places they are lit at, the lamps they drew, what the pixels read and the lamps the view's cells name and drew | 7.1 MB |
 | `table` | A uint a slot, from a cell's key to its number | 4.2 MB |
 | `lists` | The counts, the free numbers, the asks and the rays of a frame | 5.6 MB |
@@ -1437,14 +1437,20 @@ its size, within which no face stops its light. A lamp much smaller than a cell 
 left out of the store, since the cell that holds it stops light all over.
 
 With `pixelLamps` a cell of the view names four lamps and draws eight of the others. In the frame it
-is made it asks each from its own place, before it sends any link, so a pixel has its lamps one frame
-after its cell is asked for. After its first sixteen links it asks the four from three more
+is made it asks each from its own place, before it sends any link, so a pixel has its lamps one
+frame after its cell is asked for. After its first sixteen links it asks the four from three more
 places of its side, and keeps for each the part of them a ray came through from, which makes a
 shadow's edge as wide as a cell. A pixel works out the first two of each cell it reads at its own
 place, so close to a lamp the light changes from pixel to pixel, and takes the others by what they
 give the cell. All of it is worked out anew in each frame from the lamps as they stand, so a lamp
 that goes off is gone in the same frame and sends no ray. A thing much thinner than a cell casts no
 shadow of its own.
+
+A device runs threads side by side for as long as the longest of them takes, so what a cell asks of
+the lamps goes over some frames. While copies go on a frame sends one part of an ask, four rays for
+each of three names and three to the places beside the cell's own at most, or eight rays to the
+draws. In every other frame it sends up to three such parts. A cell that chooses its lamps anew
+shows the ones it had until all of its ask is through.
 
 `VoxelPixelLight` names the two lamps that give the pixel the most, each with the part of it that is
 not hidden, for what a surface mirrors of them, and 256 where there is none.
@@ -1518,13 +1524,14 @@ cells the thing comes into. While copies go on and nothing else changes, what wa
 `MovingRays` a frame at most, 4,096 by default. Half of them at most go to the cells of the copies,
 all of whose links each turn sends again, and half of what is left to the cells that ask for a light
 again whose way crosses the box. Each has more where the others leave it, and each goes round its
-cells, so a cell waits for one round at most. The links of all other cells have the rest, those of
-the cells the picture shows first, among them the cells that wait for the most, and the ends' links
-last. What earlier turns left waiting there goes before what a turn adds. Eight frames after the
-last turn what waits takes a frame's usual share. A copy that comes or goes counts as a change of
-the store and sends all rays for `JumpFrames`. Past eight the boxes of a turn are joined, and a box
-joined from several copies has every link sent again that crosses it, so many copies that move far
-apart take more rays.
+cells, so a cell waits for one round at most. An ask under way sends its next part in each frame and
+goes on where it was when a turn marks its cell again. The links of all other cells have the rest,
+those of the cells the picture shows first, among them the cells that wait for the most, and the
+ends' links last. What earlier turns left waiting there goes before what a turn adds. Eight frames
+after the last turn what waits takes a frame's usual share. A copy that comes or goes counts as a
+change of the store and sends all rays for `JumpFrames`. Past eight the boxes of a turn are joined,
+and a box joined from several copies has every link sent again that crosses it, so many copies that
+move far apart take more rays.
 
 The light on a copy and about it follows by some frames, and the direct light of an engine takes no
 part in it. By readings not committed, in a closed room with a picture of 80 by 45 pixels and
@@ -1549,12 +1556,12 @@ run's spread is the standard deviation of the whole picture from run to run.
 
 | Scene | Runs | All of the picture | A run's spread | Its parts | After 15 frames |
 |---|---|---|---|---|---|
-| A closed room that gives back 0.5 | 20 | 0.990 | 0.007 | 0.959 to 1.026 | 0.983 |
-| A closed room that gives back 0.8 | 20 | 0.970 | 0.009 | 0.952 to 0.985 | 0.958 |
-| The first with a normal map of waves | 20 | 0.989 | 0.013 | 0.951 to 1.028 | 0.987 |
-| The second with a normal map of waves | 20 | 0.968 | 0.018 | 0.951 to 0.985 | 0.955 |
+| A closed room that gives back 0.5 | 20 | 0.994 | 0.009 | 0.964 to 1.031 | 0.994 |
+| A closed room that gives back 0.8 | 20 | 0.975 | 0.012 | 0.955 to 0.992 | 0.966 |
+| The first with a normal map of waves | 20 | 0.987 | 0.009 | 0.951 to 1.029 | 0.986 |
+| The second with a normal map of waves | 20 | 0.962 | 0.015 | 0.943 to 0.980 | 0.955 |
 | A room lit through a doorway alone | 40 | 0.907 | 0.071 | 0.844 to 0.959 | 0.966 |
-| A yard under an even sky | 20 | 1.000 | 0.000 | 0.995 to 1.002 | 1.000 |
+| A yard under an even sky | 20 | 1.000 | 0.000 | 0.994 to 1.001 | 1.000 |
 
 The room behind the doorway is the hardest of them, since few of its rays find the lit room. One run
 of it reads 0.80 to 1.11 and its parts 0.69 to 1.33. Fifteen frames after a lamp goes off a room

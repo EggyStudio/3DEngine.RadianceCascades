@@ -94,7 +94,8 @@ public sealed record VoxelLightShape
     public IReadOnlyDictionary<string, long> Bytes => new Dictionary<string, long>
     {
         ["cells"] = 4L * CellUints * (ViewCells + EndCells),
-        ["links"] = 4L * (ViewLinks + ViewMarks) * ViewCells + 4L * (EndLinks + EndMarks) * EndCells,
+        ["links"] = 4L * (ViewLinks + ViewMarks) * ViewCells + 4L * (EndLinks + EndMarks) * EndCells
+            + 4L * AskedUints * (ViewCells + EndCells),
         ["light"] = 4L * (5L * EndCells + 8L * ViewCells),
         ["table"] = 4L * TableSlots,
         ["lists"] = 4L * (ListHeads + ViewCells + EndCells + (1L + ShareUints) * Rays + (long)AskUints * Asks + SeenSlots + StampSlots + Math.Max(ViewCells, EndCells)),
@@ -164,6 +165,7 @@ public sealed record VoxelLightShape
 
     private const int ViewMarks = 4;
     private const int EndMarks = 2;
+    private const int AskedUints = 2;
     private const int ListHeads = 352;
     private const int AskUints = 9;
     private const int ShareUints = 5;
@@ -222,5 +224,9 @@ public sealed record VoxelLightSettings
     /// The most rays a frame sends again while copies go on and nothing else changes, 4,096 by
     /// default. More of them have the light about a copy follow it sooner.
     /// </summary>
+    /// <remarks>
+    /// Past a fourth of <see cref="VoxelLightShape.Rays"/> more of them have no effect, since that
+    /// is all a frame sends but after a jump.
+    /// </remarks>
     public int MovingRays { get; init; } = 4_096;
 }

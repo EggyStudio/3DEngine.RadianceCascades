@@ -309,6 +309,10 @@ static const uint WaitsList = 1u << 8;
 static const uint WaitsEmpty = 1u << 9;
 static const uint WaitsLacks = 10u;
 
+// The 8 bits above these say what is left of the ask an end is at.
+static const uint EndAsksAt = 16u;
+static const uint EndAsks = 255u << EndAsksAt;
+
 // What a view's cell waits for has the bits of an end's, two more for its third and fourth lamp and
 // one for the places beside its own. In the place of the sun's stands one that says that it has
 // asked no lamp yet.
@@ -318,9 +322,14 @@ static const uint WaitsFourth = 64u;
 static const uint WaitsPlaces = 128u;
 static const uint WaitsAgain = 126u;
 
-// A ray of a frame that asks the lights for a cell, with what the cell waits for in the low 8 bits.
-// The others hold a cell and in the low 6 bits the number of its link.
-static const uint RayAsks = 1u << 31;
+// An ask goes over some frames, one part of it in each, and what a cell waits for meanwhile stands
+// apart from what is left of the ask. While an ask says so in the bit of a cell's first ask, it has
+// yet to look which places beside the cell's own are in sight.
+static const uint AsksSights = WaitsNew;
+
+// A frame's rays stand in a list, its links first, each a cell with the number of the link in the
+// low 6 bits, and from the end of the list on back the asks of the lights, each a cell with what is
+// left to ask in the low 8.
 
 // The first uints of the lists, one a count.
 static const uint ListAsked = 0u;       // the asks of the pixels
@@ -350,6 +359,8 @@ static const uint ListEndOnes = 25u;    // the ends whose links are read
 static const uint ListJump = 26u;       // the frames left that send all the rays
 static const uint ListSwept = 27u;      // the rays the sweeps came to in this frame
 static const uint ListSweptMost = 28u;  // and the most there is room for
+static const uint ListLinks = 29u;      // the links of them, which stand first in their list
+static const uint ListAskers = 30u;     // and the asks, which stand last
 static const uint ListSteps = 32u;      // the links wanted at each step of the order
 static const uint StepCount = 144u;
 static const uint ListServed = 177u;    // which list of what waits is served
@@ -384,6 +395,9 @@ static const uint AskEnd = 0u;
 static const uint AskWide = 1u;
 static const uint AskFine = 2u;
 static const uint AskNone = 3u;
+
+// Beside no ask, that a cell's ask of the lights is through and nothing waits behind it.
+static const uint AskThrough = 1u << 21;
 
 // An ask's uints, its place, its face's way with the level and the kind, a link and its length with
 // the color met, what the ask found, a cell, a slot of its own or the ask whose slot it shares,
@@ -473,6 +487,16 @@ uint marksAt(VoxelLightShape shape, uint cell)
     return cell < shape.view ? first + ViewMarks * cell : first + ViewMarks * shape.view + EndMarks * (cell - shape.view);
 }
 uint waitsAt(VoxelLightShape shape, uint cell) { return marksAt(shape, cell) + 1u; }
+
+// What a cell's ask holds while it chooses anew, two uints behind all marks, the names with what
+// the rays found of them so far. The cell shows its last ones until all of the new are asked. A
+// view's cell has in the second the code of the least and in the high 8 bits what is left to ask.
+static const uint AskedUints = 2u;
+uint askedAt(VoxelLightShape shape, uint cell) { return marksAt(shape, shape.view + shape.ends) + AskedUints * cell; }
+uint leftToAsk<K : IVoxelReads>(VoxelLightShape shape, K links, uint cell)
+{
+    return cell < shape.view ? links.load(askedAt(shape, cell) + 1u) >> 24 : links.load(waitsAt(shape, cell)) >> EndAsksAt & 255u;
+}
 uint2 marksOf<K : IVoxelReads>(VoxelLightShape shape, K links, uint cell, uint list)
 {
     uint at = marksAt(shape, cell);
@@ -870,6 +894,8 @@ public void turnVoxelLight<I : IVoxelAtomics>(VoxelLightShape shape, VoxelLightF
         lists.store(ListAsked, 0u);
         lists.store(ListShares, 0u);
         lists.store(ListRays, 0u);
+        lists.store(ListLinks, 0u);
+        lists.store(ListAskers, 0u);
         // An eye that jumps asks for more cells at once than one that walks. The frames after the
         // jump send all the rays there is room for, so a room it comes to is lit in a few frames.
         uint jump = round > frame.jumpAsks ? frame.jumpFrames : max(lists.load(ListJump), 1u) - 1u;
@@ -915,7 +941,8 @@ public void turnVoxelLight<I : IVoxelAtomics>(VoxelLightShape shape, VoxelLightF
         lists.store(ListHalf, 1u);
         return;
     }
-    uint rays = lists.load(ListRays);
+    uint rays = lists.load(ListLinks) + lists.load(ListAskers);
+    lists.store(ListRays, rays);
     lists.store(ListRound, rays);
     // The mirrored way of every cell turns with the eye's place, and the sky's share along it is
     // summed anew.
@@ -967,7 +994,11 @@ public void claimVoxelLights<L : IVoxelPlaces, R : IVoxelRays, C : IVoxelReads, 
     uint i = shuffled(thread, round), at = asksAt(shape) + AskUints * i, w = lists.load(at + AskWay), kind = kindOfAsk(w);
     lists.store(at + AskGot, 0u);
     if (kind == AskNone)
+    {
+        if ((w & AskThrough) != 0u)
+            lists.add(ListWaits, ~0u);
         return;
+    }
     uint2 key = askedKey(levels, lists, at);
     Spot mine = askedSpot(levels, lists, at);
     // The copy a pixel of the frame before showed may be gone.
@@ -1293,31 +1324,64 @@ static const uint AskStep = 8u;
 uint nameWaits(uint k) { return k < 2u ? WaitsFirst << k : WaitsThird << (k - 2u); }
 uint allNames(uint many) { return many > 2u ? WaitsFirst | WaitsSecond | WaitsThird | WaitsFourth : WaitsFirst | WaitsSecond; }
 
-// How many rays a cell that asks the lights counts as. An end sends one a place for the sun, each
-// lamp and the draw. A view's cell sends as many for a lamp and the draw, one for each lamp and
-// draw where it asks for the first time, and three to the places beside its own, from which it then
-// asks each lamp it did not ask from all. The rays to lamps it gives up on the way, 32 at most,
-// count as 12, above their mean among the cells of a street with as many lamps behind its walls.
+// What an ask starts with for what a cell waits for. One from the places beside a cell's own asks
+// all lamps from there, and those it asks from all places besides, for which it chooses anew.
+uint asksOf(bool view, uint waits)
+{
+    if (!view || (waits & WaitsPlaces) == 0u)
+        return waits;
+    return waits | AsksSights | allNames(ViewNames) | ((waits & allNames(ViewNames)) != 0u ? WaitsAnew | WaitsRest : 0u);
+}
+
+// How many of its names an ask goes to in one part. While copies go on asks come in every frame.
+uint namesOfPart<I : IVoxelReads>(I lists) { return lists.load(ListMoving) != 0u ? 3u : ViewNames; }
+
+// The rays of an ask's next part. It asks up to so many of the names from four places each, and
+// once no name is left the sun and the draws, or all a view's cell's draws. The first part of an
+// ask from the places beside a cell's own looks for them too.
+uint partCost(bool view, uint asks, uint most)
+{
+    if (view && (asks & (WaitsNew | WaitsPlaces)) == WaitsNew)
+        return 2u * EndPlaces;
+    uint names = countbits(asks & allNames(ViewNames));
+    if (names != 0u)
+        return min(names, most) * EndPlaces;
+    uint rest = (asks & WaitsRest) != 0u ? 1u : 0u;
+    return EndPlaces * (view ? (asks & WaitsPlaces) != 0u ? 1u + rest : 2u * rest : rest + (asks & WaitsSun));
+}
+
+// And those of all its parts but for the lamps it gives up on the way.
 uint askCost(bool view, uint asks)
 {
-    if (view && (asks & WaitsNew) != 0u)
-        return 2u * EndPlaces;
-    uint names = countbits(asks & allNames(4u)), beside = view && (asks & WaitsPlaces) != 0u ? 3u * (5u - names) : 0u;
-    uint draws = view && (asks & (WaitsRest | WaitsPlaces)) != 0u ? ViewDraws - EndPlaces : 0u;
-    uint givenUp = view && (asks & (WaitsPlaces | allNames(4u))) != 0u ? 12u : 0u;
-    return EndPlaces * countbits(asks & (WaitsRest | allNames(4u) | (view ? 0u : WaitsSun))) + beside + draws + givenUp;
+    uint names = asks & allNames(ViewNames);
+    return EndPlaces * countbits(names) + partCost(view, asks & ~names, 0u);
+}
+
+// The rays an ask sends in a frame, one part of it while copies go on. Else it is all of it, and
+// for each name three rays more to the lamps that come in the place of hidden ones, near what the
+// asks of a frame send in the mean. One that keeps its names finds few of them hidden, and where no
+// lamp is left without a name none comes.
+uint frameCost<I : IVoxelReads>(VoxelLightFrame frame, I lists, bool view, uint asks)
+{
+    if (lists.load(ListMoving) != 0u)
+        return partCost(view, asks, namesOfPart(lists));
+    uint names = countbits(asks & allNames(ViewNames));
+    bool others = (asks & (WaitsAnew | WaitsPlaces)) != 0u && frame.lamps > names;
+    return askCost(view, asks) + (others ? 3u * names : 0u);
 }
 
 // What a view's cell asks of the lamps before all else, a ray from its own place to each it names
 // and to each draw, so that it shows them in the frame it is made in, and after its first links the
 // lamps from the places beside its own. A wide cell asks before the fine ones, which show its lamps
 // until they have asked theirs, and for that its own place is enough.
-uint asksFirst(VoxelLightFrame frame, uint kind, uint held)
+uint asksFirst<K : IVoxelReads>(VoxelLightShape shape, VoxelLightFrame frame, K links, uint cell, uint kind, uint held)
 {
     uint waits = held >> ViewWaitsAt & 255u;
     if (!frame.pixelLamps || frame.lamps == 0u)
         return 0u;
-    return (waits & WaitsNew) != 0u ? WaitsNew : waits == WaitsPlaces && kind == KindFine ? WaitsPlaces : 0u;
+    if ((waits & WaitsNew) != 0u)
+        return WaitsNew;
+    return waits == WaitsPlaces && kind == KindFine && leftToAsk(shape, links, cell) == 0u ? asksOf(true, WaitsPlaces) : 0u;
 }
 uint firstStep(uint kind, uint asks) { return asks != WaitsNew ? 96u : kind == KindWide ? 0u : 8u; }
 
@@ -1327,21 +1391,23 @@ uint drawsOf(uint held) { return (held >> ViewWaitsAt & WaitsPlaces) != 0u ? End
 // Whether a view's cell waits to ask lamps again it asked before.
 bool waitsAgain(uint held) { return (held >> ViewWaitsAt & WaitsAgain) != 0u; }
 
-// What a cell waits for of the list that is served, 0 for an end that no link has found lately,
-// which is let go soon, and for a view's cell no pixel reads.
+// What is left of a cell's ask, or what it waits for of the list that is served, 0 for an end that
+// no link has found lately, which is let go soon, and for a view's cell no pixel reads.
 uint asksAgain<C : IVoxelReads, K : IVoxelReads, I : IVoxelReads>(VoxelLightShape shape, VoxelLightFrame frame, C cells, K links, I lists, uint cell, uint state, uint kind)
 {
     bool list = lists.load(ListServed) != 0u, both = lists.load(ListMoving) != 0u;
+    uint left = leftToAsk(shape, links, cell);
     if (cell < shape.view)
     {
         uint held = cells.load(CellUints * cell + CellWide);
-        return kind != KindRests && frame.pixelLamps && waitsAgain(held) && (both || ((held & ViewList) != 0u) == list) ? held >> ViewWaitsAt & 255u : 0u;
+        if (kind == KindRests || !frame.pixelLamps || left != 0u)
+            return kind == KindRests || !frame.pixelLamps ? 0u : left;
+        return waitsAgain(held) && (both || ((held & ViewList) != 0u) == list) ? asksOf(true, held >> ViewWaitsAt & 255u) : 0u;
     }
-    if ((state & StateAlive) == 0u)
+    if ((state & StateAlive) == 0u || cells.load(CellUints * cell + CellLife) >> 8 > 0xFFFFFFu - epochOf(frame) + 1u)
         return 0u;
     uint waits = links.load(waitsAt(shape, cell));
-    bool served = both || ((waits & WaitsList) != 0u) == list;
-    return served && cells.load(CellUints * cell + CellLife) >> 8 <= 0xFFFFFFu - epochOf(frame) + 1u ? waits & WaitsFor : 0u;
+    return left != 0u ? left : both || ((waits & WaitsList) != 0u) == list ? waits & WaitsFor : 0u;
 }
 
 // While copies go on two sweeps share the rays with the links of all other cells. One goes over the
@@ -1377,9 +1443,9 @@ public void wantVoxelLinks<C : IVoxelReads, K : IVoxelReads, I : IVoxelAtomics>(
         return;
     uint state = cells.load(CellUints * cell + CellState), kind = kindOfCell(shape, frame, cells, cell, state), sent = sentOf(state);
     wantsLinks(lists, ListSteps, kind, sent, cell < shape.view ? ViewLinks : EndLinks);
-    uint first = cell < shape.view && kind != KindRests ? asksFirst(frame, kind, cells.load(CellUints * cell + CellWide)) : 0u;
+    uint first = cell < shape.view && kind != KindRests ? asksFirst(shape, frame, links, cell, kind, cells.load(CellUints * cell + CellWide)) : 0u;
     if (first != 0u)
-        wantsAsk(lists, ListSteps + firstStep(kind, first), askCost(true, first));
+        wantsAsk(lists, ListSteps + firstStep(kind, first), frameCost(frame, lists, true, first));
     if (lists.load(ListWaits) == 0u)
         return;
     uint list = lists.load(ListServed), again = kind == KindRests ? 0u : countOf(marksOf(shape, links, cell, list));
@@ -1393,6 +1459,7 @@ public void wantVoxelLinks<C : IVoxelReads, K : IVoxelReads, I : IVoxelAtomics>(
     uint asks = asksAgain(shape, frame, cells, links, lists, cell, state, kind);
     if (asks != 0u)
     {
+        // A sweep counts all that is left of an ask, since it goes on in the frames after.
         uint cost = askCost(cell < shape.view, asks);
         if (lists.load(ListMoving) == 0u)
             wantsAsk(lists, ListAgain + AskStep, cost);
@@ -1450,6 +1517,14 @@ public void cutVoxelLinks<I : IVoxelWrites>(VoxelLightShape shape, I lists)
     lists.store(ListLeft, cut.y);
 }
 
+// Sends the next part of a cell's ask, a ray's place in the list for all of it.
+void sendsAsk<K : IVoxelWrites, I : IVoxelAtomics>(VoxelLightShape shape, K links, I lists, uint cell, uint asks, bool starts)
+{
+    lists.store(raysAt(shape) + shape.rays - 1u - lists.add(ListAskers, 1u), cell << 8 | asks);
+    for (uint k = 0u; k < AskedUints && starts; k++)
+        links.store(askedAt(shape, cell) + k, 0u);
+}
+
 // Sends the links of a cell that wait in the served list as far as its step goes, and what it asks
 // the lights again for. While copies go on the asks go as their sweep comes by, and so does all a
 // cell on a copy waits for. Whether it sent any.
@@ -1460,15 +1535,16 @@ bool sendsAgain<C : IVoxelWrites, K : IVoxelWrites, I : IVoxelAtomics>(VoxelLigh
     uint2 marks = kind == KindRests ? uint2(0u) : marksOf(shape, links, cell, list);
     if (along && kind != KindRests)
         marks |= marksOf(shape, links, cell, 1u - list);
-    uint all = countOf(marks), asks = asksAgain(shape, frame, cells, links, lists, cell, state, kind), cost = asks != 0u ? askCost(cell < shape.view, asks) : 0u, to = 0u;
-    bool comes = false;
-    if (moving && (along || asks != 0u) && sweeps(lists, along ? ListAlong : ListAsking, cell))
+    uint all = countOf(marks), asks = asksAgain(shape, frame, cells, links, lists, cell, state, kind), cost = asks != 0u ? frameCost(frame, lists, cell < shape.view, asks) : 0u, to = 0u;
+    bool starts = asks != 0u && leftToAsk(shape, links, cell) == 0u, comes = false, turn = moving && sweeps(lists, along ? ListAlong : ListAsking, cell);
+    // An ask that has started sends a part in every frame.
+    if (moving && (turn && along || asks != 0u && (turn || !starts)))
     {
-        uint takes = cost + (along ? all : 0u);
+        uint takes = cost + (along && turn ? all : 0u);
         comes = takes != 0u && lists.add(ListSwept, takes) + takes <= lists.load(ListSweptMost);
     }
     if (along)
-        to = comes ? all : 0u;
+        to = comes && turn ? all : 0u;
     else
     {
         uint next = StepCount > step ? againBy(moving, kind, all, step + 1u) : 0u;
@@ -1478,7 +1554,7 @@ bool sendsAgain<C : IVoxelWrites, K : IVoxelWrites, I : IVoxelAtomics>(VoxelLigh
     }
     if (to != 0u)
     {
-        uint at = raysAt(shape) + lists.add(ListRays, to);
+        uint at = raysAt(shape) + lists.add(ListLinks, to);
         for (uint i = 0u; i < to; i++)
         {
             uint k = marks.x != 0u ? firstbitlow(marks.x) : 32u + firstbitlow(marks.y);
@@ -1492,18 +1568,20 @@ bool sendsAgain<C : IVoxelWrites, K : IVoxelWrites, I : IVoxelAtomics>(VoxelLigh
         if (along)
             setMarks(shape, links, cell, 1u - list, marks);
     }
+    bool asked = false;
     if (asks != 0u && (moving ? comes : step > AskStep || step == AskStep && lists.add(ListAgainGot, cost) + cost <= left))
     {
-        lists.store(raysAt(shape) + lists.add(ListRays, 1u), RayAsks | cell << 8 | asks);
-        if (cell < shape.view)
-            cells.store(CellUints * cell + CellWide, cells.load(CellUints * cell + CellWide) & ~(255u << ViewWaitsAt | ViewList));
-        else
+        sendsAsk(shape, links, lists, cell, asks, starts);
+        // The pixels take half of a cell's draws while it waits for the places beside its own.
+        if (starts && cell < shape.view)
+            cells.store(CellUints * cell + CellWide, cells.load(CellUints * cell + CellWide) & ~(WaitsAgain << ViewWaitsAt | ViewList));
+        else if (starts)
             links.store(waitsAt(shape, cell), links.load(waitsAt(shape, cell)) & WaitsSun << WaitsLacks);
-        to++;
+        asked = true;
     }
     if (to != 0u)
         lists.add(ListWaits, 0u - to);
-    return to != 0u;
+    return to != 0u || asked;
 }
 
 // Writes the rays each cell sends up to that step, a thread a cell of the pool. A link that is sent
@@ -1517,14 +1595,17 @@ public void sendVoxelLinks<C : IVoxelWrites, K : IVoxelWrites, I : IVoxelAtomics
     if (kind == KindRests && !waits)
         return;
     uint step = lists.load(ListCut), to = linksBy(kind, step), next = StepCount > step ? linksBy(kind, step + 1u) : to;
-    uint held = cells.load(CellUints * cell + CellWide), first = cell < shape.view && kind != KindRests ? asksFirst(frame, kind, held) : 0u;
+    uint held = cells.load(CellUints * cell + CellWide), first = cell < shape.view && kind != KindRests ? asksFirst(shape, frame, links, cell, kind, held) : 0u;
     if (first != 0u)
     {
-        uint askAt = firstStep(kind, first), cost = askCost(true, first);
+        uint askAt = firstStep(kind, first), cost = frameCost(frame, lists, true, first);
         if (step > askAt || step == askAt && lists.add(ListGot, cost) + cost <= lists.load(ListLeft))
         {
-            lists.store(raysAt(shape) + lists.add(ListRays, 1u), RayAsks | cell << 8 | first);
-            cells.store(CellUints * cell + CellWide, held & ~(255u << ViewWaitsAt) | (first == WaitsNew ? WaitsPlaces << ViewWaitsAt : 0u));
+            sendsAsk(shape, links, lists, cell, first, true);
+            if (first == WaitsNew)
+                cells.store(CellUints * cell + CellWide, held & ~(255u << ViewWaitsAt) | WaitsPlaces << ViewWaitsAt);
+            else
+                lists.add(ListWaits, 1u);
         }
     }
     if (next > to && sent <= to && lists.add(ListGot, 1u) < lists.load(ListLeft))
@@ -1532,7 +1613,7 @@ public void sendVoxelLinks<C : IVoxelWrites, K : IVoxelWrites, I : IVoxelAtomics
     uint more = max(to, sent) - sent;
     if (more != 0u)
     {
-        uint at = raysAt(shape) + lists.add(ListRays, more), link = linkAt(shape, cell);
+        uint at = raysAt(shape) + lists.add(ListLinks, more), link = linkAt(shape, cell);
         for (uint k = sent; k < to; k++)
         {
             lists.store(at + k - sent, cell << 6 | k);
@@ -1735,22 +1816,41 @@ float evenAcross(uint2 key, uint draw)
 }
 float drawAcross(uint2 key, uint draw, uint k) { return frac((evenAcross(key, draw) + float(k & 3u) + float(k >> 2) * 0.5) * 0.25); }
 
-// How much of the most it may give an end's side a lamp gives a place on it, 0 where a ray to the
-// lamp meets a face that is not its own.
-uint lampReaches<R : IVoxelRays>(VoxelLightFrame frame, R rays, VoxelLamp lamp, Spot s, float3 p, uint seed, uint ray)
+// A ray to a lamp or to the sun from a place on a face, how far it goes and what the lamp gives the
+// place as a part of the most it may give the cell's side, below 0 where it gives nothing.
+static const uint SunRay = 257u;
+struct ToLight
 {
+    float3 way;
+    float far;
+    float part;
+};
+ToLight toLight<P : IVoxelLamps>(VoxelLightFrame frame, P lamps, uint light, Spot s, float3 p)
+{
+    ToLight to;
+    to.way = frame.sunWay;
+    to.far = 4000.0;
+    to.part = -1.0;
+    if (light == SunRay)
+        to.part = frame.sun && dot(s.way, frame.sunWay) > 0.0 ? 1.0 : -1.0;
+    if (light >= NoLamp)
+        return to;
+    VoxelLamp lamp = lamps.lampAt(light);
     float whole = lampMost(s, lamp.place), here = lampAt(p, s.way, lamp.place);
     if (!lamp.stands || whole <= 0.0 || here <= 0.0)
-        return 0u;
+        return to;
     float3 d = lamp.place - p;
-    float t = length(d), to = t - lamp.size - 1e-3;
-    if (to > 0.0 && rays.met(p, d / t, to, s.way, seed + ray).kind != VoxelMissed)
-        return 0u;
-    return min(uint(min(here / whole, 2.0) * PartOf + voxelChance(voxelMix(seed ^ frame.number * 0x9E3779B9u))), 1023u);
+    float t = length(d);
+    to.way = d / t;
+    to.far = t - lamp.size - 1e-3;
+    to.part = here / whole;
+    return to;
 }
-bool sunReaches<R : IVoxelRays>(VoxelLightFrame frame, R rays, Spot s, float3 p, uint seed)
+
+// That part as a cell sums it where the ray meets no face but its own.
+uint partCode(VoxelLightFrame frame, float part, uint seed)
 {
-    return frame.sun && dot(s.way, frame.sunWay) > 0.0 && rays.met(p, frame.sunWay, 4000.0, s.way, seed).kind == VoxelMissed;
+    return min(uint(min(part, 2.0) * PartOf + voxelChance(voxelMix(seed ^ frame.number * 0x9E3779B9u))), 1023u);
 }
 
 // A color in 6 bits a part, rounded by chance, and as an end sums it.
@@ -1815,29 +1915,39 @@ public void shadeVoxelEnds<L : IVoxelPlaces, R : IVoxelRays, P : IVoxelLamps, C 
     Spot s = spotOf(levels, cells, n);
     float3 own = askedPlace(lists, at), p = placeOut(s.space, own) + s.way * 0.001;
     uint2 key = keyAt(cells, n);
-    uint sunny = sunReaches(frame, rays, s, p, thread) ? 1u : 0u;
-    uint places = cells.add(c + CellMet, 1u << 18 | sunny << 25) >> 18 & 127u, names = cells.load(c + CellNames);
+    uint places = cells.add(c + CellMet, 1u << 18) >> 18 & 127u, names = cells.load(c + CellNames);
     if (names == 0u)
     {
         names = namesOfEnd(chosenOf(frame, lamps, s, EndNames, voxelChance(voxelMix(key.x ^ key.y * 0x9E3779B9u ^ frame.draw))));
         cells.store(c + CellNames, names);
     }
     Named named = namedByEnd(names);
+    uint first = nameOf(names, 0u), second = nameOf(names, 1u);
+    // The sun, the lamps the end names and the one drawn. One that does not reach the place has the
+    // first lamp's name, which is never drawn.
+    uint4 to = uint4(SunRay, NoLamp, NoLamp, NoLamp), got = uint4(0u);
     if (named.left > CodeNone)
     {
-        uint first = nameOf(names, 0u), second = nameOf(names, 1u);
-        uint sums = lampReaches(frame, rays, lamps.lampAt(first), s, p, thread, 0u);
-        if (second != first)
-            sums |= lampReaches(frame, rays, lamps.lampAt(second), s, p, thread, 1u) << 16;
-        if (sums != 0u)
-            cells.add(c + CellLamps, sums);
+        to.y = first;
+        to.z = second != first ? second : NoLamp;
         if (places < EndPlaces)
-        {
-            // One that does not reach the place has the first lamp's name, which is never drawn.
-            uint drawn = drawnFrom(frame, lamps, s, named, restOf(frame, lamps, s, named), float4(drawAt(key, frame.draw, places)), float4(0.0)).low.x;
-            bool got = drawn != NoLamp && lampReaches(frame, rays, lamps.lampAt(drawn), s, p, thread, 2u) != 0u;
-            light.add(restAt(shape) + e, (got ? drawn : first) << (8u * places));
-        }
+            to.w = drawnFrom(frame, lamps, s, named, restOf(frame, lamps, s, named), float4(drawAt(key, frame.draw, places)), float4(0.0)).low.x;
+    }
+    for (uint i = 0u; i < 4u; i++)
+    {
+        ToLight ray = toLight(frame, lamps, to[i], s, p);
+        uint seed = thread + max(i, 1u) - 1u;
+        if (ray.part >= 0.0 && (ray.far <= 0.0 || rays.met(p, ray.way, ray.far, s.way, seed).kind == VoxelMissed))
+            got[i] = i == 0u ? 1u : partCode(frame, ray.part, thread);
+    }
+    if (got.x != 0u)
+        cells.add(c + CellMet, 1u << 25);
+    if (named.left > CodeNone)
+    {
+        if ((got.y | got.z) != 0u)
+            cells.add(c + CellLamps, got.y | got.z << 16);
+        if (places < EndPlaces)
+            light.add(restAt(shape) + e, (got.w != 0u ? to.w : first) << (8u * places));
         // With its last place an end that no ray came to from a lamp it names asks for another.
         if (places == EndPlaces - 1u && named.left > CodeZero)
         {
@@ -1845,7 +1955,7 @@ public void shadeVoxelEnds<L : IVoxelPlaces, R : IVoxelRays, P : IVoxelLamps, C 
             asks |= second != first && held >> 16 == 0u ? WaitsSecond : 0u;
             if (asks != 0u)
             {
-                bool waits = (links.load(waitsAt(shape, n)) & WaitsFor) != 0u;
+                bool waits = (links.load(waitsAt(shape, n)) & (WaitsFor | EndAsks)) != 0u;
                 links.join(waitsAt(shape, n), asks | WaitsRest | (!waits && lists.load(ListNext) != 0u ? WaitsList : 0u));
                 if (!waits)
                     lists.add(ListWaits, 1u);
@@ -1862,217 +1972,462 @@ public void shadeVoxelEnds<L : IVoxelPlaces, R : IVoxelRays, P : IVoxelLamps, C 
     uint kept = places < EndPlaces ? places : uint(voxelChance(voxelMix(lists.load(at) ^ places * 0x9E3779B9u)) * float(places + 1u));
     if (kept >= EndPlaces)
         return;
-    uint code = placeCode(s, own), to = placesAt(shape) + e, held = light.load(to);
+    uint code = placeCode(s, own), keptAt = placesAt(shape) + e, held = light.load(keptAt);
     for (uint tries = 0u; tries < 8u && (held >> (8u * kept) & 255u) != code; tries++)
     {
-        light.swap(to, held, held & ~(255u << (8u * kept)) | code << (8u * kept));
-        held = light.load(to);
+        light.swap(keptAt, held, held & ~(255u << (8u * kept)) | code << (8u * kept));
+        held = light.load(keptAt);
     }
 }
 
-// The lamps a cell gives up at most each time it asks.
+// The lamps a cell gives up at most when it chooses anew.
 static const uint MostGivenUp = 8u;
+
+// The parts of an ask a frame sends while no copy goes on. A light that changes then has all its
+// asks in one frame, and more parts at once have the picture follow it sooner.
+static const uint PartsAtOnce = 3u;
 
 // The parts a view's cell keeps of its places are counted in, which halves, thirds and fourths are
 // whole numbers of.
 static const uint PartsOfPlaces = 12u;
 
-// Asks the lights for a cell and replaces what it held of each by what the rays find. A lamp no ray
-// comes through from is given up for the one that may give the most of those below it, and the draw
-// is then made anew from what is left.
+// The names a cell holds with what the rays found of each, from the two uints it keeps them in and
+// back.
+Named namedIn(bool view, uint names, uint held) { return view ? namedByView(names, held) : namedByEnd(names); }
+uint4 sumsIn(bool view, uint held)
+{
+    return view ? uint4(held, held >> 4, held >> 8, held >> 12) & 15u : uint4(held & 0xFFFFu, held >> 16, 0u, 0u);
+}
+uint2 namesOut(bool view, Named n, uint4 sum)
+{
+    if (!view)
+        return uint2(namesOfEnd(n), sum.x | sum.y << 16);
+    return uint2(n.lamps, sum.x | sum.y << 4 | sum.z << 8 | sum.w << 12 | n.least << 16 | n.left << 24);
+}
+
+// A part of an ask as one frame sends it, with what is left of the ask before it. It asks some of
+// the names from four places each, or once none is left the lights of eight more rays, four to the
+// sun or all to draws. A first ask has a ray for each name there and one for each draw.
+struct AskPart
+{
+    bool view;
+    bool first;     // a view's cell's first ask, from its own place alone
+    bool sights;    // looks which places beside the cell's own are in sight
+    bool sunny;     // asks the sun
+    bool draws;
+    bool anew;      // draws all, not the later half alone
+    bool chose;     // holds its own names, with an end's sums as for four places
+    bool goesOn;    // adds the places beside to what a name has from the cell's own
+    uint asks;
+    uint seen;
+    uint places;
+    uint kept;
+    uint codes;
+    Named named;
+    uint4 sum;
+    uint4 asked;    // which names it asks, ViewNames for none
+    uint4 low;
+    uint4 high;
+};
+
+AskPart noPart()
+{
+    AskPart a;
+    a.view = false;
+    a.first = false;
+    a.sights = false;
+    a.sunny = false;
+    a.draws = false;
+    a.anew = false;
+    a.chose = false;
+    a.goesOn = false;
+    a.asks = 0u;
+    a.seen = 0u;
+    a.places = 0u;
+    a.kept = 0u;
+    a.codes = 0u;
+    a.named = namedByEnd(0u);
+    a.sum = uint4(0u);
+    a.asked = uint4(ViewNames);
+    a.low = uint4(NoLamp);
+    a.high = uint4(NoLamp);
+    return a;
+}
+
+AskPart partOfAsk<P : IVoxelLamps, C : IVoxelReads, K : IVoxelReads, G : IVoxelReads>(VoxelLightShape shape, VoxelLightFrame frame, P lamps, C cells, K links, G light, Spot s, uint n, uint asks, uint most)
+{
+    uint c = CellUints * n, met = cells.load(c + CellMet), at = askedAt(shape, n);
+    AskPart a = noPart();
+    a.view = n < shape.view;
+    a.first = a.view && (asks & (WaitsNew | WaitsPlaces)) == WaitsNew;
+    a.sights = a.view && (asks & (AsksSights | WaitsPlaces)) == (AsksSights | WaitsPlaces);
+    a.goesOn = (asks & (WaitsPlaces | WaitsAnew)) == WaitsPlaces;
+    a.seen = met >> ViewSeenAt;
+    a.places = a.view ? EndPlaces : met >> 18 & 127u;
+    a.kept = min(a.places, EndPlaces);
+    a.codes = a.view ? 0u : light.load(placesAt(shape) + n - shape.view);
+    a.asks = a.kept == 0u ? 0u : asks;
+    uint2 key = keyAt(cells, n), held = uint2(links.load(at), links.load(at + 1u));
+    // An ask that chose anew goes on with its own names, whose rest is summed up with the draws.
+    a.chose = (asks & WaitsAnew) != 0u && (a.view ? (held.y >> 16 & 255u) != 0u : held.x != 0u);
+    if (a.chose && a.view)
+        held.y = held.y & 0xFFFFFFu | CodeZero << 24;
+    else if (!a.chose)
+        held = a.view ? uint2(light.load(namesAt(shape, n)), light.load(namesAt(shape, n) + 1u)) : uint2(cells.load(c + CellNames), cells.load(c + CellLamps));
+    a.named = namedIn(a.view, held.x, held.y);
+    a.sum = sumsIn(a.view, held.y);
+    if (a.asks == 0u)
+        return a;
+    float chance = a.view ? frac(evenAcross(key, frame.draw) * 4.0) : voxelChance(voxelMix(key.x ^ key.y * 0x9E3779B9u ^ frame.draw));
+    if (!a.chose && (a.first || (asks & WaitsAnew) != 0u || a.named.left == 0u) && (a.view || (asks & ~WaitsSun) != 0u))
+    {
+        a.named = chosenOf(frame, lamps, s, a.view ? ViewNames : EndNames, chance);
+        a.sum = uint4(0u);
+        a.goesOn = false;
+        a.chose = !a.first;
+        a.asks |= allNames(a.named.many) | WaitsRest | (a.first ? 0u : WaitsAnew);
+    }
+    for (uint k = 0u; k < ViewNames; k++)
+        if (a.named.left <= CodeNone || !isOther(a.named.lamps, k))
+            a.asks &= ~nameWaits(k);
+    if (a.named.left <= CodeNone)
+        a.asks &= ~WaitsRest;
+    uint names = a.asks & allNames(ViewNames);
+    if (!a.first && names != 0u)
+    {
+        for (uint k = 0u, many = 0u; k < ViewNames && many < most; k++)
+            if ((names & nameWaits(k)) != 0u)
+                a.asked[many++] = k;
+        return a;
+    }
+    a.sunny = !a.view && (a.asks & WaitsSun) != 0u;
+    for (uint k = 0u; k < ViewNames && a.first; k++)
+        a.low[k] = (names & nameWaits(k)) != 0u ? nameOf(a.named.lamps, k) : NoLamp;
+    for (uint k = 0u; k < a.kept && a.sunny; k++)
+        a.low[k] = SunRay;
+    a.anew = (a.asks & WaitsRest) != 0u;
+    if (a.named.left > CodeNone && (a.anew || a.view && (asks & WaitsPlaces) != 0u))
+    {
+        float all = restOf(frame, lamps, s, a.named);
+        if (a.anew)
+            a.named.left = weightCode(all, chance);
+        float4 low = float4(0.0), high = float4(0.0);
+        for (uint k = 0u; k < 4u; k++)
+        {
+            low[k] = a.view ? drawAcross(key, frame.draw, k) : drawAt(key, frame.draw, k);
+            high[k] = a.view && !a.first ? drawAcross(key, frame.draw, EndPlaces + k) : 0.0;
+        }
+        Drawn found = drawnFrom(frame, lamps, s, a.named, all, low, high);
+        a.draws = true;
+        if (a.view && !a.first)
+        {
+            a.low = a.anew ? found.low : a.low;
+            a.high = found.high;
+        }
+        else
+            for (uint k = 0u; k < a.kept; k++)
+                a.high[k] = found.low[k];
+    }
+    a.asks = 0u;
+    return a;
+}
+
+// Takes what the rays of a part found, and whether the ask is through and nothing waits behind it.
+// A lamp no ray comes through from is given up for the one that may give the most of those below
+// it, which the next part asks, and the draw is then made anew from what is left.
+//
+// What a cell shows of a lamp it names changes as soon as the lamp was asked, and its names only
+// once all of an ask is through, so a cell that chooses anew goes on with those it has meanwhile.
+bool takesPart<P : IVoxelLamps, C : IVoxelWrites, K : IVoxelWrites, G : IVoxelWrites>(VoxelLightShape shape, VoxelLightFrame frame, P lamps, C cells, K links, G light, Spot s, uint n, inout AskPart a, uint4 found, uint open)
+{
+    uint c = CellUints * n, at = askedAt(shape, n), shownNames = a.view ? namesAt(shape, n) : 0u;
+    if (a.sights)
+        cells.store(c + CellWide, cells.load(c + CellWide) & (1u << ViewSeenAt) - 1u | a.seen << ViewSeenAt);
+    if (a.sunny)
+    {
+        uint lacks = WaitsSun << WaitsLacks, waits = links.load(waitsAt(shape, n));
+        links.store(waitsAt(shape, n), frame.sun ? waits & ~lacks : waits | lacks);
+    }
+    float each = float(EndPlaces) / float(max(a.kept, 1u)), times = float(a.places) / float(EndPlaces);
+    if (a.sunny && frame.sun)
+        cells.store(c + CellMet, cells.load(c + CellMet) & (1u << 25) - 1u | uint(float(countbits(open)) * each * times + 0.5) << 25);
+    // The names the cell shows, and what the rays found of those among them.
+    uint2 held = a.view ? uint2(light.load(shownNames), light.load(shownNames + 1u)) : uint2(cells.load(c + CellNames), cells.load(c + CellLamps));
+    Named shown = namedIn(a.view, held.x, held.y);
+    uint4 parts = sumsIn(a.view, held.y);
+    uint of = a.first ? 1u : 1u + countbits(a.seen);
+    uint hidden = 0u;
+    for (uint h = 0u; h < ViewNames; h++)
+    {
+        uint j = a.asked[h];
+        if (j >= ViewNames)
+            break;
+        uint all = found[h] + (a.goesOn ? min(a.sum[j], 1u) : 0u), got = a.view ? all * PartsOfPlaces / of : min(uint(float(all) * each * times + 0.5), 0xFFFFu);
+        a.sum[j] = a.chose && !a.view ? uint(float(all) * each + 0.5) : got;
+        a.asks &= ~nameWaits(j);
+        hidden |= all == 0u && a.kept == EndPlaces ? 1u << j : 0u;
+        for (uint k = 0u; k < shown.many && shown.left > CodeNone; k++)
+            if (isOther(shown.lamps, k) && nameOf(shown.lamps, k) == nameOf(a.named.lamps, j))
+                parts[k] = got;
+    }
+    for (uint k = 0u; k < ViewNames && a.first; k++)
+        a.sum[k] = (open >> k & 1u) * PartsOfPlaces;
+    if (hidden != 0u)
+    {
+        // The lowest of the names, above which each lamp without a name was given up.
+        float under = 1e30;
+        uint last = 0u;
+        for (uint k = 0u; k < a.named.many; k++)
+        {
+            uint l = nameOf(a.named.lamps, k);
+            float w = lampWeight(s, lamps.lampAt(l));
+            if (isOther(a.named.lamps, k) && (w < under || w == under && l > last))
+            {
+                under = w;
+                last = l;
+            }
+        }
+        // The first of those below it, in the order of what they may give.
+        uint above = 0u;
+        uint4 next = uint4(NoLamp);
+        float4 most = float4(0.0);
+        for (uint l = 0u; l < frame.lamps; l++)
+        {
+            float w = lampWeight(s, lamps.lampAt(l));
+            bool up = w > under || w == under && l <= last;
+            above += up ? 1u : 0u;
+            uint name = l;
+            for (uint k = 0u; k < 4u && !up; k++)
+            {
+                float held = most[k];
+                uint was = next[k];
+                if (w <= held)
+                    continue;
+                most[k] = w;
+                next[k] = name;
+                w = held;
+                name = was;
+            }
+        }
+        for (uint given = 0u; hidden != 0u && next[given & 3u] != NoLamp && above + given < a.named.many + MostGivenUp; given++)
+        {
+            uint j = firstbitlow(hidden), gave = nameOf(a.named.lamps, j);
+            hidden &= hidden - 1u;
+            for (uint k = 0u; k < 4u; k++)
+                if (k == j || j == 0u && nameOf(a.named.lamps, k) == gave)
+                    a.named.lamps = a.named.lamps & ~(255u << (8u * k)) | next[given & 3u] << (8u * k);
+            a.named.least = weightCode(most[given & 3u], 0.0);
+            a.asks |= nameWaits(j) | WaitsRest | WaitsAnew;
+            if (!a.chose && !a.view)
+                a.sum = uint4(float4(a.sum) / times + 0.5);
+            a.chose = true;
+        }
+    }
+    // The first draws hold for a place as they are where only the later ones were asked.
+    if (a.draws)
+    {
+        uint none = nameOf(a.named.lamps, 0u);
+        uint2 rest = uint2(0u);
+        for (uint k = 0u; k < 4u; k++)
+        {
+            rest.x |= ((open >> k & 1u) != 0u ? a.low[k] : none) << (8u * k);
+            rest.y |= k < a.kept ? ((open >> (k + 4u) & 1u) != 0u ? a.high[k] : none) << (8u * k) : 0u;
+        }
+        if (!a.view)
+            light.store(restAt(shape) + n - shape.view, rest.y);
+        else if (a.first)
+            light.store(shownNames + 2u, rest.y);
+        else
+        {
+            if (a.anew)
+                light.store(shownNames + 2u, rest.x);
+            light.store(shownNames + 3u, rest.y);
+        }
+    }
+    bool through = (a.asks & (allNames(ViewNames) | WaitsRest | (a.view ? WaitsPlaces : WaitsSun))) == 0u;
+    a.asks = through ? 0u : a.asks & (a.view ? ~AsksSights : ~0u);
+    if (!through)
+    {
+        uint2 now = namesOut(a.view, a.named, a.sum), was = namesOut(a.view, shown, parts);
+        if (a.chose)
+        {
+            links.store(at, now.x);
+            links.store(at + 1u, now.y);
+        }
+        if (a.view)
+        {
+            links.store(at + 1u, now.y & 0xFFFFFFu | a.asks << 24);
+            light.store(shownNames + 1u, was.y);
+        }
+        else
+        {
+            links.store(waitsAt(shape, n), links.load(waitsAt(shape, n)) & ~EndAsks | a.asks << EndAsksAt);
+            cells.store(c + CellLamps, was.y);
+        }
+        return false;
+    }
+    if (!a.view)
+    {
+        if (a.chose)
+            a.sum = min(uint4(float4(a.sum) * times + 0.5), 0xFFFFu);
+        uint2 now = namesOut(false, a.named, a.sum);
+        cells.store(c + CellNames, now.x);
+        cells.store(c + CellLamps, now.y);
+        // What a turn marked meanwhile named the lamps the end had before.
+        uint waits = links.load(waitsAt(shape, n)) & ~EndAsks;
+        waits |= (waits & allNames(EndNames)) != 0u ? allNames(EndNames) : 0u;
+        links.store(waitsAt(shape, n), waits);
+        return (waits & WaitsFor) == 0u;
+    }
+    // The places without a lamp of their own go last and name the first one again.
+    float4 by = float4(-1.0);
+    for (uint k = 0u; k < ViewNames && a.named.left > CodeNone; k++)
+        if (isOther(a.named.lamps, k))
+            by[k] = a.sum[k] == 0u ? 0.0 : lampWeight(s, lamps.lampAt(nameOf(a.named.lamps, k)));
+    uint4 order = uint4(nameOf(a.named.lamps, 0u), nameOf(a.named.lamps, 1u), nameOf(a.named.lamps, 2u), nameOf(a.named.lamps, 3u));
+    for (uint i = 0u; i < 3u; i++)
+        for (uint k = 0u; k < 3u - i; k++)
+            if (by[k + 1u] > by[k])
+            {
+                float b = by[k];
+                uint name = order[k], part = a.sum[k];
+                by[k] = by[k + 1u];
+                order[k] = order[k + 1u];
+                a.sum[k] = a.sum[k + 1u];
+                by[k + 1u] = b;
+                order[k + 1u] = name;
+                a.sum[k + 1u] = part;
+            }
+    order = select(by < 0.0, uint4(order.x), order);
+    a.named.lamps = order.x | order.y << 8 | order.z << 16 | order.w << 24;
+    uint2 now = namesOut(true, a.named, a.sum);
+    light.store(shownNames, now.x);
+    light.store(shownNames + 1u, now.y);
+    if (a.first)
+        return false;
+    links.store(at + 1u, 0u);
+    uint waits = cells.load(c + CellWide);
+    if (!waitsAgain(waits))
+    {
+        cells.store(c + CellWide, waits & ~(WaitsPlaces << ViewWaitsAt));
+        return true;
+    }
+    // What a turn marked meanwhile named the lamps the cell had before, and may have asked for
+    // the places beside its own again.
+    if ((waits >> ViewWaitsAt & allNames(ViewNames)) != 0u)
+        cells.store(c + CellWide, waits | allNames(ViewNames) << ViewWaitsAt);
+    return false;
+}
+
+// Walks a ray and asks for the end it meets, a thread a ray. An end is a third as wide as its link
+// is long, no finer than a few pixels from the eye and no finer than the store is there, so the
+// ends of a cell's links are few where they lie far. A cell whose copy is gone sends nothing more,
+// and the sweep lets it go.
+//
+// In the place of one ray a thread asks the lights for a cell, one part of its ask while copies go
+// on and up to three else. A device runs threads side by side for as long as the longest of them
+// takes, so an ask goes over some frames, and all rays leave from one place in the code, whose
+// walks then run beside one another.
 //
 // An end asks from the places it keeps and holds of a lamp a part of as many places as it has. A
 // sun that went meanwhile is lacked. A view's cell asks from four places of its side and holds for
 // each lamp the part of those in sight from its own that a ray came through from. For the first
 // time it asks from its own place alone. It keeps those it sees in the order of what they may give
 // it, since a pixel takes the first two at its own place.
-void askAgain<L : IVoxelPlaces, R : IVoxelRays, P : IVoxelLamps, C : IVoxelWrites, K : IVoxelWrites, G : IVoxelWrites>(VoxelLightShape shape, VoxelLightFrame frame, L levels, R rays, P lamps, C cells, K links, G light, uint n, uint asks, uint seed)
-{
-    bool view = n < shape.view, first = view && (asks & WaitsNew) != 0u;
-    uint c = CellUints * n, e = n - shape.view, places = EndPlaces, codes = 0u, met = cells.load(c + CellMet), seen = met >> ViewSeenAt;
-    if (!view)
-    {
-        uint held = links.load(waitsAt(shape, n));
-        if ((asks & WaitsSun) != 0u)
-        {
-            links.store(waitsAt(shape, n), frame.sun ? held & ~(WaitsSun << WaitsLacks) : held | WaitsSun << WaitsLacks);
-            asks &= frame.sun ? ~0u : ~WaitsSun;
-        }
-        places = met >> 18 & 127u;
-        codes = light.load(placesAt(shape) + e);
-    }
-    uint kept = min(places, EndPlaces);
-    if (kept == 0u)
-        return;
-    Spot s = spotOf(levels, cells, n);
-    if (gone(s.space))
-        return;
-    float times = float(places) / float(kept);
-    if (!view && (asks & WaitsSun) != 0u)
-    {
-        uint sunny = 0u;
-        for (uint k = 0u; k < kept; k++)
-            sunny += sunReaches(frame, rays, s, askedFrom(s, false, codes, k), seed * EndPlaces + k) ? 1u : 0u;
-        cells.store(c + CellMet, met & (1u << 25) - 1u | uint(float(sunny) * times + 0.5) << 25);
-    }
-    if (!view && (asks & ~WaitsSun) == 0u)
-        return;
-    if (view && (asks & WaitsPlaces) != 0u)
-    {
-        seen = 0u;
-        for (uint k = 1u; k < EndPlaces; k++)
-        {
-            Spot to = s;
-            to.place = placeBeside(s, k);
-            seen |= sees(rays, s, to, seed * EndPlaces + k) ? 1u << (k - 1u) : 0u;
-        }
-        cells.store(c + CellWide, met & (1u << ViewSeenAt) - 1u | seen << ViewSeenAt);
-    }
-    uint2 key = keyAt(cells, n);
-    uint at = view ? namesAt(shape, n) : 0u, names = view ? light.load(at) : cells.load(c + CellNames), sums = view ? light.load(at + 1u) : cells.load(c + CellLamps);
-    Named named = namedByEnd(names);
-    uint4 sum = uint4(sums & 0xFFFFu, sums >> 16, 0u, 0u);
-    if (view)
-    {
-        named = namedByView(names, sums);
-        sum = uint4(sums, sums >> 4, sums >> 8, sums >> 12) & 15u;
-    }
-    float chance = view ? frac(evenAcross(key, frame.draw) * 4.0) : voxelChance(voxelMix(key.x ^ key.y * 0x9E3779B9u ^ frame.draw));
-    if (first || (asks & WaitsAnew) != 0u || named.left == 0u)
-    {
-        named = chosenOf(frame, lamps, s, view ? ViewNames : EndNames, chance);
-        sum = uint4(0u);
-        asks |= allNames(named.many) | WaitsRest;
-    }
-    uint tries = 0u, rest = 0u, after = 0u, from = first ? 1u : kept, of = first ? 1u : 1u + countbits(seen);
-    float under = 1e30;
-    for (uint j = 0u; j < named.many && named.left > CodeNone; j++)
-    {
-        // A view's cell that asked from its own place alone goes on with those beside it.
-        bool whole = (asks & nameWaits(j)) != 0u;
-        if (!whole && (!view || (asks & WaitsPlaces) == 0u) || !isOther(named.lamps, j))
-            continue;
-        uint got = whole ? 0u : min(sum[j], 1u), start = whole ? 0u : 1u;
-        for (bool looks = true; looks;)
-        {
-            VoxelLamp lamp = lamps.lampAt(nameOf(named.lamps, j));
-            for (uint k = start; k < from; k++)
-            {
-                if (view && !isSeen(seen, k))
-                    continue;
-                uint reached = lampReaches(frame, rays, lamp, s, askedFrom(s, view, codes, k), seed * EndPlaces + k, j);
-                got += view ? min(reached, 1u) : reached;
-            }
-            looks = false;
-            if (got != 0u || first || kept < EndPlaces || tries >= MostGivenUp)
-                continue;
-            uint next = NoLamp;
-            float most = 0.0;
-            for (uint l = 0u; l < frame.lamps; l++)
-            {
-                float w = lampWeight(s, lamps.lampAt(l));
-                // Those given up in this ask lie above the last one it came to.
-                if (w > most && inRest(named, l, w) && (w < under || w == under && l > after))
-                {
-                    most = w;
-                    next = l;
-                }
-            }
-            if (next == NoLamp)
-                continue;
-            uint last = nameOf(named.lamps, j);
-            for (uint k = 0u; k < 4u; k++)
-                if (k == j || j == 0u && nameOf(named.lamps, k) == last)
-                    named.lamps = named.lamps & ~(255u << (8u * k)) | next << (8u * k);
-            named.least = weightCode(most, 0.0);
-            asks |= WaitsRest;
-            under = most;
-            after = next;
-            tries++;
-            looks = true;
-            start = 0u;
-        }
-        sum[j] = view ? got * PartsOfPlaces / of : min(uint(float(got) * times + 0.5), 0xFFFFu);
-    }
-    bool anew = (asks & WaitsRest) != 0u;
-    if (named.left > CodeNone && (anew || view && !first))
-    {
-        float all = restOf(frame, lamps, s, named);
-        if (anew)
-            named.left = weightCode(all, chance);
-        uint draws = view && !first ? ViewDraws : kept;
-        float4 low = float4(0.0), high = float4(0.0);
-        for (uint k = 0u; k < 4u; k++)
-        {
-            low[k] = view ? drawAcross(key, frame.draw, k) : drawAt(key, frame.draw, k);
-            high[k] = draws > EndPlaces ? drawAcross(key, frame.draw, EndPlaces + k) : 0.0;
-        }
-        Drawn found = drawnFrom(frame, lamps, s, named, all, low, high);
-        for (uint k = anew ? 0u : EndPlaces; k < draws; k++)
-        {
-            uint drawn = k < EndPlaces ? found.low[k] : found.high[k - EndPlaces], stands = view && (first || !isSeen(seen, k & 3u)) ? 0u : k & 3u;
-            bool got = drawn != NoLamp && lampReaches(frame, rays, lamps.lampAt(drawn), s, askedFrom(s, view, codes, stands), seed * EndPlaces + k, named.many) != 0u;
-            rest |= (got ? drawn : nameOf(named.lamps, 0u)) << (8u * (k & 3u));
-            if ((k & 3u) != 3u && k + 1u != kept)
-                continue;
-            light.store(view ? at + 2u + (k >> 2) : restAt(shape) + e, rest);
-            rest = 0u;
-        }
-    }
-    if (!view)
-    {
-        cells.store(c + CellNames, namesOfEnd(named));
-        cells.store(c + CellLamps, sum.x | sum.y << 16);
-        return;
-    }
-    // The places without a lamp of their own go last and name the first one again.
-    float4 by = float4(-1.0);
-    for (uint k = 0u; k < ViewNames && named.left > CodeNone; k++)
-        if (isOther(named.lamps, k))
-            by[k] = sum[k] == 0u ? 0.0 : lampWeight(s, lamps.lampAt(nameOf(named.lamps, k)));
-    uint4 order = uint4(nameOf(named.lamps, 0u), nameOf(named.lamps, 1u), nameOf(named.lamps, 2u), nameOf(named.lamps, 3u));
-    for (uint i = 0u; i < 3u; i++)
-        for (uint k = 0u; k < 3u - i; k++)
-            if (by[k + 1u] > by[k])
-            {
-                float b = by[k];
-                uint name = order[k], part = sum[k];
-                by[k] = by[k + 1u];
-                order[k] = order[k + 1u];
-                sum[k] = sum[k + 1u];
-                by[k + 1u] = b;
-                order[k + 1u] = name;
-                sum[k + 1u] = part;
-            }
-    order = select(by < 0.0, uint4(order.x), order);
-    light.store(at, order.x | order.y << 8 | order.z << 16 | order.w << 24);
-    light.store(at + 1u, sum.x | sum.y << 4 | sum.z << 8 | sum.w << 12 | named.least << 16 | named.left << 24);
-}
-
-// Walks a ray and asks for the end it meets, a thread a ray. An end is a third as wide as its link
-// is long, no finer than a few pixels from the eye and no finer than the store is there, so the
-// ends of a cell's links are few where they lie far. For a cell that waits for its lights it asks
-// those in the ray's place. A cell whose copy is gone sends nothing more, and the sweep lets it go.
 public void castVoxelLinks<L : IVoxelPlaces, R : IVoxelRays, P : IVoxelLamps, C : IVoxelWrites, K : IVoxelWrites, G : IVoxelWrites, I : IVoxelWrites>(VoxelLightShape shape, VoxelLightFrame frame, L levels, R rays, P lamps, C cells, K links, G light, I lists, uint thread)
 {
-    if (thread >= lists.load(ListRays))
+    uint first = lists.load(ListLinks);
+    if (thread >= first + lists.load(ListAskers))
         return;
-    uint ray = lists.load(raysAt(shape) + thread), cell = ray >> 6, k = ray & 63u, at = asksAt(shape) + AskUints * thread;
-    if ((ray & RayAsks) != 0u)
-    {
-        lists.store(at + AskWay, AskNone << 19);
-        askAgain(shape, frame, levels, rays, lamps, cells, links, light, (ray & ~RayAsks) >> 8, ray & 255u, thread);
-        return;
-    }
+    bool asks = thread >= first;
+    uint ray = lists.load(raysAt(shape) + (asks ? shape.rays - 1u - (thread - first) : thread)), at = asksAt(shape) + AskUints * thread;
+    uint cell = ray >> (asks ? 8u : 6u), link = linkAt(shape, cell) + (ray & 63u);
     Spot s = spotOf(levels, cells, cell);
-    float3 way = wayOfLink(frame, keyAt(cells, cell), s, k);
+    bool stands = !gone(s.space);
+    AskPart a = noPart();
+    uint4 found = uint4(0u);
+    uint open = 0u, left = stands ? ray & 255u : 0u, part = 0u, end = stands && !asks ? 1u : 0u;
+    uint parts = !asks ? 0u : lists.load(ListMoving) != 0u ? 1u : PartsAtOnce;
+    bool names = false, through = false;
     VoxelMet met;
     met.kind = VoxelMissed;
-    if (!gone(s.space))
-        met = rays.met(s.place + s.way * 0.001, way, 4000.0, s.way, ray);
+    const uint beside = EndPlaces - 1u;
+    for (uint i = 0u; ; i++)
+    {
+        if (i >= end)
+        {
+            if (part != 0u)
+            {
+                through = takesPart(shape, frame, lamps, cells, links, light, s, cell, a, found, open);
+                left = a.asks;
+            }
+            if (part >= parts || part != 0u && left == 0u)
+                break;
+            a = partOfAsk(shape, frame, lamps, cells, links, light, s, cell, left, namesOfPart(lists));
+            part++;
+            found = uint4(0u);
+            open = 0u;
+            if (a.sights)
+                a.seen = 0u;
+            names = a.asked.x < ViewNames;
+            i = a.sights ? 0u : beside;
+            end = !stands ? 0u : beside + EndPlaces * (names ? countbits(uint(a.asked.y < ViewNames) | uint(a.asked.z < ViewNames) << 1 | uint(a.asked.w < ViewNames) << 2) + 1u : 2u);
+            if (i >= end)
+                break;
+        }
+        float3 p = s.place + s.way * 0.001;
+        ToLight to;
+        to.way = s.way;
+        to.far = 4000.0;
+        to.part = 0.0;
+        uint q = i - beside, k = q & 3u, seed = asks ? (thread * 8u + part) * 32u + i : ray;
+        if (!asks)
+            to.way = wayOfLink(frame, keyAt(cells, cell), s, ray & 63u);
+        else if (i < beside)
+        {
+            // Whether one of the places beside the cell's own is in sight from there.
+            float lift = min(0.125 * s.cell, 0.1);
+            p = s.place + s.way * lift;
+            float3 d = placeBeside(s, i + 1u) + s.way * lift - p;
+            to.far = length(d) < 1e-3 ? 0.0 : length(d);
+            to.way = d / max(length(d), 1e-3);
+        }
+        else
+        {
+            uint lamp = names ? nameOf(a.named.lamps, a.asked[q >> 2]) : q < EndPlaces ? a.low[k] : a.high[k];
+            bool there = !a.first && (!a.view || isSeen(a.seen, k));
+            // A draw from a place that is not in sight goes from the cell's own.
+            if (k >= a.kept || lamp == NoLamp || names && (!there || a.goesOn && k == 0u))
+                continue;
+            p = askedFrom(s, a.view, a.codes, there ? k : 0u);
+            to = toLight(frame, lamps, lamp, s, p);
+            if (to.part < 0.0)
+                continue;
+        }
+        bool free = to.far <= 0.0;
+        if (!free)
+        {
+            met = rays.met(p, to.way, to.far, s.way, seed);
+            free = met.kind == VoxelMissed;
+        }
+        if (!asks || !free)
+            continue;
+        uint got = partCode(frame, to.part, seed);
+        if (i < beside)
+            a.seen |= 1u << i;
+        else if (names)
+            found[q >> 2] += a.view ? min(got, 1u) : got;
+        else
+            open |= a.sunny && q < EndPlaces || got != 0u ? 1u << q : 0u;
+    }
+    if (asks)
+    {
+        lists.store(at + AskWay, AskNone << 19 | (through ? AskThrough : 0u));
+        return;
+    }
     if (met.kind == VoxelMissed)
     {
-        links.store(linkAt(shape, cell) + k, gone(s.space) ? LinkLost : LinkSky);
+        links.store(link, stands ? LinkSky : LinkLost);
         lists.store(at + AskWay, AskNone << 19);
         return;
     }
@@ -2083,7 +2438,7 @@ public void castVoxelLinks<L : IVoxelPlaces, R : IVoxelRays, P : IVoxelLamps, C 
         l++;
     uint3 color = colorParts(met.color, ray);
     asksFor(lists, at, space, l, placeIn(space, met.place), voxelWayBits(wayIn(space, met.face)), AskEnd);
-    lists.store(at + AskLink, linkAt(shape, cell) + k);
+    lists.store(at + AskLink, link);
     lists.store(at + AskMet, lengthBits(t) | color.x << 12 | color.y << 18 | color.z << 24);
 }
 
@@ -2411,7 +2766,7 @@ void forget<K : IVoxelWrites, I : IVoxelAtomics>(VoxelLightShape shape, K links,
     uint waits = ends ? links.load(waitsAt(shape, cell)) : 0u;
     if (waits != 0u)
         links.store(waitsAt(shape, cell), 0u);
-    count += (waits & WaitsFor) != 0u ? 1u : 0u;
+    count += (waits & (WaitsFor | EndAsks)) != 0u ? 1u : 0u;
     if (count != 0u)
         lists.add(ListWaits, 0u - count);
 }
@@ -2427,7 +2782,10 @@ void letGo<C : IVoxelWrites, K : IVoxelWrites, T : IVoxelWrites, I : IVoxelAtomi
     if (lists.load(ListWaits) != 0u)
     {
         forget(shape, links, lists, cell, end);
-        if (!end && waitsAgain(cells.load(c + CellWide)))
+        bool asks = !end && leftToAsk(shape, links, cell) != 0u;
+        if (asks)
+            links.store(askedAt(shape, cell) + 1u, 0u);
+        if (asks || !end && waitsAgain(cells.load(c + CellWide)))
             lists.add(ListWaits, ~0u);
     }
     // With nothing that waits an end may still hold which lights it lacked, and its number is
@@ -2602,6 +2960,8 @@ public void renewVoxelLights<L : IVoxelPlaces, P : IVoxelLamps, B : IVoxelLightB
     if (turn.part == 0u)
     {
         uint at = waitsAt(shape, n), held = links.load(at), before = held & (WaitsFor | WaitsList), waits = 0u;
+        if ((held & WaitsFor) == 0u)
+            before = 0u;
         if (touched && !s.space.moves)
         {
             uint e = n - shape.view;
@@ -2618,11 +2978,11 @@ public void renewVoxelLights<L : IVoxelPlaces, P : IVoxelLamps, B : IVoxelLightB
             uint draws = min(cells.load(c + CellMet) >> 18 & 127u, EndPlaces);
             uint asks = lightsCrossed(frame, turn, lamps, boxes, s, held >> WaitsLacks & WaitsSun, namedByEnd(cells.load(c + CellNames)), uint2(light.load(restAt(shape) + n - shape.view), 0u), draws, n ^ frame.number * 0x9E3779B9u ^ frame.draw);
             waits = before != 0u ? before | asks : asks != 0u ? asks | (into != 0u ? WaitsList : 0u) : 0u;
-            waits |= held & WaitsSun << WaitsLacks;
+            waits |= held & (WaitsSun << WaitsLacks | EndAsks);
         }
         if (waits != held)
             links.store(at, waits);
-        uint now = (waits & WaitsFor) != 0u ? 1u : 0u, then = before != 0u ? 1u : 0u;
+        uint now = (waits & (WaitsFor | EndAsks)) != 0u ? 1u : 0u, then = (held & (WaitsFor | EndAsks)) != 0u ? 1u : 0u;
         if (now != then)
             lists.add(ListWaits, now - then);
         return;
@@ -2640,7 +3000,8 @@ public void renewVoxelLights<L : IVoxelPlaces, P : IVoxelLamps, B : IVoxelLightB
             if (!waitsAgain(held))
             {
                 held = held & ~ViewList | (into != 0u ? ViewList : 0u);
-                lists.add(ListWaits, 1u);
+                if (leftToAsk(shape, links, n) == 0u)
+                    lists.add(ListWaits, 1u);
             }
             cells.store(c + CellWide, held | asks << ViewWaitsAt);
         }

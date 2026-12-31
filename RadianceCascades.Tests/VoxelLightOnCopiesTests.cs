@@ -302,6 +302,64 @@ public sealed class VoxelLightOnCopiesTests(ITestOutputHelper output)
         Assert.InRange(waited.Average(), 0, 0.05f);
     }
 
+    // An ask of the lamps goes over some frames while a cube turns, and a turn may mark its cell
+    // again before it is through. The ask goes on where it was, so one whose cell is marked in
+    // every frame ends as soon as one beside a turn's own marks. A thread sends at most three rays
+    // to the places beside its cell's own and four for each of three lamps.
+    [CpuKernelFact]
+    public void An_Ask_Goes_On_While_Its_Cell_Is_Marked_Again()
+    {
+        const int Frames = 40;
+        var scene = VoxelLightChangesTests.Crowded(Rooms(true));
+        Matrix4x4 Pose(int frame) => Matrix4x4.CreateRotationY(frame * MathF.PI / 90) * Matrix4x4.CreateTranslation(Off + new Vector3(2.2f, 0.9f, 0.6f));
+        // The frames an ask is under way after its first, their mean and the most of them.
+        (double Mean, int Most) Under(bool marked)
+        {
+            var light = Lit(scene, Filled(scene), settings: Coarse, shrink: 2, pixelLamps: true);
+            int copy = Stand(light, Cube(0.4f), Pose(0)), view = light.Shape.ViewCells, cells = view + light.Shape.EndCells;
+            int waitsAt = 64 * view + 16 * light.Shape.EndCells + 4 * view, askedAt = waitsAt + 2 * light.Shape.EndCells;
+            light.Look(scene.Eye, scene.Way);
+            Rested(light);
+            var (under, took) = (new int[cells], new List<int>());
+            for (int frame = 1; frame <= Frames; frame++)
+            {
+                light.Copies!.MoveCopy(copy, Pose(frame));
+                light.Look(scene.Eye, scene.Way);
+                light.Frame();
+                Assert.True(light.Walked[(int)VoxelLightPass.Cast] <= light.Lists[29] + 15 * light.Lists[30], "A thread sent more than a part of its ask.");
+                // A view's cell no pixel reads and an end no link finds send nothing.
+                uint clock = Enumerable.Range(0, view).Where(n => (light.Cells[8 * n + 3] & 3 << 23) == 1 << 24).Max(n => light.Cells[8 * n + 4]);
+                bool Sends(int n) => (light.Cells[8 * n + 3] >> 24 & 1) != 0 && (n < view ? (light.Cells[8 * n + 3] >> 23 & 1) != 0 || light.Cells[8 * n + 4] + 2 >= clock : (light.Cells[8 * n + 4] & 255) < 3);
+                for (int n = 0; n < cells; n++)
+                {
+                    if (!Sends(n))
+                    {
+                        under[n] = 0;
+                        continue;
+                    }
+                    uint left = n < view ? light.Links[askedAt + 2 * n + 1] >> 24 : light.Links[waitsAt + 2 * (n - view) + 1] >> 16 & 255;
+                    if (left != 0)
+                        under[n]++;
+                    else if (under[n] != 0)
+                    {
+                        took.Add(under[n]);
+                        under[n] = 0;
+                    }
+                    if (left != 0 && marked && n < view)
+                        light.Cells[8 * n + 5] |= 254u << 20;
+                    else if (left != 0 && marked)
+                        light.Links[waitsAt + 2 * (n - view) + 1] |= 31;
+                }
+            }
+            took.AddRange(under.Where(u => u != 0));
+            return (took.Average(), took.Max());
+        }
+        var (once, always) = (Under(false), Under(true));
+        output.WriteLine($"An ask is under way for {once.Mean:f2} frames after its first in the mean and {once.Most} at most, and {always.Mean:f2} and {always.Most} where its cell is marked in every frame");
+        Assert.InRange(always.Mean, 0, 1.5 * once.Mean);
+        Assert.InRange(always.Most, 1, 20);
+    }
+
     // The links a pixel's cells off the copies wait for in either list, by the cell's key.
     private static Dictionary<(uint, uint), ulong> StreetWaits(VoxelLightOnCpu light)
     {
