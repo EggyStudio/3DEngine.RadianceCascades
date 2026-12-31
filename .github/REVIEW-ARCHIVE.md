@@ -13890,6 +13890,17 @@ The order set on 2026-10-31 for the six modules, this one holding the cascades' 
 
 ## Earlier wordings
 
+The head up to 2026-12-31, before the light of many lamps in the bounces:
+
+Reviewed up to `4924196`, pushed on 2026-12-31, its run green on every job. Since `eb1c30e` a pixel
+looks its light cells up by itself where its group has none for it (item 122, `1326965`), the fill
+writes a full cell at a seam as the front that covers it (item 120), and what moves sends up to
+4,096 rays a frame again. An engine that moves to it gives `lightVoxelPixel` its `lists` after
+`table` and follows `VoxelStoreShape.FullUints`, 284 for 279. It reads the points without a cell in
+its street and whether the light still wakes at rest. The split is as it was, so an engine's picture
+does not change by moving to it. The heads before this one stand in REVIEW-ARCHIVE.md under Earlier
+wordings.
+
 The head up to 2026-12-31, before the pixels that look alone and the seams that run through a cell:
 
 Reviewed up to `eb1c30e`, pushed on 2026-12-30, its run green on every job. It carries the voxel

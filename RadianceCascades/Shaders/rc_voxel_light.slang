@@ -913,7 +913,8 @@ bool fits(float3 p, float3 n, float3 q, float3 m, float cell) { return dot(m, n)
 
 // Finds the cell an ask belongs to or claims a slot for it, a thread an ask of the round. A key has
 // up to four points, and an ask joins the first that lies in its plane, for a pixel's own cell, or
-// that a short ray from it sees, so no two rooms that a cell reaches into share a point.
+// that a short ray from it sees, so no two rooms that a cell reaches into share a point. A point is
+// empty again once its cell is let go, so whoever looks for a cell looks past the empty ones too.
 public void claimVoxelLights<L : IVoxelPlaces, R : IVoxelRays, C : IVoxelReads, T : IVoxelClaims, I : IVoxelAtomics>(VoxelLightShape shape, L levels, R rays, C cells, T table, I lists, uint thread)
 {
     uint round = lists.load(ListRound);
@@ -928,6 +929,20 @@ public void claimVoxelLights<L : IVoxelPlaces, R : IVoxelRays, C : IVoxelReads, 
     // The copy a pixel of the frame before showed may be gone.
     if (gone(mine.space))
         return;
+    // A pixel's own cell may stand behind a point that is empty, so all are looked through before
+    // one is claimed. An end made twice costs its links again and nothing else.
+    for (uint j = 0u; j < KeyPoints && kind == AskFine; j++)
+    {
+        uint slot, got = findCell(shape, cells, table, key, j, slot);
+        if (got == 0u)
+            continue;
+        Spot stands = spotOf(levels, cells, got & GotNumber);
+        if (fits(mine.place, mine.way, stands.place, stands.way, mine.cell))
+        {
+            lists.store(at + AskGot, got);
+            return;
+        }
+    }
     for (uint j = 0u; j < KeyPoints; j++)
     {
         uint h = hashOf(key, j), got = 0u;
@@ -1962,7 +1977,7 @@ public void mixVoxelViews<L : IVoxelPlaces, R : IVoxelRays, C : IVoxelWrites, G 
         {
             uint slot, got = findCell(shape, cells, table, key, j, slot);
             if (got == 0u)
-                break;
+                continue;
             uint e = got & GotNumber, otherNoise = cells.load(CellUints * e + CellNoise), sent = otherNoise & 127u;
             Spot t = spotOf(levels, cells, e);
             if (!fits(s.place, s.way, t.place, t.way, s.cell))
@@ -2629,14 +2644,18 @@ void loadLook<L : IVoxelPlaces, C : IVoxelWrites, G : IVoxelReads, T : IVoxelRea
         return;
     uint2 key = uint2(notes.load(NoteKey + 2u * s), notes.load(NoteKey + 2u * s + 1u));
     uint own = looks.load(LookOwn + s), note = NotePixel + PixelUints * ((own != 0u ? own : looks.load(LookAny + s)) - 1u);
-    uint face = notes.load(note + PixelWays) & 0xFFFFu, l = widthOfKey(key), j = 0u, slot;
+    uint face = notes.load(note + PixelWays) & 0xFFFFu, l = widthOfKey(key), slot;
+    bool room = false;
     float3 p = notedPlace(notes, note), n = voxelWayOf(face);
     Space space = spaceOfKey(levels, key);
-    for (; j < KeyPoints; j++)
+    for (uint j = 0u; j < KeyPoints; j++)
     {
         uint got = findCell(shape, cells, table, key, j, slot);
         if (got == 0u)
-            break;
+        {
+            room = true;
+            continue;
+        }
         uint c = got & GotNumber;
         Spot spot = spotOf(levels, cells, c);
         if (!fits(p, n, spot.place, spot.way, spot.cell))
@@ -2653,9 +2672,8 @@ void loadLook<L : IVoxelPlaces, C : IVoxelWrites, G : IVoxelReads, T : IVoxelRea
         notes.store(NoteShown + s, shown);
         return;
     }
-    if (own == 0u || j == KeyPoints)
-        return;
-    askLook(shape, frame, levels, cells, table, lists, space, key, p, face);
+    if (own != 0u && room)
+        askLook(shape, frame, levels, cells, table, lists, space, key, p, face);
 }
 
 // The third step, a thread two slots of the group's table, looks each key up once for the group.
@@ -2678,7 +2696,7 @@ float4 columnAlone<L : IVoxelPlaces, C : IVoxelWrites, G : IVoxelReads, T : IVox
     {
         uint slot, got = findCell(shape, cells, table, key, j, slot);
         if (got == 0u)
-            break;
+            continue;
         uint c = got & GotNumber;
         Spot spot = spotOf(levels, cells, c);
         uint from = shownCell(shape, cells, light, c), shown = shownWay(shape, light, from);
@@ -2710,13 +2728,14 @@ void askAlone<L : IVoxelPlaces, C : IVoxelWrites, T : IVoxelReads, I : IVoxelCla
     float wide = cellIn(levels, space, level), weight;
     uint side = sideOf(up);
     uint2 key = keyIn(space, columnOf(inside, up, side, wide, ownColumn(inside, side, wide), weight), level, side, false);
+    bool room = false;
     for (uint j = 0u; j < KeyPoints; j++)
     {
         uint slot, got = findCell(shape, cells, table, key, j, slot);
         if (got == 0u)
         {
-            askLook(shape, frame, levels, cells, table, lists, space, key, p, face);
-            return;
+            room = true;
+            continue;
         }
         uint c = got & GotNumber;
         Spot spot = spotOf(levels, cells, c);
@@ -2727,6 +2746,8 @@ void askAlone<L : IVoxelPlaces, C : IVoxelWrites, T : IVoxelReads, I : IVoxelCla
             cells.store(CellUints * c + CellLife, clockOf(frame));
         return;
     }
+    if (room)
+        askLook(shape, frame, levels, cells, table, lists, space, key, p, face);
 }
 
 // What a pixel reads, the light its surface takes as light over pi, to be multiplied by its color,

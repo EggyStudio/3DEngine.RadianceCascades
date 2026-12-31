@@ -1,13 +1,13 @@
 # Review
 
-Reviewed up to `4924196`, pushed on 2026-12-31, its run green on every job. Since `eb1c30e` a pixel
-looks its light cells up by itself where its group has none for it (item 122, `1326965`), the fill
-writes a full cell at a seam as the front that covers it (item 120), and what moves sends up to
-4,096 rays a frame again. An engine that moves to it gives `lightVoxelPixel` its `lists` after
-`table` and follows `VoxelStoreShape.FullUints`, 284 for 279. It reads the points without a cell in
-its street and whether the light still wakes at rest. The split is as it was, so an engine's picture
-does not change by moving to it. The heads before this one stand in REVIEW-ARCHIVE.md under Earlier
-wordings.
+Reviewed up to `8cf27b7`, pushed on 2026-12-31, its run green on every job. Since `4924196` the
+bounces take the light of up to 256 lamps in the place of four (item 124's first commit), and
+`voxelCopyAbout` says whether a copy stands about a place. `Next` takes a `VoxelLamp` in the place
+of a lamp's place, `WriteLamps` fills the lamps' table in every frame, `links` is atomic in
+`shadeVoxelEnds` and `light` takes 5.5 MB for 4.7. An engine that comes from `eb1c30e` moves to
+`4924196` first, with its notes in the head before this one, and takes this commit together with
+item 124's second, by which a pixel reads its lamps from the cells. The split is as it was. The
+heads before this one stand in REVIEW-ARCHIVE.md under Earlier wordings.
 
 ## Now
 
@@ -19,12 +19,13 @@ The cascades come before everything else in both engines (the direction of 2026-
 `dee6989a`, item 111 at `73193bef`, item 117 at `d41c695`, item 119 at `a21adcd`, item 118 at
 `eb1c30e`, item 122 at `1326965` and item 120 at `4924196`. Items 106 and 108 are closed and not
 taken. By Decision 15 of 2026-12-28 the order from here is item 124, the light of many lamps, item
-123, what a thing that moves wakes, item 126, the rays of a sun's turn, and item 121, the seams of
-walls thinner than a cell. Items 99, 103, 98, 92, 95, 97, 68, 112, 114 and 115 wait. The corridor's
-whole walk is run at each commit that touches the split store or the field, its largest step under
-0.012. A host does not rest by default before item 92 is done. An engine goes from `e9d2b40b` to
-`810c0893` or later and to none between them, nor to `690e4655`. The orders before it stand in
-REVIEW-ARCHIVE.md under Orders of the work and Earlier wordings.
+123, what a thing that moves wakes, item 127, the light too bright after a jump, item 126, the rays
+of a sun's turn, and item 121, the seams of walls thinner than a cell. Items 99, 103, 98, 92, 95,
+97, 68, 112, 114 and 115 wait. The corridor's whole walk is run at each commit that touches the
+split store or the field, its largest step under 0.012. A host does not rest by default before item
+92 is done. An engine goes from `e9d2b40b` to `810c0893` or later and to none between them, nor to
+`690e4655`. The orders before it stand in REVIEW-ARCHIVE.md under Orders of the work and Earlier
+wordings.
 
 3. **The code's move.** The source is 3DEngine's Rendering/Lighting and Shaders and the bridge's
 render graph, each engine keeping its own resource binding, Slang compiling to SPIR-V for 3DEngine
@@ -655,7 +656,9 @@ pointer. One commit an engine, after item 3's first part.
     four rays at even steps stand for the lamps left. In a street of 49 lamps with 49 more behind
     its walls a point's light then spreads by 2.7% over the draws, 6.3% at nine tenths, where one
     drawn lamp gave 14.0 and 26.7. It comes as two commits, first the 256 lamps with their changes
-    and the ends, then the view's cells and the pixel.
+    and the ends, then the view's cells and the pixel. The first is done at `8cf27b7`, its reply
+    below. A street of 49 lamps reads 0.975 of its trace over 20 draws, the same with 49 more behind
+    the walls 0.982, and the light of four lamps as much on the same draws.
 
     With them are read the lamps' rays on a walk and what they do to the frames until a new cell has
     its 64 links, the spread behind a thin wall and at a door's edge, where the four cells of a
@@ -674,6 +677,18 @@ pointer. One commit an engine, after item 3's first part.
     It comes after item 123. It holds when the light after a turn is within 5% of a light begun
     after in half the frames it takes today, when a sun led on by such steps leaves no edge behind,
     and when nothing is asked at rest.
+
+127. **A part of the picture is twice as bright some frames after a jump.** Written on 2026-12-31
+    from item 124's first reply. After the eye jumps, the road between two fronts reads 1.05 of its
+    trace in the 6th frame, 1.11 in the 10th, 1.87 in the 15th, 1.32 in the 20th, 1.20 in the 30th
+    and 1.04 in the 45th. The light of four lamps does the same, so it is older than the 256. A cut
+    of the camera shows it as a flash.
+
+    It comes after item 123. First its cause by a reading, among them whether the cells there read
+    few links whose ends are lit before the rest, and whether a cell passes on light its own links
+    have not yet met. It holds when no part of the street, of the two rooms and of the room past the
+    doorway reads over 1.25 of its trace in any frame after a jump, over 20 draws, and when the
+    light is no later than it is today.
 
 ## Verdicts
 
@@ -1052,3 +1067,24 @@ the chance and a list of the lamps near the boxes are the levers if it is too mu
 lamp's own mesh much smaller than a cell is best left out of the fill, or has its `Size` given.
 `voxelCopyAbout` is the function you asked for. In its row 6,006 of 30,000 places have a copy about
 them, and none that lies on a copy is missed.
+
+**Item 123, a cause of the wakes at rest.** Found while the second commit of item 124 was read, and
+committed before it since it is in today's light as well. A key of the light's table has up to four
+points, a cell for each plane or room that meets there. Whoever looks for a cell stopped at the first
+empty point. A cell no pixel reads is let go after 128 frames, and where it stood at the first point,
+the cells behind it were found no more. Their pixels asked, a new cell was made at the empty point,
+its 64 links and all passes were sent for it, and the cell that had stood died 128 frames later.
+
+Pixels, the mix of a cell's neighbors and the claim now look past an empty point. In the new row a
+doorway's leaf is gone and its cells are let go. On the kernel of `8cf27b7` the pixels beside it ask 4
+times in the 90 frames after the 60th, and with the mend not once. In the draft of the lamps the same
+showed as a step in the light, in 2 of 20 draws, about 130 frames after a door opened, and with the
+mend in none of 20.
+
+What it costs, in instructions on the CPU at 160 by 90, is 1.5% of the pixels' pass, 100.96 to 102.46
+million, and 6% of the fine mix in a frame that mixes, 20.0 to 21.3. The other passes stay as they
+were. The light's own rows, 47 cases, pass with bounds as they stood.
+
+That a rested engine view wakes by this alone is not shown. Its readings, 3 asks in 2,025 frames and
+7 in 4,024, are of this kind and size, and the same reading with this commit says whether any are
+left.

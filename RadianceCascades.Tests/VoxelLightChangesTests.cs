@@ -191,6 +191,27 @@ public sealed class VoxelLightChangesTests(ITestOutputHelper output)
         Holds("The lamp moves", first with { Lamp = Moved }, draw => Changed(AtRest(first, filled, draw), Moved), 0.89f, 1.12f);
     }
 
+    // The cells on the leaf of a doorway stand at the same keys as others beside it. Once the leaf
+    // is gone no pixel reads them, and they are let go 128 frames later. The pixels keep the others
+    // and ask for none.
+    [CpuKernelFact]
+    public void A_Cell_That_Is_Let_Go_Leaves_Those_Behind_It_To_Their_Pixels()
+    {
+        var light = Door(AtRest(shut.Value.Scene, shut.Value.Filled, 0), open.Value.Filled.Store, open.Value.Scene);
+        uint asks = 0;
+        int stood = 0, most = 0;
+        for (int frame = 0; frame < 150; frame++)
+        {
+            light.Frame(changed: frame == 0);
+            asks += frame < 60 ? 0 : light.Lists[0];
+            stood = Enumerable.Range(0, light.Shape.ViewCells).Count(n => (light.Cells[8 * n + 3] >> 24 & 1) != 0);
+            most = Math.Max(most, stood);
+        }
+        output.WriteLine($"{asks} asks, {stood} cells of {most}");
+        Assert.True(stood < most, $"All {most} cells stand.");
+        Assert.Equal(0u, asks);
+    }
+
     // The two rooms with 18 lamps, 15 of them in the far one, more than an end names or draws.
     private static Scene Crowded(Scene rooms)
     {
