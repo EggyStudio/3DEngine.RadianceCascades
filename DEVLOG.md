@@ -14,6 +14,8 @@ Done that day
 
 Commits that day
 
+- `4ddad4b` A cell that asks its lamps again finds all of its draws in one walk over them, with the
+  same light to the bit.
 - `fe4509c` A cell of the voxel light names four lamps and draws eight of the others, so a pixel has
   their own light with its shadows.
 - `f47d55d` A pixel finds a cell of the voxel light behind one of the same key that was let go, and

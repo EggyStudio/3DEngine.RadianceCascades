@@ -207,6 +207,81 @@ public sealed class VoxelLightOnCopiesTests(ITestOutputHelper output)
         Assert.InRange(sent.Average(), 0, Coarse.MovingRays);
     }
 
+    // Among 49 lamps nearly each cell has one whose way the cube comes through, so what the cells
+    // ask of the lamps takes more rays than a frame has, and each turn marks all links of the
+    // cube's own cells. Neither may keep the other back or the links of the street, so the light on
+    // the cube follows it, and what the street waited for early in the turning is sent while it
+    // still turns.
+    [CpuKernelFact]
+    public void A_Cube_That_Turns_Among_Many_Lamps_Keeps_No_Link_Waiting()
+    {
+        const int Frames = 48, After = 16, Early = 8;
+        var scene = Street(false);
+        var filled = Filled(scene);
+        Vector3 place = scene.Eye + 5 * Vector3.Normalize(new(scene.Way.X, 0, scene.Way.Z));
+        Matrix4x4 Pose(int frame) => Matrix4x4.CreateRotationY(frame * MathF.PI / 90) * Matrix4x4.CreateTranslation(place);
+        var (moving, stood, waited) = (new List<float>(), new List<float>(), new List<float>());
+        foreach (var (draw, order) in Runs)
+        {
+            var light = new VoxelLightOnCpu(filled.Store, filled.Levels, new() { ViewCells = 4_096, EndCells = 16_384 }, 96, 54)
+                { PixelLamps = true, Draw = draw, Settings = new() { CellPixels = 40, MovingRays = 512, JumpAsks = 512, JumpFrames = 64 } };
+            light.Lamps.AddRange(scene.Lamps.Select(l => (VoxelLightOnCpu.Lamp?)l));
+            int copy = Stand(light, Cube(0.5f), Pose(0));
+            light.Look(scene.Eye, scene.Way);
+            Rested(light);
+            // The links that waited in the first frames, and those of them that wait ever since.
+            var (early, still) = (new Dictionary<(uint, uint), ulong>(), new Dictionary<(uint, uint), ulong>());
+            for (int frame = 1; frame <= Frames; frame++)
+            {
+                light.Copies!.MoveCopy(copy, Pose(frame));
+                light.Look(scene.Eye, scene.Way);
+                light.Frame(order: order);
+                var waits = StreetWaits(light);
+                if (frame > Early)
+                    still = still.Where(s => waits.ContainsKey(s.Key)).ToDictionary(s => s.Key, s => s.Value & waits[s.Key]);
+                else
+                    foreach (var (key, marks) in still = waits)
+                        early[key] = early.GetValueOrDefault(key) | marks;
+            }
+            int many = early.Values.Sum(BitOperations.PopCount);
+            waited.Add(still.Values.Sum(BitOperations.PopCount) / (float)Math.Max(many, 1));
+            float[] Shown() => [.. Enumerable.Range(0, light.Width * light.Height).Select(i => light.Read(i % light.Width, i / light.Width).Y + light.ReadLamps(i % light.Width, i / light.Width).Y)];
+            var turning = Shown();
+            for (int frame = 0; frame < After; frame++)
+                light.Frame(order: order);
+            var after = Shown();
+            // The street asks for some 100 frames more, and the cube's own light rests long before.
+            for (int frame = 0; frame < Frames; frame++)
+                light.Frame(order: order);
+            var rest = Shown();
+            // In squares of 4 pixels, so what a pixel's own noise adds stays small.
+            var squares = Enumerable.Range(0, rest.Length).Where(i => light.Copy(i % light.Width, i / light.Width) != 0).GroupBy(i => (i % light.Width / 4, i / light.Width / 4)).ToList();
+            float Apart(float[] shown) => squares.Sum(g => MathF.Abs(g.Sum(i => shown[i] - rest[i]))) / squares.Sum(g => g.Sum(i => rest[i]));
+            moving.Add(Apart(turning));
+            stood.Add(Apart(after));
+            output.WriteLine($"A cube that turns among {light.Lamps.Count} lamps, run {draw}: the light on its {squares.Sum(g => g.Count())} pixels {moving[^1]:f3} off that at rest, {stood[^1]:f3} once it stood for {After} frames, {waited[^1]:f3} of the {many} links of the street that waited by frame {Early} wait ever since");
+        }
+        output.WriteLine($"A cube that turns among many lamps, the mean of {moving.Count} runs {moving.Average():f3} off and {stood.Average():f3} once it stood, {waited.Average():f3} of the links waited");
+        Assert.InRange(moving.Average(), 0, 0.16f);
+        Assert.InRange(stood.Average(), 0, 0.01f);
+        Assert.InRange(waited.Average(), 0, 0.05f);
+    }
+
+    // The links a pixel's cells off the copies wait for in either list, by the cell's key.
+    private static Dictionary<(uint, uint), ulong> StreetWaits(VoxelLightOnCpu light)
+    {
+        var waits = new Dictionary<(uint, uint), ulong>();
+        int cells = light.Shape.ViewCells, marks = 64 * cells + 16 * light.Shape.EndCells;
+        for (int n = 0; n < cells; n++)
+        {
+            bool alive = (light.Cells[8 * n + 3] >> 24 & 1) != 0, onCopy = (light.Cells[8 * n + 1] >> 25 & 7) == 7;
+            ulong all = light.Links[marks + 4 * n] | light.Links[marks + 4 * n + 2] | (ulong)(light.Links[marks + 4 * n + 1] | light.Links[marks + 4 * n + 3]) << 32;
+            if (alive && !onCopy && all != 0)
+                waits[(light.Cells[8 * n], light.Cells[8 * n + 1])] = all;
+        }
+        return waits;
+    }
+
     [CpuKernelFact]
     public void A_Copy_No_Ray_Meets_Leaves_The_Light_As_It_Is_To_The_Bit()
     {

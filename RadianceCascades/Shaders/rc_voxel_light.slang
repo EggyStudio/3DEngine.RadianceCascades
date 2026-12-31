@@ -348,6 +348,8 @@ static const uint ListLit = 23u;        // the frames since a light changed
 static const uint ListLooks = 24u;      // the rays sent from cell to cell beside it
 static const uint ListEndOnes = 25u;    // the ends whose links are read
 static const uint ListJump = 26u;       // the frames left that send all the rays
+static const uint ListSwept = 27u;      // the rays the sweeps came to in this frame
+static const uint ListSweptMost = 28u;  // and the most there is room for
 static const uint ListSteps = 32u;      // the links wanted at each step of the order
 static const uint StepCount = 144u;
 static const uint ListServed = 177u;    // which list of what waits is served
@@ -364,7 +366,14 @@ static const uint ListAgainGot = 187u;  // and those asked for
 static const uint ListStill = 188u;     // the frames since a ray came or a light changed
 static const uint ListMoving = 189u;    // the most rays of what waits for copies that move, or 0
 static const uint ListAgain = 192u;     // the rays of what waits at each step of the order
+static const uint ListAlong = 337u;     // the rays the cells on copies wait for while those go on
+static const uint ListAsking = 340u;    // and those the lights are asked with for all others
 static const uint ListHeads = 352u;
+
+// A sweep keeps three of them, the rays its cells wait for, where it stands and how far it goes in
+// this frame.
+static const uint SweepFrom = 1u;
+static const uint SweepPart = 2u;
 
 // The frames without a turn after which what moved counts as standing.
 static const uint StandsAfter = 8u;
@@ -880,6 +889,9 @@ public void turnVoxelLight<I : IVoxelAtomics>(VoxelLightShape shape, VoxelLightF
         lists.store(ListNext, idle > 1u ? served : served ^ 1u);
         lists.store(ListWanted, 0u);
         lists.store(ListAgainGot, 0u);
+        lists.store(ListAlong, 0u);
+        lists.store(ListAsking, 0u);
+        lists.store(ListSwept, 0u);
         // The farthest fine cells give way while the view's part of the pool is nearly full, and
         // come back once a quarter of it is free, so an eye that rests comes to rest between.
         uint kept = lists.load(ListReach);
@@ -1268,9 +1280,8 @@ uint againBy(bool moving, uint kind, uint all, uint step)
     return min(all, moving ? max(step + all, lastAgain(kind)) - lastAgain(kind) : linksBy(kind, step));
 }
 
-// The step at which an end asks the lights again, with the first links of the ends, and before all
-// others where copies alone went on, since a shadow on an end is a part of every link to it.
-uint askStep<I : IVoxelReads>(I lists) { return lists.load(ListMoving) != 0u ? 0u : 8u; }
+// The step at which a cell asks the lights again, with the first links of the ends.
+static const uint AskStep = 8u;
 
 // The bit of a lamp a cell names, those of all it names, and what it waits for where it asks for a
 // new choice.
@@ -1315,17 +1326,42 @@ bool waitsAgain(uint held) { return (held >> ViewWaitsAt & WaitsAgain) != 0u; }
 // which is let go soon, and for a view's cell no pixel reads.
 uint asksAgain<C : IVoxelReads, K : IVoxelReads, I : IVoxelReads>(VoxelLightShape shape, VoxelLightFrame frame, C cells, K links, I lists, uint cell, uint state, uint kind)
 {
-    bool list = lists.load(ListServed) != 0u;
+    bool list = lists.load(ListServed) != 0u, both = lists.load(ListMoving) != 0u;
     if (cell < shape.view)
     {
         uint held = cells.load(CellUints * cell + CellWide);
-        return kind != KindRests && frame.pixelLamps && waitsAgain(held) && ((held & ViewList) != 0u) == list ? held >> ViewWaitsAt & 255u : 0u;
+        return kind != KindRests && frame.pixelLamps && waitsAgain(held) && (both || ((held & ViewList) != 0u) == list) ? held >> ViewWaitsAt & 255u : 0u;
     }
     if ((state & StateAlive) == 0u)
         return 0u;
     uint waits = links.load(waitsAt(shape, cell));
-    bool served = ((waits & WaitsList) != 0u) == list;
+    bool served = both || ((waits & WaitsList) != 0u) == list;
     return served && cells.load(CellUints * cell + CellLife) >> 8 <= 0xFFFFFFu - epochOf(frame) + 1u ? waits & WaitsFor : 0u;
+}
+
+// While copies go on two sweeps share the rays with the links of all other cells. One goes over the
+// cells on the copies, which a turn marks whole each time, and one over what the lights are asked
+// again for. Each goes on from where it stood by the part of its cells there are rays for, in an
+// order that lies evenly over them, so a cell has its turn within one round of it however much
+// waits.
+bool sweeps<I : IVoxelReads>(I lists, uint sweep, uint cell)
+{
+    return cell * 0x9E3779B9u - lists.load(sweep + SweepFrom) < lists.load(sweep + SweepPart);
+}
+
+// Takes a sweep on, and what is left of the rays for `others`, which may have half of them.
+uint sweptOn<I : IVoxelWrites>(I lists, uint sweep, uint room, uint others)
+{
+    uint wanted = lists.load(sweep), rays = min(wanted, max(room / 2u, room - min(room, others)));
+    lists.store(sweep + SweepFrom, lists.load(sweep + SweepFrom) + lists.load(sweep + SweepPart));
+    lists.store(sweep + SweepPart, rays == wanted ? ~0u : uint(float(rays) / float(wanted) * 4294967040.0));
+    return room - rays;
+}
+
+// Whether a cell stands on a copy while copies go on.
+bool goesAlong<C : IVoxelReads, I : IVoxelReads>(C cells, I lists, uint cell)
+{
+    return lists.load(ListMoving) != 0u && levelOfKey(keyAt(cells, cell)) == OnCopy;
 }
 
 // Counts the links wanted at each step of the order, a thread a cell of the pool, and apart from
@@ -1341,8 +1377,11 @@ public void wantVoxelLinks<C : IVoxelReads, K : IVoxelReads, I : IVoxelAtomics>(
         wantsAsk(lists, ListSteps + firstStep(kind, first), askCost(true, first));
     if (lists.load(ListWaits) == 0u)
         return;
-    uint again = kind == KindRests ? 0u : countOf(marksOf(shape, links, cell, lists.load(ListServed)));
-    if (lists.load(ListMoving) != 0u)
+    uint list = lists.load(ListServed), again = kind == KindRests ? 0u : countOf(marksOf(shape, links, cell, list));
+    bool along = goesAlong(cells, lists, cell);
+    if (along)
+        again += kind == KindRests ? 0u : countOf(marksOf(shape, links, cell, 1u - list));
+    else if (lists.load(ListMoving) != 0u)
         wants(lists, ListAgain, lastAgain(kind) - again, lastAgain(kind));
     else
         wantsLinks(lists, ListAgain, kind, 0u, again);
@@ -1350,9 +1389,14 @@ public void wantVoxelLinks<C : IVoxelReads, K : IVoxelReads, I : IVoxelAtomics>(
     if (asks != 0u)
     {
         uint cost = askCost(cell < shape.view, asks);
-        wantsAsk(lists, ListAgain + askStep(lists), cost);
+        if (lists.load(ListMoving) == 0u)
+            wantsAsk(lists, ListAgain + AskStep, cost);
+        else if (!along)
+            lists.add(ListAsking, cost);
         again += cost;
     }
+    if (along && again != 0u)
+        lists.add(ListAlong, again);
     if (again != 0u)
         lists.add(ListWanted, again);
 }
@@ -1382,10 +1426,18 @@ public void cutVoxelLinks<I : IVoxelWrites>(VoxelLightShape shape, I lists)
         uint room = max(most / 2u, fresh.x == StepCount ? fresh.y : 0u), moving = lists.load(ListMoving);
         if (moving != 0u && lists.load(ListJump) == 0u && lists.load(ListCalm) <= StandsAfter)
             room = min(room, moving);
-        uint2 cut = cutOf(lists, ListAgain, room);
+        uint along = lists.load(ListAlong), asks = lists.load(ListAsking), left = room;
+        if (moving != 0u)
+        {
+            left = sweptOn(lists, ListAlong, room, again - along);
+            left = sweptOn(lists, ListAsking, left, again - along - asks);
+        }
+        uint2 cut = cutOf(lists, ListAgain, left);
         lists.store(ListAgainCut, cut.x);
         lists.store(ListAgainLeft, cut.y);
         most -= min(again, room);
+        // A sweep comes to about as many rays as it was given, so the list of them has to hold it.
+        lists.store(ListSweptMost, shape.rays - most - min(again - along - asks, left));
     }
     lists.store(ListHeld, again != 0u && lists.load(ListAgainCut) < StepCount ? 1u : 0u);
     uint2 cut = cutOf(lists, ListSteps, most);
@@ -1394,16 +1446,31 @@ public void cutVoxelLinks<I : IVoxelWrites>(VoxelLightShape shape, I lists)
 }
 
 // Sends the links of a cell that wait in the served list as far as its step goes, and what it asks
-// the lights again for. Whether it sent any.
+// the lights again for. While copies go on the asks go as their sweep comes by, and so does all a
+// cell on a copy waits for. Whether it sent any.
 bool sendsAgain<C : IVoxelWrites, K : IVoxelWrites, I : IVoxelAtomics>(VoxelLightShape shape, VoxelLightFrame frame, C cells, K links, I lists, uint cell, uint state, uint kind)
 {
     uint list = lists.load(ListServed), step = lists.load(ListAgainCut), left = lists.load(ListAgainLeft);
+    bool moving = lists.load(ListMoving) != 0u, along = goesAlong(cells, lists, cell);
     uint2 marks = kind == KindRests ? uint2(0u) : marksOf(shape, links, cell, list);
-    uint all = countOf(marks);
-    bool moving = lists.load(ListMoving) != 0u;
-    uint to = againBy(moving, kind, all, step), next = StepCount > step ? againBy(moving, kind, all, step + 1u) : to;
-    if (next > to && lists.add(ListAgainGot, 1u) < left)
-        to = next;
+    if (along && kind != KindRests)
+        marks |= marksOf(shape, links, cell, 1u - list);
+    uint all = countOf(marks), asks = asksAgain(shape, frame, cells, links, lists, cell, state, kind), cost = asks != 0u ? askCost(cell < shape.view, asks) : 0u, to = 0u;
+    bool comes = false;
+    if (moving && (along || asks != 0u) && sweeps(lists, along ? ListAlong : ListAsking, cell))
+    {
+        uint takes = cost + (along ? all : 0u);
+        comes = takes != 0u && lists.add(ListSwept, takes) + takes <= lists.load(ListSweptMost);
+    }
+    if (along)
+        to = comes ? all : 0u;
+    else
+    {
+        uint next = StepCount > step ? againBy(moving, kind, all, step + 1u) : 0u;
+        to = againBy(moving, kind, all, step);
+        if (next > to && lists.add(ListAgainGot, 1u) < left)
+            to = next;
+    }
     if (to != 0u)
     {
         uint at = raysAt(shape) + lists.add(ListRays, to);
@@ -1417,10 +1484,10 @@ bool sendsAgain<C : IVoxelWrites, K : IVoxelWrites, I : IVoxelAtomics>(VoxelLigh
                 marks.y &= marks.y - 1u;
         }
         setMarks(shape, links, cell, list, marks);
+        if (along)
+            setMarks(shape, links, cell, 1u - list, marks);
     }
-    uint asks = asksAgain(shape, frame, cells, links, lists, cell, state, kind);
-    uint askAt = askStep(lists), cost = askCost(cell < shape.view, asks);
-    if (asks != 0u && (step > askAt || step == askAt && lists.add(ListAgainGot, cost) + cost <= left))
+    if (asks != 0u && (moving ? comes : step > AskStep || step == AskStep && lists.add(ListAgainGot, cost) + cost <= left))
     {
         lists.store(raysAt(shape) + lists.add(ListRays, 1u), RayAsks | cell << 8 | asks);
         if (cell < shape.view)

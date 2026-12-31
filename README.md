@@ -1515,12 +1515,16 @@ A box a copy went on in names the copy, by `VoxelLightBox.Copy`. Of the links th
 those alone go again that ended on the copy or come through the box about its thing where it stands,
 and beside them all links of its own cells. Of the ends about it those give up their places whose
 cells the thing comes into. While copies go on and nothing else changes, what waits takes
-`MovingRays` a frame at most, 4,096 by default. The ends whose way to a light crosses the box
-ask for it first, then come the links of the cells the picture shows, those cells first that wait for
-the most, and the ends' links last. Eight frames after the last turn what waits takes a frame's
-usual share. A copy that comes or goes counts as a change of the store and sends all rays for
-`JumpFrames`. Past eight the boxes of a turn are joined, and a box joined from several copies has
-every link sent again that crosses it, so many copies that move far apart take more rays.
+`MovingRays` a frame at most, 4,096 by default. Half of them at most go to the cells of the copies,
+all of whose links each turn sends again, and half of what is left to the cells that ask for a light
+again whose way crosses the box. Each has more where the others leave it, and each goes round its
+cells, so a cell waits for one round at most. The links of all other cells have the rest, those of
+the cells the picture shows first, among them the cells that wait for the most, and the ends' links
+last. What earlier turns left waiting there goes before what a turn adds. Eight frames after the
+last turn what waits takes a frame's usual share. A copy that comes or goes counts as a change of
+the store and sends all rays for `JumpFrames`. Past eight the boxes of a turn are joined, and a box
+joined from several copies has every link sent again that crosses it, so many copies that move far
+apart take more rays.
 
 The light on a copy and about it follows by some frames, and the direct light of an engine takes no
 part in it. By readings not committed, in a closed room with a picture of 80 by 45 pixels and

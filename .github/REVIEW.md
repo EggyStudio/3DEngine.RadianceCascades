@@ -20,14 +20,14 @@ The cascades come before everything else in both engines (the direction of 2026-
 `dee6989a`, item 111 at `73193bef`, item 117 at `d41c695`, item 119 at `a21adcd`, item 118 at
 `eb1c30e`, item 122 at `1326965`, item 120 at `4924196` and item 124 at `fe4509c`. Items 106 and 108
 are closed and not taken. By Decision 15 of 2026-12-28 the order from here is item 123's first step,
-the links that wait behind the lamps' asks, item 128, the steps in a still dark room, item 123's
-other steps, what a thing that moves wakes, item 127, the light too bright after a jump, item 126,
-the rays of a sun's turn, and item 121, the seams of walls thinner than a cell. Items 99, 103, 98,
-92, 95, 97, 68, 112, 114 and 115 wait. The corridor's whole walk is run at each commit that touches
-the split store or the field, its largest step under 0.012. A host does not rest by default before
-item 92 is done. An engine goes from `e9d2b40b` to `810c0893` or later and to none between them, nor
-to `690e4655`. The orders before it stand in REVIEW-ARCHIVE.md under Orders of the work and Earlier
-wordings.
+the links that wait behind the lamps' asks, item 127, the light too bright after a jump and beside a
+mover, item 129, the colored blotches of many lamps, item 128, the steps in a still dark room, item
+123's other steps, what a thing that moves wakes, item 126, the rays of a sun's turn, and item 121,
+the seams of walls thinner than a cell. Items 99, 103, 98, 92, 95, 97, 68, 112, 114 and 115 wait.
+The corridor's whole walk is run at each commit that touches the split store or the field, its
+largest step under 0.012. A host does not rest by default before item 92 is done. An engine goes
+from `e9d2b40b` to `810c0893` or later and to none between them, nor to `690e4655`. The orders
+before it stand in REVIEW-ARCHIVE.md under Orders of the work and Earlier wordings.
 
 3. **The code's move.** The source is 3DEngine's Rendering/Lighting and Shaders and the bridge's
 render graph, each engine keeping its own resource binding, Slang compiling to SPIR-V for 3DEngine
@@ -661,11 +661,17 @@ pointer. One commit an engine, after item 3's first part.
     and 1.04 in the 45th. The light of four lamps does the same, so it is older than the 256. A cut
     of the camera shows it as a flash.
 
-    It comes after item 123. First its cause by a reading, among them whether the cells there read
-    few links whose ends are lit before the rest, and whether a cell passes on light its own links
-    have not yet met. It holds when no part of the street, of the two rooms and of the room past the
-    doorway reads over 1.25 of its trace in any frame after a jump, over 20 draws, and when the
-    light is no later than it is today.
+    With 49 lamps and a cube that turns, squares far from the cube were seen many times too bright
+    as well, 130% off in the mean of six frames of one draw at `fe4509c`, and not with the sweep of
+    the asks that the first step of item 123 brings. Whether that is the same fault is read first,
+    over 20 draws, by the squares whose light lies over 1.5 of their light at rest, with that step
+    and without.
+
+    It comes after item 123's first step. First its cause by a reading, among them whether the cells
+    there read few links whose ends are lit before the rest, and whether a cell passes on light its
+    own links have not yet met. It holds when no part of the street, of the two rooms and of the
+    room past the doorway reads over 1.25 of its trace in any frame after a jump, over 20 draws, and
+    when the light is no later than it is today.
 
 128. **A still dark room steps while its light comes to rest.** Written on 2026-12-31 from an
     engine's recording. An eye walks from a street into a closed dark room and stands. 1,282,887
@@ -689,6 +695,30 @@ pointer. One commit an engine, after item 3's first part.
     It holds when no more blocks step on that walk than with the split, which has 0.0 to 0.2 a
     frame, when the light at rest is what it is today to the bit, and when the frames until rest and
     the cells mixed in a frame are no more than today, or named.
+
+129. **Many small colored lamps leave colored blotches.** Written on 2026-12-31 from an engine's
+    pictures of a street by night with 130 lamps, many of them small and colored. The far fronts
+    stand near the trace, but on a pale door, its curtain and the cobbles lie blotches of violet,
+    green and orange, 20 to 60 pixels wide. The spread read with item 124, 1.8% and 3.8% at nine
+    tenths, is of the brightness. The eight lamps drawn for the rest differ from cell to cell, so
+    with lamps of many colors the color jumps where the brightness hardly does.
+
+    After a walk they are far stronger, on whole walls, and a hand to a window wide. They hardly
+    fade in 53 frames and are mostly gone at rest, after 160. A new cell shows its lamps from its
+    own place and four draws alone, and that is what is seen then. So the walk counts for more than
+    the rest.
+
+    First that is read, the street's lamps in colors as strong as those of party lights and the
+    spread of each color over 20 draws beside the brightness's, at rest and in the 1st, 10th and
+    53rd frame after a walk. Then the ways in a reply, before any kernel. The cell may keep one
+    color of the rest from its walk over all lamps, and the rays of the draws say only how much of
+    it comes through. A cell at rest may draw again a few times and keep the sum as light. A pixel
+    may mix the rest over more cells than its four.
+
+    It holds when no color spreads more than the brightness does at `fe4509c`, at rest, and from the
+    10th frame after a walk no more than half as much again, when the light with hidden lamps of
+    another color than the seen ones stays within 5% of the trace in each color, when nothing passes
+    a wall 0.05 thick, and when the pixels' pass takes no more than today.
 
 ## Verdicts
 
@@ -904,8 +934,56 @@ all boxes lie behind the cell's face keeps the bits and takes 6% off the pass on
 49 lamps, so I did not take it. To weigh half of the ends' lamps in the second part would bring the
 two to about 0.29 and 0.43 ms with the same sum. Say if you want that.
 
-**Item 123, step 1, is not done.** The form I had, asks at a quarter and a copy's cells from both
-lists, does not hold over 600 frames of turning. The lists never change, links off the copy wait
-over 100 frames by the thousands, and with 49 lamps the lamps' own light on the cube lies 35% off
-its rest at 320 by 180 where it lies 4 to 5% off at `fe4509c6`. The next form serves the copy's
-cells and the asks by a sweep over the cells, so that each has a turn within one round of it.
+**Item 123, step 1, done.** Half of the rays for the asks did not do. The asks took them all, and
+beside that all links of a copy's own cells are marked again each turn and wait behind the whole
+street for the lists to change. The first form, asks at a quarter and the copy's cells from both
+lists, passed over 48 frames and starved over 600, as the review foresaw. The lists never changed,
+links off the copy waited up to 587 frames, and with 49 lamps the lamps' own light on the cube lay
+35% off its rest at three frames of one draw.
+
+Two sweeps take their place, one over the copies' cells with their links and asks together and one
+over all other asks. Each goes round its cells in an order that lies evenly over them, on by the
+part there are rays for, and may have half of what is there. The street's links keep the two lists,
+and nothing on a copy holds those. An ask that costs more than its part goes when its turn comes, so
+no least `MovingRays` is needed.
+
+A cube that turns 300 frames at 320 by 180 with 4,096 rays, both lights of a pixel off those at
+rest in percent, in the first and the second half of the turning. With 3 lamps over 8 draws and with
+49 over 4, by readings not committed.
+
+| Lamps | Where | `fe4509c` | With the sweeps |
+|---|---|---|---|
+| 3 | on the cube | 10.6 and 10.1 | 10.0 and 10.0 |
+| 3 | beside it | 3.6 and 3.7 | 3.4 and 3.3 |
+| 3 | beside it, 16 frames after it stopped | 0.7 | 0.0 |
+| 49 | on the cube | 11.2 and 16.4 | 10.3 and 15.7 |
+| 49 | on it, 16 frames after it stopped | 13.9 | 0.0 |
+| 49 | beside it | 0.6 and 3.9 | 0.5 and 0.9 |
+
+One draw of 600 frames with 3 lamps read 1.9 and 3.5 beside the cube for 1.1 and 0.8 before, which
+the 8 draws do not bear out. The larger figures beside and far from the cube with 49 lamps come from
+the bright squares of item 127.
+
+The longest waits in frames, for a view's links, an end's links, a view's asks and an end's asks,
+are 46, 90, 32 and 48 with 3 lamps for 39, 99, 26 and 29 before, and 47, 85, 169 and 150 with 49 for
+72, 74, 168 and 68. An ask waits for one round of its sweep at most, 63 frames in the mean with 49
+lamps for some 30 before, which is the price of the links that go beside it. The 552 frames read
+before were those of a cell no pixel read.
+
+The row `A_Cube_That_Turns_Among_Many_Lamps_Keeps_No_Link_Waiting` turns the cube for 48 frames
+at 96 by 54 with 512 rays. The light on it is 0.064 off its rest in the mean of 20 draws, 0.110 at
+most, and 0.0008 once it stood for 16 frames, and no link of the street that waited by the 8th frame
+waits still. `fe4509c` reads 0.219, 0.066 and 0.215 over 12 draws and the first form 0.068, 0.005
+and 0.458. The bounds are 0.16, 0.01 and 0.05. It takes some 25 seconds on one core and runs in the
+job of the rest.
+
+**The asks on the device.** The engine reads no gain from the one walk over the lamps, 2.27, 2.78
+and 2.63 ms for Cast at 512, 1,024 and 4,096 rays where `fe4509c` took 2.07, 2.61 and 3.04, one run
+a side. So the processor's 23% says nothing of the device there, and the rays of the asks are what
+is left. The sweeps send fewer of them a frame, which is the next thing to read. The head 27 of the
+lists holds the rays both sweeps came to in a frame, those of the copies' links among them.
+
+**Item 127.** The bright squares stand with the sweeps too, in 9 of 20 draws of 200 frames with 49
+lamps and in 7 at `fe4509c`, 7 to 92 times the light at rest and up to 174 of 241 squares at once.
+In the draw I stopped, one end on the cube itself goes from 5 to 5,020 in one frame and its links
+hand that on. Its cause and mend come next.
