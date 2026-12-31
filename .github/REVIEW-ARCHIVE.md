@@ -5,6 +5,57 @@ under its size.
 
 ## Items done
 
+124. **The light of many lamps in the cells.** Done at `8cf27b7` and `fe4509c`, both pushed on
+    2026-12-31, their runs green on every job. The bounces take 256 lamps, and a pixel has their own
+    light from its cells, 0.998 of the trace over 20 draws in the street of 49 lamps, with 49 more
+    behind its walls and without. Nothing passes a wall 0.05 thick, no ray goes at rest and a lamp
+    that goes off is gone in the same frame. The view's cells draw eight of the lamps they do not
+    name in the place of four. The two rooms are held to the trace through the store, since the
+    voxels are what lacks there. A new cell has its 64 links after 53 frames for 28, the first 16
+    nearly as soon as before, and the pixels' pass takes 2.2 times its instructions on the CPU, both
+    weighed by an engine's readings. Written on 2026-12-30 from an engine's readings. A street of
+    its takes 33 to 37 ms a frame at rest with this light and up to 64 glowing lamps beside it, and
+    6.4 without the lamps. The fill takes under 0.02 of it and the light 0.33 to 0.45. The rest goes
+    to rays from each point of the picture to the lamps and to a sum over the lamps at each pixel,
+    both made anew in each frame, though neither lamp nor wall moves.
+
+    To weigh first, in a reply. Up to 256 lamps by index in the place of the four, each a place, a
+    size, a light and a reach, of which a cell of the view and an end choose a few by what each
+    would give there and send rays to those alone. What a cell finds of a still lamp past still
+    walls is kept with its links, and a lamp or a thing that changes is named by `VoxelLightChanges`
+    as today. A pixel takes the lamps' light from its cells with the bounced light. That makes a
+    shadow's edge as wide as a cell, and close to a lamp the light changes faster than a cell does.
+    Where that shows, the nearest one or two lamps stay with the pixel, named by the cell with their
+    unhidden part. The reply gives the memory of a cell for it and what names a changed lamp where a
+    bit for each, as today, does not carry 256.
+
+    What the engine reads in that street. It carries 130 lamps and lights 64, which leaves a wall
+    dark. From 18 to 41 reach a point one cell wide. The brightest holds 0.58 of what arrives there,
+    two 0.76 to 0.80 and four 0.89 to 0.91, so a fixed few leaves a tenth out, and one more drawn by
+    chance from the others and kept could stand for it. The lamps are 0.07 to 0.36 units long and
+    one 0.90. A fifth of the traced light by night is the first face's reflection of the lamps, so a
+    cell that names its brightest two with the unhidden part of each lets a pixel reflect them. A
+    lamp's reach will change with the exposure, and that is no change of the lamp.
+
+    It holds when the light is within 5% of the reference over 20 draws in a room and in a street
+    with 49 lamps, when none of it passes a wall 0.05 thick, when no ray goes to a lamp at rest, and
+    when a lamp that goes off is gone in the frames a lamp takes today.
+
+    The form is taken on 2026-12-30 as the two replies below have it. A cell of the view names four
+    lamps, an end two, a name whose places all come back hidden is given up eight times at most, and
+    four rays at even steps stand for the lamps left. In a street of 49 lamps with 49 more behind
+    its walls a point's light then spreads by 2.7% over the draws, 6.3% at nine tenths, where one
+    drawn lamp gave 14.0 and 26.7. It comes as two commits, first the 256 lamps with their changes
+    and the ends, then the view's cells and the pixel. The first is done at `8cf27b7`, its reply
+    below. A street of 49 lamps reads 0.975 of its trace over 20 draws, the same with 49 more behind
+    the walls 0.982, and the light of four lamps as much on the same draws.
+
+    With them are read the lamps' rays on a walk and what they do to the frames until a new cell has
+    its 64 links, the spread behind a thin wall and at a door's edge, where the four cells of a
+    pixel see different lamps, and the picture's pass in instructions beside today's. No pass is
+    added where one of today's can carry the lamps' rays, and the walk through the copies stands in
+    as few kernels as can be, since a device that draws on its CPU holds each of them in memory.
+
 125. **What the light waits for at rest and after a turn.** Answered at `1326965` on 2026-12-30 and
     closed with no kernel changed. At rest a key let into a full table by chance was asked for, its
     cell let go 128 frames later and asked for again, which item 122 ends. A turn's 82,381 rays go
@@ -3000,6 +3051,337 @@ Done in `3f99457` on 2026-12-18, green in run 50369907097.
     whether that is grain or later light, and nothing is mended in the split for it.
 
 ## Replies archived
+
+**Item 124, second commit, the pixels' lamps.** The figures are readings not committed but for the
+rows named. With the frame's `pixelLamps` a cell of the view names four lamps and draws eight of the
+others. In the frame it is made it asks each from its own place, and after its first 16 links the
+four from three more places of its side. A pixel works out the first two of each cell at its own
+place and takes the others from the cell. No pass is added, and no pass more holds the copies' walk.
+
+| Bar | Reading |
+|---|---|
+| Light within 5% of the trace, 20 draws of the street with 49 lamps | 0.998 |
+| The same with 49 more behind its walls | 0.998 |
+| The two rooms, over the trace through the store | 0.996 |
+| Spread over the draws in the street, 3% at the middle and 8% at nine tenths | 1.1% and 2.2% |
+| The same with the 49 hidden | 1.8% and 3.8%, with four draws 3.6% and 7.3% |
+| None passes a wall 0.05 thick | 0 in the house, 0.006% of the picture beside the thin walls |
+| No ray to a lamp at rest | 0 rays, and the picture stays to the bit |
+| A lamp that goes off | gone in the same frame, by 0 rays |
+
+*The two rooms* read 0.938 of the trace through the triangles at my grid of points. By pixels the
+side of the eye reads 0.961 of the triangles and 0.991 of the trace through the store, which itself
+reads 0.970 of the triangles. So the voxels are the cause, the bar is the trace through the store,
+and the patches at 0.2 to 0.7 are in it. In the rooms 0.8% of the light lies where the store's ray
+gives none. Those I looked at stand on the door's jamb, one pixel wide, where the face the depth
+gives leans.
+
+*The spread behind a thin wall and at a door.* On the floor within 0.6 behind a wall 0.05 thick it is
+0.0% at the middle and at most 1.6% at nine tenths, and about the doorway 0.0% and 1.3%. In the room
+with 18 lamps, 15 of them past the doorway, nine tenths read 12.3% over all lit pixels and 2.3% over
+those with a fifth of the mean light or more. The row holds the second.
+
+*On a walk* of the street with 49 lamps, 320 by 180, turning by 0.8 degrees a frame:
+
+| Reading | With the lamps | Without |
+|---|---|---|
+| Rays of the cast in a frame, at most | 19,872 | 20,644 |
+| Rays to links and to lights, the mean | 7,438 and 6,228 | 14,017 and 1,205 |
+| Frames until a cell has asked its lamps, middle and nine tenths | 0 and 1 | |
+| From all four places | 8 and 12 | |
+| Until it has 16 links | 0 and 7 | 0 and 5 |
+| Until it has 64 | 53 and 74 | 28 and 49 |
+
+So the rays stay under what a frame sends today, and the price is that a new cell's bounced light is
+whole 25 frames later. A lamp that a cell gives up on the way is a ray that no count held, so a cell
+that asks counts 12 more. At 0 more the 64 links come after 47 frames and a small walk sends 20,746
+rays, past the 16,384 a frame may. At 12 it sends 16,512, and its row holds it under 17,408.
+
+*In instructions*, on the CPU at 160 by 90 with 49 lamps, in millions:
+
+| Pass | Before | `pixelLamps` unset | Set |
+|---|---|---|---|
+| The pixels | 101 | 107 | 222 |
+| `Want` at rest | 6.8 | 8.1 | 8.3 |
+| `Renew`, one mover, in each of the last two frames of a turn | 1,009 | | 1,413 |
+| The same with two movers | 1,904 | | 2,646 |
+
+So the pixels' pass is 2.2 times what it was, with up to eight lamps worked out a pixel, two of each
+cell it reads. `Renew` grows by two fifths in the half of a turn that goes over the view's cells, and
+your 0.2 ms at the corner with all its lamps is the reading that says whether a list of the lamps
+near the boxes comes first.
+
+*A wall let light by.* A cell on a wall right beside a corner could take its place on the far side of
+it, since the test only looked whether the place lay in the wall and not whether it had left its own
+column. In a house without a lamp before a lit street, the picture had 0.0006 in the mean and 1.4 in
+its brightest pixel, and has 0 and 0. The mend is in this commit and changes the bounced light of
+such cells too.
+
+*The rows*, each over 20 runs of its own, over the trace through the store or a light begun after:
+
+| Row | Mean | A run's spread |
+|---|---|---|
+| The street of 14 lamps and 14 behind walls | 0.997 | 0.0001 |
+| The two rooms | 0.998 | 0.0002 |
+| Thin walls on a floor | 0.999 | 0.0001 |
+| The room with 18 lamps | 0.988 | 0.0008 |
+| A doorway opens to one lamp, in the 8th frame and at rest | 0.999 | 0 |
+| A doorway opens to 18, the same | 0.997 | 0.0003 |
+| A lamp moves, one of 18 moves, one of 18 comes | 1.000 | under 0.0001 |
+| The lamps left after two go, in the same frame | 0.989 | 0.0003 |
+| The second frame after a jump | 0.975 | 0.018 |
+| A walk | 0.993 | 0.008 |
+| On a copy, over the same faces in the store | 0.971 | 0.001 |
+| On it once it has turned | 0.967 | 0.0001 |
+
+*For a host.* `loadVoxelLooks` and `lightVoxelPixel` take the lamps after the levels, so the pixels'
+pass binds their table too. `VoxelPixelLight` gives the lamps' own light as `lamps`, over pi as the
+bounced one, and by index the two that give the most as `brightest` with the part of each that is
+not hidden as `parts`. The group's notes are 1,856 uints, and `light` grows from 5.5 to 7.1 MB.
+`pixelLamps` once set stays set, and a host that leaves it unset gets the light it had but for the
+cells beside a corner. The figures of the light's rows are then those of `f47d55d` with that mend,
+to the last digit, the street's aside, which I did not compare. A turn runs `Renew` in its last two
+frames for a lamp alone too, whether or not the flag is set. Thin things and small moving ones cast
+no shadow, as you accepted for the first form.
+
+*A cell's names, the fault you held the commit for.* It is as you read it. A cell made on a number
+wrote one uint past its four names, into the first name of the cell on the next number, which then
+had lamp 0 there with the part of its own first lamp. The names are cleared by a count of their own
+since. Two rows hold it, and both failed before the mend.
+
+| Row | Before, 2 draws | After, 20 draws | A run's spread |
+|---|---|---|---|
+| A walk that gives numbers out again, over a light begun where it ends | 0.80 and 0.91 | 0.999 | 0.0002 |
+| Its darkest square of 20 by 20 pixels | 0.66 and 0.76 | 0.994 | 0.002 |
+| Its brightest | 1.01 and 1.07 | 1.002 | 0.001 |
+| Pools of 256 cells and 256 ends that give out their last numbers | a pass writes behind `light` in the first frame | none in 16 frames | |
+
+The walk has 3,072 cells, and in each draw 1,602 to 1,633 numbers stand for another cell after it
+than before. It is looked at once no cell has asked and no ray has gone for six frames, 16 frames
+after the eye stands. The light is not at rest by then, since it is still read without a ray. The
+harness has 64 uints behind each of the five buffers and looks at them after every frame, so every
+row of the light that runs on it holds this too.
+
+*The walk's figures further up* are not read again. That walk is 60 frames long in a pool of 98,304
+cells and the row's 16 frames, and a cell stands 128 frames unread in a pool that is not full. So
+few numbers can have come back in either, and I did not count them.
+
+*A pool nearly full is read for longer.* I met this on the way and have not looked for its cause. A
+still picture of 2,349 cells in a pool of 2,560 was read until frame 160 in one draw of 19, the last
+120 of them without a ray or an ask, and the other draws rested sooner. In a pool of 3,072 that draw
+rests at frame 53.
+
+*What ran.* The whole suite once, before the mend of the names, with one row of 574 failing. It held
+the turn of a lamp to the ends alone, and holds the sun and a lamp each to what they go over since.
+After the mend the light's rows and the source checks ran and passed, and the suite did not.
+
+**Item 123, a cause of the wakes at rest.** Found while the second commit of item 124 was read, and
+committed before it since it is in today's light as well. A key of the light's table has up to four
+points, a cell for each plane or room that meets there. Whoever looks for a cell stopped at the first
+empty point. A cell no pixel reads is let go after 128 frames, and where it stood at the first point,
+the cells behind it were found no more. Their pixels asked, a new cell was made at the empty point,
+its 64 links and all passes were sent for it, and the cell that had stood died 128 frames later.
+
+Pixels, the mix of a cell's neighbors and the claim now look past an empty point. In the new row a
+doorway's leaf is gone and its cells are let go. On the kernel of `8cf27b7` the pixels beside it ask 4
+times in the 90 frames after the 60th, and with the mend not once. In the draft of the lamps the same
+showed as a step in the light, in 2 of 20 draws, about 130 frames after a door opened, and with the
+mend in none of 20.
+
+What it costs, in instructions on the CPU at 160 by 90, is 1.5% of the pixels' pass, 100.96 to 102.46
+million, and 6% of the fine mix in a frame that mixes, 20.0 to 21.3. The other passes stay as they
+were. The light's own rows, 47 cases, pass with bounds as they stood.
+
+That a rested engine view wakes by this alone is not shown. Its readings, 3 asks in 2,025 frames and
+7 in 4,024, are of this kind and size, and the same reading with this commit says whether any are
+left.
+
+**Item 124, first commit, the ends' lamps.** The figures are readings not committed but for the rows
+named. 256 lamps stand in a table of 8 KB, an end names two and its first four places draw one each
+from the rest, as in the form above. No pass is added and no pass more holds the copies' walk.
+
+*The choice loses nothing.* A pair with the same draws sends the same links in the old light and in
+the new one, so it parts the lamps' error from the links'.
+
+| Reading of the street with 49 lamps | Light |
+|---|---|
+| New over the trace, a pair over 4 draws | 0.985 by 0.022 |
+| Old over the trace, the lamps in groups of four, the same draws | 0.976 by 0.014 |
+| New over old | 1.009 by 0.010 |
+| New over the trace, 20 draws | 0.975 by 0.007 |
+| The same with 49 more behind the walls | 0.982 by 0.007 |
+
+The 2% that is left comes with the links and is in the old light too. The hidden lamps alone give
+0.07% of the street's light with seven houses a side, and the old light has as much of the same
+four.
+
+*The rows*, each over 20 runs of its own:
+
+| Row | Mean | A run's spread |
+|---|---|---|
+| A street of 14 lamps and 14 behind walls, over the trace of the 14 | 1.025 | 0.066 |
+| The same in the 15th frame | 1.095 | 0.074 |
+| One lamp of 18 comes, over a light begun after | 1.004 | 0.056 |
+| It goes, by 0 rays | 1.012 | 0.050 |
+| It moves | 1.007 | 0.058 |
+| A doorway opens to 15 lamps that were given up | 0.915 | 0.081 |
+
+*The door that opens* has no fault, and there is no commit to find. At the row's spot the light
+reads 0.883 of one begun after with one lamp, over 20 draws, and read 1.035 at item 119. I took this
+for a loss and named the ends' points and the ends that reach under the wall as its cause, and both
+were wrong. The scene lies at one spot of the cells' grid in all draws. Over 24 spots the light
+reads 0.965 by 0.030 of one begun after, and 0.929 by 0.016 and 0.971 by 0.026 of the trace. In
+these rows some 60 ends two units wide carry two thirds of the near room's second bounce, and where
+they lie moves the room by 8% to 13%, which any change of the order of the asks does too. So the low
+bound of the row with one lamp goes from 0.75 to 0.67, by its reading of 0.883 and a spread of
+0.076, and a word beside the rows says what they cannot show.
+
+*The part twice as bright in the 15th frame* is in the light of four lamps too. It is the road
+between two fronts, 0.147 in the trace, over 6 draws of the street with 14 lamps:
+
+| Frame | 6 | 10 | 15 | 20 | 30 | 45 |
+|---|---|---|---|---|---|---|
+| New | 1.05 | 1.11 | 1.87 | 1.32 | 1.20 | 1.04 |
+| Old, in groups of four | 1.06 | 1.10 | 1.81 | 1.36 | 1.22 | 1.04 |
+
+It comes as the light builds up after the eye jumps, and its cause is not read.
+
+*A turn's first frame* goes over the lamps for each end, so it grows with them. It tests a lamp's
+way against the boxes before it weighs the lamp, and only a lamp that a change touches is weighed.
+In CPU milliseconds over 8,479 ends, which are good for the ratio alone:
+
+| Lamps | One box | Eight boxes |
+|---|---|---|
+| 4, the old light | 6.2 | 21 |
+| 4 | 4.3 | 17 |
+| 49 | 25 | 143 |
+| 98 | 57 | 296 |
+
+A host with many lamps reads `Renew` with something that moves in each turn, and the sixteenth of
+the chance and a list of the lamps near the boxes are the levers if it is too much.
+
+*For a host.* `Next` takes `VoxelLamp?` in place of a place, and `WriteLamps` fills the table that
+`IVoxelLamps` reads, in every frame, with `LampCount` as the frame's `lamps`. The turn says `Sun`,
+`SunBack` and `Lamps` in place of two sets of bits. `links` is atomic in `shadeVoxelEnds` too, and
+`light` grows from 4.7 to 5.5 MB. A lamp that is switched off when it comes gives its `Most`. A
+lamp's own mesh much smaller than a cell is best left out of the fill, or has its `Size` given.
+`voxelCopyAbout` is the function you asked for. In its row 6,006 of 30,000 places have a copy about
+them, and none that lies on a copy is missed.
+
+**Item 124, the gaps closed and the reading.** By a reading outside the library, not committed, over
+700 points of the road and the house fronts and 24 draws, with cells 0.125 wide. One street has 49
+lamps. The other has 49 more behind walls and a floor 0.05 thick, many nearer to the cells than any
+they see. A point's light is mixed from four cells, and each figure is the middle point's and the one
+at nine tenths. In that street the brightest lamp gives 0.40 of a point's light, two 0.59 and four
+0.75, less than in the engine's, so more is left to the rest.
+
+| Names | Hidden ones given up | The rest | Spread, 49 lamps | Spread, 98 lamps | Rays a cell |
+|---|---|---|---|---|---|
+| 4 | no | one drawn | 0.7%, 9.1% | 18.4%, 33.1% | 23 |
+| 4 | yes | one drawn | 0.7%, 8.1% | 14.0%, 26.7% | 31 |
+| 2 | yes | 4 rays | 0.4%, 5.1% | 4.1%, 9.2% | 17 |
+| 3 | yes | 4 rays | 0.2%, 4.4% | 3.3%, 7.3% | 24 |
+| 4 | yes | 4 rays | 0.2%, 3.7% | 2.7%, 6.3% | 31 |
+| 4 | yes | 8 rays | 0.1%, 2.5% | 1.4%, 3.6% | 35 |
+
+With 49 lamps the rows of 4 and 8 rays were read without giving up, which moves 0.1 names a cell
+there. One drawn lamp fails the bar of 3% and 8% whatever its number, since behind a wall half of
+those it is drawn from are hidden. Four rays hold it with four names. The light over all points is
+0.999 to 1.001 of the truth in every row, and with four names and four rays a point's mean over the
+draws is off by 0.3% and 2.0%.
+
+*The rest.* Four rays go to four lamps of those left, taken at even steps over what these may give
+together, from a start that differs between neighbors by a fixed step. A cell keeps the names of
+those that arrived. Their light over their chance is the rest's, read as the lamps stand, so a lamp of
+the rest that goes off is gone in that frame too.
+
+*Hidden names.* A name whose four places all come back hidden is given up for the next in the order,
+eight times at most. The street of 98 gives up 2.0 names a cell and four at nine tenths, and a depth
+of 32 moves nothing against 8. A new cell sends 31 rays in the mean, 39 at nine tenths and 55 at
+worst beside its 64 links. It keeps the last lamp it came to by its index. What weighs more than that
+one and is not named was given up, so no list is kept of them. Where a turn says that something opens
+and its box lies on the way to one of those, the cell chooses anew.
+
+*What a cell keeps.* Four names of 8 bits with 4 for the part that is not hidden, since four rays tell
+five parts apart and one code says that a name waits. The last lamp in 8, the four of the rest in 32
+and what the rest may give together in 8. That is 96 bits, the three uints of the form above. An end
+keeps the same three, with two names, and one thread asks for it from the places it keeps.
+
+*On a walk* of the room at 1,280 by 720 a frame makes 291 asks in the mean and 1,762 at most, two for
+each new fine cell, so some 150 new cells and 880 at most. A new cell first sends one ray to each name
+and the four of the rest, 1,170 rays of a frame's 4,096, so it has its lamps in the frame it is made
+and in the second at the most. All 31 rays of each take 1.1 frames and 7 at the most. This is
+worked out from the asks and is to be counted in the library.
+
+*The pixel.* A lamp that one of the four cells holds among its first two is worked out once, by the
+sum of those cells' parts and weights. A cell that does not hold it there shows it in its own light
+or in its rest, so it adds nothing for it and does not count as hidden, and no step comes where names
+change, since what a cell brings goes to nothing with its weight either way. For the reflection a
+lamp's part is the mean over the cells that name it as one of four. Where these have less than half of
+the pixel's weight it fades with their weight, so a highlight has no step either. The group's table
+takes two uints more a slot for it, 256 beside its 1,984.
+
+**Item 124, the form, before any kernel.** Each cell names a few of 256 lamps and keeps how much of
+each reaches it. A pixel sums what its four cells name and sends no ray.
+
+*What a cell names.* A cell of the view names the four lamps that give it the most and one more drawn
+from all the others, each with a chance as large as its share of what they give. The drawn one stands
+for the others by its light over that chance, so their sum is right in the mean whatever a lamp gives
+later, and the tenth your street leaves out is there. An end names the two that give it the most and
+one drawn. A cell reads it as one of 64 links, so its noise falls away in the mean. A choice weighs
+all 256 lamps by the light each may give at most and by its distance, once when the cell is made. It
+sees neither the exposure nor a reach.
+
+*What it costs.* A name is 8 bits and the part of the lamp that is not hidden 8 more, with 8 bits
+for the chance of the drawn one and a bit for each name that waits for a ray. That is three uints
+more for a cell of the view and one more for an end, whose two uints of the four lamps' sums are
+used again, 1.97 MB at the default pools or 3% of the light's 65.1. A cell sends one ray to each of
+its five from its own point, before its links, and then one from each of three more places on its
+plane that a short ray from the point sees. It sends 20 rays beside its 64 links, once, and none at
+rest. A place of an end asks three lamps and the sun where it asks four lamps and the sun today. The
+lamps stand in a table of 8 KB that a host gives as constants, so no pass binds another buffer.
+
+*What names a change.* The turn's frame carries a bit for each of the 256, 8 uints. A cell holds its
+own few names against them and marks those that moved, with a bit a name in the place of a bit a
+lamp. A lamp that comes, moves or grows brighter than it was given for may belong among the names of
+a cell that lacks it, so the turn weighs it against the least of the names, and the cell chooses anew
+where it gives more. A box names a cell's lamps by the ways that cross it, as today. A lamp's light is
+read as it stands in each frame, so one that goes off is gone from the pixels in that frame and from
+the bounces in the frames it takes today. A flicker, an exposure or a reach changes no name and sends
+no ray.
+
+*What a pixel takes.* The two brightest names of each of its four cells stay out of the light the cell
+shows. The pixel works those eight out at its own place and way, each by the part its cell keeps, and
+the other two names and the drawn one come with the bounced light. So the light close to a lamp is
+the pixel's own and has no step where two cells name different lamps. A light that comes with the
+cell is off by 0.75 times the square of the cell's width over the lamp's distance, under 5% from four
+widths on. The group's table takes one uint more a slot, 128 beside the 1,984 it has. The pixel gives
+back the two of the eight that give it the most, by index and unhidden part, so a host reflects them
+without a ray and with no more memory.
+
+*What is lost.* A shadow's edge is as wide as a cell, 0.0625 near the eye and a few pixels further
+off, and a shadow thinner than that is gone, such as a chair's leg on the floor. The shadow of a thing
+that moves comes the four frames of a turn late and then waits for its rays. If that shows, a pixel
+whose way to one of its named lamps crosses the box of a moving thing can ask that lamp itself while
+the thing moves, which belongs to item 123. After a jump a cell shows its wide cell's light until its
+first five rays are back.
+
+*Glowing faces met by chance* are too noisy. A lamp 0.2 units wide at 3 units takes about 0.0014 of
+what a cell sees, so its 64 links meet it once in eleven cells, and the light of one cell is then off
+by three times its mean. A face that stands for a lamp gives nothing where a link meets it, or it
+would count twice.
+
+*Your bars.* The two brightest carry 0.76 to 0.80 of the light and are exact but for the part hidden,
+and the rest is right in the mean, so 5% over 20 draws should hold in the room and in the street of 49
+lamps. A lamp's rays start where a cell's links start or where a short ray from there sees, so none
+starts behind a wall 0.05 thick. No ray goes out at rest. I add one bar, how far one point's light
+spreads over the draws, since a drawn lamp may leave a pattern of cells that a mean over 20 does not
+show. Its bound comes with its reading.
+
+*In what order.* First a reading outside the library in the street of 49 lamps, of two, three and four
+names with a drawn one, by the light and by its spread. Then the 256 lamps, their changes and the
+ends as one commit, and the view's cells with the pixel as a second. A host changes its lamps' table,
+the turn's bits and the pixel's call.
 
 **Item 120, a front where the faces behind it cancel.** The seam's cell in the slabs at half a cell
 holds their front and the two side faces that touch there. Two faces that look at each other and a
@@ -13889,6 +14271,17 @@ The order set on 2026-10-31 for the six modules, this one holding the cascades' 
     next, then item 98, item 92, item 68 and item 91.
 
 ## Earlier wordings
+
+The head up to 2026-12-31, before the lamps' own light in the cells:
+
+Reviewed up to `8cf27b7`, pushed on 2026-12-31, its run green on every job. Since `4924196` the
+bounces take the light of up to 256 lamps in the place of four (item 124's first commit), and
+`voxelCopyAbout` says whether a copy stands about a place. `Next` takes a `VoxelLamp` in the place
+of a lamp's place, `WriteLamps` fills the lamps' table in every frame, `links` is atomic in
+`shadeVoxelEnds` and `light` takes 5.5 MB for 4.7. An engine that comes from `eb1c30e` moves to
+`4924196` first, with its notes in the head before this one, and takes this commit together with
+item 124's second, by which a pixel reads its lamps from the cells. The split is as it was. The
+heads before this one stand in REVIEW-ARCHIVE.md under Earlier wordings.
 
 The head up to 2026-12-31, before the light of many lamps in the bounces:
 

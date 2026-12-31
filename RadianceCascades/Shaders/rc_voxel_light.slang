@@ -1607,18 +1607,29 @@ float restOf<P : IVoxelLamps>(VoxelLightFrame frame, P lamps, Spot s, Named name
     return left;
 }
 
-// The lamp of those at a part of the way over their weights, or NoLamp where there is none.
-uint drawnFrom<P : IVoxelLamps>(VoxelLightFrame frame, P lamps, Spot s, Named named, float part)
+// The lamps at up to eight parts of the way over the weights of those `restOf` adds up, or NoLamp
+// where there is none. One walk over the lamps finds them all, since what a walk loads is most of
+// what an ask costs beside its rays.
+struct Drawn
 {
-    float to = part * restOf(frame, lamps, s, named), sum = 0.0;
-    uint drawn = NoLamp;
-    for (uint l = 0u; l < frame.lamps && (drawn == NoLamp || sum <= to); l++)
+    uint4 low;
+    uint4 high;
+};
+Drawn drawnFrom<P : IVoxelLamps>(VoxelLightFrame frame, P lamps, Spot s, Named named, float all, float4 low, float4 high)
+{
+    float4 toLow = low * all, toHigh = high * all;
+    float sum = 0.0;
+    Drawn drawn;
+    drawn.low = uint4(NoLamp);
+    drawn.high = uint4(NoLamp);
+    for (uint l = 0u; l < frame.lamps && (any(sum <= toLow) || any(sum <= toHigh)); l++)
     {
         float w = lampWeight(s, lamps.lampAt(l));
         if (!inRest(named, l, w))
             continue;
+        drawn.low = select(sum <= toLow, uint4(l), drawn.low);
+        drawn.high = select(sum <= toHigh, uint4(l), drawn.high);
         sum += w;
-        drawn = l;
     }
     return drawn;
 }
@@ -1743,7 +1754,7 @@ public void shadeVoxelEnds<L : IVoxelPlaces, R : IVoxelRays, P : IVoxelLamps, C 
         if (places < EndPlaces)
         {
             // One that does not reach the place has the first lamp's name, which is never drawn.
-            uint drawn = drawnFrom(frame, lamps, s, named, drawAt(key, frame.draw, places));
+            uint drawn = drawnFrom(frame, lamps, s, named, restOf(frame, lamps, s, named), float4(drawAt(key, frame.draw, places)), float4(0.0)).low.x;
             bool got = drawn != NoLamp && lampReaches(frame, rays, lamps.lampAt(drawn), s, p, thread, 2u) != 0u;
             light.add(restAt(shape) + e, (got ? drawn : first) << (8u * places));
         }
@@ -1906,11 +1917,20 @@ void askAgain<L : IVoxelPlaces, R : IVoxelRays, P : IVoxelLamps, C : IVoxelWrite
     bool anew = (asks & WaitsRest) != 0u;
     if (named.left > CodeNone && (anew || view && !first))
     {
+        float all = restOf(frame, lamps, s, named);
         if (anew)
-            named.left = weightCode(restOf(frame, lamps, s, named), chance);
-        for (uint k = anew ? 0u : EndPlaces; k < (view && !first ? ViewDraws : kept); k++)
+            named.left = weightCode(all, chance);
+        uint draws = view && !first ? ViewDraws : kept;
+        float4 low = float4(0.0), high = float4(0.0);
+        for (uint k = 0u; k < 4u; k++)
         {
-            uint drawn = drawnFrom(frame, lamps, s, named, view ? drawAcross(key, frame.draw, k) : drawAt(key, frame.draw, k)), stands = view && (first || !isSeen(seen, k & 3u)) ? 0u : k & 3u;
+            low[k] = view ? drawAcross(key, frame.draw, k) : drawAt(key, frame.draw, k);
+            high[k] = draws > EndPlaces ? drawAcross(key, frame.draw, EndPlaces + k) : 0.0;
+        }
+        Drawn found = drawnFrom(frame, lamps, s, named, all, low, high);
+        for (uint k = anew ? 0u : EndPlaces; k < draws; k++)
+        {
+            uint drawn = k < EndPlaces ? found.low[k] : found.high[k - EndPlaces], stands = view && (first || !isSeen(seen, k & 3u)) ? 0u : k & 3u;
             bool got = drawn != NoLamp && lampReaches(frame, rays, lamps.lampAt(drawn), s, askedFrom(s, view, codes, stands), seed * EndPlaces + k, named.many) != 0u;
             rest |= (got ? drawn : nameOf(named.lamps, 0u)) << (8u * (k & 3u));
             if ((k & 3u) != 3u && k + 1u != kept)
