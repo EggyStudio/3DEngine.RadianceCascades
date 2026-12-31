@@ -183,7 +183,7 @@ void test(uint3 id : SV_DispatchThreadID, uint3 group : SV_GroupID, uint3 local 
         float4 from = points[2u * i], way = points[2u * i + 1u];
         VoxelMet m = walkVoxelsAndCopies(Store(), sent.copies, reads(standing), from.xyz, way.xyz, way.w, float3(0.0), false, i);
         met[2u * i] = float4(m.place, float(m.kind));
-        met[2u * i + 1u] = float4(m.color + m.face, m.glow + float(m.level + m.copy));
+        met[2u * i + 1u] = float4(m.color + m.face, m.glow + float(m.level + m.copy) + (voxelCopyAbout(sent.copies, reads(standing), from.xyz) ? 1.0 : 0.0));
         break;
     }
     default:

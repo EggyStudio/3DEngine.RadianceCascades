@@ -1374,23 +1374,25 @@ the sun and the lamps give the pixel themselves.
 | `VoxelLightSettings` | The settings a frame carries, among them how wide a cell is in pixels and what counts as a jump of the eye |
 | `VoxelLightPass` | The passes in their order, each with the Slang function it calls |
 | `VoxelLightStep` | A dispatch of a frame, its pass and its groups |
-| `VoxelLightChanges` | Gathers the boxes in which the store changed and the lights that moved into turns of four frames |
-| `VoxelLightTurn` | One of a turn's frames, with the boxes and the lights it looks for |
+| `VoxelLamp` | A lamp whose light the bounces take, its place, its light, how far about it the faces are its own and the most it may give |
+| `VoxelLightChanges` | Gathers the boxes in which the store changed and the lights that moved into turns of four frames, and writes the lamps' table |
+| `VoxelLightTurn` | One of a turn's frames, with the boxes it looks for and whether the sun or a lamp moved |
 | `VoxelLightBox` | A box in which the store changed, with its margin |
 
 | Buffer | Holds | Bytes at the defaults |
 |---|---|---|
 | `cells` | Eight uints a cell, its key, its place, its state and when it was last needed | 9.4 MB |
 | `links` | A uint a link, the end it leads to and how long its ray was, and behind all of them a bit for each that waits to be sent again | 40.9 MB |
-| `light` | What the ends send, the places they are lit at and what the pixels read | 4.7 MB |
+| `light` | What the ends send, the places they are lit at, the lamps they drew and what the pixels read | 5.5 MB |
 | `table` | A uint a slot, from a cell's key to its number | 4.2 MB |
 | `lists` | The counts, the free numbers, the asks and the rays of a frame | 5.6 MB |
 
 `VoxelLightShape.Bytes` gives each one's size. They start as zeros and stay from frame to frame.
-Several threads change one uint of `cells`, `light`, `table` and `lists`, so an engine declares these
-as `RWStructuredBuffer<Atomic<uint>>`, as `voxel_light_hand_kernel.slang` among the tests' kernels
-does. No pass binds more than eight buffers, the store's four among them. The pixels' pass shares 384
-atomics and 1,600 uints in a group's memory.
+Several threads change one uint of `cells`, `light`, `table` and `lists`, and in `shadeVoxelEnds` of
+`links` too, so an engine declares these as `RWStructuredBuffer<Atomic<uint>>`, as
+`voxel_light_hand_kernel.slang` among the tests' kernels does. No pass binds more than eight
+buffers, the store's four among them. The pixels' pass shares 384 atomics and 1,600 uints in a
+group's memory.
 
 A frame of the light goes in these steps:
 
@@ -1398,10 +1400,11 @@ A frame of the light goes in these steps:
    `VoxelLightFrame`, with the count of frames. `changed` is true in a frame in which the sun, a
    lamp, the sky or the store changed, and has the light read again.
 2. Name each box in which the store changed by `VoxelLightChanges.Add`, and call `Next` once with
-   the corners of the store's levels, the way to the sun and the lamps' places. Where it gives a
+   the corners of the store's levels, the way to the sun and the lamps, 256 at most. Where it gives a
    turn, write it into the Slang `VoxelLightTurn` and its boxes where `IVoxelLightBoxes` reads them.
    A lamp that is gone is given as null and keeps its index. The turn's list of boxes is filled anew
-   by the next call.
+   by the next call. Then have `WriteLamps` fill the lamps' table of 8 KB, which `IVoxelLamps` reads
+   by `voxelLampOf`, and write `LampCount` into the frame's `lamps`.
 3. Dispatch `Steps(width, height, turn)` in order, with each pass's writes made visible to the next.
    The groups are 64 threads, 8 by 8 pixels in the pixels' pass, and no count is read back. An
    engine whose frames allocate nothing hands `Steps` a list it keeps.
@@ -1421,6 +1424,15 @@ that nearly fills the pool rested after 107 frames in one scene and 188 in anoth
 committed. Ends that light one another could hand a step of their rounding round for good, so once
 no ray has come for 64 frames an end takes no change below it.
 
+An end takes the light of up to 256 lamps by a few of them. It chooses once, by the most each may
+give its side of the cell, and names the two that may give it the most. Each of its places asks
+those two, and each of its first four asks one of the others, drawn with a chance as large as its
+part of what they may give, which then stands for that part of them all. A lamp no ray comes through
+from is given up for the next, eight times at most, so lamps behind a wall take no name. An engine
+gives a lamp that goes on and off the most it will give, and one whose own faces stand in the store
+its size, within which no face stops its light. A lamp much smaller than a cell of the store is best
+left out of the store, since the cell that holds it stops light all over.
+
 A cell keeps where its rays ended and which of those places the sun and each lamp reached, so a
 light's strength and color follow at once. For the rest a change takes a turn of four frames, which
 goes over the ends in its first and, where the store changed, over the ends' links in its second and
@@ -1434,7 +1446,10 @@ goes ahead of what the turn found. A frame outside a turn runs no pass more. A s
 less than half a degree and a lamp that went less than a finest cell are not asked for again until
 their steps add up to it. A light that goes and comes back to its place is asked for by those ends
 alone that took a place while it was gone, so a lamp that blinks sends no rays where nothing else
-changed. If the store changed meanwhile all ends ask for it.
+changed. If the store changed meanwhile all ends ask for it. An end that neither names nor drew a
+lamp that comes, moves or has a box on its way chooses anew where the lamp may give it more than the
+least it named, and draws anew where it may give less. Where all such lamps come to under a
+sixteenth of what the end may take, it does so with a chance as large as their part of that.
 
 A box is as wide as the thing that changed, since a wider one sends more rays again for the same
 light. A store may fill while the light runs, each batch named by its box. A host that shows a
@@ -1472,7 +1487,9 @@ passes three things more.
 1. `VoxelMoving` in place of `VoxelStill` for the levels and `VoxelCopyRays` in place of
    `VoxelStoreRays` for the rays, both with the copies' buffer.
 2. The number of the copy a pixel shows and one more by `IVoxelPicture.copyAt`, 0 where it shows what
-   stands still, with the matrix of the frame it was drawn in.
+   stands still, with the matrix of the frame it was drawn in. An engine whose picture does not keep
+   that number sends a short ray onto the pixel's face by `walkVoxelsAndCopies`, where
+   `voxelCopyAbout` in `rc_voxel_copies.slang` says that a copy stands in the grids' cell about it.
 3. A call of `VoxelCopies.Tell` in each frame, after the copies moved and before
    `VoxelLightChanges.Next`. A copy is named with the box of the places it stood at once a corner of
    its thing's box went a quarter of the thing's finest cell, or of the store's cell about it where

@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Runtime.InteropServices;
 
 namespace RadianceCascades;
 
@@ -23,6 +24,25 @@ public readonly record struct VoxelLightBox(Vector3 Low, Vector3 High, float Mar
 }
 
 /// <summary>
+/// A lamp whose light the bounces take, a point that shines alike to all sides.
+/// </summary>
+/// <param name="Place">Its place in the world.</param>
+/// <param name="Light">
+/// Its light in this frame, what a face of a unit's area a unit off takes of it where it faces the
+/// lamp.
+/// </param>
+/// <param name="Size">
+/// How far about its place the faces of the store are its own and stop none of its light, 0 for a
+/// lamp that has none.
+/// </param>
+/// <param name="Most">
+/// The greatest part of a color its light may come to, by which the cells choose the lamps they
+/// ask, or 0 for that of <paramref name="Light"/> as the lamp comes. One that is switched off when
+/// it comes gives it, so that its light is there at once when it goes on.
+/// </param>
+public readonly record struct VoxelLamp(Vector3 Place, Vector3 Light, float Size = 0, float Most = 0);
+
+/// <summary>
 /// One of the four frames in which the light looks for the links a change crosses and the ends
 /// whose lights it moved, as the Slang <c>VoxelLightTurn</c>.
 /// </summary>
@@ -31,19 +51,20 @@ public readonly record struct VoxelLightBox(Vector3 Low, Vector3 High, float Mar
 /// What changed in the store, <see cref="VoxelLightChanges.MostBoxes"/> at most, in a list that is
 /// filled anew by the next call of <see cref="VoxelLightChanges.Next"/>.
 /// </param>
-/// <param name="Lights">
-/// A bit for each light that moved, the lamps' from the lowest and the sun's after them.
+/// <param name="Sun">Whether the sun moved or came.</param>
+/// <param name="SunBack">
+/// Whether the sun came back to where it stood, for which the ends alone ask that took a place
+/// while it was gone.
 /// </param>
-/// <param name="Back">
-/// A bit for each light that came back to where it stood, which the ends alone ask for that took a
-/// place while it was gone.
+/// <param name="Lamps">
+/// Whether a lamp did either, which <see cref="VoxelLightChanges.WriteLamps"/> says of each.
 /// </param>
 /// <param name="Opens">
 /// Whether more changed than in the turn that ran in the frame before, if one did, so the frames
 /// after it send all the rays.
 /// </param>
 /// <param name="Moves">Whether nothing changed but the places of copies that stood before.</param>
-public readonly record struct VoxelLightTurn(int Part, IReadOnlyList<VoxelLightBox> Boxes, uint Lights, uint Back, bool Opens, bool Moves);
+public readonly record struct VoxelLightTurn(int Part, IReadOnlyList<VoxelLightBox> Boxes, bool Sun, bool SunBack, bool Lamps, bool Opens, bool Moves);
 
 /// <summary>
 /// Gathers what changed in the voxel store and among the lights into turns of four frames, by which
@@ -88,12 +109,41 @@ public sealed class VoxelLightChanges(VoxelStoreShape store)
     // A frame of a turn fills these and makes none.
     private readonly List<(Vector3 Low, Vector3 High, uint Copy)> waiting = new(MostBoxes + 1), boxes = new(MostBoxes);
     private readonly List<VoxelLightBox> named = new(MostBoxes);
-    private readonly Vector3?[] lamps = new Vector3?[VoxelLightShape.Lamps];
-    private Vector3? sun;
+    private readonly Lamp[] lamps = new Lamp[VoxelLightShape.Lamps];
+    private Vector3? sunWay;
+    private Noted sun;
     private bool began;
-    private uint here, moved, back, lights, returned;
     private int part = Frames;
-    private bool opens, moves, stirs, stirred;
+    private bool lit, opens, moves, stirs, stirred;
+
+    // What is noted of a light, whether it stands in this frame, whether it moved or came back
+    // since the last turn began, and whether it did for the turn that runs.
+    private struct Noted
+    {
+        public bool Stands, Moved, Back, Goes, Returns;
+
+        public readonly bool Waits => Moved || Back;
+    }
+
+    // A lamp as it is handed in this frame, with the place it was last asked from and the most it
+    // was taken for.
+    private struct Lamp
+    {
+        public VoxelLamp Now;
+        public Vector3 Place;
+        public float Most;
+        public bool Known;
+        public Noted Noted;
+    }
+
+    // How many times brighter than it was taken for a lamp grows before the cells weigh it anew.
+    private const float Brighter = 1.5f;
+
+    /// <summary>
+    /// One more than the index of the last lamp that stands, for the Slang
+    /// <c>VoxelLightFrame.lamps</c>.
+    /// </summary>
+    public int LampCount { get; private set; }
 
     /// <summary>
     /// How far the sun turns before its shadows are asked for again, in degrees, 0.5 by default,
@@ -152,64 +202,121 @@ public sealed class VoxelLightChanges(VoxelStoreShape store)
 
     /// <summary>
     /// The turn a frame is part of, or null where nothing changed, called once a frame before the
-    /// light's passes with the corner of each level's box, the way to the sun and the lamps'
-    /// places, null for one that does not stand. What is named during a turn waits for the next
-    /// one. A lamp keeps its index while it is gone, since another one there counts as one that
-    /// moved.
+    /// light's passes with the corner of each level's box, the way to the sun and the lamps, null
+    /// for one that does not stand. What is named during a turn waits for the next one. A lamp
+    /// keeps its index while it is gone, since another one there counts as one that moved.
     /// </summary>
-    public VoxelLightTurn? Next(IReadOnlyList<Vector3> corners, Vector3? sunWay, IReadOnlyList<Vector3?> lampPlaces)
+    /// <exception cref="ArgumentException">
+    /// There are more lamps than <see cref="VoxelLightShape.Lamps"/>.
+    /// </exception>
+    public VoxelLightTurn? Next(IReadOnlyList<Vector3> corners, Vector3? sunWay, IReadOnlyList<VoxelLamp?> lamps)
     {
-        for (int l = 0; l < lamps.Length; l++)
+        if (lamps.Count > this.lamps.Length)
+            throw new ArgumentException($"The light takes {this.lamps.Length} lamps at most and not {lamps.Count}.", nameof(lamps));
+        LampCount = 0;
+        bool waits = false;
+        for (int l = 0; l < this.lamps.Length; l++)
         {
-            Vector3? place = l < lampPlaces.Count ? lampPlaces[l] : null;
-            if (Stands(1u << l, place is not null, place is { } p && (lamps[l] is not { } was || Vector3.Distance(p, was) >= LampStep)))
-                lamps[l] = place;
+            ref var held = ref this.lamps[l];
+            if (l < lamps.Count && lamps[l] is { } lamp)
+            {
+                float most = MathF.Max(lamp.Most, MathF.Max(lamp.Light.X, MathF.Max(lamp.Light.Y, lamp.Light.Z)));
+                bool moves = !held.Known || Vector3.Distance(lamp.Place, held.Place) >= LampStep || most > Brighter * held.Most;
+                if (moves)
+                    (held.Known, held.Place, held.Most) = (true, lamp.Place, most);
+                held.Now = lamp;
+                Note(ref held.Noted, true, moves);
+                LampCount = l + 1;
+            }
+            else
+                Note(ref held.Noted, false, false);
+            waits |= held.Noted.Waits;
         }
-        if (Stands(1u << lamps.Length, sunWay is not null, Turned(sun, sunWay)))
-            sun = sunWay;
+        bool turned = Turned(this.sunWay, sunWay);
+        Note(ref sun, sunWay is not null, turned);
+        if (turned)
+            this.sunWay = sunWay;
         // A light with no cell yet has asked no lamp.
         if (!began)
-            (began, moved, back) = (true, 0, 0);
+        {
+            (began, waits) = (true, false);
+            (sun.Moved, sun.Back) = (false, false);
+            for (int l = 0; l < LampCount; l++)
+                (this.lamps[l].Noted.Moved, this.lamps[l].Noted.Back) = (false, false);
+        }
         if (part >= Frames)
         {
-            if (waiting.Count == 0 && (moved | back) == 0)
+            if (waiting.Count == 0 && !waits && !sun.Waits)
             {
                 stirred = false;
+                if (lit)
+                    Begin();
                 return null;
             }
-            // A light that is gone in this frame is asked by no end, so where the store changed or
-            // the light had moved, what the ends hold of it is old and all ask once it is back.
-            uint old = ~here & (waiting.Count > 0 ? ~0u : moved);
-            for (int l = 0; l < lamps.Length; l++)
-                if ((old >> l & 1) != 0)
-                    lamps[l] = null;
-            if ((old >> lamps.Length & 1) != 0)
-                sun = null;
             // What a copy that goes on asks for comes to little at a time, so it opens no turn.
-            bool more = stirs || (moved | back) != 0;
-            (lights, returned, part, opens, moves, stirred, stirs) = (moved, back, 0, more && !stirred, !more, more, false);
+            bool more = stirs || waits || sun.Waits;
+            Begin();
+            (part, opens, moves, stirred, stirs) = (0, more && !stirred, !more, more, false);
             boxes.Clear();
             boxes.AddRange(waiting);
             waiting.Clear();
-            (moved, back) = (0, 0);
         }
         named.Clear();
         foreach (var box in boxes)
             named.Add(new(box.Low, box.High, MarginOf(box, corners), box.Copy));
-        return new(part++, named, lights, returned, opens, moves);
+        return new(part++, named, sun.Goes, sun.Returns, lit, opens, moves);
     }
 
-    // Notes whether a light stands in this frame and says whether its place is to be taken, since
-    // it went its step or came for the first time. One that was gone and comes back keeps its
-    // place.
-    private bool Stands(uint light, bool stands, bool moves)
+    /// <summary>
+    /// Writes the lamps' table as the last call of <see cref="Next"/> found them, two rows of four
+    /// floats each, which the Slang <c>voxelLampOf</c> reads. An engine writes it in every frame.
+    /// </summary>
+    /// <param name="table">
+    /// The table's bytes, <see cref="VoxelLightShape.LampBytes"/> at least.
+    /// </param>
+    public void WriteLamps(Span<byte> table)
     {
-        if (moves)
-            moved |= light;
-        else if (stands && (here & light) == 0)
-            back |= light;
-        here = stands ? here | light : here & ~light;
-        return moves;
+        var rows = MemoryMarshal.Cast<byte, Vector4>(table[..VoxelLightShape.LampBytes]);
+        for (int l = 0; l < lamps.Length; l++)
+        {
+            ref var lamp = ref lamps[l];
+            var noted = lamp.Noted;
+            // The three bits and the size in steps of 1/1024 as one number, which a float holds to
+            // the last bit up to a size of 2,047.
+            int held = (noted.Stands ? 1 : 0) | (noted.Goes ? 2 : 0) | (noted.Returns ? 4 : 0) | (int)(Math.Clamp(lamp.Now.Size, 0, 2_047) * 1_024) << 3;
+            rows[2 * l] = noted.Stands ? new(lamp.Now.Place, lamp.Most) : default;
+            rows[2 * l + 1] = noted.Stands ? new(lamp.Now.Light, held) : default;
+        }
+    }
+
+    // Hands what was noted of the lights to the turn that begins, or takes back what the last one
+    // had. A light that is gone in this frame is asked by no end, so where the store changed or the
+    // light had moved, what the ends hold of it is old and all ask once it is back.
+    private void Begin()
+    {
+        lit = false;
+        for (int l = 0; l < lamps.Length; l++)
+        {
+            ref var lamp = ref lamps[l];
+            lamp.Known &= lamp.Noted.Stands || waiting.Count == 0 && !lamp.Noted.Moved;
+            lit |= lamp.Noted.Waits;
+            Hand(ref lamp.Noted);
+        }
+        if (!sun.Stands && (waiting.Count > 0 || sun.Moved))
+            sunWay = null;
+        Hand(ref sun);
+    }
+
+    private static void Hand(ref Noted light) =>
+        (light.Goes, light.Returns, light.Moved, light.Back) = (light.Moved, light.Back, false, false);
+
+    // Notes whether a light stands in this frame, and that it moved, since it went its step or came
+    // for the first time, or came back to the place it kept.
+    private static void Note(ref Noted light, bool stands, bool moves)
+    {
+        light.Moved |= moves;
+        light.Back |= !moves && stands && !light.Stands;
+        light.Stands = stands;
     }
 
     private bool Turned(Vector3? was, Vector3? way) =>

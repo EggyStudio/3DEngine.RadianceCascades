@@ -84,13 +84,20 @@ public sealed class VoxelCopiesTests(ITestOutputHelper output)
             return [.. Enumerable.Range(0, rays.Count).Select(i => 13 * i).Select(i => (new Met((int)met[i], (int)met[i + 1], At(i + 2), At(i + 5), At(i + 8), met[i + 11]), (int)met[i + 12]))];
         }
 
+        internal bool[] About(IReadOnlyList<Vector3> places)
+        {
+            var about = new float[places.Count];
+            Run(3, (places.Count + 63) / 64, Order.Rising, [.. places.SelectMany(p => new[] { p.X, p.Y, p.Z, 0, 0, 0, 0, 0, 0, 0 })], about);
+            return [.. about.Select(a => a > 0)];
+        }
+
         internal Met[] WalkStill(IReadOnlyList<Ray> rays) => store.Walk(Levels, rays);
 
         private void Run(int pass, int groups, Order order, float[] rays, float[] met)
         {
             if (groups == 0)
                 return;
-            uint threads = pass == 2 ? (uint)rays.Length / 10 : 64 * (uint)groups;
+            uint threads = pass >= 2 ? (uint)rays.Length / 10 : 64 * (uint)groups;
             uint stride = order == Order.Rising ? 1 : order == Order.Falling ? threads - 1 : new uint[] { 1009, 1013, 1019 }.First(prime => threads % prime != 0);
             CpuKernel.Run("voxel_copies_cpu.slang", ((uint)groups, 1, 1),
                 new[] { (uint)pass, threads, stride, order == Order.Falling ? threads - 1 : 0, (uint)Levels.Length, (uint)Store.Side, (uint)Copies.Shape.Copies, (uint)Copies.Shape.Things, (uint)Copies.Shape.Entries },
@@ -323,6 +330,57 @@ public sealed class VoxelCopiesTests(ITestOutputHelper output)
         Assert.True(off <= rays.Count / 100, $"{off} of {rays.Count} rays end elsewhere than at the nearest copy");
     }
 
+    /// <summary>
+    /// An engine asks this of each pixel before it sends the ray that tells which copy the pixel
+    /// shows, so a place on a copy that has none about it would lose its copy.
+    /// </summary>
+    [CpuKernelFact]
+    public void A_Place_Has_A_Copy_About_It_Where_One_Stands_In_Its_Cell_Of_A_Grid()
+    {
+        var (random, moving, corners) = (new Random(11), new Moving(), new List<Vector3>());
+        int thing = moving.Thing(new VoxelScene().Add(VoxelScene.Box(default, new(0.5f), Quaternion.Identity)));
+        var eye = new Vector3(3.3f, 1.2f, -7.7f);
+        Vector3 Any(int i) => eye + (i % 3) switch { 0 => 15, 1 => 60, _ => 300 } * Strewn(random);
+        var places = Enumerable.Range(0, 30_000).Select(Any).ToList();
+        moving.Stand(eye);
+        Assert.DoesNotContain(true, moving.About(places));
+        for (int i = 0; i < 300; i++)
+        {
+            float wide = (i % 3) switch { 0 => 0.3f, 1 => 6, _ => 20 };
+            var world = Matrix4x4.CreateScale(wide) * Matrix4x4.CreateFromAxisAngle(WayOf(random), 6 * random.NextSingle()) * Matrix4x4.CreateTranslation(Any(i));
+            moving.Copies.AddCopy(thing, world);
+            for (int corner = 0; corner < 8; corner++)
+                corners.Add(Vector3.Transform(new((corner & 1) - 0.5f, (corner >> 1 & 1) - 0.5f, (corner >> 2) - 0.5f), world));
+        }
+        int left = moving.Stand(eye);
+        var frame = moving.Copies.Frame.ToArray();
+        // The cells of the grids by what the frame says of each copy, whose row names the first of
+        // its cells, how many more there are along each axis and their grid.
+        var cells = new HashSet<(uint Grid, Vector3 Cell)>();
+        for (int copy = 0; copy < 300; copy++)
+        {
+            uint held = frame[16 + 32 * copy + 29];
+            for (uint z = 0; held != 0 && z <= (held >> 22 & 3); z++)
+                for (uint y = 0; y <= (held >> 20 & 3); y++)
+                    for (uint x = 0; x <= (held >> 18 & 3); x++)
+                        cells.Add((held >> 24 & 3, new((held & 63) + x, (held >> 6 & 63) + y, (held >> 12 & 63) + z)));
+        }
+        float Of(uint at) => BitConverter.UInt32BitsToSingle(frame[at]);
+        bool Stands(Vector3 place) => Enumerable.Range(0, 3).Any(g =>
+        {
+            uint at = 4 * (uint)g;
+            var cell = (place - new Vector3(Of(at), Of(at + 1), Of(at + 2))) / Of(at + 3);
+            return cells.Contains(((uint)g, new(MathF.Floor(cell.X), MathF.Floor(cell.Y), MathF.Floor(cell.Z))));
+        });
+        var about = moving.About(places);
+        Assert.Equal(places.Select(Stands), about);
+        Assert.All(new[] { 13, 14, 15 }, grid => Assert.True(frame[grid] > 20, $"a grid holds {frame[grid]} copies"));
+        int stands = about.Count(a => a), bare = moving.About(corners).Chunk(8).Count(of => of.Contains(false));
+        output.WriteLine($"{stands} of {places.Count} places have a copy about them, {bare} copies have a corner without one and {left} stand in no grid");
+        Assert.InRange(stands, 100, places.Count / 2);
+        Assert.Equal(left, bare);
+    }
+
     [CpuKernelFact]
     public void Without_A_Copy_A_Ray_Reads_The_Still_Store_To_The_Bit()
     {
@@ -425,7 +483,7 @@ public sealed class VoxelCopiesTests(ITestOutputHelper output)
     public void A_Copy_That_Goes_On_Is_Named_By_Its_Number_And_Opens_No_Turn()
     {
         var (copies, changes) = (new VoxelCopies(Store, new() { Copies = 64, Things = 4 }), new VoxelLightChanges(Store));
-        var (corners, lamps) = (Levels.Select(l => l.Corner).ToArray(), Array.Empty<Vector3?>());
+        var (corners, lamps) = (Levels.Select(l => l.Corner).ToArray(), Array.Empty<VoxelLamp?>());
         // A turn's first frame, whether it opens, whether copies alone went on and the copies its
         // boxes name.
         (bool Opens, bool Moves, uint[] Copies) Turn()
@@ -465,7 +523,7 @@ public sealed class VoxelCopiesTests(ITestOutputHelper output)
     public void What_Moves_Is_Named_To_The_Light_Once_It_Went_A_Quarter_Of_A_Cell()
     {
         var (copies, changes) = (new VoxelCopies(Store, new() { Copies = 64, Things = 4 }), new VoxelLightChanges(Store));
-        var (corners, lamps) = (Levels.Select(l => l.Corner).ToArray(), Array.Empty<Vector3?>());
+        var (corners, lamps) = (Levels.Select(l => l.Corner).ToArray(), Array.Empty<VoxelLamp?>());
         // The boxes of a turn that starts in the next frame, whose other frames pass too.
         IReadOnlyList<VoxelLightBox>? Turn(Action<int>? during = null)
         {
@@ -524,7 +582,7 @@ public sealed class VoxelCopiesTests(ITestOutputHelper output)
     public void Copies_Named_To_The_Light_In_Each_Frame_Allocate_Nothing()
     {
         var (copies, changes) = (new VoxelCopies(Store, new() { Copies = 64, Things = 4 }), new VoxelLightChanges(Store));
-        var (corners, lamps) = (Levels.Select(l => l.Corner).ToArray(), Array.Empty<Vector3?>());
+        var (corners, lamps) = (Levels.Select(l => l.Corner).ToArray(), Array.Empty<VoxelLamp?>());
         int thing = copies.AddThing(new(-0.5f), new(0.5f))!.Value;
         var numbers = Enumerable.Range(0, 32).Select(i => copies.AddCopy(thing, Matrix4x4.CreateTranslation(i, 0, 0))!.Value).ToArray();
         void Frames(int from, int count)

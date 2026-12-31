@@ -5,6 +5,66 @@ under its size.
 
 ## Items done
 
+125. **What the light waits for at rest and after a turn.** Answered at `1326965` on 2026-12-30 and
+    closed with no kernel changed. At rest a key let into a full table by chance was asked for, its
+    cell let go 128 frames later and asked for again, which item 122 ends. A turn's 82,381 rays go
+    out at 4,096 a frame, which became item 126. After a jump the frames go to the links of 40,000
+    to 65,000 new cells. Written on 2026-12-30 from an engine's readings, to be explained in a reply
+    after item 122 before anything is changed. At rest the passes take 0.44 ms, but in a street they
+    wake for about 38 frames every 245 to 290 frames, up to 1.0 ms, with nothing changed, and after
+    a jump they stay near 1.1 for most of a minute. A sun turned by 0.9 degrees takes them from 0.43
+    to about 1.4 ms for 16 to 20 frames, where the turn has four, the cast 0.42 more, the gather
+    0.15 and the two passes over the ends 0.23. The reply says what each waits for, and a mend is
+    chosen by it.
+
+122. **A pixel whose key another pixel answers for finds no cell.** Done at `1326965`, pushed on
+    2026-12-30, its run green on every job. No point of a closed room lacks a cell in three orders
+    of the threads and nothing is asked for at rest. At 1,920 by 1,080 in a corner with bars 52
+    points without a cell and 748 lit by a wider one are none, for 2.1% more instructions of the
+    picture's pass. Written on 2026-12-30 from an engine's reading at `b95b118`. In a closed room
+    with walls 0.05 thick, 142 of 1,536 points have no cell on a CPU device and 6 on a GPU, the same
+    after 1, 14, 80 and 600 frames. No number runs out, no claim stays open, the longest run of
+    taken slots is 3 of 16, and the points are never asked for. Read in the code: `loadLook` takes
+    one pixel a key and group, the highest thread, and asks where no cell of the key fits that one.
+    A pixel of the group that lies on another plane of the same cell, such as a wall behind a bar,
+    is then never asked for and falls to a wider cell or to none.
+
+    It comes before item 120. Counted from the picture's top, the 142 points lie in rows 0 to 3 of
+    their group of 8 by 8, 29, 62, 37 and 14 of them, and none in rows 4 to 7. The thread that asks
+    for a key is the same in whatever order a device runs a group, so that alone does not give 142
+    points on one device and 6 on another. A second cause does, that the table a group of 64 pixels
+    shares runs full. It holds 128 keys where a pixel takes 4 or 8, and leaves out whoever comes
+    last. In the module's own closed room of 48 by 32 points 93 lack a cell with the threads in
+    rising order, 90 of them without a slot, and 6 in a mixed one. In a picture as fine as 720 rows
+    no pixel lacks a slot, and the first cause alone leaves 1 point of 6,144 beside bars. Both are
+    counted apart before a mend, in rising, falling and mixed order, with a table of 128 and of 256,
+    and the keys of a group at 1,280 by 720 with them.
+
+    The mend to read first is for both. A pixel whose level gives it nothing, or a column of which
+    got no slot, looks its own columns up alone, and asks for its own key where fewer than four
+    points stand under it, by the same tag a frame. A wider table is weighed against it by the
+    group's shared memory and by the time.
+
+    It holds when no point of a closed room lacks a cell at rest, over the draws, on two planes half
+    a cell to a cell apart that face one way as well, when a still picture without such planes is
+    the same to the bit, and when nothing is asked for at rest. A picture's time stays within a
+    twentieth.
+
+120. **Walls that only touch let a ray through a seam inside a cell.** Done at `4924196`, pushed on
+    2026-12-31, its run green on every job. The slabs let 127 of 1,000,000 rays through at half a
+    cell and let none now, the closed rooms at the two widest cells read as before, and the garden's
+    fill takes 383 ms for 394. The sheets had no fault, the reading's aim had. Written on 2026-12-30
+    from item 118's first part. Slabs and sheets tiled edge to edge, their seams half a cell into a
+    cell, let 65 and 55 of 100,000 rays through that are aimed beside a seam, before and after the
+    fill's mend alike, where seams in the cells' sides or a hundredth of a cell in let none. A
+    scene's floors and walls are tiled from pieces, so it is 0 that is asked. The cause is written
+    before a mend. To test first: the cell holds two pieces of one plane from two faces, and a ray
+    is held against the extent of one of them, or the two shares are drawn as separate chances.
+
+    It holds when both rows read 0 at half a cell and at a quarter, the closed rooms at the two
+    widest cells, which let 17 and 175 rays out, read no more than that, and the fill's time on the
+    tests' garden is within a tenth of what it was.
+
 118. **What moves, in the voxels.** Done at `b95b118` and `eb1c30e`, pushed on 2026-12-30, their
     runs green on every job. A cube as a copy has 1.010 of a still one's light on it and 0.983 about
     it, a room it crossed and left 0.992 of the light before, and a door shut by a copy leaves 0.72%
@@ -2940,6 +3000,154 @@ Done in `3f99457` on 2026-12-18, green in run 50369907097.
     whether that is grain or later light, and nothing is mended in the split for it.
 
 ## Replies archived
+
+**Item 120, a front where the faces behind it cancel.** The seam's cell in the slabs at half a cell
+holds their front and the two side faces that touch there. Two faces that look at each other and a
+third made it a full cell, and a full cell stops a slanted ray by a chance, the share of its three
+ways over the length the ray runs in it. So 127 of 1,000,000 rays passed at half a cell, each through
+one or two such cells at the front and one or two at the back. It is your first guess but for the
+extent, two faces in one cell and their being taken as a full one.
+
+The sheets have no fault, and my 55 was the reading's fault. It aimed at the plane z = 0 while the
+wall begins half a cell behind it, so a slanted ray came to the wall's outer rim, where cells are
+covered by half and let such a ray through by that half, as a rim should. The committed row aims at
+the wall's own plane and counts the rays that meet a triangle.
+
+*The mend.* The figures below are readings not committed but for the rows of the seams. The fill
+sums the ways of a full cell's faces by their areas and how far out they lie. Two sides that lie on
+one another cancel there and leave the front, and the cell is written as that one plane with its
+whole part. It is so only where the front covers its whole cut through the cell, where no face
+stands before it, and where no face is cut out of a picture or met from both sides.
+
+| Reading | Before | After |
+|---|---|---|
+| Slabs at half a cell, of 1,000,000 rays | 127 | 0 |
+| Slabs at a quarter, sheets and corners at both, of 1,000,000 rays | 0 | 0 |
+| The closed rooms at the two widest cells, rays out | 17 and 175 | 17 and 175 |
+| The garden's fill, ms | 394 | 383 |
+| The garden's fill at half the cell, ms | 888 | 925 |
+| The buffer of full cells, uints a cell | 279 | 284 |
+
+The store's records do not grow, since a full cell has two places and the plane is written in both.
+The buffer of full cells grows by 655,360 bytes at the default shape, 0.15% of all buffers, and the
+garden's 2,820 full cells take 56 KB of it. A host's buffer follows `VoxelStoreShape.FullUints`.
+
+*What stays a full cell*, a row each in
+`A_Full_Cell_Is_Written_As_A_Front_Only_Where_One_Whole_Front_Is_Left`:
+
+- A corner where two fronts meet, since the sum of two fronts covers neither.
+- A thin post whose sides cancel in pairs, which is not written as nothing, since nothing is left.
+- A wall thinner than a cell, whose front and back cancel, which stays as it was.
+
+**`MovingRays` at 4,096**, by your word, in the settings, README.md and CHEATSHEET.md. The row of a
+cube that turns reads 1.057 on it and 0.980 beside it of a light begun after, by 3,328 rays a frame.
+Its bound on the rays stays at 4,096, which is the cap itself in place of twice the cap
+(`dotnet test RadianceCascades.Tests --filter FullyQualifiedName~VoxelLightOnCopiesTests`).
+
+**Item 125, what the light waits for.** By the engine's reading of the light's lists once a frame at
+`eb1c30e`. Nothing is mended here.
+
+*At rest* a wake begins with one cell that is asked for. A cell that no pixel reads for 128 frames is
+let go, and the ask that makes it anew wakes the passes for the frames its links take and 16 more. A
+still picture moves its pixels through eight places in turn, so a cell let go is one whose read is
+missing. That read is item 122's. On a GPU the pixels of a group race for the slots of their table,
+and where a group has more keys than slots a rare outcome lets in a key that is left out otherwise.
+Its pixel asks, the cell is made, and nobody reads it again. By a reading not committed, of the
+closed room of 48 by 32 points with one frame of 150 in another order of the threads, over frames
+301 to 1,000:
+
+| Kernel | Frames that ask | Frames that read links | Cells |
+|---|---|---|---|
+| Before item 122, no bars | 3 | 68 | 1,402 to 1,914 |
+| Before item 122, bars 0.05 high | 3 | 112 | 1,313 to 1,678 |
+| With item 122, no bars | 0 | 0 | 1,711 |
+| With item 122, bars 0.05 high | 0 | 0 | 1,477 |
+
+Whether the street's wakes are these is for the engine's next reading to say, and no longer wait is
+proposed before it.
+
+*After a turn of the sun* by 0.9 degrees 82,381 rays wait, four for each of 20,595 ends. The turn's
+four frames only name them. They go out at 4,096 a frame, which is 21 frames, and the links are read
+in 16 more after the last. Two mends to weigh, the first to be read before the second:
+
+1. An end asks from one of its four places first, and from the other three where the answer is not
+   what it keeps. An end wholly lit or wholly dark then sends one ray in the place of four. With a
+   tenth of the ends in part lit 82,381 rays become 27,000, which is 7 frames.
+2. While the sun alone turns by a small step, a fourth of the ends is read in a frame as at rest and
+   not all of them, and half the rays go out. The reading takes 0.23 ms and the rays 0.42, and the
+   bar is 0.3 for both.
+
+*After a jump* the frames go to the 64 links of 40,000 to 65,000 cells at 4,096 a frame, 628 to
+1,017 frames by that count, and 700 were read. Nothing waits or repeats there, and the light only
+grows finer meanwhile. Fewer frames would take more rays in each or fewer links in a cell whose
+neighbors agree with it.
+
+**Item 122, a pixel's own lookup, a longer run of slots and the build in two jobs.** Two causes left
+points without a cell, as the item says, and a third let an ask go on for ever. The points without a
+cell in the closed room of 48 by 32 points, by the order of the threads, those without a slot in the
+group's table first and those whose key another plane answered second:
+
+| Scene | Rising | Falling | Mixed |
+|---|---|---|---|
+| Table of 128, no bars | 90 and 3 | 94 and 7 | 4 and 2 |
+| Table of 128, bars 0.05 high | 82 and 5 | 73 and 12 | 22 and 12 |
+| Table of 256, no bars | 0 in all | 1 in all | 0 in all |
+| Table of 256, bars 0.05 high | 10 in all | 0 in all | 5 in all |
+| Table of 128 or 256 with the mend, each scene | 0 | 0 | 0 |
+
+Whether the highest or the lowest thread asks moves no point. The rows they lie in follow the order,
+rows 4 to 7 of a group with the threads rising and rows 0 to 3 with them falling, as on the engine's
+CPU device. The table of 256 leaves points in either scene and takes 14 KB of a group's memory where
+the one of 128 takes 8, so the lookup stands alone.
+
+At 1,280 by 720 a group notes 8.2 keys in the room, 10.6 in the corner with bars and 7.7 in the
+yard, and 58, 83 and 38 at most. At 1,920 by 1,080 the corner's fullest group notes 87. No group
+runs out of slots there, so what those pictures lacked was the second cause's.
+
+| The corner with bars, at rest | 1,280 by 720 | 1,920 by 1,080 |
+|---|---|---|
+| Points without a cell before | 21 | 52, 0.0025% |
+| Points lit by a wider cell before | 326 | 748, 0.036% |
+| Both with the mend | 0 | 0 |
+| Pixels that look up alone | 368, 0.040% | 810, 0.039% |
+| Groups that hold one, and the most in a group | 169 of 14,400, 21 | 448 of 32,400, 24 |
+| The picture's pass before, G instructions | 6.280 | 14.056 |
+| The picture's pass with the mend | 6.408, 2.0% more | 14.345, 2.1% more |
+
+The engine's corner read 0.07% without a cell and 0.51% lit by a wider one, more than mine by a
+factor of 28 and 14, so its next reading says whether something else stands behind the rest. While
+the eye walks 0.080% of the pixels look up alone, 24 in the fullest group.
+
+**Asks.** While the eye walks a frame makes 291 asks where it made 278, and 1,762 at most where it
+was 1,682, of room for 65,536. The points without a cell on the way fall from 31.7 to 17.3
+a frame, and after the stop from 12 to none. A still picture asks for nothing.
+
+**The third cause.** In a pool of 16,384 cells and as many ends one ask came back in every frame
+after the eye stood, for a cell that was never made, and kept every pass awake. A claim looks for a
+free slot among the 16 that follow its key's, and 17 were taken there, in a table 47% full whose
+longest run was 27. The kernel before had the same fault. A claim now looks through 64. The cell is
+made and nothing is asked for at rest. The pictures are the same to the bit and the picture's pass
+takes the same instructions, since a lookup stops at the first slot never taken. At the pools of an
+engine the table is a fourth to three eighths full, where a run of 16 is rare but not ruled out.
+
+**What holds it.** A closed room in three orders of the threads, without bars, with bars 0.05 high,
+and close to bars 0.035 and 0.0625 high whose tops share a cell with the floor. No point lacks a
+cell from the third frame on, and nothing is asked for or sent at rest. The kernel before fails it
+in each order, by 93, 101 and 6 points. A second test puts runs of 40 taken slots in a table under
+half full, which a search of 16 slots and one of 32 fail. A picture whose every pixel has its slot
+and its cell is the same to the bit in all 80 frames of the room at 96 by 64, in two orders.
+`lightVoxelPixel` takes `lists` after `table`, which a host's binding follows, and README.md says
+how a pixel looks up alone.
+
+**The build's time.** The ten longest rows are the walk of the split corridor (1,168 s of a runner's
+time), the still boxes (741), the small lamp that rests (738), the turned surface (605), the room
+through a door (605), the pressed pool (452), the shared origins (435), the dense walk (425), the
+ladder's court (332) and the lamp's edge (309). No row was cut and no bar moved. Building optimized
+takes 2% off the five longest, since their kernels are native code of the compiler's second level in
+either build, so it was left. The workflow runs the tests in two jobs a system, those of the merge
+and the rest, by one filter and its opposite, so each test runs in one of the two. `LongestFirst`
+starts the longest classes first, so none is left to run alone at the end. By the rows' times of the
+last two Ubuntu runs the longer job takes 41 and 49 minutes where the one job took 59 and 72.
 
 **Item 118, the form of what moves.** Nothing is built. Figures marked *read* are from item 91's
 readings or from a count over its 10,000 cubes and a million rays, by readings not committed. The
@@ -13681,6 +13889,18 @@ The order set on 2026-10-31 for the six modules, this one holding the cascades' 
     next, then item 98, item 92, item 68 and item 91.
 
 ## Earlier wordings
+
+The head up to 2026-12-31, before the pixels that look alone and the seams that run through a cell:
+
+Reviewed up to `eb1c30e`, pushed on 2026-12-30, its run green on every job. It carries the voxel
+light to and from what moves (item 118), and before it stand the things and copies in the store and
+the walk and the renewal of item 119. An engine that binds the light hands its passes `VoxelStill`
+or `VoxelMoving` for the store's levels, gives each pixel's copy by `IVoxelPicture.copyAt`, names
+each change of the store by `VoxelLightChanges.Add` and its copies by `VoxelCopies.Tell`, calls
+`Next` once a frame and keeps each lamp at its index. Without copies the light is equal to the bit
+to `b95b118`. It reads the light's time on a device, the four frames of a turn apart, and with a
+thing that turns at 2,048 and 4,096 rays. The split is as it was, so an engine's picture does not
+change by moving to it. The heads before this one stand in REVIEW-ARCHIVE.md under Earlier wordings.
 
 The head up to 2026-12-30, before the light on what moves:
 

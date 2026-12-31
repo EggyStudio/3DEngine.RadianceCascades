@@ -82,7 +82,9 @@ public sealed class VoxelLightChangesTests(ITestOutputHelper output)
     // Holds what the picture shows once each run's light has taken a change in, as a share of what
     // one shows that began after the change. No link may end elsewhere than its ray does now. The
     // bounds lie four times the spread of a mean of two runs from what 20 runs read, 60 for the
-    // lamp that comes back, or farther.
+    // lamp that comes back, or farther. All runs of a row have the scene at one spot of the cells'
+    // grid. A room that takes its light through a doorway reads a tenth more or less from spot to
+    // spot, whatever the draw, so what a row reads is no measure of the light over all of them.
     private void Holds(string name, Scene after, Func<uint, VoxelLightOnCpu> changed, float least, float most)
     {
         var (told, fresh, rays) = (new List<float>(), new List<float>(), new List<long>());
@@ -124,7 +126,7 @@ public sealed class VoxelLightChangesTests(ITestOutputHelper output)
     public void A_Doorway_That_Opens_Has_The_Light_Of_One_That_Was_Open()
     {
         var ((first, from), (to, then)) = (shut.Value, open.Value);
-        Holds("The doorway opens", to, draw => Door(AtRest(first, from, draw), then.Store, to), 0.75f, 1.32f);
+        Holds("The doorway opens", to, draw => Door(AtRest(first, from, draw), then.Store, to), 0.67f, 1.32f);
     }
 
     [CpuKernelFact]
@@ -187,6 +189,49 @@ public sealed class VoxelLightChangesTests(ITestOutputHelper output)
     {
         var (first, filled) = open.Value;
         Holds("The lamp moves", first with { Lamp = Moved }, draw => Changed(AtRest(first, filled, draw), Moved), 0.89f, 1.12f);
+    }
+
+    // The two rooms with 18 lamps, 15 of them in the far one, more than an end names or draws.
+    private static Scene Crowded(Scene rooms)
+    {
+        var random = new Random(7);
+        VoxelLightOnCpu.Lamp At(float x, float light) =>
+            new(Off + new Vector3(x + 2.2f * random.NextSingle(), 0.6f + 2.8f * random.NextSingle(), -2.4f + 4.8f * random.NextSingle()), new(light * (0.4f + 1.2f * random.NextSingle())));
+        return rooms with { Lamp = null, Lamps = [.. Enumerable.Range(0, 15).Select(l => At(l % 2 == 0 ? -5.4f : -2.8f, 1.5f)), .. Enumerable.Range(0, 3).Select(l => At(2, 0.02f))] };
+    }
+
+    // The same with one of the far lamps ten times as bright, elsewhere, or gone.
+    private static Scene With(Scene scene, VoxelLightOnCpu.Lamp? lamp) => scene with { Lamps = [.. scene.Lamps.Take(4), .. lamp is { } l ? new[] { l } : [], .. scene.Lamps.Skip(5)] };
+
+    private static readonly VoxelLightOnCpu.Lamp Great = new(Off + new Vector3(-1.2f, 1, 0.2f), new(20));
+
+    [CpuKernelFact]
+    public void A_Doorway_That_Opens_Lets_In_The_Light_Of_Lamps_That_Were_Given_Up()
+    {
+        var ((_, from), (_, then)) = (shut.Value, open.Value);
+        var (first, to) = (Crowded(shut.Value.Scene), Crowded(open.Value.Scene));
+        Holds("The doorway opens to 15 lamps", to, draw => Door(AtRest(first, from, draw), then.Store, to), 0.66f, 1.17f);
+    }
+
+    [CpuKernelTheory]
+    [InlineData("moves")]
+    [InlineData("comes")]
+    [InlineData("goes")]
+    public void One_Lamp_Of_Many_Is_Weighed_Anew_By_The_Ends_It_Lights(string how)
+    {
+        var filled = open.Value.Filled;
+        var many = Crowded(open.Value.Scene);
+        var (first, after) = (With(many, how == "moves" ? Great with { Place = Moved.Place } : how == "goes" ? Great : null), With(many, how == "goes" ? null : Great));
+        Holds($"One lamp of 18 {how}", after, draw =>
+        {
+            var light = Lit(first with { Lamps = [] }, filled, draw, settings: Coarse, shrink: 2);
+            // The lamp keeps its index whether it stands or not.
+            light.Lamps.AddRange(many.Lamps.Select(l => (VoxelLightOnCpu.Lamp?)l));
+            light.Lamps[4] = how == "comes" ? null : first.Lamps[4];
+            Rested(light);
+            light.Lamps[4] = how == "goes" ? null : Great;
+            return light;
+        }, 0.84f, 1.18f);
     }
 
     [CpuKernelFact]
@@ -321,7 +366,7 @@ public sealed class VoxelLightChangesTests(ITestOutputHelper output)
     private static readonly VoxelStoreShape Store = new() { Levels = 3, Side = 256, Finest = 0.25f };
 
     private static VoxelLightTurn? Next(VoxelLightChanges changes, Vector3? sun = null, params Vector3?[] lamps) =>
-        changes.Next([new(-32), new(-64), new(-128)], sun, lamps);
+        changes.Next([new(-32), new(-64), new(-128)], sun, [.. lamps.Select(place => place is { } at ? new VoxelLamp(at, new(1)) : (VoxelLamp?)null)]);
 
     [Fact]
     public void What_Changes_Takes_A_Turn_Of_Four_Frames_And_What_Comes_Meanwhile_The_Next()
@@ -336,7 +381,7 @@ public sealed class VoxelLightChangesTests(ITestOutputHelper output)
             var next = Next(changes, Vector3.UnitY, Vector3.Zero);
             Assert.NotNull(next);
             var turn = next.Value;
-            Assert.Equal((part % 4, 0u, part < 4), (turn.Part, turn.Lights, turn.Opens));
+            Assert.Equal((part % 4, false, false, part < 4), (turn.Part, turn.Sun, turn.Lamps, turn.Opens));
             // Within the finest level a cell of the second is the margin and beyond it one of the
             // third.
             Assert.Equal([part < 4 ? new VoxelLightBox(new(0), new(1), 0.5f) : new(new(40), new(41), 1)], turn.Boxes);
@@ -371,7 +416,8 @@ public sealed class VoxelLightChangesTests(ITestOutputHelper output)
     {
         var changes = new VoxelLightChanges(Store);
         Vector3[] corners = [new(-32), new(-64), new(-128)];
-        var lamps = new Vector3?[1];
+        var lamps = new VoxelLamp?[1];
+        var table = new byte[VoxelLightShape.LampBytes];
         var steps = new List<VoxelLightStep>();
         var shape = new VoxelLightShape();
         long before = 0;
@@ -382,10 +428,18 @@ public sealed class VoxelLightChangesTests(ITestOutputHelper output)
                 before = GC.GetAllocatedBytesForCurrentThread();
             for (int box = 0; box < 3; box++)
                 changes.Add(new(4 * box + frame), new(4 * box + frame + 1));
-            lamps[0] = new Vector3(frame);
+            lamps[0] = new(new(frame), new(1));
             shape.Steps(steps, 1280, 720, changes.Next(corners, Vector3.UnitY, lamps));
+            changes.WriteLamps(table);
         }
         Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+    }
+
+    private static uint Bits(VoxelLightChanges changes, int bit, bool sun)
+    {
+        var table = new float[VoxelLightShape.LampBytes / 4];
+        changes.WriteLamps(System.Runtime.InteropServices.MemoryMarshal.AsBytes(table.AsSpan()));
+        return (uint)Enumerable.Range(0, 4).Sum(l => ((int)table[8 * l + 7] & bit) != 0 ? 1 << l : 0) | (sun ? 1u << 4 : 0);
     }
 
     [Fact]
@@ -395,7 +449,8 @@ public sealed class VoxelLightChangesTests(ITestOutputHelper output)
         Vector3 Sun(float degrees) => Vector3.Transform(Vector3.UnitY, Matrix4x4.CreateRotationX(degrees * MathF.PI / 180));
         (uint Moved, uint Back)? Lights(float degrees, params Vector3?[] lamps)
         {
-            var first = Next(changes, Sun(degrees), lamps) is { } turn ? (turn.Lights, turn.Back) : ((uint, uint)?)null;
+            // A bit a lamp by its row's number and the sun's after them.
+            var first = Next(changes, Sun(degrees), lamps) is { } turn ? (Bits(changes, 2, turn.Sun), Bits(changes, 4, turn.SunBack)) : ((uint, uint)?)null;
             while (first is not null && Next(changes, Sun(degrees), lamps) is not null)
             {
             }
@@ -404,7 +459,7 @@ public sealed class VoxelLightChangesTests(ITestOutputHelper output)
         Assert.Null(Lights(0, new Vector3(1)));
         // Steps too small to be asked for add up.
         Assert.Null(Lights(0.3f, new Vector3(1.1f, 1, 1)));
-        Assert.Equal((1u << VoxelLightShape.Lamps, 0u), Lights(0.6f, new Vector3(1.2f, 1, 1)));
+        Assert.Equal((1u << 4, 0u), Lights(0.6f, new Vector3(1.2f, 1, 1)));
         Assert.Equal((1u, 0u), Lights(0.6f, new Vector3(1.3f, 1, 1)));
         Assert.Equal((2u, 0u), Lights(0.6f, new Vector3(1.3f, 1, 1), new Vector3(2)));
         // One that comes back to its place is told apart from one that comes back elsewhere.
@@ -425,11 +480,49 @@ public sealed class VoxelLightChangesTests(ITestOutputHelper output)
         Assert.Equal((1u, 0u), Lights(0.6f, new Vector3(4), new Vector3(2)));
     }
 
+    /// <summary>
+    /// The cells weigh a lamp by the most it was taken for, so one that outgrows it by half counts
+    /// as one that moved, and one that dims or stays below it does not.
+    /// </summary>
+    [Fact]
+    public void A_Lamp_That_Outgrows_The_Most_It_Was_Taken_For_Is_Weighed_Anew()
+    {
+        var changes = new VoxelLightChanges(Store);
+        var lamps = new VoxelLamp?[201];
+        float[] Row(VoxelLamp? lamp, out bool turns)
+        {
+            lamps[200] = lamp;
+            var turn = changes.Next([new(-32), new(-64), new(-128)], null, lamps);
+            turns = turn is not null;
+            Assert.Equal((turns, lamp is null ? 0 : 201), (turn?.Lamps ?? false, changes.LampCount));
+            var table = new float[VoxelLightShape.LampBytes / 4];
+            changes.WriteLamps(System.Runtime.InteropServices.MemoryMarshal.AsBytes(table.AsSpan()));
+            while (turn is { Part: < 3 })
+                turn = changes.Next([new(-32), new(-64), new(-128)], null, lamps);
+            return table[1600..1608];
+        }
+        // Its place and the most, its light, and the bit that it stands with its size in 1/1024.
+        var lamp = new VoxelLamp(new(1, 2, 3), new(0, 4, 1), 0.25f);
+        Assert.Equal([1, 2, 3, 4, 0, 4, 1, 1 + 256 * 8], Row(lamp, out bool turns));
+        Assert.False(turns);
+        Assert.Equal([1, 2, 3, 4, 0, 0, 0, 1 + 256 * 8], Row(lamp with { Light = default }, out turns));
+        Assert.False(turns);
+        Assert.Equal([1, 2, 3, 4, 0, 6, 0, 1], Row(lamp with { Light = new(0, 6, 0), Size = 0 }, out turns));
+        Assert.False(turns);
+        Assert.Equal([1, 2, 3, 7, 0, 7, 0, 1 + 2], Row(lamp with { Light = new(0, 7, 0), Size = 0 }, out turns));
+        Assert.True(turns);
+        Assert.Equal(new float[8], Row(null, out turns));
+        Assert.False(turns);
+        Assert.Equal([1, 2, 3, 7, 0, 7, 0, 1 + 4], Row(lamp with { Light = new(0, 7, 0), Size = 0 }, out turns));
+        Assert.True(turns);
+        Assert.Throws<ArgumentException>(() => changes.Next([new(-32), new(-64), new(-128)], null, new VoxelLamp?[VoxelLightShape.Lamps + 1]));
+    }
+
     [Fact]
     public void A_Frame_Without_A_Turn_Runs_No_Pass_More_And_Lights_Alone_Go_Over_The_Ends()
     {
         var shape = new VoxelLightShape();
-        var turn = new VoxelLightTurn(0, [], 1, 0, true, false);
+        var turn = new VoxelLightTurn(0, [], false, false, true, true, false);
         Assert.DoesNotContain(shape.Steps(1280, 720), step => step.Pass == VoxelLightPass.Renew);
         int[] Threads(VoxelLightTurn turn) => [.. Enumerable.Range(0, VoxelLightChanges.Frames).Select(part => 64 * shape.Steps(1280, 720, turn with { Part = part }).Where(step => step.Pass == VoxelLightPass.Renew).Sum(step => step.GroupsX))];
         Assert.Equal([shape.EndCells, 0, 0, 0], Threads(turn));

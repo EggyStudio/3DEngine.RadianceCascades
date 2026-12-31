@@ -1,6 +1,6 @@
 // The copies of what moves on the CPU, the two passes that write them into the grids, whose threads
-// run one at a time in an order the setup gives, and rays walked through the store and the copies,
-// a thread a ray.
+// run one at a time in an order the setup gives, rays walked through the store and the copies, a
+// thread a ray, and whether a copy stands about the start of each.
 import rc_voxel_walk;
 
 // The pass, its threads, a stride that shares no factor with them, the first of them, the levels,
@@ -86,6 +86,8 @@ void test(uint3 id : SV_DispatchThreadID)
         emptyVoxelGrids(shape, Copies(), thread);
     else if (setup[0] == 1u)
         standVoxelCopies(shape, Copies(), thread);
+    else if (setup[0] == 3u)
+        met[id.x] = voxelCopyAbout(shape, Copies(), float3(rays[10u * id.x], rays[10u * id.x + 1u], rays[10u * id.x + 2u])) ? 1.0 : 0.0;
     else
     {
         uint at = 10u * id.x;

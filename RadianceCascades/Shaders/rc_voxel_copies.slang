@@ -104,6 +104,28 @@ public float4 voxelGridOf<C : IVoxelReads>(C copies, uint grid)
     return float4(voxelFloats(copies, 4u * grid), asfloat(copies.load(4u * grid + 3u)));
 }
 
+// Whether a copy stands about a place, in the cell of a grid that holds it. A copy that a grid
+// holds stands in every cell its box comes into, a thousandth of a cell about it included, so a
+// place on such a copy always has one about it. A place beside a copy may have one too. It reads
+// three uints where no copy stands, and five more for each grid that holds one.
+public bool voxelCopyAbout<C : IVoxelReads>(VoxelCopyShape shape, C copies, float3 place)
+{
+    for (uint grid = 0u; grid < VoxelGrids; grid++)
+    {
+        if (voxelStandingIn(copies, grid) == 0u)
+            continue;
+        float4 box = voxelGridOf(copies, grid);
+        float3 at = floor((place - box.xyz) / box.w);
+        if (any(at < 0.0) || any(at >= float(VoxelGridSide)))
+            continue;
+        int3 cell = int3(at);
+        uint bit = voxelCodeOf(cell) & 63u;
+        if ((copies.load(voxelGridBitsAt(shape, grid, cell) + (bit >> 5)) >> (bit & 31u) & 1u) != 0u)
+            return true;
+    }
+    return false;
+}
+
 // Where a copy stands, the rows that take a place of the world to its thing and those that take one
 // of the thing to the world, the corner of the thing's finest cells with their width, the width the
 // copy is read at, its count and how much wider than the thing it is.

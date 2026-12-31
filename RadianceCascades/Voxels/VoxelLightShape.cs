@@ -54,9 +54,15 @@ public sealed record VoxelLightShape
     public const int EndLinks = 16;
 
     /// <summary>
-    /// The lamps whose light the bounces take, as the Slang <c>VoxelLamps</c>.
+    /// The most lamps whose light the bounces take, as the Slang <c>VoxelLamps</c>.
     /// </summary>
-    public const int Lamps = 4;
+    public const int Lamps = 256;
+
+    /// <summary>
+    /// The bytes of the lamps' table that <see cref="VoxelLightChanges.WriteLamps"/> fills, two
+    /// rows of four floats a lamp.
+    /// </summary>
+    public const int LampBytes = 32 * Lamps;
 
     /// <summary>
     /// The most levels of a store the light is kept in, since a cell's key holds its level in 3
@@ -89,7 +95,7 @@ public sealed record VoxelLightShape
     {
         ["cells"] = 4L * CellUints * (ViewCells + EndCells),
         ["links"] = 4L * (ViewLinks + ViewMarks) * ViewCells + 4L * (EndLinks + EndMarks) * EndCells,
-        ["light"] = 4L * (4L * EndCells + 4L * ViewCells),
+        ["light"] = 4L * (5L * EndCells + 4L * ViewCells),
         ["table"] = 4L * TableSlots,
         ["lists"] = 4L * (ListHeads + ViewCells + EndCells + (1L + ShareUints) * Rays + (long)AskUints * Asks + SeenSlots + StampSlots + Math.Max(ViewCells, EndCells)),
     };

@@ -26,6 +26,9 @@ public sealed class VoxelLightTests(ITestOutputHelper output)
     {
         internal VoxelLightOnCpu.Lamp? Lamp { get; init; }
 
+        // The lamps of a scene that has more than one.
+        internal IReadOnlyList<VoxelLightOnCpu.Lamp> Lamps { get; init; } = [];
+
         internal (Vector3 Way, Vector3 Light)? Sun { get; init; }
 
         internal Vector3 Sky { get; init; }
@@ -69,6 +72,42 @@ public sealed class VoxelLightTests(ITestOutputHelper output)
             .Add(VoxelScene.Box(Off + new Vector3(1, 1, 1), new(0.8f, 1, 0.8f), Quaternion.CreateFromAxisAngle(Vector3.UnitY, 0.4f), color: Half)),
             Off + new Vector3(-3, 2, -3), new(0.7f, -0.35f, 0.7f)) { Sky = Vector3.One };
 
+    // A road between two rows of hollow houses with walls 0.05 thick. Three lamps hang on each
+    // front and one over the road between two houses, and the hidden ones, as many, stand within
+    // the houses and under the road.
+    internal static Scene Street(bool hidden, bool seen = true, int houses = 7)
+    {
+        var random = new Random(5);
+        float first = 1 - 3 * houses;
+        float Next(float a, float b) => a + (b - a) * random.NextSingle();
+        VoxelLightOnCpu.Lamp At(float x, float y, float z) => new(Off + new Vector3(x, y, z), new(MathF.Exp(Next(MathF.Log(14), MathF.Log(454))) * 0.05f));
+        var (scene, open, unseen) = (new VoxelScene(), new List<VoxelLightOnCpu.Lamp>(), new List<VoxelLightOnCpu.Lamp>());
+        void Box(float x0, float y0, float z0, float x1, float y1, float z1) =>
+            scene.Add(VoxelScene.Box(Off + new Vector3(x0 + x1, y0 + y1, z0 + z1) / 2, new Vector3(x1 - x0, y1 - y0, z1 - z0) / 2, Quaternion.Identity, color: Half));
+        for (int side = -1; side <= 1; side += 2)
+            for (int house = 0; house < houses; house++)
+            {
+                float x = first + 6 * house, z = side > 0 ? 4 : -9;
+                Box(x, 0, z, x + 5, 4, z + 0.05f);
+                Box(x, 0, z + 4.95f, x + 5, 4, z + 5);
+                Box(x, 0, z + 0.05f, x + 0.05f, 4, z + 4.95f);
+                Box(x + 4.95f, 0, z + 0.05f, x + 5, 4, z + 4.95f);
+                Box(x, 4, z, x + 5, 4.05f, z + 5);
+                for (int l = 0; l < 3; l++)
+                {
+                    open.Add(At(x + 0.6f + 1.8f * l + Next(-0.3f, 0.3f), Next(2, 3.2f), side * (4 - Next(0.15f, 0.5f))));
+                    unseen.Add(At(x + 0.6f + 1.8f * l + Next(-0.3f, 0.3f), Next(0.6f, 2.6f), side * (4.05f + Next(0.1f, 0.6f))));
+                }
+            }
+        for (int l = 0; l < houses; l++)
+        {
+            open.Add(At(first + 2 + 6 * l, Next(4, 5), Next(-1, 1)));
+            unseen.Add(At(first + 2 + 6 * l, -Next(0.2f, 0.6f), Next(-1, 1)));
+        }
+        Box(-22, -0.05f, -10, 24, 0, 10);
+        return new(scene, Off + new Vector3(-9, 1.7f, -1), new(1, -0.1f, 0.35f)) { Lamps = [.. seen ? open : [], .. hidden ? unseen : []] };
+    }
+
     // The store of a scene, of cells 1/16 wide or twice that and as far as its rays go.
     internal static (VoxelStoreOnCpu Store, IReadOnlyList<(Vector3, float)> Levels) Filled(Scene scene, bool wide = false)
     {
@@ -108,6 +147,7 @@ public sealed class VoxelLightTests(ITestOutputHelper output)
         };
         if (scene.Lamp is { } lamp)
             light.Lamps.Add(lamp);
+        light.Lamps.AddRange(scene.Lamps.Select(l => (VoxelLightOnCpu.Lamp?)l));
         light.Look(scene.Eye, scene.Way);
         return light;
     }
@@ -170,11 +210,34 @@ public sealed class VoxelLightTests(ITestOutputHelper output)
     {
         float Lamp(Vector3 p, Vector3 n)
         {
+            if (scene.Lamps.Count > 0)
+                return Lamps(p, n);
             if (scene.Lamp is not { } lamp)
                 return 0;
+            float gives = Gives(lamp, p, n);
+            return gives > 0 && Reaches(lamp, p) ? gives : 0;
+        }
+        float Gives(VoxelLightOnCpu.Lamp lamp, Vector3 p, Vector3 n)
+        {
             var to = lamp.Place - p;
-            float far = to.Length(), c = Vector3.Dot(n, to) / far;
-            return c > 0 && scene.Triangles.Traced(p, to / far).T >= far - 1e-3f ? lamp.Light.Y * c / (MathF.PI * far * far) : 0;
+            float far = to.Length();
+            return MathF.Max(Vector3.Dot(n, to), 0) / far * lamp.Light.Y / (MathF.PI * far * far);
+        }
+        bool Reaches(VoxelLightOnCpu.Lamp lamp, Vector3 p)
+        {
+            var to = lamp.Place - p;
+            float far = to.Length();
+            return scene.Triangles.Traced(p, to / far).T >= far - 1e-3f;
+        }
+
+        // One of many lamps, drawn with a chance as large as its part of what they would give.
+        float Lamps(Vector3 p, Vector3 n)
+        {
+            float all = scene.Lamps.Sum(l => Gives(l, p, n)), at = random.NextSingle() * all;
+            foreach (var l in scene.Lamps)
+                if ((at -= Gives(l, p, n)) < 0)
+                    return Reaches(l, p) ? all : 0;
+            return 0;
         }
         double sum = 0;
         int side = (int)MathF.Sqrt(paths);
@@ -264,7 +327,7 @@ public sealed class VoxelLightTests(ITestOutputHelper output)
     // draw of the rays moves the whole picture one way, by a fifteenth where little of the light
     // finds its way in, so the mean of the runs is held and not each of them. A bound lies four
     // times the spread of a mean of two runs from what 20 runs and more read, or farther.
-    private void Holds(string name, Scene scene, (float Least, float Most) mean, (float Least, float Most) part, (float Least, float Most) early, int paths = 256)
+    private void Holds(string name, Scene scene, (float Least, float Most) mean, (float Least, float Most) part, (float Least, float Most) early, int paths = 256, Scene? traced = null)
     {
         var filled = Filled(scene);
         List<Place>? places = null;
@@ -272,7 +335,7 @@ public sealed class VoxelLightTests(ITestOutputHelper output)
         foreach (var (draw, order) in Runs)
         {
             var light = Lit(scene, filled, draw);
-            places ??= Places(scene, light, 400, paths);
+            places ??= Places(traced ?? scene, light, 400, paths);
             for (int frame = 0; frame < 15; frame++)
                 light.Frame(order: order);
             soon.Add(Taken(light, places));
@@ -328,6 +391,30 @@ public sealed class VoxelLightTests(ITestOutputHelper output)
     [CpuKernelFact]
     public void A_Room_Lit_Through_A_Doorway_Has_The_Traced_Light() =>
         Holds("The room past the doorway", Rooms(true), (0.70f, 1.11f), (0.65f, 1.28f), (0.75f, 1.18f), 1_024);
+
+    /// <summary>
+    /// An end asks two lamps by name and a few of the others by chance, and gives up those it sees
+    /// nothing of. So neither the many it does not name nor those behind a wall may change the
+    /// light, which is held to a trace of the lamps before the walls.
+    /// </summary>
+    [CpuKernelFact]
+    public void A_Street_Of_Many_Lamps_Has_The_Traced_Light() =>
+        Holds("A street of 14 lamps and 14 more behind its walls", Street(true, houses: 2), (0.83f, 1.22f), (0.68f, 1.42f), (0.88f, 1.31f), 256, Street(false, houses: 2));
+
+    /// <summary>
+    /// A wall thinner than the store's cells far from the eye lets a few rays through, so what lies
+    /// behind one is held to a thousandth of the light before it.
+    /// </summary>
+    [CpuKernelFact]
+    public void Lamps_Behind_Thin_Walls_Light_No_Street()
+    {
+        var (seen, hidden) = (Street(false, houses: 3), Street(true, seen: false, houses: 3));
+        var filled = Filled(seen);
+        float Of(Scene scene) => Mean(VoxelLightChangesTests.AtRest(scene, filled, 0), scene);
+        float over = Of(hidden) / Of(seen);
+        output.WriteLine($"Lamps behind thin walls give a street {over:g3} of what as many before them do");
+        Assert.InRange(over, 0, 1e-3f);
+    }
 
     [CpuKernelFact]
     public void A_Yard_Under_The_Sky_Has_The_Traced_Light_And_Sees_The_Sky()
@@ -529,7 +616,7 @@ public sealed class VoxelLightTests(ITestOutputHelper output)
     public void Each_Size_The_Library_Shares_With_Its_Slang_Is_The_Same_In_Both()
     {
         // Bounds and counts the C# alone works by, which no kernel names.
-        var alone = new[] { "MostGroups", "CountUints", "ChunkTriangles", "BatchWidths", "MostCopies", "MostWidths", "GridUints", "FinestCells", "MostLevels" };
+        var alone = new[] { "MostGroups", "CountUints", "ChunkTriangles", "BatchWidths", "MostCopies", "MostWidths", "GridUints", "FinestCells", "MostLevels", "LampBytes", "Brighter" };
         foreach (var (type, files) in new (Type, string[])[]
         {
             (typeof(VoxelStoreShape), ["rc_voxel_store.slang", "rc_voxel_fill.slang", "rc_voxel_copies.slang"]), (typeof(VoxelBatch), ["rc_voxel_store.slang", "rc_voxel_fill.slang"]),

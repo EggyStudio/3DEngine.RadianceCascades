@@ -390,7 +390,8 @@ record VoxelLightShape                                   // The sizes of the lig
 int CellUints = 8;                                       // The uints of a cell, as the Slang CellUints
 int ViewLinks = 64;                                      // The links a cell the pixels read has room for, as the Slang ViewLinks
 int EndLinks = 16;                                       // The links an end has room for, as the Slang EndLinks
-int Lamps = 4;                                           // The lamps whose light the bounces take, as the Slang VoxelLamps
+int Lamps = 256;                                         // The most lamps whose light the bounces take, as the Slang VoxelLamps
+int LampBytes = 8192;                                    // The bytes of the lamps' table that WriteLamps fills, two rows of four floats a lamp
 int MostLevels = 7;                                      // The most levels of a store the light is kept in, since a cell's key holds its level in 3 bits and the last of their values is kept for the cells on what moves
 int LookClaims = 384;                                    // The uints a group of the pixels' pass shares as atomics, as the Slang VoxelLookClaims
 int LookNotes = 1600;                                    // The uints a group of the pixels' pass shares beside them, as the Slang VoxelLookNotes
@@ -444,22 +445,32 @@ VoxelLightPass Pass { get; init; }                       // The pass it runs
 int GroupsX { get; init; }                               // The groups along x
 int GroupsY { get; init; }                               // The groups along y, 1 but for the picture's
 
+record struct VoxelLamp                                  // A lamp whose light the bounces take, a point that shines alike to all sides
+VoxelLamp(Vector3 Place, Vector3 Light, float Size = 0f, float Most = 0f);
+Vector3 Place { get; init; }                             // Its place in the world
+Vector3 Light { get; init; }                             // Its light in this frame, what a face of a unit's area a unit off takes of it where it faces the lamp
+float Size { get; init; }                                // How far about its place the faces of the store are its own and stop none of its light, 0 for a lamp that has none
+float Most { get; init; }                                // The greatest part of a color its light may come to, by which the cells choose the lamps they ask, or 0 for that of Light as the lamp comes
+
 class VoxelLightChanges                                  // Gathers what changed in the voxel store and among the lights into turns of four frames, by which the light in the store's cells sends the rays again that the change touches and no others
 int MostBoxes = 8;                                       // The most boxes of a turn, as the Slang VoxelLightBoxes
 int Frames = 4;                                          // The frames of a turn
 VoxelLightChanges(VoxelStoreShape store);
+int LampCount { get; }                                   // One more than the index of the last lamp that stands, for the Slang VoxelLightFrame.lamps
 float SunStep { get; init; }                             // How far the sun turns before its shadows are asked for again, in degrees, 0.5 by default, its own width
 float LampStep { get; init; }                            // How far a lamp goes before its shadows are asked for again, a finest cell of the store by default
 bool Starts { get; }                                     // Whether the next call of Next may start a turn, which takes all that was named before it
 void Add(Vector3 low, Vector3 high);                     // Names a box in which the store changed
-VoxelLightTurn? Next(IReadOnlyList<Vector3> corners, Vector3? sunWay, IReadOnlyList<Vector3?> lampPlaces);  // The turn a frame is part of, or null where nothing changed, called once a frame before the light's passes with the corner of each level's box, the way to the sun and the lamps' places, null for one that does not stand
+VoxelLightTurn? Next(IReadOnlyList<Vector3> corners, Vector3? sunWay, IReadOnlyList<VoxelLamp?> lamps);  // The turn a frame is part of, or null where nothing changed, called once a frame before the light's passes with the corner of each level's box, the way to the sun and the lamps, null for one that does not stand
+void WriteLamps(Span<byte> table);                       // Writes the lamps' table as the last call of Next found them, two rows of four floats each, which the Slang voxelLampOf reads
 
 record struct VoxelLightTurn                             // One of the four frames in which the light looks for the links a change crosses and the ends whose lights it moved, as the Slang VoxelLightTurn
-VoxelLightTurn(int Part, IReadOnlyList<VoxelLightBox> Boxes, uint Lights, uint Back, bool Opens, bool Moves);
+VoxelLightTurn(int Part, IReadOnlyList<VoxelLightBox> Boxes, bool Sun, bool SunBack, bool Lamps, bool Opens, bool Moves);
 int Part { get; init; }                                  // Which of the turn's frames it is, from 0
 IReadOnlyList<VoxelLightBox> Boxes { get; init; }        // What changed in the store, MostBoxes at most, in a list that is filled anew by the next call of Next
-uint Lights { get; init; }                               // A bit for each light that moved, the lamps' from the lowest and the sun's after them
-uint Back { get; init; }                                 // A bit for each light that came back to where it stood, which the ends alone ask for that took a place while it was gone
+bool Sun { get; init; }                                  // Whether the sun moved or came
+bool SunBack { get; init; }                              // Whether the sun came back to where it stood, for which the ends alone ask that took a place while it was gone
+bool Lamps { get; init; }                                // Whether a lamp did either, which WriteLamps says of each
 bool Opens { get; init; }                                // Whether more changed than in the turn that ran in the frame before, if one did, so the frames after it send all the rays
 bool Moves { get; init; }                                // Whether nothing changed but the places of copies that stood before
 

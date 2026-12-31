@@ -15,9 +15,14 @@ Done that day
 - Item 117 at `d41c695`. A claim that may be won without the key.
 - Item 118 at `b95b118`. What moves, in the voxels.
 - Item 119 at `a21adcd`. The links renewed where something changed.
+- Item 120 at `4924196`. Walls that only touch let a ray through a seam inside a cell.
+- Item 122 at `1326965`. A pixel whose key another pixel answers for finds no cell.
+- Item 125 at `1326965`. What the light waits for at rest and after a turn.
 
 Commits that day
 
+- `4924196` The fill writes a full cell at a seam as the front that covers it, and what moves sends
+  up to 4,096 rays a frame.
 - `1326965` A pixel looks its light cells up by itself where its group has none for it, and the
   build runs its tests in two jobs.
 - `eb1c30e` Carry light to and from what moves in the voxel store, and cap the rays a frame sends

@@ -98,11 +98,8 @@ struct Lamps : IVoxelLamps
 {
     VoxelLamp lampAt(uint index)
     {
-        VoxelLamp lamp;
-        lamp.place = sentAt(27u + 7u * index);
-        lamp.light = sentAt(30u + 7u * index);
-        lamp.stands = sent[33u + 7u * index] > 0.0;
-        return lamp;
+        uint at = 83u + 8u * index;
+        return voxelLampOf(float4(sentAt(at), sent[at + 3u]), float4(sentAt(at + 4u), sent[at + 7u]));
     }
 };
 
@@ -111,9 +108,9 @@ struct Boxes : IVoxelLightBoxes
     VoxelLightBox boxAt(uint index)
     {
         VoxelLightBox box;
-        box.low = sentAt(55u + 7u * index);
-        box.high = sentAt(58u + 7u * index);
-        box.margin = sent[61u + 7u * index];
+        box.low = sentAt(27u + 7u * index);
+        box.high = sentAt(30u + 7u * index);
+        box.margin = sent[33u + 7u * index];
         box.copy = setup[31u + index];
         return box;
     }
@@ -178,6 +175,7 @@ VoxelLightFrame frameSent()
     frame.jumpAsks = setup[16];
     frame.jumpFrames = setup[17];
     frame.movingRays = setup[30];
+    frame.lamps = setup[39];
     frame.slope = setup[18] != 0u;
     frame.draw = setup[19];
     return frame;
@@ -188,10 +186,11 @@ VoxelLightTurn turnSent()
     VoxelLightTurn turn;
     turn.part = setup[21];
     turn.boxes = setup[22];
-    turn.lights = setup[23];
+    turn.sun = setup[23] != 0u;
     turn.opens = setup[24] != 0u;
     turn.moves = setup[29] != 0u;
-    turn.back = setup[25];
+    turn.sunBack = setup[25] != 0u;
+    turn.lamps = setup[40] != 0u;
     return turn;
 }
 
