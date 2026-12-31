@@ -14,6 +14,8 @@ Done that day
 
 Commits that day
 
+- `a5686d3` Hold the most a lamp gives a cell to what its own place allows, so no end flashes where
+  a plane passes a lamp.
 - `3b045ec` Among many lamps the voxel light on what turns and the links beside it each have their
   rays, so none waits for the other.
 - `4ddad4b` A cell that asks its lamps again finds all of its draws in one walk over them, with the

@@ -402,6 +402,45 @@ public sealed class VoxelLightTests(ITestOutputHelper output)
         Holds("A street of 14 lamps and 14 more behind its walls", Street(true, houses: 2), (0.83f, 1.22f), (0.68f, 1.42f), (0.88f, 1.31f), 256, Street(false, houses: 2));
 
     /// <summary>
+    /// The cells of a wall send their first links in the same few frames after the eye came. Where
+    /// each sends them the same few ways, a bright front among those ways lights the whole wall far
+    /// too much until the others have gone. So each part of the picture is held in each of those
+    /// frames to the larger of its trace and what it comes to rest at. In 20 runs two of them read
+    /// 1.06 to 1.23 in the mean.
+    /// </summary>
+    [CpuKernelFact]
+    public void A_Street_The_Eye_Came_To_Is_Nowhere_Far_Brighter_Than_At_Rest()
+    {
+        var scene = Street(false, houses: 2);
+        var filled = Filled(scene);
+        List<Place>? places = null;
+        var (soon, rest) = (new List<float[][]>(), new List<float[]>());
+        foreach (var (draw, order) in Runs)
+        {
+            var light = Lit(scene, filled, draw);
+            places ??= Places(scene, light, 400);
+            var frames = new float[30][];
+            for (int frame = 0; frame < frames.Length; frame++)
+            {
+                light.Frame(order: order);
+                frames[frame] = Taken(light, places);
+            }
+            soon.Add(frames);
+            Settle(light, order);
+            rest.Add(Taken(light, places));
+        }
+        var parts = Enumerable.Range(0, places!.Count).GroupBy(i => places[i].Part).Where(part => part.Count() >= 12).ToList();
+        var middle = Middle(rest);
+        var (most, frameOf) = Enumerable.Range(0, 30).Select(frame =>
+        {
+            var taken = Middle([.. soon.Select(run => run[frame])]);
+            return (parts.Max(part => part.Sum(i => taken[i]) / MathF.Max(part.Sum(i => places[i].Light), part.Sum(i => middle[i]))), frame + 1);
+        }).Max();
+        output.WriteLine($"The street, the mean of {rest.Count} runs, the brightest of {parts.Count} parts {most:f3} of the larger of its trace and its rest, in the frame {frameOf}");
+        Assert.InRange(most, 0.9f, 1.4f);
+    }
+
+    /// <summary>
     /// A wall thinner than the store's cells far from the eye lets a few rays through, so what lies
     /// behind one is held to a thousandth of the light before it.
     /// </summary>

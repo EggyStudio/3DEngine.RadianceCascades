@@ -722,9 +722,11 @@ float3 around(float3 n, float3 u, float a, float b)
 }
 
 // The part of the half sphere a link of a cell goes to, in the upper three bits of two numbers. The
-// first 16 links and all 64 each part it evenly, and four cells beside one another in a plane give
-// the same part to other links, so the first links of four neighbors go four ways.
-uint2 partOfLink(uint2 key, uint link)
+// first 16 links and all 64 each part it evenly. Four cells beside one another in a plane take four
+// shifts of one order, so a cell mixed with the eight about it has all four quarters by one link of
+// each, 16 parts by four and all 64 by 16. From one block of four cells to the next a chance turns
+// the order, so a small bright place is not met by the same links all over a wall.
+uint2 partOfLink(VoxelLightFrame frame, uint2 key, uint link)
 {
     int m = int(sideOfKey(key) >> 1);
     int3 at = placeOfKey(key);
@@ -732,8 +734,11 @@ uint2 partOfLink(uint2 key, uint link)
     for (uint r = link, d = 1u << 31; r != 0u; r >>= 1, d ^= d >> 1)
         if ((r & 1u) != 0u)
             x ^= d;
-    x ^= (uint(at[(m + 1) % 3]) & 1u) << 29;
-    y ^= (uint(at[(m + 2) % 3]) & 1u) << 29;
+    int a = at[(m + 1) % 3], b = at[(m + 2) % 3];
+    uint i = uint(a) & 1u, j = uint(b) & 1u;
+    uint turn = voxelMix(uint(a >> 1) ^ voxelMix(uint(b >> 1) + (key.y >> 25) * 0x9E3779B9u + frame.draw * 0x27D4EB2Fu));
+    x ^= (j << 31) ^ (turn & 0xE0000000u);
+    y ^= (i << 31 | j << 30) ^ (turn << 3 & 0xE0000000u);
     return uint2(x, y);
 }
 
@@ -754,7 +759,7 @@ float3 wayInPart(VoxelLightFrame frame, uint2 key, Spot s, uint link, uint2 part
 }
 float3 wayOfLink(VoxelLightFrame frame, uint2 key, Spot s, uint link)
 {
-    return wayInPart(frame, key, s, link, partOfLink(key, link));
+    return wayInPart(frame, key, s, link, partOfLink(frame, key, link));
 }
 
 // A length in 12 bits, in steps of 0.3% from 0.004 units to over 1,000.
@@ -2233,7 +2238,11 @@ public void gatherVoxelViews<L : IVoxelPlaces, Y : ISky, C : IVoxelWrites, K : I
         return;
     float3 normal = s.way, sum = float3(0.0), way = float3(0.0);
     float3 mirrored = reflect(normalize(s.place - frame.eye), normal);
-    uint sent = min(sentOf(state), ViewLinks), count = 0u, at = linkAt(shape, n);
+    uint sent = min(sentOf(state), ViewLinks), count = 0u, at = linkAt(shape, n), leansOn = wideOf(cells, n);
+    // Few links make far too much of a small bright place among them. So a fine cell's wide one
+    // stands for it until it has the 16 that part the half sphere evenly.
+    if ((state & StateWide) == 0u && sent < EndLinks && leansOn != 0u && shows(shape, cells, light, leansOn - 1u))
+        sent = 0u;
     float squares = 0.0, open = 0.0, near = 0.0;
     for (uint k = 0u; k < sent; k++)
     {

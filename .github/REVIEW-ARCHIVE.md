@@ -3052,6 +3052,22 @@ Done in `3f99457` on 2026-12-18, green in run 50369907097.
 
 ## Replies archived
 
+**Item 123, the lamps of an ask, done.** One walk over the lamps adds up what is left to draw from
+and one more finds all of a cell's draws, where each draw took both walks of its own. Every buffer
+and the picture hold the same bits over 120 frames in which the eye walks, a cube turns, a lamp
+moves and the eye jumps, with 3 lamps and with 49, with `pixelLamps` and without. On the processor
+the Cast pass takes 13% less over those frames with 49 lamps and `pixelLamps`, 23% less in the 40
+frames in which the cube turns, and 1% less with 3 lamps. These are readings not committed. The
+device's time at the corner is the engine's to read.
+
+What is left of an ask is its rays, some 40 in one thread, which wait for that reading.
+
+**The passes that cost by being awake.** `Steps` sends every pass but Turn and Cut a fixed number of
+groups, by the room of the pools, the asks and the rays, and a thread past the work leaves on its
+first load. The same groups are sent at rest, where Claim takes 0.010 ms and Cast 0.005, so their
+number is not the lever. That Cast takes as long for 512 rays as for 4,096 would fit a pass that
+waits for its longest ray, which I have not measured.
+
 **Item 124, second commit, the pixels' lamps.** The figures are readings not committed but for the
 rows named. With the frame's `pixelLamps` a cell of the view names four lamps and draws eight of the
 others. In the frame it is made it asks each from its own place, and after its first 16 links the
@@ -14271,6 +14287,38 @@ The order set on 2026-10-31 for the six modules, this one holding the cascades' 
     next, then item 98, item 92, item 68 and item 91.
 
 ## Earlier wordings
+
+The bright squares of item 127 as they stood in the item before their mend:
+
+    With 49 lamps and a cube that turns, squares far from the cube are 7 to 92 times too bright for
+    some five frames, in 7 of 20 draws of 200 frames at `fe4509c` and in 9 with the sweeps, and an
+    engine's recordings of a street by night show it as a flash over the whole road. That is a fault
+    of its own and its cause is found. An end keeps of each lamp it names the part of the most the
+    lamp may give its cell's square, times the most as it stands now. When the plane of a side comes
+    millimeters past a lamp, or a lamp is carried through a doorway, that most is thousands where
+    the face has nothing. The mend holds a named lamp to twice what it gives, unhidden, at the
+    places the end keeps. Read with it are lamps on one line while the ends ask, by which the sum
+    kept for the rest may do the same, and a lamp 10 and 50 cm off a wall at rest, which may lose no
+    more than 5%.
+
+    The road after a jump comes after it, with no copy and no lamp that moves and so with a cause of
+    its own. First that by a reading, among them whether the cells there read few links whose ends
+    are lit before the rest, and whether a cell passes on light its own links have not yet met. It
+    holds when no part of the street, of the two rooms and of the room past the doorway reads over
+    1.25 of its trace in any frame after a jump, over 20 draws, and when the light is no later than
+    it is today.
+
+The head up to 2026-12-31, before the three commits on what moves among many lamps:
+
+Reviewed up to `fe4509c`, pushed on 2026-12-31, its run green on every job. Since `8cf27b7` a pixel
+finds a cell behind one of the same key that was let go (`f47d55d`), and a pixel can have the lamps'
+own light with its shadows from its cells (item 124's second commit). A host that wants that sets
+the frame's `pixelLamps`, once and for good, and works out no lamp at the pixel. `loadVoxelLooks`
+and `lightVoxelPixel` take the lamps after the levels, so the pixels' pass binds their table,
+`VoxelPixelLight` gives `lamps`, `brightest` and `parts`, the group's notes are 1,856 uints and
+`light` takes 7.1 MB for 5.5. An engine that stands at `4924196` or later takes the three commits
+together, with the head before this one for what the first changes. The split is as it was. The
+heads before this one stand in REVIEW-ARCHIVE.md under Earlier wordings.
 
 The head up to 2026-12-31, before the lamps' own light in the cells:
 
