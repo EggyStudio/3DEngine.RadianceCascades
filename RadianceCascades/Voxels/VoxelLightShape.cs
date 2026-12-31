@@ -27,7 +27,8 @@ public sealed record VoxelLightShape
 
     /// <summary>
     /// The most rays a frame sends, 16,384 by default, in the frames after the eye jumped. The
-    /// others send a fourth of them at most, and one that stands still in a scene at rest none.
+    /// others send a fourth of them at most, or beside copies that move as many as <see
+    /// cref="VoxelLightSettings.MovingRays"/>, and one that stands still in a scene at rest none.
     /// </summary>
     public int Rays { get; init; } = 16_384;
 
@@ -221,12 +222,13 @@ public sealed record VoxelLightSettings
     public int JumpFrames { get; init; } = 8;
 
     /// <summary>
-    /// The most rays a frame sends again while copies go on and nothing else changes, 4,096 by
-    /// default. More of them have the light about a copy follow it sooner.
+    /// The most rays a frame sends again while copies go on and nothing else changes, 16,384 by
+    /// default. More of them have the light about a copy follow it sooner, and fewer make each of
+    /// those frames cheaper.
     /// </summary>
     /// <remarks>
-    /// Past a fourth of <see cref="VoxelLightShape.Rays"/> more of them have no effect, since that
-    /// is all a frame sends but after a jump.
+    /// Past <see cref="VoxelLightShape.Rays"/> more of them have no effect, since that is all a
+    /// frame has room for.
     /// </remarks>
-    public int MovingRays { get; init; } = 4_096;
+    public int MovingRays { get; init; } = 16_384;
 }

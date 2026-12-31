@@ -3076,6 +3076,141 @@ Done in `3f99457` on 2026-12-18, green in run 50369907097.
 
 ## Replies archived
 
+**Item 123, step 1, done.** Half of the rays for the asks did not do. The asks took them all, and
+beside that all links of a copy's own cells are marked again each turn and wait behind the whole
+street for the lists to change. The first form, asks at a quarter and the copy's cells from both
+lists, passed over 48 frames and starved over 600, as the review foresaw. The lists never changed,
+links off the copy waited up to 587 frames, and with 49 lamps the lamps' own light on the cube lay
+35% off its rest at three frames of one draw.
+
+Two sweeps take their place, one over the copies' cells with their links and asks together and one
+over all other asks. Each goes round its cells in an order that lies evenly over them, on by the
+part there are rays for, and may have half of what is there. The street's links keep the two lists,
+and nothing on a copy holds those. An ask that costs more than its part goes when its turn comes, so
+no least `MovingRays` is needed.
+
+A cube that turns 300 frames at 320 by 180 with 4,096 rays, both lights of a pixel off those at
+rest in percent, in the first and the second half of the turning. With 3 lamps over 8 draws and with
+49 over 4, by readings not committed.
+
+| Lamps | Where | `fe4509c` | With the sweeps |
+|---|---|---|---|
+| 3 | on the cube | 10.6 and 10.1 | 10.0 and 10.0 |
+| 3 | beside it | 3.6 and 3.7 | 3.4 and 3.3 |
+| 3 | beside it, 16 frames after it stopped | 0.7 | 0.0 |
+| 49 | on the cube | 11.2 and 16.4 | 10.3 and 15.7 |
+| 49 | on it, 16 frames after it stopped | 13.9 | 0.0 |
+| 49 | beside it | 0.6 and 3.9 | 0.5 and 0.9 |
+
+One draw of 600 frames with 3 lamps read 1.9 and 3.5 beside the cube for 1.1 and 0.8 before, which
+the 8 draws do not bear out. The larger figures beside and far from the cube with 49 lamps come from
+the bright squares of item 127.
+
+The longest waits in frames, for a view's links, an end's links, a view's asks and an end's asks,
+are 46, 90, 32 and 48 with 3 lamps for 39, 99, 26 and 29 before, and 47, 85, 169 and 150 with 49 for
+72, 74, 168 and 68. An ask waits for one round of its sweep at most, 63 frames in the mean with 49
+lamps for some 30 before, which is the price of the links that go beside it. The 552 frames read
+before were those of a cell no pixel read.
+
+The row `A_Cube_That_Turns_Among_Many_Lamps_Keeps_No_Link_Waiting` turns the cube for 48 frames
+at 96 by 54 with 512 rays. The light on it is 0.064 off its rest in the mean of 20 draws, 0.110 at
+most, and 0.0008 once it stood for 16 frames, and no link of the street that waited by the 8th frame
+waits still. `fe4509c` reads 0.219, 0.066 and 0.215 over 12 draws and the first form 0.068, 0.005
+and 0.458. The bounds are 0.16, 0.01 and 0.05. It takes some 25 seconds on one core and runs in the
+job of the rest.
+
+**The asks on the device.** The engine reads no gain from the one walk over the lamps, 2.27, 2.78
+and 2.63 ms for Cast at 512, 1,024 and 4,096 rays where `fe4509c` took 2.07, 2.61 and 3.04, one run
+a side. So the processor's 23% says nothing of the device there, and the rays of the asks are what
+is left. The sweeps send fewer of them a frame, which is the next thing to read. The head 27 of the
+lists holds the rays both sweeps came to in a frame, those of the copies' links among them.
+
+**Item 123, step 3, done.** An ask of the lamps goes over some frames. While copies go on a thread
+sends one part of it, three names from four places each and three rays to the places beside the
+cell's own at most, or eight rays to the draws. In every other frame it sends up to three parts. All
+its rays leave from one loop with one walk, in Cast and in Shade alike. What is left of an ask
+stands apart from what its cell waits for, in two uints a cell behind the marks, which takes the
+links from 40.9 to 43.3 MB. A cell that chooses anew shows its last names until all of the ask is
+through.
+
+What a frame's threads do with a cube that turns, on the processor at 4,096 rays, `5abba74` and then
+the cut asks, the mean of 240 frames of one draw, by readings not committed.
+
+| | 49 lamps | 130 lamps |
+|---|---|---|
+| Loads of the longest thread of Cast | 2,238 and 752 | 2,136 and 615 |
+| Groups of 64 threads, the sum of their longest | 23,995 and 7,880 | 21,044 and 7,503 |
+| Lamps the longest thread reads | 551 and 145 | 1,434 and 368 |
+| All loads | 171,189 and 187,014 | 163,856 and 178,719 |
+
+The builds in bytes of SPIR-V, by the tests' own kernel.
+
+| | `5abba74` | Cut |
+|---|---|---|
+| Cast | 466,128 | 192,628 |
+| Shade | 333,008 | 121,668 |
+| Cast with Shade | 780,076 | 295,020 |
+| All other passes | 782,576 | 799,708 |
+
+On an engine's device, the corner by night with 130 lamps and the cube turning, `a5686d3` and the
+cut asks in ms of Cast, the mean and the longest of two runs, with the bound of `cutVoxelLinks`
+lifted for the last two rows.
+
+| Rays a frame | `a5686d3` | Cut | The faces' own light over rest |
+|---|---|---|---|
+| 4,096 | 2.62 and 4.70 | 1.33 and 1.85 | 0.67 to 0.72 and 0.72 |
+| 16,384 | 3.30 and 5.82 | 1.43 and 1.85 | 0.94 and 0.92 |
+| 65,536 | 4.46 and 7.48 | 1.77 and 2.44 | 1.01 and 1.00 |
+
+So Cast halves and misses 1 ms, and item 131 takes on what is left. Shade takes 0.34 ms with both
+forms and the light at rest what it took.
+
+The longest waits over 600 frames with 49 lamps, the mean and the longest in frames. The turn does
+not begin an ask anew that is under way.
+
+| | `5abba74` | Cut |
+|---|---|---|
+| Links of the view | 18 and 42 | 17 and 41 |
+| Links of the ends | 30 and 76 | 27 and 75 |
+| Asks of the view | 65 and 114 | 55 and 94 |
+| Asks of the ends | 64 and 159 | 54 and 109 |
+
+The ages on the cube, 377 cells of the view, the mean, nine tenths and the oldest in frames.
+
+| | 49 lamps, `5abba74` | Cut | 130 lamps, `5abba74` | Cut |
+|---|---|---|---|---|
+| A name shown light, by its own ray | 14.0, 22, 186 | 9.7, 18, 98 | 14.5, 22, 185 | 10.0, 19, 90 |
+| A name shown dark, by its own ray | 11.0, 21, 103 | 12.2, 26, 97 | 8.7, 19, 43 | 13.1, 31, 76 |
+| The names, by the start of the ask | 10.9, 21, 74 | 11.8, 21, 101 | 11.1, 21, 82 | 12.3, 21, 110 |
+| The rest | 10.5, 20, 43 | 9.2, 18, 29 | 10.5, 20, 27 | 9.2, 18, 39 |
+
+The 3.3 and 8 frames I gave first came from a cube that stood still. My test named the box of a turn
+and never handed the new pose to the passes.
+
+After a change with 18 lamps the light reads at least 0.984 of one begun after it in the eighth
+frame and 0.997 in the tenth. `5abba74` reached 0.985 in the eighth only by going to 45,565 rays in
+a frame that has 16,384, which nobody had seen. It counted no ray to the lamps that come in the
+place of hidden ones. An ask that chooses its lamps anew counts three rays for each name for those,
+so a view's cell with four counts 12 and an end with two counts 6. The ten frames after the three
+changes send 19,720, 17,803 and 18,947 rays at most, and one of a walk 16,468. What is over comes
+from ends that find more lamps hidden than the mean, 22.7 rays an ask for 18 behind the doorway. The
+row holds every one of those frames under 20,480. An ask that keeps its names counts none for hidden
+lamps, since an end waited 51 frames for a lamp that moves in every frame where all asks did, and
+waits 32 so. The longest thread in the frames after a change takes 2,824 loads for 3,464.
+
+The same change beside a cube that turns takes 21 to 24 frames to 0.985 with both forms. The links
+the cube woke wait for the same rays and take half of them. It is item 131's to read, with the order
+in a frame.
+
+Shade is not equal to the bit, since its rays draw their chances in another order. Over 20 draws the
+closed rooms read 0.994, 0.975, 0.987 and 0.962 of their trace for 0.990, 0.970, 0.989 and 0.968
+before, a run's spread 0.009 to 0.015, and the yard 1.000. The README's table has the new figures.
+
+`An_Ask_Goes_On_While_Its_Cell_Is_Marked_Again` marks each cell with an ask under way in every frame
+beside a run with a turn's own marks. The asks take 2.8 and 2.9 frames in the mean and 14 and 12 at
+most, and 29 in the mean in a kernel that begins them anew. The row counts the rays of a thread as
+well.
+
 **Item 127, the road after a jump, done.** The light of the ends is at its rest by the 6th frame,
 and no end passes its light on too early. The fault is which ways the links go. All cells of a wall
 send them in one order of the 64 parts of the half sphere, and all of them in the same frames, two a
@@ -14430,6 +14565,26 @@ The order set on 2026-10-31 for the six modules, this one holding the cascades' 
     next, then item 98, item 92, item 68 and item 91.
 
 ## Earlier wordings
+
+The third step of item 123 as it stood before it was done:
+
+    The third step is the asks themselves. With 130 lamps and one cube the cast takes 2.07, 2.61 and
+    3.04 ms at 512, 1,024 and 4,096 rays, and 0.2 without lamps, so an eighth of the rays takes two
+    thirds of the time and the pass waits for its longest thread. An ask sends some 40 rays one
+    after the other. It sends eight or so in a frame instead, each name, the rest and the places
+    beside a turn of their own, and a name that comes back hidden is given up once in a frame. A new
+    cell's first light comes no later. It holds when the cast is under 1 ms there at 4,096 rays,
+    when the light with 49 lamps is as near its trace at rest as before, and when the longest wait
+    of an ask is no longer than at `3b045ec`. The builds' sizes are read before and after.
+
+The head up to 2026-12-31, before the asks cut into parts:
+
+Reviewed up to `5abba74`, pushed on 2026-12-31, its run green on every job. Since `a5686d3` a fine
+cell shows its own links from the 16th on, its wide neighbor's light standing until then, and the
+order in which a cell sends its links turns by chance from one block of four cells to the next. So
+no part of a street is far too bright after a jump of the eye, and a street rests with less than
+half the spread between two draws. A host changes nothing for it. The heads before this one stand in
+REVIEW-ARCHIVE.md under Earlier wordings.
 
 The head up to 2026-12-31, before the light after a jump:
 

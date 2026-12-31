@@ -415,7 +415,7 @@ float Kept { get; init; }                                // The part of the ends
 float Noises { get; init; }                              // How many times what chance explains two cells beside one another may differ and still mix, 2 by default
 int JumpAsks { get; init; }                              // The asks of a frame past which the eye counts as having jumped, 16,384 by default
 int JumpFrames { get; init; }                            // The frames after a jump that send all of Rays, 8 by default
-int MovingRays { get; init; }                            // The most rays a frame sends again while copies go on and nothing else changes, 4,096 by default
+int MovingRays { get; init; }                            // The most rays a frame sends again while copies go on and nothing else changes, 16,384 by default
 
 enum VoxelLightPass                                      // The passes of the light kept in the voxel store's cells, in the order of a frame, each a function of rc_voxel_light.slang
 Turn = 0,                                                // turnVoxelLight, one thread

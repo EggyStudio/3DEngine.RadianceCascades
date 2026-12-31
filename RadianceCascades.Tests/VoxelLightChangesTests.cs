@@ -321,6 +321,42 @@ public sealed class VoxelLightChangesTests(ITestOutputHelper output)
         Holds("The sun turns", to, draw => Changed(AtRest(first, filled, draw), sun: to.Sun), 0.99f, 1.01f);
     }
 
+    // Where a box changes between an end and its lights the end asks the sun and the lamps in one
+    // go, and no ray to one of them may count for another. Nothing stands in the box, so the ends
+    // see as much of the sun as those of a light begun after.
+    [CpuKernelFact]
+    public void A_Box_Before_The_Sun_And_Lamps_Leaves_The_Sun_Its_Places()
+    {
+        var scene = Yard() with { Sky = new(0.1f), Sun = (Vector3.Normalize(new(1, 0.7f, 0.4f)), new(3)) };
+        scene = scene with { Lamps = [.. Enumerable.Range(0, 6).Select(l => new VoxelLightOnCpu.Lamp(Off + new Vector3(2.5f * MathF.Cos(l), 5, 2.5f * MathF.Sin(l)), new(5)))] };
+        var filled = Filled(scene, wide: true);
+        // The part of the ends' places the sun reaches, and how many ends count more than they
+        // have.
+        static (float Part, int Over) Sunny(VoxelLightOnCpu light)
+        {
+            var ends = Enumerable.Range(light.Shape.ViewCells, light.Shape.EndCells).Where(n => (light.Cells[8 * n + 3] >> 24 & 1) != 0)
+                .Select(n => light.Cells[8 * n + 5]).Select(met => (Places: met >> 18 & 127, Sun: met >> 25)).ToList();
+            return (ends.Sum(e => e.Sun) / (float)ends.Sum(e => e.Places), ends.Count(e => e.Sun > e.Places));
+        }
+        var (after, fresh, light) = (new List<float>(), new List<float>(), new List<float>());
+        int over = 0;
+        foreach (var (draw, _) in Runs)
+        {
+            var changed = AtRest(scene, filled, draw);
+            changed.Changes.Add(Off + new Vector3(-9, 3, -9), Off + new Vector3(9, 3.2f, 9));
+            var (_, rays) = Rested(changed);
+            var begun = AtRest(scene, filled, draw + 100);
+            after.Add(Sunny(changed).Part);
+            fresh.Add(Sunny(begun).Part);
+            light.Add(Mean(changed, scene) / Mean(begun, scene));
+            over += Sunny(changed).Over;
+            output.WriteLine($"A box before a sun and 6 lamps, run {draw}: the sun reaches {after[^1]:f3} of the ends' places after {rays} rays and {fresh[^1]:f3} of those begun after, {Sunny(changed).Over} ends count more than they have, the light {light[^1]:f3}");
+        }
+        Assert.Equal(0, over);
+        Assert.InRange(after.Average() / fresh.Average(), 0.9f, 1.1f);
+        Assert.InRange(light.Average(), 0.98f, 1.02f);
+    }
+
     // The ends that wait to ask the lights again, but those no link has found lately, which are let
     // go soon and ask no more.
     private static HashSet<int> Waiting(VoxelLightOnCpu light)

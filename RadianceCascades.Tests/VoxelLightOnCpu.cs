@@ -124,6 +124,9 @@ internal sealed class VoxelLightOnCpu
                     Store.Tops, Store.Blocks, Store.Bricks, Store.Records, moving, levels, new float[1], new float[1]);
     }
 
+    // The rows by which the light's passes take a place on a copy to the world.
+    internal float[] Outward(int copy) => MemoryMarshal.Cast<uint, float>(moving.AsSpan(16 + 32 * copy + 12, 12)).ToArray();
+
     private uint[] CopySizes => Copies is { } of ? [(uint)of.Shape.Copies, (uint)of.Shape.Things, (uint)of.Shape.Entries] : new uint[3];
 
     // Uints behind each of the light's buffers, which no pass may write.

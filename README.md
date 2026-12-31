@@ -1414,10 +1414,11 @@ A frame of the light goes in these steps:
 4. Take each pixel's `VoxelPixelLight` where the pixels' pass writes it. `found` is false where no
    cell stands yet, as in the first frame after the eye jumped.
 
-A frame sends a fourth of `Rays` at most. One that asks for more than `JumpAsks` cells counts as a
-jump of the eye, and the `JumpFrames` after it send all of them, so a room the eye comes to is lit
-within a few frames. Where the view's pool runs short, the cells farthest from the eye give way to
-cells four times as wide, and where the ends' runs short, a link takes the light of a wider cell.
+A frame sends a fourth of `Rays` at most, or `MovingRays` beside copies that move. One that asks for
+more than `JumpAsks` cells counts as a jump of the eye, and the `JumpFrames` after it send all of
+them, so a room the eye comes to is lit within a few frames. Where the view's pool runs short, the
+cells farthest from the eye give way to cells four times as wide, and where the ends' runs short, a
+link takes the light of a wider cell.
 
 A still picture comes to rest within some 60 to 95 frames. From then on it sends no ray, reads no
 link and gives the same light to the bit. A cell that no pixel reads is let go after 128 frames,
@@ -1521,17 +1522,18 @@ A box a copy went on in names the copy, by `VoxelLightBox.Copy`. Of the links th
 those alone go again that ended on the copy or come through the box about its thing where it stands,
 and beside them all links of its own cells. Of the ends about it those give up their places whose
 cells the thing comes into. While copies go on and nothing else changes, what waits takes
-`MovingRays` a frame at most, 4,096 by default. Half of them at most go to the cells of the copies,
-all of whose links each turn sends again, and half of what is left to the cells that ask for a light
-again whose way crosses the box. Each has more where the others leave it, and each goes round its
-cells, so a cell waits for one round at most. An ask under way sends its next part in each frame and
-goes on where it was when a turn marks its cell again. The links of all other cells have the rest,
-those of the cells the picture shows first, among them the cells that wait for the most, and the
-ends' links last. What earlier turns left waiting there goes before what a turn adds. Eight frames
-after the last turn what waits takes a frame's usual share. A copy that comes or goes counts as a
-change of the store and sends all rays for `JumpFrames`. Past eight the boxes of a turn are joined,
-and a box joined from several copies has every link sent again that crosses it, so many copies that
-move far apart take more rays.
+`MovingRays` a frame at most, 16,384 by default. The next parts of asks under way go first, up to
+three fourths of them. Half of the others at most go to the cells of the copies, all of whose links
+each turn sends again, and half of what is left to the cells that ask for a light again whose way
+crosses the box. Each has more where the others leave it, and each goes round its cells, so nearly
+all of them wait for one round at most. An ask under way sends its next part in each frame and goes
+on where it was when a turn marks its cell again. One whose turn comes in a frame that has no ray
+left begins in the next. The links of all other cells have the rest, those of the cells the picture
+shows first, among them the cells that wait for the most, and the ends' links last. What earlier
+turns left waiting there goes before what a turn adds. Eight frames after the last turn what waits
+takes a frame's usual share. A copy that comes or goes counts as a change of the store and sends all
+rays for `JumpFrames`. Past eight the boxes of a turn are joined, and a box joined from several
+copies has every link sent again that crosses it, so many copies that move far apart take more rays.
 
 The light on a copy and about it follows by some frames, and the direct light of an engine takes no
 part in it. By readings not committed, in a closed room with a picture of 80 by 45 pixels and
@@ -1539,8 +1541,11 @@ part in it. By readings not committed, in a closed room with a picture of 80 by 
 and kept the light on it within 1% of a light begun after. One that went by 0.05 to 0.16 a frame and
 stopped had the light beside it within 5% of a light begun after 36 to 40 frames later, and until
 then up to 1.4 times of it. A cube 1.6 units wide showed up to 1.18 times of it at a turn of 0.015 a
-frame and 1.3 at 0.04. At 4,096 the light follows sooner and takes up to twice the rays. An engine
-that draws what bends and fills no thing for it gives those pixels the depth 0.
+frame and 1.3 at 0.04. At 4,096 the light follows sooner and takes up to twice the rays. In a street
+with 130 lamps a cube 1.8 units wide, with some 3,500 cells of its own in a picture of 320 by 180
+pixels, turned by 2 degrees a frame. It showed 0.45 to 0.57 of the lamps' light it has at rest in
+the same pose where the frames sent 4,096 rays, and 0.73 to 0.87 of it where they sent 16,384. An
+engine that draws what bends and fills no thing for it gives those pixels the depth 0.
 
 The light a face sends of its own is not taken into the links.
 

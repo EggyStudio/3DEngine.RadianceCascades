@@ -379,6 +379,9 @@ static const uint ListMoving = 189u;    // the most rays of what waits for copie
 static const uint ListAgain = 192u;     // the rays of what waits at each step of the order
 static const uint ListAlong = 337u;     // the rays the cells on copies wait for while those go on
 static const uint ListAsking = 340u;    // and those the lights are asked with for all others
+static const uint ListGoing = 343u;     // and those of the next parts of asks under way
+static const uint ListGone = 346u;      // the rays of those that were sent
+static const uint ListGoneMost = 347u;  // and the most of them the frame may send
 static const uint ListHeads = 352u;
 
 // A sweep keeps three of them, the rays its cells wait for, where it stands and how far it goes in
@@ -921,6 +924,8 @@ public void turnVoxelLight<I : IVoxelAtomics>(VoxelLightShape shape, VoxelLightF
         lists.store(ListWanted, 0u);
         lists.store(ListAgainGot, 0u);
         lists.store(ListAlong, 0u);
+        lists.store(ListGoing, 0u);
+        lists.store(ListGone, 0u);
         lists.store(ListAsking, 0u);
         lists.store(ListSwept, 0u);
         // The farthest fine cells give way while the view's part of the pool is nearly full, and
@@ -1459,10 +1464,18 @@ public void wantVoxelLinks<C : IVoxelReads, K : IVoxelReads, I : IVoxelAtomics>(
     uint asks = asksAgain(shape, frame, cells, links, lists, cell, state, kind);
     if (asks != 0u)
     {
-        // A sweep counts all that is left of an ask, since it goes on in the frames after.
-        uint cost = askCost(cell < shape.view, asks);
+        // While copies go on an ask counts as the part it sends in this frame. One under way sends
+        // one in every frame, which goes off the room before the sweeps share it.
+        bool goes = lists.load(ListMoving) != 0u && leftToAsk(shape, links, cell) != 0u;
+        uint cost = lists.load(ListMoving) != 0u ? frameCost(frame, lists, cell < shape.view, asks) : askCost(cell < shape.view, asks);
         if (lists.load(ListMoving) == 0u)
             wantsAsk(lists, ListAgain + AskStep, cost);
+        else if (goes)
+        {
+            lists.add(ListGoing, cost);
+            lists.add(ListWanted, cost);
+            cost = 0u;
+        }
         else if (!along)
             lists.add(ListAsking, cost);
         again += cost;
@@ -1491,25 +1504,30 @@ uint2 cutOf<I : IVoxelReads>(I lists, uint steps, uint most)
 // of them at most while cells want as many for links they never sent.
 public void cutVoxelLinks<I : IVoxelWrites>(VoxelLightShape shape, I lists)
 {
-    uint most = lists.load(ListJump) != 0u ? shape.rays : shape.rays / 4u, again = lists.load(ListWanted);
+    // Beside copies that move a frame may send as many rays as they are given, else a fourth.
+    uint most = lists.load(ListJump) != 0u ? shape.rays : clamp(lists.load(ListMoving), shape.rays / 4u, shape.rays), again = lists.load(ListWanted);
     if (again != 0u)
     {
         uint2 fresh = cutOf(lists, ListSteps, most);
         uint room = max(most / 2u, fresh.x == StepCount ? fresh.y : 0u), moving = lists.load(ListMoving);
         if (moving != 0u && lists.load(ListJump) == 0u && lists.load(ListCalm) <= StandsAfter)
             room = min(room, moving);
-        uint along = lists.load(ListAlong), asks = lists.load(ListAsking), left = room;
+        uint along = lists.load(ListAlong), asks = lists.load(ListAsking), goes = lists.load(ListGoing), left = room, under = 0u;
         if (moving != 0u)
         {
-            left = sweptOn(lists, ListAlong, room, again - along);
-            left = sweptOn(lists, ListAsking, left, again - along - asks);
+            // What is under way goes first and leaves a fourth, so that new asks start as well.
+            under = min(goes, room / 4u * 3u);
+            sweptOn(lists, ListGoing, under, 0u);
+            lists.store(ListGoneMost, under);
+            left = sweptOn(lists, ListAlong, room - under, again - goes - along);
+            left = sweptOn(lists, ListAsking, left, again - goes - along - asks);
         }
         uint2 cut = cutOf(lists, ListAgain, left);
         lists.store(ListAgainCut, cut.x);
         lists.store(ListAgainLeft, cut.y);
         most -= min(again, room);
         // A sweep comes to about as many rays as it was given, so the list of them has to hold it.
-        lists.store(ListSweptMost, shape.rays - most - min(again - along - asks, left));
+        lists.store(ListSweptMost, shape.rays - most - under - min(again - goes - along - asks, left));
     }
     lists.store(ListHeld, again != 0u && lists.load(ListAgainCut) < StepCount ? 1u : 0u);
     uint2 cut = cutOf(lists, ListSteps, most);
@@ -1518,11 +1536,30 @@ public void cutVoxelLinks<I : IVoxelWrites>(VoxelLightShape shape, I lists)
 }
 
 // Sends the next part of a cell's ask, a ray's place in the list for all of it.
-void sendsAsk<K : IVoxelWrites, I : IVoxelAtomics>(VoxelLightShape shape, K links, I lists, uint cell, uint asks, bool starts)
+void sendsAsk<I : IVoxelAtomics>(VoxelLightShape shape, I lists, uint cell, uint asks)
 {
     lists.store(raysAt(shape) + shape.rays - 1u - lists.add(ListAskers, 1u), cell << 8 | asks);
-    for (uint k = 0u; k < AskedUints && starts; k++)
+}
+
+// Empties what an ask found, which the next one starts from, with what is left to ask of it.
+void emptiesAsk<K : IVoxelWrites>(VoxelLightShape shape, K links, uint cell, uint left)
+{
+    for (uint k = 0u; k < AskedUints; k++)
         links.store(askedAt(shape, cell) + k, 0u);
+    if (cell < shape.view)
+        links.store(askedAt(shape, cell) + 1u, left << 24);
+}
+
+// Takes what a cell waits to ask off its marks, with what is left to ask from now on. The pixels
+// take half of a view's cell's draws while it waits for the places beside its own.
+void startsAsk<C : IVoxelWrites, K : IVoxelWrites>(VoxelLightShape shape, C cells, K links, uint cell, uint left)
+{
+    uint at = waitsAt(shape, cell);
+    emptiesAsk(shape, links, cell, left);
+    if (cell < shape.view)
+        cells.store(CellUints * cell + CellWide, cells.load(CellUints * cell + CellWide) & ~(WaitsAgain << ViewWaitsAt | ViewList));
+    else
+        links.store(at, links.load(at) & WaitsSun << WaitsLacks | left << EndAsksAt);
 }
 
 // Sends the links of a cell that wait in the served list as far as its step goes, and what it asks
@@ -1536,15 +1573,22 @@ bool sendsAgain<C : IVoxelWrites, K : IVoxelWrites, I : IVoxelAtomics>(VoxelLigh
     if (along && kind != KindRests)
         marks |= marksOf(shape, links, cell, 1u - list);
     uint all = countOf(marks), asks = asksAgain(shape, frame, cells, links, lists, cell, state, kind), cost = asks != 0u ? frameCost(frame, lists, cell < shape.view, asks) : 0u, to = 0u;
-    bool starts = asks != 0u && leftToAsk(shape, links, cell) == 0u, comes = false, turn = moving && sweeps(lists, along ? ListAlong : ListAsking, cell);
-    // An ask that has started sends a part in every frame.
-    if (moving && (turn && along || asks != 0u && (turn || !starts)))
+    bool under = asks != 0u && leftToAsk(shape, links, cell) != 0u, starts = asks != 0u && !under, comes = false, goes = false;
+    // An ask that has started sends a part in every frame, or in its turn where there are too many.
+    if (moving && under && sweeps(lists, ListGoing, cell))
+        goes = lists.add(ListGone, cost) + cost <= lists.load(ListGoneMost);
+    if (moving && sweeps(lists, along ? ListAlong : ListAsking, cell))
     {
-        uint takes = cost + (along && turn ? all : 0u);
+        uint takes = (starts ? cost : 0u) + (along ? all : 0u);
         comes = takes != 0u && lists.add(ListSwept, takes) + takes <= lists.load(ListSweptMost);
+        // What a turn comes to is not quite what there is room for. An ask that finds none left
+        // counts as one under way from now on, so it goes in the next frame and not a round later.
+        if (starts && !comes)
+            startsAsk(shape, cells, links, cell, asks);
+        goes = goes || starts && comes;
     }
     if (along)
-        to = comes && turn ? all : 0u;
+        to = comes ? all : 0u;
     else
     {
         uint next = StepCount > step ? againBy(moving, kind, all, step + 1u) : 0u;
@@ -1569,14 +1613,11 @@ bool sendsAgain<C : IVoxelWrites, K : IVoxelWrites, I : IVoxelAtomics>(VoxelLigh
             setMarks(shape, links, cell, 1u - list, marks);
     }
     bool asked = false;
-    if (asks != 0u && (moving ? comes : step > AskStep || step == AskStep && lists.add(ListAgainGot, cost) + cost <= left))
+    if (asks != 0u && (moving ? goes : step > AskStep || step == AskStep && lists.add(ListAgainGot, cost) + cost <= left))
     {
-        sendsAsk(shape, links, lists, cell, asks, starts);
-        // The pixels take half of a cell's draws while it waits for the places beside its own.
-        if (starts && cell < shape.view)
-            cells.store(CellUints * cell + CellWide, cells.load(CellUints * cell + CellWide) & ~(WaitsAgain << ViewWaitsAt | ViewList));
-        else if (starts)
-            links.store(waitsAt(shape, cell), links.load(waitsAt(shape, cell)) & WaitsSun << WaitsLacks);
+        if (starts)
+            startsAsk(shape, cells, links, cell, 0u);
+        sendsAsk(shape, lists, cell, asks);
         asked = true;
     }
     if (to != 0u)
@@ -1601,7 +1642,8 @@ public void sendVoxelLinks<C : IVoxelWrites, K : IVoxelWrites, I : IVoxelAtomics
         uint askAt = firstStep(kind, first), cost = frameCost(frame, lists, true, first);
         if (step > askAt || step == askAt && lists.add(ListGot, cost) + cost <= lists.load(ListLeft))
         {
-            sendsAsk(shape, links, lists, cell, first, true);
+            emptiesAsk(shape, links, cell, 0u);
+            sendsAsk(shape, lists, cell, first);
             if (first == WaitsNew)
                 cells.store(CellUints * cell + CellWide, held & ~(255u << ViewWaitsAt) | WaitsPlaces << ViewWaitsAt);
             else
@@ -2150,7 +2192,7 @@ bool takesPart<P : IVoxelLamps, C : IVoxelWrites, K : IVoxelWrites, G : IVoxelWr
     }
     float each = float(EndPlaces) / float(max(a.kept, 1u)), times = float(a.places) / float(EndPlaces);
     if (a.sunny && frame.sun)
-        cells.store(c + CellMet, cells.load(c + CellMet) & (1u << 25) - 1u | uint(float(countbits(open)) * each * times + 0.5) << 25);
+        cells.store(c + CellMet, cells.load(c + CellMet) & (1u << 25) - 1u | uint(float(countbits(open & 15u)) * each * times + 0.5) << 25);
     // The names the cell shows, and what the rays found of those among them.
     uint2 held = a.view ? uint2(light.load(shownNames), light.load(shownNames + 1u)) : uint2(cells.load(c + CellNames), cells.load(c + CellLamps));
     Named shown = namedIn(a.view, held.x, held.y);

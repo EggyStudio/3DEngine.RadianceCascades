@@ -15,6 +15,8 @@ Done that day
 
 Commits that day
 
+- `8b99877` What a cell asks of the lamps goes over some frames, a part in each, and a frame keeps
+  near its bound of rays.
 - `5abba74` A fine cell shows its own links from the 16th on, and the order of the links turns from
   one block of cells to the next.
 - `a5686d3` Hold the most a lamp gives a cell to what its own place allows, so no end flashes where
