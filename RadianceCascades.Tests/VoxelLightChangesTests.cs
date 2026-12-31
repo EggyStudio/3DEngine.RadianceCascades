@@ -129,6 +129,47 @@ public sealed class VoxelLightChangesTests(ITestOutputHelper output)
         Holds("The doorway opens", to, draw => Door(AtRest(first, from, draw), then.Store, to), 0.67f, 1.32f);
     }
 
+    // The most a lamp gives a face at a distance.
+    internal static float Most(VoxelLightOnCpu.Lamp lamp, float distance) => lamp.Light.Y / (MathF.PI * distance * distance);
+
+    // The light of the brightest end.
+    internal static float Brightest(VoxelLightOnCpu light)
+    {
+        int first = 8 * light.Shape.ViewCells;
+        return Enumerable.Range(0, light.Shape.EndCells).Where(e => (light.Cells[first + 8 * e + 3] >> 24 & 1) != 0)
+            .Max(e => (light.Light[e] >> 9 & 511) * MathF.Pow(2, (light.Light[e] >> 27) - 24f));
+    }
+
+    // The square of a wide end beside a doorway reaches across it, so a lamp that is carried
+    // through comes to 5 mm of the wall's plane while it stays half a unit from the wall itself.
+    // The wall has no more light than the lamp can give it from there.
+    [CpuKernelFact]
+    public void A_Lamp_Carried_Through_A_Doorway_Gives_The_Wall_No_More_Than_It_Can()
+    {
+        const int Swing = 9, Swings = 4;
+        var scene = Rooms(true);
+        var filled = Filled(scene);
+        var lamp = scene.Lamp!.Value;
+        VoxelLightOnCpu.Lamp At(int frame) => lamp with { Place = Off + new Vector3(0.105f + 0.1f * (Swing - 1 - frame % Swing), 1.1f, 0) };
+        float most = Most(lamp, 0.5f);
+        foreach (var (draw, order) in Runs)
+        {
+            var light = Lit(scene, filled, draw);
+            light.Lamps[0] = At(0);
+            Rested(light);
+            var (brightest, at) = (0f, 0);
+            for (int frame = 1; frame < Swing * Swings; frame++)
+            {
+                light.Lamps[0] = At(frame);
+                light.Look(scene.Eye, scene.Way);
+                light.Frame(order: order);
+                (brightest, at) = Brightest(light) is var now && now > brightest ? (now, frame) : (brightest, at);
+            }
+            output.WriteLine($"A lamp carried through a doorway, run {draw}: the brightest end {brightest:g4} in frame {at}, where it gives no face over {most:g4}");
+            Assert.InRange(brightest, 0, 2 * most);
+        }
+    }
+
     [CpuKernelFact]
     public void A_Doorway_That_Shuts_Lets_No_Light_Stay()
     {

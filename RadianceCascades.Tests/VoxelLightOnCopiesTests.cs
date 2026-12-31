@@ -207,6 +207,41 @@ public sealed class VoxelLightOnCopiesTests(ITestOutputHelper output)
         Assert.InRange(sent.Average(), 0, Coarse.MovingRays);
     }
 
+    // A far link leads to an end many times as wide as the cube, whose square reaches past its
+    // face. The plane of a side comes to 5 mm of a lamp beside the cube, stands there while the
+    // ends ask, and turns on. The lamp gives the cube's ends no more than it may give the cube's
+    // nearest corner, whether they name it or have it drawn among others.
+    [CpuKernelTheory]
+    [InlineData(1)]
+    [InlineData(5)]
+    public void A_Cube_Whose_Side_Turns_Past_Lamps_Has_No_More_Light_Than_They_Give(int many)
+    {
+        const int Stands = 6, Swing = 17, Swings = 4;
+        const float Half = 0.5f;
+        var lamp = room.Lamp!.Value;
+        Vector3 beside = new(Half + 0.005f, Half + 0.2f, Half + 0.4f);
+        Matrix4x4 Pose(int frame) => Matrix4x4.CreateRotationY(-Math.Max(frame % Swing - Stands, 0) * MathF.PI / 90) * Matrix4x4.CreateTranslation(lamp.Place - beside);
+        float most = many * Most(lamp, (beside - new Vector3(Half)).Length());
+        foreach (var (draw, order) in Runs)
+        {
+            var light = Alone(room, draw);
+            for (int l = 1; l < many; l++)
+                light.Lamps.Add(lamp with { Place = lamp.Place + new Vector3(0, 0.12f, 0.1f) * l });
+            int copy = Stand(light, Cube(Half), Pose(0));
+            Rested(light);
+            var (brightest, at) = (0f, 0);
+            for (int frame = 1; frame < Swing * Swings; frame++)
+            {
+                light.Copies!.MoveCopy(copy, Pose(frame));
+                light.Look(room.Eye, room.Way);
+                light.Frame(order: order);
+                (brightest, at) = Brightest(light) is var now && now > brightest ? (now, frame) : (brightest, at);
+            }
+            output.WriteLine($"A cube whose side turns past lamps, {many} of them, run {draw}: the brightest end {brightest:g4} in frame {at}, where they give no face over {most:g4}");
+            Assert.InRange(brightest, 0, 2 * most);
+        }
+    }
+
     // Among 49 lamps nearly each cell has one whose way the cube comes through, so what the cells
     // ask of the lamps takes more rays than a frame has, and each turn marks all links of the
     // cube's own cells. Neither may keep the other back or the links of the street, so the light on

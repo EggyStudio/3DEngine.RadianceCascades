@@ -14,6 +14,8 @@ Done that day
 
 Commits that day
 
+- `3b045ec` Among many lamps the voxel light on what turns and the links beside it each have their
+  rays, so none waits for the other.
 - `4ddad4b` A cell that asks its lamps again finds all of its draws in one walk over them, with the
   same light to the bit.
 - `fe4509c` A cell of the voxel light names four lamps and draws eight of the others, so a pixel has

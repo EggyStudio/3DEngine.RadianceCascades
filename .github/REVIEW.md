@@ -19,15 +19,15 @@ The cascades come before everything else in both engines (the direction of 2026-
 `8480a191`, item 113 at `2f688eda`, item 109 at `14b6ba94`, item 110 at `23124259`, item 91 at
 `dee6989a`, item 111 at `73193bef`, item 117 at `d41c695`, item 119 at `a21adcd`, item 118 at
 `eb1c30e`, item 122 at `1326965`, item 120 at `4924196` and item 124 at `fe4509c`. Items 106 and 108
-are closed and not taken. By Decision 15 of 2026-12-28 the order from here is item 123's first step,
-the links that wait behind the lamps' asks, item 127, the light too bright after a jump and beside a
-mover, item 129, the colored blotches of many lamps, item 128, the steps in a still dark room, item
-123's other steps, what a thing that moves wakes, item 126, the rays of a sun's turn, and item 121,
-the seams of walls thinner than a cell. Items 99, 103, 98, 92, 95, 97, 68, 112, 114 and 115 wait.
-The corridor's whole walk is run at each commit that touches the split store or the field, its
-largest step under 0.012. A host does not rest by default before item 92 is done. An engine goes
-from `e9d2b40b` to `810c0893` or later and to none between them, nor to `690e4655`. The orders
-before it stand in REVIEW-ARCHIVE.md under Orders of the work and Earlier wordings.
+are closed and not taken. By Decision 15 of 2026-12-28 the order from here is item 127, the light
+too bright beside a mover and after a jump, then item 123's third step, the asks cut into parts,
+item 129, the colored blotches of many lamps, item 128, the steps in a still dark room, item 123's
+other steps, what a thing that moves wakes, item 126, the rays of a sun's turn, and item 121, the
+seams of walls thinner than a cell. Items 99, 103, 98, 92, 95, 97, 68, 112, 114 and 115 wait. The
+corridor's whole walk is run at each commit that touches the split store or the field, its largest
+step under 0.012. A host does not rest by default before item 92 is done. An engine goes from
+`e9d2b40b` to `810c0893` or later and to none between them, nor to `690e4655`. The orders before it
+stand in REVIEW-ARCHIVE.md under Orders of the work and Earlier wordings.
 
 3. **The code's move.** The source is 3DEngine's Rendering/Lighting and Shaders and the bridge's
 render graph, each engine keeping its own resource binding, Slang compiling to SPIR-V for 3DEngine
@@ -629,15 +629,28 @@ pointer. One commit an engine, after item 3's first part.
     waiting link goes out then, 68,000 to 74,000 wait with one cube and 270,000 with ten, and the
     bounced light beside a mover stays old until it stands.
 
-    So the steps are these, a commit each. First the waiting links get their share of the room, the
-    light's error read before and after with 3 lamps and 49, and what is marked in a frame set
-    beside what is sent. After item 128, an end whose light is 0 waits its turn once it was read.
-    Then one in 16 of the cells neither on a mover nor near one is read in a frame in place of one
-    in 4, if an engine's times of the passes at 512, 1,024 and 4,096 rays say that they cost by what
-    they go over, and if a wall 6 units from a cube still rests within a 50th 15 frames after the
-    cube does. A turn's work spread over its four frames comes last, if that is not enough. A pool
-    nearly full whose light was read for 120 frames without a ray, met beside item 124, has its
-    cause found here too.
+    The first two steps are done. At `4ddad4b` one walk over the lamps finds all the draws of an
+    ask, which gains nothing on an engine's device. At `3b045ec` two sweeps share the room with the
+    waiting links, one over the copies' cells and one over all other asks, so none keeps another
+    back. With 49 lamps the light on the cube is 0.0% off 16 frames after it stopped for 13.9%
+    before, and an ask waits 169 frames at most and 63 in the mean.
+
+    The third step is the asks themselves. With 130 lamps and one cube the cast takes 2.07, 2.61 and
+    3.04 ms at 512, 1,024 and 4,096 rays, and 0.2 without lamps, so an eighth of the rays takes two
+    thirds of the time and the pass waits for its longest thread. An ask sends some 40 rays one
+    after the other. It sends eight or so in a frame instead, each name, the rest and the places
+    beside a turn of their own, and a name that comes back hidden is given up once in a frame. A new
+    cell's first light comes no later. It holds when the cast is under 1 ms there at 4,096 rays,
+    when the light with 49 lamps is as near its trace at rest as before, and when the longest wait
+    of an ask is no longer than at `3b045ec`. The builds' sizes are read before and after.
+
+    Then the others, a commit each. After item 128, an end whose light is 0 waits its turn once it
+    was read. Then one in 16 of the cells neither on a mover nor near one is read in a frame in
+    place of one in 4, if an engine's times of the passes at 512, 1,024 and 4,096 rays say that they
+    cost by what they go over, and if a wall 6 units from a cube still rests within a 50th 15 frames
+    after the cube does. A turn's work spread over its four frames comes last, if that is not
+    enough. A pool nearly full whose light was read for 120 frames without a ray, met beside item
+    124, has its cause found here too.
 
     It holds when one small thing that turns costs no more than about 0.3 ms over rest and ten about
     0.6, when the light beside a thing that stopped is within 5% after 15 frames, or as near as the
@@ -661,17 +674,23 @@ pointer. One commit an engine, after item 3's first part.
     and 1.04 in the 45th. The light of four lamps does the same, so it is older than the 256. A cut
     of the camera shows it as a flash.
 
-    With 49 lamps and a cube that turns, squares far from the cube were seen many times too bright
-    as well, 130% off in the mean of six frames of one draw at `fe4509c`, and not with the sweep of
-    the asks that the first step of item 123 brings. Whether that is the same fault is read first,
-    over 20 draws, by the squares whose light lies over 1.5 of their light at rest, with that step
-    and without.
+    With 49 lamps and a cube that turns, squares far from the cube are 7 to 92 times too bright for
+    some five frames, in 7 of 20 draws of 200 frames at `fe4509c` and in 9 with the sweeps, and an
+    engine's recordings of a street by night show it as a flash over the whole road. That is a fault
+    of its own and its cause is found. An end keeps of each lamp it names the part of the most the
+    lamp may give its cell's square, times the most as it stands now. When the plane of a side comes
+    millimeters past a lamp, or a lamp is carried through a doorway, that most is thousands where
+    the face has nothing. The mend holds a named lamp to twice what it gives, unhidden, at the
+    places the end keeps. Read with it are lamps on one line while the ends ask, by which the sum
+    kept for the rest may do the same, and a lamp 10 and 50 cm off a wall at rest, which may lose no
+    more than 5%.
 
-    It comes after item 123's first step. First its cause by a reading, among them whether the cells
-    there read few links whose ends are lit before the rest, and whether a cell passes on light its
-    own links have not yet met. It holds when no part of the street, of the two rooms and of the
-    room past the doorway reads over 1.25 of its trace in any frame after a jump, over 20 draws, and
-    when the light is no later than it is today.
+    The road after a jump comes after it, with no copy and no lamp that moves and so with a cause of
+    its own. First that by a reading, among them whether the cells there read few links whose ends
+    are lit before the rest, and whether a cell passes on light its own links have not yet met. It
+    holds when no part of the street, of the two rooms and of the room past the doorway reads over
+    1.25 of its trace in any frame after a jump, over 20 draws, and when the light is no later than
+    it is today.
 
 128. **A still dark room steps while its light comes to rest.** Written on 2026-12-31 from an
     engine's recording. An eye walks from a street into a closed dark room and stands. 1,282,887
@@ -983,7 +1002,56 @@ a side. So the processor's 23% says nothing of the device there, and the rays of
 is left. The sweeps send fewer of them a frame, which is the next thing to read. The head 27 of the
 lists holds the rays both sweeps came to in a frame, those of the copies' links among them.
 
-**Item 127.** The bright squares stand with the sweeps too, in 9 of 20 draws of 200 frames with 49
-lamps and in 7 at `fe4509c`, 7 to 92 times the light at rest and up to 174 of 241 squares at once.
-In the draw I stopped, one end on the cube itself goes from 5 to 5,020 in one frame and its links
-hand that on. Its cause and mend come next.
+**Item 127, the bright squares, done.** They stood with the sweeps too, in 9 of 20 draws of 200
+frames with 49 lamps and in 7 at `fe4509c`, 7 to 92 times the light at rest and up to 174 of 241
+squares at once. In the draw I stopped, one end on the cube itself goes from 5 to 5,020 in one
+frame and its links hand that on.
+
+An end keeps the part of the most a lamp may give its cell's square, times the most as it stands
+now, and the ends of far links on the cube are 64 and 128 cells wide and reach far past the face.
+When the plane of a side turns past a lamp, the most goes from 0.0002 to some 1,800 in a frame.
+A lamp carried through a doorway does the same to the wall that stands beside it. The review was
+right about the lamps drawn for the rest as well. Their sum is of the mosts at the ask, and where
+five or ten lamps stand in the plane then, each draw hands on a part of it once the side has turned.
+
+So the mend is not the one I named first, twice what a named lamp gives the places an end keeps. It
+leaves the sum as it is, 7 of 16 draws past the bound, and takes 5% of the street's light at rest.
+The most itself is held to 64 times what the lamp gives the cell's own place. What a lamp gives any
+place of a plane goes to nothing with its height over the plane, so the most does too, and the walk
+that sums, the walk that draws and the read all take the one number. It costs one short sum and no
+ray.
+
+The two rows, over 8 draws, without their bounds. The one turns a side's plane to 5 mm of a lamp, or of five, lets the
+ends ask there and turns on. The other carries a lamp through the doorway of the two rooms. A row
+holds where no end is over twice the most the lamps may give any face.
+
+| Row | The most they give a face | Brightest end before | With the mend |
+|---|---|---|---|
+| One lamp beside the cube | 32 | 4,660 to 38,400 | 7 to 31 |
+| Five lamps beside it | 159 | 20,200 to 61,400 | 20 to 48 |
+| Ten, a reading not committed | 325 | 18,300 to 59,500 | 54 to 153 |
+| A lamp carried through a doorway | 25 | 244 to 7,776 | 12 to 26 |
+
+None of 20 draws of the street with the cube shows a bright square with it but the one beside the
+cube, twice its light at rest as before.
+
+*At rest*, over the trace, each form with the same draws, by readings not committed:
+
+| Scene | Draws | Before | With the mend |
+|---|---|---|---|
+| The rooms, the doorway and the yard | 8 | 0.907 to 1.000 | the same in three digits |
+| The street of 14 lamps and 14 behind walls | 8 | 1.041 by 0.064 | 1.014 by 0.063 |
+| A room with a lamp 50 cm off its wall | 8 | 1.042 by 0.030 | the same |
+| The same with wide ends | 8 | 1.056 by 0.039 | the same |
+| A room with a lamp 10 cm off its wall | 40 | 1.240 by 0.290 | 1.029 by 0.274 |
+| The same with wide ends | 8 | 1.330 by 0.467 | 1.151 by 0.516 |
+
+So close to a wall the light falls by more than the 5% that were allowed, and it falls onto its
+trace. A part of nothing that chance rounds up to one step of the 1,023 was worth much there, and
+the mend holds that as well. 16 times in place of 64 takes 5% of the street under its trace, and
+256 leaves the lamp near the wall 21% over it.
+
+The road after a jump has no copy and no lamp that moves. It comes next.
+
+An engine asked whether the head 27 of the lists may pass the cap. It may. It counts the rays the
+sweeps came to, and those past the room are counted and not sent.

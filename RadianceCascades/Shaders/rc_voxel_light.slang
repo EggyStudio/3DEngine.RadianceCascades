@@ -1547,7 +1547,14 @@ float lampAt(float3 p, float3 n, float3 lamp)
     return max(dot(n, d), 0.0) / (3.14159265 * s * sqrt(s));
 }
 
-// The most a lamp gives a cell's side, at the place of its plane nearest to the lamp.
+// The most a lamp gives a cell's side, at the place of its plane nearest to the lamp, and no more
+// than 64 times what it gives the cell's own place. The side may reach far past the face. Where a
+// lamp comes through the plane there, or the plane turns past a lamp, the nearest place is at the
+// lamp and not on the face, while what the lamp gives the face itself goes to nothing. A cell keeps
+// parts of this number and a sum of it until it asks again, and they are read by the number as it
+// stands then, so it may not grow by more than the light on the face can. A part of nothing that
+// is rounded up by chance stays small by it as well.
+static const float MostOver = 64.0;
 float lampMost(Spot s, float3 lamp)
 {
     float3 to = placeIn(s.space, lamp), low = floor(s.own / s.wide) * s.wide, q = to - s.up * dot(s.up, to - s.own);
@@ -1555,10 +1562,11 @@ float lampMost(Spot s, float3 lamp)
     q[a] = clamp(q[a], low[a], low[a] + s.wide);
     q[b] = clamp(q[b], low[b], low[b] + s.wide);
     q[m] = s.own[m] - (s.up[a] * (q[a] - s.own[a]) + s.up[b] * (q[b] - s.own[b])) / s.up[m];
-    return lampAt(placeOut(s.space, q), s.way, lamp);
+    return min(lampAt(placeOut(s.space, q), s.way, lamp), MostOver * lampAt(s.place, s.way, lamp));
 }
 
-// A place's part of the most, in 10 bits. A place off the cell's plane may have twice the most.
+// A place's part of the most, in 10 bits. A place off the cell's plane, or one far nearer to the
+// lamp than the cell's own, may have twice the most.
 static const float PartOf = 1023.0 / 2.0;
 
 // The most a lamp may give a cell's side, by which the cell chooses, 0 where none stands or the
