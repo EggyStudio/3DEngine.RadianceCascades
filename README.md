@@ -1385,9 +1385,9 @@ of the lamps where it leaves `pixelLamps` unset.
 |---|---|---|
 | `cells` | Eight uints a cell, its key, its place, its state and when it was last needed | 9.4 MB |
 | `links` | A uint a link, the end it leads to and how long its ray was, behind all of them a bit for each that waits to be sent again, and two uints a cell for an ask of the lamps under way | 43.3 MB |
-| `light` | What the ends send, the places they are lit at, the lamps they drew, what the pixels read and the lamps the view's cells name and drew | 7.1 MB |
+| `light` | What the ends send, the places they are lit at, the lamps they drew, what the pixels read and the lamps the view's cells name and drew with what is known of them | 7.5 MB |
 | `table` | A uint a slot, from a cell's key to its number | 4.2 MB |
-| `lists` | The counts, the free numbers, the asks and the rays of a frame | 5.6 MB |
+| `lists` | The counts, the free numbers, the asks and the rays of a frame, and what the copies that go on see of the lamps | 6.0 MB |
 
 `VoxelLightShape.Bytes` gives each one's size. They start as zeros and stay from frame to frame.
 Several threads change one uint of `cells`, `light`, `table` and `lists`, and in `shadeVoxelEnds` of
@@ -1452,6 +1452,23 @@ the lamps goes over some frames. While copies go on a frame sends one part of an
 each of three names and three to the places beside the cell's own at most, or eight rays to the
 draws. In every other frame it sends up to three such parts. A cell that chooses its lamps anew
 shows the ones it had until all of its ask is through.
+
+A face of a copy that turns has other lamps before it every few frames, sooner than the rays come
+round to its cells. So the view's cells on a copy that goes on choose their names and draws in each
+turn by what each lamp may give them where the copy stands, and send no ray for it. Which lamps are
+in sight they take from the copy. It asks every lamp from eight parts of its box, cut in two three
+times across what is then its longest side, so a long thing has them in a row, and a cell weighs the
+parts beside it. A lamp that the copy itself hides from one of its faces is told by the links of the
+cell that ended on the copy. What a cell's own rays find of a lamp it holds goes before both. A lamp
+the copy does not see takes no name and keeps an eighth of its weight among the draws, and a draw
+that falls on it gives eight times the light where its ray comes through. So what these few rays
+miss is found late and never lost.
+
+A frame sends two of these rays for each copy and lamp. They come out of `MovingRays` and take a
+fourth of it at most. Among 130 lamps one copy takes 260 rays a frame and 8 take 2,080. For 40 the
+fourth of the default is less than they ask for, 4,096 rays in place of 10,400, so each lamp is
+asked again after some ten frames in place of four. The buffer `lists` has room for 64 copies. A
+copy whose number comes to the place of another that goes on has its cells' own rays alone.
 
 `VoxelPixelLight` names the two lamps that give the pixel the most, each with the part of it that is
 not hidden, for what a surface mirrors of them, and 256 where there is none.
@@ -1543,9 +1560,11 @@ stopped had the light beside it within 5% of a light begun after 36 to 40 frames
 then up to 1.4 times of it. A cube 1.6 units wide showed up to 1.18 times of it at a turn of 0.015 a
 frame and 1.3 at 0.04. At 4,096 the light follows sooner and takes up to twice the rays. In a street
 with 130 lamps a cube 1.8 units wide, with some 3,500 cells of its own in a picture of 320 by 180
-pixels, turned by 2 degrees a frame. It showed 0.45 to 0.57 of the lamps' light it has at rest in
-the same pose where the frames sent 4,096 rays, and 0.73 to 0.87 of it where they sent 16,384. An
-engine that draws what bends and fills no thing for it gives those pixels the depth 0.
+pixels, turned by 2 degrees a frame. It showed 0.99 to 1.00 of the lamps' light it has at rest in the
+same pose. Of 40 cubes 0.36 units wide that turned there all together showed 1.00 of theirs, and the
+least lit of them 0.93. A bar 6 units long through a wall that parts 90 lamps showed 0.98 to 1.01 on
+the side of most of them and 1.01 to 1.05 on the other. An engine that draws what bends and fills no
+thing for it gives those pixels the depth 0.
 
 The light a face sends of its own is not taken into the links.
 

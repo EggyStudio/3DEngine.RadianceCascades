@@ -3076,6 +3076,62 @@ Done in `3f99457` on 2026-12-18, green in run 50369907097.
 
 ## Replies archived
 
+**Item 131, step 1, done.** A frame beside copies sends as many rays as `MovingRays` gives it,
+16,384 by default, and one in which nothing moves keeps the fourth. An ask sends one part a frame as
+before, so the longest thread stays as it is.
+
+The parts of asks under way go off the room before the sweeps share it, up to three fourths of it.
+Without that they came on top. The frame then refused 3,000 rays' worth of cells, each of which
+waited a whole round more. While copies go on an ask counts as the part it sends in the frame.
+
+The scene is the street with 130 lamps, a cube 1.8 wide that turns by 2 degrees a frame, a picture of
+320 by 180 and cells of 8 pixels. It has some 3,500 cells on the copy and 15,100 beside it, and 3,300
+and 4,900 of them owe names in a frame. The figures are the means of 180 frames, by readings not
+committed.
+
+| | 4,096 as before | 16,384, parts on top | 16,384 |
+|---|---|---|---|
+| Rays wanted a frame, copy, asks beside, all | 176,000, 158,000, 390,000 | 227,000, 150,000, 430,000 | 195,000, 97,000, 351,000 |
+| Rays sent, links among them | 4,259 | 16,165, 10,036 | 15,913, 8,610 |
+| Asks a frame on the copy and beside it | | 316 and 520 | 344 and 752 |
+| Names owed on the copy, half, nine tenths, 99 of 100 | 28, 69 | 16, 75, 155 | 14, 31, 37 |
+| The same beside it | 59, 112 | 22, 43, 140 | 18, 33, 41 |
+| The faces' lamps over rest after 45, 90, 135 and 180 frames | 0.57, 0.56, 0.45 | 0.91, 0.89, 0.76, 0.78 | 0.87, 0.86, 0.74, 0.75 |
+
+The light does fall on after 45 frames, as you thought. The cube stands alike in all four frames, so
+the pose is not the cause. After 135 frames a face is back in view that was out of it for some 100.
+It names the lamps of its old pose, waits for its turn in the round and holds 0.22 of its light,
+where a face never seen before asks at once. The front face holds 0.83, and its lack lies in the
+drawn rest. Both are for step 3.
+
+Asks that were refused came last again a round later. Asks under way and new ones shared one list of
+rays, whose last cells by number found it full, and 99 of 100 names on the copy were within 116
+frames. The first whole suite failed on it, since `An_Ask_Goes_On_While_Its_Cell_Is_Marked_Again`
+read an ask under way for 30 frames, where 20 is the bound. What is under way has a count and a room
+of its own now. A new ask that finds no room counts as under way from then on and goes in the next
+frame. The row reads 9 and 14 frames, and the oldest name on the copy is 68 frames old for 175.
+
+The cube's faces hold less light with the parts taken off, because the parts count against all
+sweeps alike and the copy's own go round in 34 frames for 27. Steps 2 to 4 divide that anew, so I
+left it there.
+
+`A_Mover_Takes_The_Rays_It_Is_Given` holds the counts at a fourth of the size, with 2,800 cells on the
+copy and 130 lamps, and beside it a cube 0.3 wide among 4 lamps. The frames send 0.97 and 0.89 of
+what they may, and 0.25 and 0.24 with the fourth. The small cube needs little, and its rays go on to
+the asks beside it and to the links, 2,118 a frame. The row reads the pose from the buffer the passes
+take and fails where it stands still. The whole suite passes 580 and skips 5.
+
+**The sun beside the lamps.** The count of the places the sun reaches took the bits of the draws' rays
+too. It masks its own four now. `A_Box_Before_The_Sun_And_Lamps_Leaves_The_Sun_Its_Places` has the sun,
+6 lamps and a box between them and the ends. In `8b99877` 210 and 219 ends count more places than they
+have and the light reads 1.240 and 1.256 of one begun after. It reads 0.991 and 1.001 now, with no
+such end.
+
+I read the two other cases and found no fault, so they have no row. An ask that chooses anew keeps the
+mark that an end lacks the sun, and its last part takes the mark off or sets it. A sun that sets while
+an ask is under way leaves that mark, and the end asks when it is back. A box that changes while no
+sun stands makes `VoxelLightChanges` forget where it stood, so all ends ask when it comes.
+
 **Item 123, step 1, done.** Half of the rays for the asks did not do. The asks took them all, and
 beside that all links of a copy's own cells are marked again each turn and wait behind the whole
 street for the lists to change. The first form, asks at a quarter and the copy's cells from both
@@ -14565,6 +14621,26 @@ The order set on 2026-10-31 for the six modules, this one holding the cascades' 
     next, then item 98, item 92, item 68 and item 91.
 
 ## Earlier wordings
+
+The steps of item 131 as they stood before the first was done:
+
+    Four steps, each read alone and each a commit where it holds. A frame with a copy keeps the
+    bound of rays of any other, so the quarter `cutVoxelLinks` holds it to goes. Each ray of an ask
+    gets a thread of its own, the lamps chosen in a pass before, which writes a list of rays, and
+    each ray writes what it saw into a place of its own. A cell on the copy chooses its names each
+    turn by what each lamp could give it in the pose of the frame, without a ray, and keeps the
+    share it sees of a lamp until that lamp's own ray is sent. And in a frame what a lamp's change
+    owes goes first, then the names whose way crosses the box of the copy, then all else.
+
+The head up to 2026-12-31, before the rays beside a mover:
+
+Reviewed up to `8b99877`, pushed on 2026-12-31, its run green on every job. Since `5abba74` what a
+cell asks of the lamps goes over some frames, a part in each, so the longest thread of the cast is a
+third as long, and the frames after a change of a lamp keep within a fifth of their bound of rays.
+The buffer `links` grows to 43.3 MB, and a host that sizes it by `Bytes` changes nothing. An engine
+does not stop at `8b99877`, since an end whose box changes there can count the sun up to twice where
+lamps stand beside it. The commit after it mends that. The heads before this one stand in
+REVIEW-ARCHIVE.md under Earlier wordings.
 
 The third step of item 123 as it stood before it was done:
 

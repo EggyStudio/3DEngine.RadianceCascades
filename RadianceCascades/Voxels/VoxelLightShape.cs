@@ -97,9 +97,10 @@ public sealed record VoxelLightShape
         ["cells"] = 4L * CellUints * (ViewCells + EndCells),
         ["links"] = 4L * (ViewLinks + ViewMarks) * ViewCells + 4L * (EndLinks + EndMarks) * EndCells
             + 4L * AskedUints * (ViewCells + EndCells),
-        ["light"] = 4L * (5L * EndCells + 8L * ViewCells),
+        ["light"] = 4L * (5L * EndCells + 9L * ViewCells),
         ["table"] = 4L * TableSlots,
-        ["lists"] = 4L * (ListHeads + ViewCells + EndCells + (1L + ShareUints) * Rays + (long)AskUints * Asks + SeenSlots + StampSlots + Math.Max(ViewCells, EndCells)),
+        ["lists"] = 4L * (ListHeads + ViewCells + EndCells + (1L + ShareUints) * Rays + (long)AskUints * Asks + SeenSlots + StampSlots + Math.Max(ViewCells, EndCells)
+            + CopyPlaces * (4L + Lamps)),
     };
 
     /// <summary>
@@ -173,6 +174,7 @@ public sealed record VoxelLightShape
     private const int SeenSlots = 32_768;
     private const int StampSlots = 262_144;
     private const int SweepParts = 4;
+    private const int CopyPlaces = 64;
     private const int MostGroups = 65_535;
 }
 

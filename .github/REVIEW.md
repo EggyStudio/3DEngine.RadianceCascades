@@ -1,12 +1,11 @@
 # Review
 
-Reviewed up to `8b99877`, pushed on 2026-12-31, its run green on every job. Since `5abba74` what a
-cell asks of the lamps goes over some frames, a part in each, so the longest thread of the cast is a
-third as long, and the frames after a change of a lamp keep within a fifth of their bound of rays.
-The buffer `links` grows to 43.3 MB, and a host that sizes it by `Bytes` changes nothing. An engine
-does not stop at `8b99877`, since an end whose box changes there can count the sun up to twice where
-lamps stand beside it. The commit after it mends that. The heads before this one stand in
-REVIEW-ARCHIVE.md under Earlier wordings.
+Reviewed up to `bfde0d5`, pushed on 2026-12-31, its run green on every job. Since `8b99877` a frame
+beside copies that move sends up to `MovingRays`, 16,384 by default, where it sent a fourth of
+`Rays`, and an ask under way has a room of its own there, so none waits a round. An end counts the
+places the sun reaches by its own rays alone, which a box that changed beside lamps had counted up
+to twice. No buffer grows. A host takes `5abba74`, `8b99877` and `bfde0d5` together. The heads
+before this one stand in REVIEW-ARCHIVE.md under Earlier wordings.
 
 ## Now
 
@@ -765,13 +764,27 @@ pointer. One commit an engine, after item 3's first part.
     whose way crosses the cube want 22,000 to 47,000 rays a frame, and the named ones alone some
     2,000.
 
-    Four steps, each read alone and each a commit where it holds. A frame with a copy keeps the
-    bound of rays of any other, so the quarter `cutVoxelLinks` holds it to goes. Each ray of an ask
-    gets a thread of its own, the lamps chosen in a pass before, which writes a list of rays, and
-    each ray writes what it saw into a place of its own. A cell on the copy chooses its names each
-    turn by what each lamp could give it in the pose of the frame, without a ray, and keeps the
-    share it sees of a lamp until that lamp's own ray is sent. And in a frame what a lamp's change
-    owes goes first, then the names whose way crosses the box of the copy, then all else.
+    Four steps, each read alone and each a commit where it holds. The first is done at `bfde0d5`. A
+    frame with a copy sends up to `MovingRays`, and nine tenths of the names owed on the copy are at
+    most 31 frames old. The faces hold 0.87, 0.86, 0.74 and 0.75 of the lamps' light at rest after
+    45, 90, 135 and 180 frames, and what they lack then is a face that comes back into view with the
+    names of its old pose, and the drawn rest.
+
+    The next is the names. A copy sends rays to every lamp from each eighth of its box, spread over
+    the frames of a turn and at most a fourth of `MovingRays`, and its cells choose their names and
+    draws by what the eighths beside them see. One table a copy was read first, and a bar 6 long
+    through a wall held 0.80 to 0.86 in its bright half and 1.06 to 1.10 in its dark one. A lamp no
+    ray of the table reached keeps an eighth of its weight and the draw divides by its chance, so
+    the table steers and closes nothing out. It holds when the faces of both cubes and both halves
+    of the bar are at 0.95 of rest or more at those four frames, when a lamp switched on or
+    uncovered beside the cube keeps the bars of a lamp's change, and when 40 copies keep within the
+    bound of rays. What weighing all lamps for the cells on a copy costs is timed by an engine.
+
+    Then the asks. Each ray of an ask gets a thread of its own, the lamps chosen in a pass before,
+    which writes a list of rays, and each ray writes what it saw into a place of its own. A first
+    form was too slow after a lamp's change, so an ask's next lamps in line go at the same time. The
+    last is the order in a frame. What a lamp's change owes goes first, then the names whose way
+    crosses the box of the copy, then all else.
 
     A row of counts stands beside them, in a scene of some 3,000 cells on the copy and 12,000 marked
     beside it, with the rays wanted and sent a frame and the ages, and it fails where the copy's
@@ -895,58 +908,42 @@ all boxes lie behind the cell's face keeps the bits and takes 6% off the pass on
 49 lamps, so I did not take it. To weigh half of the ends' lamps in the second part would bring the
 two to about 0.29 and 0.43 ms with the same sum. Say if you want that.
 
-**Item 131, step 1, done.** A frame beside copies sends as many rays as `MovingRays` gives it,
-16,384 by default, and one in which nothing moves keeps the fourth. An ask sends one part a frame as
-before, so the longest thread stays as it is.
+Review: not before the names' table is timed on a device, since that has the cells on a copy weigh
+all lamps too. Both are then read together.
 
-The parts of asks under way go off the room before the sweeps share it, up to three fourths of it.
-Without that they came on top. The frame then refused 3,000 rays' worth of cells, each of which
-waited a whole round more. While copies go on an ask counts as the part it sends in the frame.
+**Item 131, step 3, done.** The view's cells on a copy that goes on choose their names and draws in
+each turn without a ray. What is in sight comes from the copy, which asks every lamp from eight parts
+of its box, and a lamp it does not see keeps an eighth of its weight among the draws. The figures are
+the lamps' light over that at rest in the same pose, over frames 45, 90, 135 and 180 and two draws,
+in a picture of 320 by 180 with 16,384 rays, by readings not committed.
 
-The scene is the street with 130 lamps, a cube 1.8 wide that turns by 2 degrees a frame, a picture of
-320 by 180 and cells of 8 pixels. It has some 3,500 cells on the copy and 15,100 beside it, and 3,300
-and 4,900 of them owe names in a frame. The figures are the means of 180 frames, by readings not
-committed.
+| | Step 1 | Step 3 |
+|---|---|---|
+| A cube 1.8 wide, 130 lamps | 0.735 to 0.865 | 0.993 to 0.999 |
+| A cube 0.3 wide, 4 lamps | | 0.977 to 1.001 |
+| A bar 6 by 0.3 through a wall, its bright half | 0.82 to 0.91 | 0.98 to 1.01 |
+| Its dark half | 0.91 to 0.94 | 1.01 to 1.05 |
+| The cube beside it | 0.90 to 1.01 | 1.01 to 1.04 |
 
-| | 4,096 as before | 16,384, parts on top | 16,384 |
-|---|---|---|---|
-| Rays wanted a frame, copy, asks beside, all | 176,000, 158,000, 390,000 | 227,000, 150,000, 430,000 | 195,000, 97,000, 351,000 |
-| Rays sent, links among them | 4,259 | 16,165, 10,036 | 15,913, 8,610 |
-| Asks a frame on the copy and beside it | | 316 and 520 | 344 and 752 |
-| Names owed on the copy, half, nine tenths, 99 of 100 | 28, 69 | 16, 75, 155 | 14, 31, 37 |
-| The same beside it | 59, 112 | 22, 43, 140 | 18, 33, 41 |
-| The faces' lamps over rest after 45, 90, 135 and 180 frames | 0.57, 0.56, 0.45 | 0.91, 0.89, 0.76, 0.78 | 0.87, 0.86, 0.74, 0.75 |
+One copy takes 260 rays a frame for its table, 8 take 2,080 and 40 take 4,096, a fourth of
+`MovingRays`, in place of 10,400. Each lamp is then asked again after some ten frames in place of
+four. The 40 cubes hold 1.003 and 0.997 after 45 and 90 frames and the least of them 0.935. No frame
+sent more than 16,292 rays.
 
-The light does fall on after 45 frames, as you thought. The cube stands alike in all four frames, so
-the pose is not the cause. After 135 frames a face is back in view that was out of it for some 100.
-It names the lamps of its old pose, waits for its turn in the round and holds 0.22 of its light,
-where a face never seen before asks at once. The front face holds 0.83, and its lack lies in the
-drawn rest. Both are for step 3.
+A tube that turns about its own axis was not in your list and failed. Its inner faces showed 1.708 of
+their light. I traced each lamp they showed and found two causes. A fine cell has no links of its own
+and leans on a wide cell, and it took no link for nothing hidden. It reads the wide cell's links, and
+by those 41.9 of 64 ways end on the tube where the trace finds 41.0. And a name the cell held from the
+copy's rays counted as one its own ray had found, so no later turn looked at it again. The tube reads
+1.048, and 1.040 to 1.080 over five draws.
 
-Asks that were refused came last again a round later. Asks under way and new ones shared one list of
-rays, whose last cells by number found it full, and 99 of 100 names on the copy were within 116
-frames. The first whole suite failed on it, since `An_Ask_Goes_On_While_Its_Cell_Is_Marked_Again`
-read an ask under way for 30 frames, where 20 is the bound. What is under way has a count and a room
-of its own now. A new ask that finds no room counts as under way from then on and goes in the next
-frame. The row reads 9 and 14 frames, and the oldest name on the copy is 68 frames old for 175.
+`VoxelLightOnMoversTests` holds the bar, the tube, the 40 cubes and a lamp that comes on or is
+uncovered beside a turning cube, with a fourth of the pixels and of the rays. All five fail on
+`bfde0d5`, the one of the 40 cubes because no copy asks a lamp there. The lamp is on the faces with
+0.98 and 0.99 after 8 frames, where it had 0.907 and 0.928.
+`A_Mover_Takes_The_Rays_It_Is_Given` holds the faces' light too, at 0.997 where it read 0.588. The
+whole suite passes 585 and skips 5.
 
-The cube's faces hold less light with the parts taken off, because the parts count against all
-sweeps alike and the copy's own go round in 34 frames for 27. Steps 2 to 4 divide that anew, so I
-left it there.
-
-`A_Mover_Takes_The_Rays_It_Is_Given` holds the counts at a fourth of the size, with 2,800 cells on the
-copy and 130 lamps, and beside it a cube 0.3 wide among 4 lamps. The frames send 0.97 and 0.89 of
-what they may, and 0.25 and 0.24 with the fourth. The small cube needs little, and its rays go on to
-the asks beside it and to the links, 2,118 a frame. The row reads the pose from the buffer the passes
-take and fails where it stands still. The whole suite passes 580 and skips 5.
-
-**The sun beside the lamps.** The count of the places the sun reaches took the bits of the draws' rays
-too. It masks its own four now. `A_Box_Before_The_Sun_And_Lamps_Leaves_The_Sun_Its_Places` has the sun,
-6 lamps and a box between them and the ends. In `8b99877` 210 and 219 ends count more places than they
-have and the light reads 1.240 and 1.256 of one begun after. It reads 0.991 and 1.001 now, with no
-such end.
-
-I read the two other cases and found no fault, so they have no row. An ask that chooses anew keeps the
-mark that an end lacks the sun, and its last part takes the mark off or sets it. A sun that sets while
-an ask is under way leaves that mark, and the end asks when it is back. A box that changes while no
-sun stands makes `VoxelLightChanges` forget where it stood, so all ends ask when it comes.
+What an engine has to time is `renewVoxelLights` in the last two frames of a turn, since each view's
+cell on a copy goes over all lamps twice there. The cast has the table's rays within its bound. `light` takes a uint more for each of the view's cells and `lists` 16,640 uints, both
+in `Bytes`, and no pass is added.

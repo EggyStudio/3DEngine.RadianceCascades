@@ -15,6 +15,8 @@ Done that day
 
 Commits that day
 
+- `bfde0d5` Let a frame beside copies that move send all the rays it is given, and count the places
+  the sun reaches by its own rays.
 - `8b99877` What a cell asks of the lamps goes over some frames, a part in each, and a frame keeps
   near its bound of rays.
 - `5abba74` A fine cell shows its own links from the 16th on, and the order of the links turns from
