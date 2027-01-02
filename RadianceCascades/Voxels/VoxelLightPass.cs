@@ -7,7 +7,10 @@ namespace RadianceCascades;
 /// </summary>
 public enum VoxelLightPass
 {
-    /// <summary><c>turnVoxelLight</c>, one thread.</summary>
+    /// <summary>
+    /// <c>turnVoxelLight</c>, one thread. It takes the turn and its boxes as <see cref="Renew"/>
+    /// does, and a turn without boxes in a frame that has none.
+    /// </summary>
     Turn,
 
     /// <summary><c>claimVoxelLights</c>, over the round's asks.</summary>

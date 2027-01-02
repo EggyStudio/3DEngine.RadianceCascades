@@ -153,7 +153,7 @@ library's functions, and the engine keeps its bindings, its threads and its atom
 | `IVoxelClaims` | Keeps, beyond `IVoxelAtomics`, the least of a uint, puts a value in it for the one it held and swaps one it expects for another, by which threads claim a uint before one another | `standVoxelCopies` and the passes of `rc_voxel_light`, as each one's constraints name it |
 | `IVoxelRows` | Clears the cells' uints four at a time | `wipeVoxelCells` |
 | `IVoxelLamps` | Gives the lamps whose light the bounces take and the pixels where they are to, 256 at most, each with its place, its light, the most it may give and whether it stands | `renewVoxelLights`, `shadeVoxelEnds`, `castVoxelLinks`, `lightVoxelEnds`, `loadVoxelLooks`, `lightVoxelPixel` |
-| `IVoxelLightBoxes` | Gives the boxes in which the store changed, eight at most, each with its margin | `renewVoxelLights` |
+| `IVoxelLightBoxes` | Gives the boxes in which the store changed, eight at most, each with its margin | `turnVoxelLight`, `renewVoxelLights` |
 | `IVoxelRays` | Sends a ray that leaves a face and gives what it meets, which `VoxelStoreRays` does by `walkVoxels` | `claimVoxelLights`, `makeVoxelLights`, `castVoxelLinks`, `shadeVoxelEnds`, `mixVoxelViews` |
 | `IVoxelPicture` | Gives a pixel's depth, its face's way and the way it is shaded by | `noteVoxelPixel` |
 
@@ -1405,6 +1405,7 @@ A frame of the light goes in these steps:
 2. Name each box in which the store changed by `VoxelLightChanges.Add`, and call `Next` once with
    the corners of the store's levels, the way to the sun and the lamps, 256 at most. Where it gives a
    turn, write it into the Slang `VoxelLightTurn` and its boxes where `IVoxelLightBoxes` reads them.
+   Where it gives none, write one of zeros, since `turnVoxelLight` takes the turn in every frame.
    A lamp that is gone is given as null and keeps its index. The turn's list of boxes is filled anew
    by the next call. Then have `WriteLamps` fill the lamps' table of 8 KB, which `IVoxelLamps` reads
    by `voxelLampOf`, and write `LampCount` into the frame's `lamps`.
@@ -1535,22 +1536,37 @@ passes three things more.
    its thing's box went a quarter of the thing's finest cell, or of the store's cell about it where
    that is wider, and one that came or went at once.
 
-A box a copy went on in names the copy, by `VoxelLightBox.Copy`. Of the links that cross the box
-those alone go again that ended on the copy or come through the box about its thing where it stands,
-and beside them all links of its own cells. Of the ends about it those give up their places whose
-cells the thing comes into. While copies go on and nothing else changes, what waits takes
-`MovingRays` a frame at most, 16,384 by default. The next parts of asks under way go first, up to
-three fourths of them. Half of the others at most go to the cells of the copies, all of whose links
-each turn sends again, and half of what is left to the cells that ask for a light again whose way
-crosses the box. Each has more where the others leave it, and each goes round its cells, so nearly
-all of them wait for one round at most. An ask under way sends its next part in each frame and goes
-on where it was when a turn marks its cell again. One whose turn comes in a frame that has no ray
-left begins in the next. The links of all other cells have the rest, those of the cells the picture
-shows first, among them the cells that wait for the most, and the ends' links last. What earlier
-turns left waiting there goes before what a turn adds. Eight frames after the last turn what waits
-takes a frame's usual share. A copy that comes or goes counts as a change of the store and sends all
-rays for `JumpFrames`. Past eight the boxes of a turn are joined, and a box joined from several
-copies has every link sent again that crosses it, so many copies that move far apart take more rays.
+A box a copy went on in names the copy, by `VoxelLightBox.Copy`. It holds every place the copy took
+since it was named last, as `Tell` gives it. An engine that names such boxes itself does the same.
+With a box about the two ends alone, a cell that asked while the copy was between them may keep that
+light once all rests. Of the links that cross the box those alone go again that ended on the copy or
+come through the box about its thing where it stands, and beside them all links of its own cells. Of
+the ends about it those give up their places whose cells the thing comes into.
+
+A cell off the copies asks for a light again where the box about the thing, as it stands or as it
+stood in the turn before, comes into its way, and not wherever the box of the turn does. The box
+about the thing is held wider by how far the thing was from both between them, which for what goes
+evenly is half the way it went. Where the thing lay on the way in both, the light comes through its
+gaps if at all, and the cell asks in one turn of eight. A cell of the picture draws again where such
+a way is one of its own draws. Past eight boxes in a turn, and for a copy whose place of the 64
+another one has, the box of the turn decides.
+
+While copies go on and nothing else changes, what waits takes `MovingRays` a frame at most, 24,576
+by default. The links of the copies' cells have a third of them, since each turn sends all of them
+again. The next parts of asks under way have up to three fourths of the rest. Of what is left the
+links of all cells off the copies keep three eighths, and half of the others go to the cells of the
+picture that wait for a lamp they name. All other asks have what remains, which are those for draws,
+those of the ends and those of the cells on the copies, whose lamps each turn names without a ray.
+Once the copies stood for a turn those cells ask with the names. Each has more where the others
+leave it, and each goes round its cells, so nearly all of them wait for one round at most. An ask
+under way sends its next part in each frame and goes on where it was when a turn marks its cell
+again. One whose turn comes in a frame that has no ray left begins in the next. Among the links off
+the copies those of the cells the picture shows go first, among them the cells that wait for the
+most, and the ends' links last. What earlier turns left waiting there goes before what a turn adds.
+Eight frames after the last turn what waits takes a frame's usual share. A copy that comes or goes
+counts as a change of the store and sends all rays for `JumpFrames`. Past eight the boxes of a turn
+are joined, and a box joined from several copies has every link sent again that crosses it, so many
+copies that move far apart take more rays.
 
 The light on a copy and about it follows by some frames, and the direct light of an engine takes no
 part in it. By readings not committed, in a closed room with a picture of 80 by 45 pixels and
@@ -1560,11 +1576,13 @@ stopped had the light beside it within 5% of a light begun after 36 to 40 frames
 then up to 1.4 times of it. A cube 1.6 units wide showed up to 1.18 times of it at a turn of 0.015 a
 frame and 1.3 at 0.04. At 4,096 the light follows sooner and takes up to twice the rays. In a street
 with 130 lamps a cube 1.8 units wide, with some 3,500 cells of its own in a picture of 320 by 180
-pixels, turned by 2 degrees a frame. It showed 0.99 to 1.00 of the lamps' light it has at rest in the
-same pose. Of 40 cubes 0.36 units wide that turned there all together showed 1.00 of theirs, and the
-least lit of them 0.93. A bar 6 units long through a wall that parts 90 lamps showed 0.98 to 1.01 on
-the side of most of them and 1.01 to 1.05 on the other. An engine that draws what bends and fills no
-thing for it gives those pixels the depth 0.
+pixels, turned by 2 degrees a frame. It showed 0.99 to 1.00 of the lamps' light it has at rest in
+the same pose. One that walked there at 1.5 units a second had 97 in 100 blocks of 8 by 8 pixels of
+the ground it had come over, and of the walls about it, within 0.15 of the lamps' light of a light
+begun after. Of 40 cubes 0.36 units wide that turned there all together showed 1.00 of theirs, and
+the least lit of them 0.93. A bar 6 units long through a wall that parts 90 lamps showed 0.98 to
+1.01 on the side of most of them and 1.01 to 1.05 on the other. An engine that draws what bends and
+fills no thing for it gives those pixels the depth 0.
 
 The light a face sends of its own is not taken into the links.
 

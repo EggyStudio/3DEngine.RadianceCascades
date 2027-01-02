@@ -26,11 +26,11 @@ public sealed record VoxelLightShape
     public int EndCells { get; init; } = 196_608;
 
     /// <summary>
-    /// The most rays a frame sends, 16,384 by default, in the frames after the eye jumped. The
+    /// The most rays a frame sends, 24,576 by default, in the frames after the eye jumped. The
     /// others send a fourth of them at most, or beside copies that move as many as <see
     /// cref="VoxelLightSettings.MovingRays"/>, and one that stands still in a scene at rest none.
     /// </summary>
-    public int Rays { get; init; } = 16_384;
+    public int Rays { get; init; } = 24_576;
 
     /// <summary>
     /// The most cells a frame's pixels ask for, 65,536 by default, an even count no less than <see
@@ -100,7 +100,7 @@ public sealed record VoxelLightShape
         ["light"] = 4L * (5L * EndCells + 9L * ViewCells),
         ["table"] = 4L * TableSlots,
         ["lists"] = 4L * (ListHeads + ViewCells + EndCells + (1L + ShareUints) * Rays + (long)AskUints * Asks + SeenSlots + StampSlots + Math.Max(ViewCells, EndCells)
-            + CopyPlaces * (4L + Lamps)),
+            + CopyPlaces * (4L + Lamps + WentUints)),
     };
 
     /// <summary>
@@ -168,13 +168,14 @@ public sealed record VoxelLightShape
     private const int ViewMarks = 4;
     private const int EndMarks = 2;
     private const int AskedUints = 2;
-    private const int ListHeads = 352;
+    private const int ListHeads = 355;
     private const int AskUints = 9;
     private const int ShareUints = 5;
     private const int SeenSlots = 32_768;
     private const int StampSlots = 262_144;
     private const int SweepParts = 4;
     private const int CopyPlaces = 64;
+    private const int WentUints = 33;
     private const int MostGroups = 65_535;
 }
 
@@ -224,7 +225,7 @@ public sealed record VoxelLightSettings
     public int JumpFrames { get; init; } = 8;
 
     /// <summary>
-    /// The most rays a frame sends again while copies go on and nothing else changes, 16,384 by
+    /// The most rays a frame sends again while copies go on and nothing else changes, 24,576 by
     /// default. More of them have the light about a copy follow it sooner, and fewer make each of
     /// those frames cheaper.
     /// </summary>
@@ -232,5 +233,5 @@ public sealed record VoxelLightSettings
     /// Past <see cref="VoxelLightShape.Rays"/> more of them have no effect, since that is all a
     /// frame has room for.
     /// </remarks>
-    public int MovingRays { get; init; } = 16_384;
+    public int MovingRays { get; init; } = 24_576;
 }

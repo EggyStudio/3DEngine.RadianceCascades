@@ -276,7 +276,7 @@ void test(uint3 id : SV_DispatchThreadID, uint3 group : SV_GroupID, uint3 local 
     Counted rays = { { store, copiesSent(), over(copies) } };
     switch (pass)
     {
-    case 0: turnVoxelLight(shape, frame, over(lists)); break;
+    case 0: turnVoxelLight(shape, frame, turnSent(), places, Boxes(), over(lists)); break;
     case 1: claimVoxelLights(shape, places, rays, over(cells), over(table), over(lists), i); break;
     case 2: makeVoxelLights(shape, frame, places, rays, over(cells), over(light), over(table), over(lists), i); break;
     case 3: tieVoxelLights(shape, frame, places, over(cells), over(links), over(table), over(lists), i); break;

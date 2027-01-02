@@ -398,7 +398,7 @@ int LookNotes = 1856;                                    // The uints a group of
 VoxelLightShape();
 int ViewCells { get; init; }                             // The cells the pixels read, 98,304 by default
 int EndCells { get; init; }                              // The cells the links end in, 196,608 by default
-int Rays { get; init; }                                  // The most rays a frame sends, 16,384 by default, in the frames after the eye jumped
+int Rays { get; init; }                                  // The most rays a frame sends, 24,576 by default, in the frames after the eye jumped
 int Asks { get; init; }                                  // The most cells a frame's pixels ask for, 65,536 by default, an even count no less than Rays
 int TableSlots { get; }                                  // The slots of the table that finds a cell, the least power of two that leaves half of them free with the pool full
 IReadOnlyDictionary<string, long> Bytes { get; }         // The bytes of each buffer, by the name the passes give it
@@ -415,7 +415,7 @@ float Kept { get; init; }                                // The part of the ends
 float Noises { get; init; }                              // How many times what chance explains two cells beside one another may differ and still mix, 2 by default
 int JumpAsks { get; init; }                              // The asks of a frame past which the eye counts as having jumped, 16,384 by default
 int JumpFrames { get; init; }                            // The frames after a jump that send all of Rays, 8 by default
-int MovingRays { get; init; }                            // The most rays a frame sends again while copies go on and nothing else changes, 16,384 by default
+int MovingRays { get; init; }                            // The most rays a frame sends again while copies go on and nothing else changes, 24,576 by default
 
 enum VoxelLightPass                                      // The passes of the light kept in the voxel store's cells, in the order of a frame, each a function of rc_voxel_light.slang
 Turn = 0,                                                // turnVoxelLight, one thread

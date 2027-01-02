@@ -556,6 +556,11 @@ public sealed class VoxelCopiesTests(ITestOutputHelper output)
         copies.MoveCopy(copy, Matrix4x4.CreateTranslation(2 * x));
         Spans(-half, half + 2 * x, Turn(frame => copies.MoveCopy(copy, Matrix4x4.CreateTranslation((2 + 3 * frame) * x))));
         Spans(-half + 2 * x, half + 11 * x, Turn());
+        // So does that of one that is back where it was.
+        copies.MoveCopy(copy, Matrix4x4.CreateTranslation(20 * x));
+        copies.MoveCopy(copy, Matrix4x4.CreateTranslation(11 * x));
+        Spans(-half + 11 * x, half + 20 * x, Turn());
+        Assert.Null(Turn());
         // One that turns on the spot goes by its corners.
         copies.MoveCopy(copy, Matrix4x4.CreateRotationY(0.02f) * Matrix4x4.CreateTranslation(11 * x));
         Assert.Null(Turn());

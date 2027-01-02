@@ -95,6 +95,10 @@ internal sealed class VoxelLightOnCpu
 
     internal uint[] Image => image;
 
+    // Where given, each pass runs from its last thread to its first, then again from the same state
+    // in the frame's own order. This takes the turn's part and how many uints the two left apart.
+    internal Action<VoxelLightPass, int, int>? Both { get; set; }
+
     // Looks from a place along a way, 60 degrees from top to bottom, and sees the store anew and
     // what moves where it stands. A close look is the middle of a picture of 720 rows.
     internal void Look(Vector3 from, Vector3 way, bool close = false)
@@ -143,7 +147,17 @@ internal sealed class VoxelLightOnCpu
         Changes.WriteLamps(MemoryMarshal.AsBytes(lamps.AsSpan()));
         foreach (var step in Shape.Steps(Width, Height, turn))
         {
+            uint[][] kept = Both is null ? [] : [cells, links, light, table, lists, image];
+            uint[][] before = [.. kept.Select(uints => uints.ToArray())], falling = [];
+            if (Both is not null)
+            {
+                Run((int)step.Pass, step.GroupsX, step.GroupsY, changed, VoxelStoreOnCpu.Order.Falling, turn);
+                falling = [.. kept.Select(uints => uints.ToArray())];
+                foreach (var (uints, had) in kept.Zip(before))
+                    had.CopyTo(uints, 0);
+            }
             Run((int)step.Pass, step.GroupsX, step.GroupsY, changed, order, turn);
+            Both?.Invoke(step.Pass, turn?.Part ?? 0, kept.Zip(falling).Sum(two => two.First.AsSpan().SequenceEqual(two.Second) ? 0 : two.First.Zip(two.Second).Count(pair => pair.First != pair.Second)));
             after?.Invoke(step);
         }
         foreach (var (name, uints) in new[] { ("cells", cells), ("links", links), ("light", light), ("table", table), ("lists", lists) })

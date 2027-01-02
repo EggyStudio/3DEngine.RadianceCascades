@@ -12,7 +12,8 @@ namespace RadianceCascades;
 /// <param name="Margin">How much wider on each side a link's way is held against it.</param>
 /// <param name="Copy">
 /// One more than the number of the copy that went on in it and changed nothing else, or
-/// <see cref="Several"/>, and 0 for a change of the store and a copy that came or went.
+/// <see cref="Several"/>, and 0 for a change of the store and a copy that came or went. The box of
+/// a copy holds every place it took since it was named last and not its two ends alone.
 /// </param>
 public readonly record struct VoxelLightBox(Vector3 Low, Vector3 High, float Margin, uint Copy = 0)
 {

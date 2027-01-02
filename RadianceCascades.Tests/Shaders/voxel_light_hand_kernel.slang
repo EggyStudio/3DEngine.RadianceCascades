@@ -157,7 +157,7 @@ void test(uint3 id : SV_DispatchThreadID, uint3 group : SV_GroupID, uint3 local 
     {
     case 0:
         if (i == 0u)
-            turnVoxelLight(shape, frame, shares(lists));
+            turnVoxelLight(shape, frame, sent.turn, places, Boxes(), shares(lists));
         break;
     case 1: claimVoxelLights(shape, places, rays, shares(cells), shares(table), shares(lists), i); break;
     case 2: makeVoxelLights(shape, frame, places, rays, shares(cells), shares(light), shares(table), shares(lists), i); break;

@@ -256,7 +256,9 @@ public sealed class VoxelCopies
         Write(row[24..], of.Middle, radius * 1.0001f + thing.Cell * of.Longest * (1 << thing.Widths - 1) / 32);
         row[CopyScale] = BitConverter.SingleToUInt32Bits(of.Longest);
         (of.Low, of.High) = (Vector3.Min(of.Low, of.Middle - of.Half), Vector3.Max(of.High, of.Middle + of.Half));
-        of.Due = !of.Told;
+        // One that comes back to where it was named stays due, since a cell may have asked a light
+        // while it was away.
+        of.Due |= !of.Told;
         for (int corner = 0; corner < 8 && !of.Due; corner++)
         {
             var at = new Vector3((corner & 1) == 0 ? thing.Low.X : thing.High.X, (corner & 2) == 0 ? thing.Low.Y : thing.High.Y, (corner & 4) == 0 ? thing.Low.Z : thing.High.Z);
@@ -273,8 +275,9 @@ public sealed class VoxelCopies
     /// A copy is named once the corner of its box that went farthest went a quarter of its thing's
     /// finest cell since it was named last, or of the still store's cell about it where that is
     /// wider. So a turn on the spot counts as a step does, what trembles by less wakes no light and
-    /// what creeps adds up. The box holds all its places from then on and names the copy, so the
-    /// light sends again what may meet it and no more. Nothing is named while a turn runs, and what
+    /// what creeps adds up. One that went that far is named even where it came back meanwhile. The
+    /// box holds all its places from then on and names the copy, so the light sends again what may
+    /// meet it and no more. Nothing is named while a turn runs, and what
     /// moves meanwhile waits for its end as one box. The copies are told to one light.
     /// </remarks>
     public void Tell(VoxelLightChanges changes)

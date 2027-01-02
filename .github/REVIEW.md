@@ -1,11 +1,11 @@
 # Review
 
-Reviewed up to `bfde0d5`, pushed on 2026-12-31, its run green on every job. Since `8b99877` a frame
-beside copies that move sends up to `MovingRays`, 16,384 by default, where it sent a fourth of
-`Rays`, and an ask under way has a room of its own there, so none waits a round. An end counts the
-places the sun reaches by its own rays alone, which a box that changed beside lamps had counted up
-to twice. No buffer grows. A host takes `5abba74`, `8b99877` and `bfde0d5` together. The heads
-before this one stand in REVIEW-ARCHIVE.md under Earlier wordings.
+Reviewed up to `e718e11`, pushed on 2027-01-01, its run green on every job. Since `bfde0d5` the
+cells on a thing that turns choose the lamps they name and draw anew in each turn, without a ray of
+their own. They go by what the thing sees of each lamp from eight parts of its box, and by their
+links where the thing hides the lamp itself. `light` grows to 7.5 MB and `lists` to 6.0, which a
+host that sizes them by `Bytes` has without a change, and no pass is added. The heads before this
+one stand in REVIEW-ARCHIVE.md under Earlier wordings.
 
 ## Now
 
@@ -17,9 +17,11 @@ The cascades come before everything else in both engines (the direction of 2026-
 `dee6989a`, item 111 at `73193bef`, item 117 at `d41c695`, item 119 at `a21adcd`, item 118 at
 `eb1c30e`, item 122 at `1326965`, item 120 at `4924196`, item 124 at `fe4509c` and item 127 at
 `5abba74`. Items 106 and 108 are closed and not taken. By Decision 15 of 2026-12-28 the order from
-here is item 131, the asks a mover owes, item 130, the cells whose place is shut in, item 129, the
-colored blotches of many lamps, item 128, the steps in a still dark room, item 123's other steps,
-what a thing that moves wakes, item 126, the rays of a sun's turn, and item 121, the seams of walls
+here is item 131, the asks a mover owes, item 133, the dark frame of a mesh that begins to move,
+item 130, the cells whose place is shut in, item 134, a lamp's cone and range and the gain of the
+bounces, item 135, the light of the air, item 129, the colored blotches of many lamps, item 128, the
+steps in a still dark room, item 132, the light along the mirrored way, item 123's other steps, what
+a thing that moves wakes, item 126, the rays of a sun's turn, and item 121, the seams of walls
 thinner than a cell. Items 99, 103, 98, 92, 95, 97, 68, 112, 114 and 115 wait. The corridor's whole
 walk is run at each commit that touches the split store or the field, its largest step under 0.012.
 A host does not rest by default before item 92 is done. An engine goes from `e9d2b40b` to `810c0893`
@@ -294,9 +296,17 @@ pointer. One commit an engine, after item 3's first part.
     shape's layout laid once in 36 bytes and the corner sights in one function. Refused are the hits
     on the corners table and the sight's march ended short.
 
-    The next cut was to be the hit's facing reads in half floats. It is not built while item 75 is
-    read, whose sweep takes these passes' place where it is ruled in. The item closes then, and goes
-    on from the half floats where it is not.
+    The next cut was to be the hit's facing reads in half floats, which waits since 2026-12-25. By
+    the direction of 2027-01-01 the split is brought to the lowest cost it can have once the light
+    of the voxels is finished and an engine's default, and it stays beside it as a way of lighting
+    an engine can choose. Nothing of it starts before. It starts with a fresh table of an engine's
+    passes at 1920 by 1080 and 3840 by 2160, at rest and as the eye walks, since the older ones
+    stand from before the half-size gather and the limited rays. Then come a store that rests where
+    nothing changes (item 92), the lamps taken from cells as the voxels take them in place of a sum
+    at each pixel, the half floats, and a cut in how many probes and rays a frame asks for, each
+    read alone. The bar of the look is the split of today, no view further from the trace. The work
+    ends where three cuts in a row each win less than a twentieth of the frame's light passes, and
+    the last table is written here.
 
 61. **Following rounds half up.** Written on 2026-12-17 from a host's ask. `FrameOrigin.Following`
     takes the multiple of step nearest the eye with `Math.Round`, which goes to the even multiple
@@ -745,6 +755,15 @@ pointer. One commit an engine, after item 3's first part.
     today's, when no row on thin walls, doorways and closed rooms moves by more than its spread, and
     when the cast at rest and with a mover takes no longer.
 
+    On 2027-01-02 an engine reads a second scene for it, a robot of some 1.5 units at the street
+    corner by night. As a still mesh in the store its own faces hold 0.60 of the trace and the
+    ground about it 0.78 to 0.93, as 16 copies 0.64, and lit without its voxels 1.08. Its open faces
+    carry dark patches a few cells wide with hard steps between them, in other places at another
+    start. Whether their cells are shut in by the mesh's own filled cells is read first. A closed
+    shell of thin walls, a sphere or a capsule some 20 cells wide under lamps, stands for it here,
+    its lit faces 0.95 to 1.05 of a trace with no block of 8 by 8 pixels under 0.8. In the engine's
+    scene the robot's faces hold 0.9 to 1.1.
+
 131. **The asks a mover owes are far more than a frame sends.** Written on 2026-12-31 from an
     engine's reading of a street corner by night, one cube turning among 130 lamps with 4,096 rays a
     frame at most. The cells on the copy want some 156,000 rays and the marked cells beside it
@@ -770,30 +789,108 @@ pointer. One commit an engine, after item 3's first part.
     45, 90, 135 and 180 frames, and what they lack then is a face that comes back into view with the
     names of its old pose, and the drawn rest.
 
-    The next is the names. A copy sends rays to every lamp from each eighth of its box, spread over
-    the frames of a turn and at most a fourth of `MovingRays`, and its cells choose their names and
-    draws by what the eighths beside them see. One table a copy was read first, and a bar 6 long
-    through a wall held 0.80 to 0.86 in its bright half and 1.06 to 1.10 in its dark one. A lamp no
-    ray of the table reached keeps an eighth of its weight and the draw divides by its chance, so
-    the table steers and closes nothing out. It holds when the faces of both cubes and both halves
-    of the bar are at 0.95 of rest or more at those four frames, when a lamp switched on or
-    uncovered beside the cube keeps the bars of a lamp's change, and when 40 copies keep within the
-    bound of rays. What weighing all lamps for the cells on a copy costs is timed by an engine.
+    The next, the names, is done at `e718e11`. At the same frames the faces of a cube among 130
+    lamps hold 0.993 to 0.999, a small one 0.977 to 1.001, a bar through a wall 0.98 to 1.05 and the
+    inside of a tube 1.05, where it held 0.69. A lamp switched on or uncovered beside the cube is on
+    its faces with 0.98 and 0.99 after 8 frames. 40 cubes hold 1.00 together and the least of them
+    0.935. The table takes 260 rays a frame for one copy and 4,096 at most.
 
     Then the asks. Each ray of an ask gets a thread of its own, the lamps chosen in a pass before,
-    which writes a list of rays, and each ray writes what it saw into a place of its own. A first
-    form was too slow after a lamp's change, so an ask's next lamps in line go at the same time. The
-    last is the order in a frame. What a lamp's change owes goes first, then the names whose way
-    crosses the box of the copy, then all else.
+    which writes a list of rays, and each ray writes what it saw into a place of its own. It wins
+    time in the cast alone, since the ages of the names hang on how many rays there are. It is taken
+    where its three passes are under 1 ms together at 16,384 rays beside the cube on a device, for
+    1.45 as the cast stands, and where the light stands at 0.975 in the 8th frame after a lamp's
+    change. Else it is dropped.
 
-    A row of counts stands beside them, in a scene of some 3,000 cells on the copy and 12,000 marked
-    beside it, with the rays wanted and sent a frame and the ages, and it fails where the copy's
-    cells do not move in the kernel.
+    The last is the order in a frame. What a lamp's change owes goes first, then the names whose way
+    crosses the box of the copy, then all else. It comes only where the waits beside a mover can be
+    seen. Read for it are the ground and the walls within 2 units of the turning cube and of a cube
+    1.8 wide that walks 3 units along the street at 1.5 a second and stops, over a light begun
+    after. While it walks the mean holds 0.95 to 1.05 and nine of ten blocks of 8 by 8 pixels 0.85
+    to 1.15, and 15 frames after it stops all of it holds 0.95 to 1.05. Where that holds as it
+    stands, the item is done without the order.
 
-    It holds when in that scene nine tenths of the asks a mover owes for a cell's names are at most
-    15 frames old and the oldest 30, when the faces of a turning cube hold at least 0.95 of the
-    lamps' light they have at rest in the same pose, and when the cast with the mover is under 1 ms
-    at 16,384 rays.
+132. **The light along the mirrored way.** Written on 2027-01-01 from an engine's reading. What a
+    rough surface reflects of the scene is stood in for by the light gathered at the pixel, a mean
+    over every way with the sky in it. By night the whole of it brings a street corner from 0.73 to
+    0.90 of the trace outside the brightest places. By day it is mostly the sky's, which a mirrored
+    way that meets the scene does not see, and the picture moves off the trace, so surfaces that are
+    no metal take half of it and hold 0.82 by night.
+
+    `gatherVoxelViews` weighs a cell's links by how near they lie to the eye's mirrored way, for the
+    sky's share along it. With the same weights the light of the links that end on the scene is the
+    light a rough surface reflects, without a ray. The cell keeps it beside the sky's share, it is
+    mixed with the cells about it as the mean is, and the pixel hands it to the host. How wide the
+    lobe is for a roughness is read first, and whether 64 links lie close enough together for it.
+
+    It holds when an engine that takes it whole is nearer the trace by day and by night than with
+    the stand-in, when no cell flickers as the eye walks, and when it costs less than 0.1 ms at
+    rest. It comes after items 130, 129 and 128.
+
+133. **A mesh that begins to move is dark for one frame.** Written on 2027-01-02 from an engine's
+    recordings by night. In the first frame a copy stands, each pixel on it finds no cell, and the
+    mesh is drawn at an eighth of its light. The fault is there at `a5686d35` already. A mesh that
+    stood for 1,024 frames is part of the store again and its copy goes. When it moves it gets a new
+    one, whose cells come the frame after its pixels ask for them.
+
+    After 300 and 900 frames of rest no frame is dark. After 1,100 and 1,400 the first frame of the
+    motion is, after 2,000 the second, and at the first motion of a run the 24th, since the copy
+    stands late there and the cube has turned by 46 degrees. The engine tried the light of the still
+    cells at the pixel's place where no cell of any width is found on the copy. That lights the mesh
+    after each rest but for patches along one edge, and the first motion of a run stays dark.
+
+    It holds when from the last frame at rest through the first 30 of the motion no block of 8 by 8
+    pixels on the mesh falls under 0.8 of the frame before it, after rests of 300, 1,100 and 2,000
+    frames, at the first motion of a run and where a copy goes back into the store. At rest it costs
+    nothing, and at most 0.05 ms in the frame the copy comes.
+
+134. **A lamp with a cone and a range, and a gain on the bounces.** Written on 2027-01-02 from an
+    engine that cannot take the voxels by default without them. `VoxelLamp` shines alike to all
+    sides and without an end, so a spot light is left out of the cells, and a point light lights the
+    store past the range its own light ends at.
+
+    `VoxelLamp` takes a way, the cosines of an inner and an outer angle and a range, by default a
+    cone that holds all ways and a range of 0 for none. Its light at a place is taken times
+    smoothstep between the two cosines and times the square of saturate(1 - (distance / range)^4),
+    wherever it is read, as two functions a host can read too. The weight a cell chooses by takes
+    the greatest of both over the cell's side, and so does what a copy sees from the eight parts of
+    its box. A lamp has moved when its way turns or its cone or range changes by more than a step.
+    `VoxelLightFrame` takes a `gain`, 1 for none, by which `lightOfEnd` takes the mean of its links
+    before it adds the sun and the lamps, and a change of it wakes the light as the sun's does.
+
+    In a closed room one spot light's bounced light holds 0.95 to 1.05 of a trace outside of the
+    cone, a wall behind the lamp takes none straight, and after a turn of 30 degrees the room is
+    within 2 in 100 of its rest as soon as after a point light moves. With a gain over 1 a white
+    closed room settles. With none of them set every result is the same to the bit, and a device
+    pays at most 0.05 ms beside a turning cube among 130 lamps.
+
+135. **The light of the air.** Written on 2027-01-02 from an engine's ask. The voxels' light stands
+    on faces alone, so a point in the air, as a fog asks for, has none to read. A cell of the air is
+    one of the view's cells with a side of its own, 6 in the three bits of the side, no plane and
+    its place in the middle of its cell. Its links part the whole sphere evenly with no cosine and
+    end as the others do, so the bounced light of the sun and the lamps comes with them, and what
+    moves wakes them too. It holds the mean light over the sphere. The sun's own light stays out,
+    which a fog takes from its shadow map, and the lamps drawn apart are in by what the cell sees of
+    them over four pi, none nearer than half the cell's width. A cell whose middle stands in a
+    filled voxel has none.
+
+    The width goes with the distance, one unit up to 16 units from the eye and an eighth of the
+    distance beyond, since one unit everywhere would take over a million cells in 128 units. They
+    take at most an eighth of the view's cells and come after the pixels' own, in the room and in
+    the rays. 16 links are held against 64 and the figures choose.
+
+    A read beside the pixels' one takes a place and a least width, mixes the eight cells about it,
+    asks for those that are missing and says whether it found any. It sends no ray for each of the
+    eight, which would be millions a frame. A cell keeps a bit for each of its 26 neighbors, whether
+    its middle sees theirs, found once when it is made, and only a place in a cell that holds
+    something filled sends a ray of its own.
+
+    In a closed room whose walls send one even light the air holds 0.98 to 1.02 of it. In a room
+    closed to the sky by day it holds under 2 in 100 of the air outside. In a room lit by a panel it
+    holds 0.9 to 1.1 of 4,096 rays sent from the same points. At rest it sends no ray, the pixels'
+    light comes to rest in at most a tenth more frames than without it, and a frame that asks for
+    none of it is the same to the bit and in time. The engine reads the trace at its street by night
+    and the time, at most 0.5 ms more than its fog takes.
 
 ## Verdicts
 
@@ -911,39 +1008,119 @@ two to about 0.29 and 0.43 ms with the same sum. Say if you want that.
 Review: not before the names' table is timed on a device, since that has the cells on a copy weigh
 all lamps too. Both are then read together.
 
-**Item 131, step 3, done.** The view's cells on a copy that goes on choose their names and draws in
-each turn without a ray. What is in sight comes from the copy, which asks every lamp from eight parts
-of its box, and a lamp it does not see keeps an eighth of its weight among the draws. The figures are
-the lamps' light over that at rest in the same pose, over frames 45, 90, 135 and 180 and two draws,
-in a picture of 320 by 180 with 16,384 rays, by readings not committed.
+**Item 131, the trail of a thing that goes.** Done with the commit that carries this line. All
+figures are by readings not committed, in draws 0 and 1, against the mean of two lights begun after.
+The picture is 320 by 180 pixels among 130 lamps, and blocks are 8 by 8 pixels.
 
-| | Step 1 | Step 3 |
+Four parts went in. A cell asks again where the thing's own box, as it stands or as it stood in the
+turn before, comes into its way, and not wherever the turn's box does. The names go before the
+draws. The links of the copies' cells have a third of the frame's rays before all else. And the rays
+went to 24,576, the second of your two ways, since a fourth of 16,384 held 64 and 78% of the cube's
+blocks in the worst frame and left links of the street waiting. Your guess on the links was right.
+With the names first and the old rays the cube's cells sent 2,160 links a frame for 3,500, and its
+whole light fell to 55% of its blocks in 0.85 to 1.15.
+
+| | `e718e11` | This commit |
 |---|---|---|
-| A cube 1.8 wide, 130 lamps | 0.735 to 0.865 | 0.993 to 0.999 |
-| A cube 0.3 wide, 4 lamps | | 0.977 to 1.001 |
-| A bar 6 by 0.3 through a wall, its bright half | 0.82 to 0.91 | 0.98 to 1.01 |
-| Its dark half | 0.91 to 0.94 | 1.01 to 1.05 |
-| The cube beside it | 0.90 to 1.01 | 1.01 to 1.04 |
+| The lamps' light on the ground as the cube walks, frame 120, the mean | 0.959, 0.955 | 0.987, 0.985 |
+| Its blocks in 0.85 to 1.15 | 81.0, 83.8% | 97.9, 97.2% |
+| Its blocks under 0.7 | 4.9, 7.0% | 0.7, 0% |
+| The blocks in 0.85 to 1.15 15 frames after it stopped | 95.8, 95.8% | 99.3, 100% |
+| The same beside the cube as it turns, the worst of four frames | 94.6, 93.0% | 99.4, 97.8% |
+| The cube's whole light as it turns, the worst block share of four frames | 98.6, 97.1% | 98.6, 100% |
+| The cube's whole light as it turns, the mean | 1.03 to 1.06 | 1.00 to 1.03 |
+| The bounced light of it, 0.46 of the whole | 1.06 to 1.12 | 0.99 to 1.05 |
+| Links of the cube's cells a frame | 3,504, 3,537 | 5,694, 5,690 |
+| The age of those links in frames, half, 9 of 10 and 99 of 100 | 35, 104, 133 | 29, 98, 126 |
+| An arch that walks, frame 120, blocks in 0.85 to 1.15 and under 0.7, draw 0 | 61.0, 9.8% | 100, 0% |
+| A thin thing that goes 24 units a second, frame 96, draw 0 | 83.5% | 93.5% |
+| Two cubes, one behind the other, frame 120, draw 0 | 92.6, 2.5% | 98.8, 0% |
 
-One copy takes 260 rays a frame for its table, 8 take 2,080 and 40 take 4,096, a fourth of
-`MovingRays`, in place of 10,400. Each lamp is then asked again after some ten frames in place of
-four. The 40 cubes hold 1.003 and 0.997 after 45 and 90 frames and the least of them 0.935. No frame
-sent more than 16,292 rays.
+15 frames after the stop all three cases hold every block in 0.85 to 1.15 in both draws. The arch is
+worst at frame 90 with 94.2 and 91.7% and 2.5% under 0.7. The bounced light does not read too bright
+any more, so it needs no step of its own. A turn marks all 326,000 links of the cube, and a round of
+them would take 57 frames.
 
-A tube that turns about its own axis was not in your list and failed. Its inner faces showed 1.708 of
-their light. I traced each lamp they showed and found two causes. A fine cell has no links of its own
-and leans on a wide cell, and it took no link for nothing hidden. It reads the wide cell's links, and
-by those 41.9 of 64 ways end on the tube where the trace finds 41.0. And a name the cell held from the
-copy's rays counted as one its own ray had found, so no later turn looked at it again. The tube reads
-1.048, and 1.040 to 1.080 over five draws.
+**What quick things left for good.** A cell may ask while the thing is between its two poses, and if
+no later turn asks again it keeps that light once all rests. There were two causes, and the second
+is in `e718e11` too. The box about the thing has to be held wider by how far the thing was from both
+poses, and narrower by as much for what counts as lying across the way all the while. And
+`VoxelCopies` named no copy that was back where it had been named last when a turn began, however
+far it went in between. It stays due until it is named. With three lamps in a picture of 160 by 90 I
+had every cell ask once more after all rested and counted the pixels that changed by more than 5%.
 
-`VoxelLightOnMoversTests` holds the bar, the tube, the 40 cubes and a lamp that comes on or is
-uncovered beside a turning cube, with a fourth of the pixels and of the rays. All five fail on
-`bfde0d5`, the one of the 40 cubes because no copy asks a lamp there. The lamp is on the faces with
-0.98 and 0.99 after 8 frames, where it had 0.907 and 0.928.
-`A_Mover_Takes_The_Rays_It_Is_Given` holds the faces' light too, at 0.997 where it read 0.588. The
-whole suite passes 585 and skips 5.
+| Of 11,676 pixels | Before | Without the narrower box | This commit |
+|---|---|---|---|
+| A thin thing 48 units a second to and fro | 264 | 6 | 4 |
+| One that is out and back within a turn | 1,086 | 85 | 4 |
 
-What an engine has to time is `renewVoxelLights` in the last two frames of a turn, since each view's
-cell on a copy goes over all lamps twice there. The cast has the table's rays within its bound. `light` takes a uint more for each of the view's cells and `lists` 16,640 uints, both
-in `Bytes`, and no pass is added.
+`e718e11` has 248 in the second. Both are rows, held to 58, and so is the walking cube at 160 by 90.
+The cube reads 95.9% of its blocks within 0.15 against a bound of 90 and 68.5% in `e718e11`. The row
+on what moves in `VoxelCopiesTests` has the copy that came back. An arch is no row, since it passes
+at that size without the change, and neither is the thin thing among 130 lamps, which read too close
+to its bound.
+
+**What the wider box costs.** The lamps of the view's cells that reach the test of the poses stay at
+6,000 a frame beside the turning cube and 17,400 at most, since the turn's box sorts before it. They
+were 77,000 before the cut. The ends stay at 71,500 and 328,000. The cube's cells send 5,690 links a
+frame where the narrower box left rays for 6,070, which is what more asks take. I did not count the
+walk's. The three cuts of Renew change no bit of any buffer over 90 frames of a cube that turns and
+then stands.
+
+**No thread reads what another of its pass writes.** Your fault is mended the way you would take.
+The one thread of `turnVoxelLight` keeps the poses in a turn's first frame, and Renew reads them.
+Its signature has the turn, the levels and the boxes, so an engine that has not followed does not
+compile, and the turn's buffer is one of zeros in a frame without a turn. `voxel_light_cpu.slang`
+and `voxel_light_hand_kernel.slang` have the calls.
+
+There was a second fault of the kind, and `e718e11` has it too. Renew's first thread sets `ListCalm`
+to 0 in the dispatch in which the cells on a turning copy read it, to choose whether they ask by
+their way. They take it from the turn in hand, so a cell asks by its way from the turn's first frame
+on, whatever a device runs first.
+
+I ran every pass from one state in both orders and compared all buffers, over 48 frames in which a
+cube goes, a lamp moves, the store changes and the eye goes on. Turn, Renew, Want, Cut, Cast, both
+LightEnds, Gather and MixWide write the same to the bit. Claim, Make, Tie, Send, Shade, the lists,
+Pick, Pixels and Sweep differ in who gets a number, a place or a share, as their atomics have it.
+Two things in them are more than that, and I left both.
+
+- **Shade.** The thread that takes an end's last place may read how many it has before the others'
+  rays are counted, and has the end ask once more. That was 1 to 6 ends a frame here. It costs their
+  rays and leaves no wrong light.
+- **MixFine.** A cell that names a wide one may find its number given to another. Where the pool is
+  short the wide cell is let go first, and the fine one keeps the number. In a street that the eye
+  walks through, 6 to 26 of 15,700 cells at 16,384 had such a number, and none at 32,768. It may mix
+  another place's light into a cell with few links. I have not looked for it in a picture. It is
+  older than this item, and I would give it a commit and a row of its own.
+
+**The rows.** The walking cube and both quick things run in both orders and hold the same bounds.
+They pass on the commit you held as well, with 4 to 8 pixels for a bound of 58, so they would not
+have shown it. They read the lamps' own light at the view's cells, and only the ends are gone over
+in the frame in which the poses were written. The bounced light does not show it either, since it
+moves by up to 2.5% in the mean when everything asks again, on both kernels.
+
+The row that shows it is `A_Pass_Writes_The_Same_Whatever_Order_Its_Threads_Run_In`, which runs the
+nine passes above in both orders beside a cube that goes and turns. On the held commit Renew leaves
+970 uints apart among the ends and 13,606 among the view's cells in 12 frames, and with the mend
+none. It takes 34 seconds.
+
+**What a host has to do.** The box it names for a turn holds the whole way the copy took. An engine
+that moves its copies by `VoxelCopies` and calls `Tell` has that without a change. It is written in
+README.md and at `Copy` of `VoxelLightBox` in both languages.
+
+**Defaults.** `Rays` bounds `MovingRays`, so both went from 16,384 to 24,576. A frame after a jump
+or a change sends that many at most, and any other 6,144 for 4,096. `lists` grows by 205,068 bytes,
+196,608 of them by the rays. A host that sets `Rays` keeps its own.
+
+"Once the copies have stood for a turn" stays, and no row fails without it. Cells on the copy that
+never ask among the names end a few frames later and alike by 15 frames after the stop. Where they
+ask so while the copy goes on, the ground beside the thin thing falls from 96.8 and 96.0% of its
+blocks within 0.15 to 93.8 and 92.9.
+
+Two rows of movers drifted within their bounds, a tube's inside from 1.048 to 1.075 and the far side
+of a bar from 1.074 to 1.084. The whole suite ran before the mend with 586 passed and two failures
+on names, both corrected. After both mends the gate and all 99 rows of the light and the copies
+pass.
+
+An ask is counted in one way with the next commit, where each of its rays is a thread. The same box
+about all boxes of a turn comes there through a new call of `IVoxelLightBoxes`.

@@ -6,6 +6,20 @@ kept under `.github/assets/readings` as WebP files named by their day, each on t
 says, and the notes written beside them as Markdown files named the same way. A line under Done
 names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit that closed it.
 
+## 2027-01-02
+
+Commits that day
+
+- `30e55c6` The ground behind a thing that goes has its light back sooner, and a quick thing leaves
+  no cell with an old answer.
+
+## 2027-01-01
+
+Commits that day
+
+- `e718e11` The cells of a thing that moves among many lamps choose their lamps in each turn by what
+  the thing sees of them.
+
 ## 2026-12-31
 
 Done that day
