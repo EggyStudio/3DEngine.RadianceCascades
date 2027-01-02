@@ -10,7 +10,7 @@ names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit 
 
 Commits that day
 
-- `30e55c6` The ground behind a thing that goes has its light back sooner, and a quick thing leaves
+- `40364fb` The ground behind a thing that goes has its light back sooner, and a quick thing leaves
   no cell with an old answer.
 
 ## 2027-01-01

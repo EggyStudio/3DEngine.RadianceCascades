@@ -152,8 +152,8 @@ library's functions, and the engine keeps its bindings, its threads and its atom
 | `IVoxelAtomics` | Adds to, beyond `IVoxelWrites`, joins the bits of or keeps the greatest of a uint that several threads change, an atomic on a GPU | The passes of `rc_voxel_fill` and `rc_voxel_light`, as each one's constraints name it |
 | `IVoxelClaims` | Keeps, beyond `IVoxelAtomics`, the least of a uint, puts a value in it for the one it held and swaps one it expects for another, by which threads claim a uint before one another | `standVoxelCopies` and the passes of `rc_voxel_light`, as each one's constraints name it |
 | `IVoxelRows` | Clears the cells' uints four at a time | `wipeVoxelCells` |
-| `IVoxelLamps` | Gives the lamps whose light the bounces take and the pixels where they are to, 256 at most, each with its place, its light, the most it may give and whether it stands | `renewVoxelLights`, `shadeVoxelEnds`, `castVoxelLinks`, `lightVoxelEnds`, `loadVoxelLooks`, `lightVoxelPixel` |
-| `IVoxelLightBoxes` | Gives the boxes in which the store changed, eight at most, each with its margin | `turnVoxelLight`, `renewVoxelLights` |
+| `IVoxelLamps` | Gives the lamps whose light the bounces take and the pixels where they are to, 256 at most, each with its place, its light, the most it may give and whether it stands | `renewVoxelLights`, `shadeVoxelEnds`, `chooseVoxelLamps`, `castVoxelLinks`, `takeVoxelAsks`, `lightVoxelEnds`, `loadVoxelLooks`, `lightVoxelPixel` |
+| `IVoxelLightBoxes` | Gives the boxes in which the store changed, eight at most, each with its margin, and the one about all of them | `turnVoxelLight`, `renewVoxelLights` |
 | `IVoxelRays` | Sends a ray that leaves a face and gives what it meets, which `VoxelStoreRays` does by `walkVoxels` | `claimVoxelLights`, `makeVoxelLights`, `castVoxelLinks`, `shadeVoxelEnds`, `mixVoxelViews` |
 | `IVoxelPicture` | Gives a pixel's depth, its face's way and the way it is shaded by | `noteVoxelPixel` |
 
@@ -1378,7 +1378,7 @@ of the lamps where it leaves `pixelLamps` unset.
 | `VoxelLightStep` | A dispatch of a frame, its pass and its groups |
 | `VoxelLamp` | A lamp whose light the bounces take, its place, its light, how far about it the faces are its own and the most it may give |
 | `VoxelLightChanges` | Gathers the boxes in which the store changed and the lights that moved into turns of four frames, and writes the lamps' table |
-| `VoxelLightTurn` | One of a turn's frames, with the boxes it looks for and whether the sun or a lamp moved |
+| `VoxelLightTurn` | One of a turn's frames, with the boxes it looks for, the one about all of them and whether the sun or a lamp moved |
 | `VoxelLightBox` | A box in which the store changed, with its margin |
 
 | Buffer | Holds | Bytes at the defaults |
@@ -1387,7 +1387,7 @@ of the lamps where it leaves `pixelLamps` unset.
 | `links` | A uint a link, the end it leads to and how long its ray was, behind all of them a bit for each that waits to be sent again, and two uints a cell for an ask of the lamps under way | 43.3 MB |
 | `light` | What the ends send, the places they are lit at, the lamps they drew, what the pixels read and the lamps the view's cells name and drew with what is known of them | 7.5 MB |
 | `table` | A uint a slot, from a cell's key to its number | 4.2 MB |
-| `lists` | The counts, the free numbers, the asks and the rays of a frame, and what the copies that go on see of the lamps | 6.0 MB |
+| `lists` | The counts, the free numbers, the asks and the rays of a frame, and what the copies that go on see of the lamps | 6.4 MB |
 
 `VoxelLightShape.Bytes` gives each one's size. They start as zeros and stay from frame to frame.
 Several threads change one uint of `cells`, `light`, `table` and `lists`, and in `shadeVoxelEnds` of
@@ -1404,11 +1404,12 @@ A frame of the light goes in these steps:
    pixels take the lamps' own light. Once set it stays set.
 2. Name each box in which the store changed by `VoxelLightChanges.Add`, and call `Next` once with
    the corners of the store's levels, the way to the sun and the lamps, 256 at most. Where it gives a
-   turn, write it into the Slang `VoxelLightTurn` and its boxes where `IVoxelLightBoxes` reads them.
-   Where it gives none, write one of zeros, since `turnVoxelLight` takes the turn in every frame.
-   A lamp that is gone is given as null and keeps its index. The turn's list of boxes is filled anew
-   by the next call. Then have `WriteLamps` fill the lamps' table of 8 KB, which `IVoxelLamps` reads
-   by `voxelLampOf`, and write `LampCount` into the frame's `lamps`.
+   turn, write it into the Slang `VoxelLightTurn`, and its boxes and `About`, the one about all of
+   them, where `IVoxelLightBoxes` reads them. Where it gives none, write one of zeros, since
+   `turnVoxelLight` takes the turn in every frame. A lamp that is gone is given as null and keeps
+   its index. The turn's list of boxes is filled anew by the next call. Then have `WriteLamps` fill
+   the lamps' table of 8 KB, which `IVoxelLamps` reads by `voxelLampOf`, and write `LampCount` into
+   the frame's `lamps`.
 3. Dispatch `Steps(width, height, turn)` in order, with each pass's writes made visible to the next.
    The groups are 64 threads, 8 by 8 pixels in the pixels' pass, and no count is read back. An
    engine whose frames allocate nothing hands `Steps` a list it keeps.
@@ -1448,11 +1449,14 @@ give the cell. All of it is worked out anew in each frame from the lamps as they
 that goes off is gone in the same frame and sends no ray. A thing much thinner than a cell casts no
 shadow of its own.
 
-A device runs threads side by side for as long as the longest of them takes, so what a cell asks of
-the lamps goes over some frames. While copies go on a frame sends one part of an ask, four rays for
-each of three names and three to the places beside the cell's own at most, or eight rays to the
-draws. In every other frame it sends up to three such parts. A cell that chooses its lamps anew
-shows the ones it had until all of its ask is through.
+A device runs threads side by side for as long as the longest of them takes, so each ray has a
+thread of its own. One pass chooses the lamps that the asks of a frame go to and lists their rays,
+the next sends all rays of the frame, and the one after it takes what those of the asks found. An
+ask is given four rays for each lamp it names, one from each place, and a place that is out of sight
+or that the lamp lies behind sends none. Where it chose anew it has as many for the lamps next in
+line, since each of them may take the place of a name no ray came through from. The draws hang on
+the names, so their rays go in the frame after. A cell that chooses its lamps anew shows the ones it
+had until all of its ask is through.
 
 A face of a copy that turns has other lamps before it every few frames, sooner than the rays come
 round to its cells. So the view's cells on a copy that goes on choose their names and draws in each
@@ -1467,8 +1471,8 @@ miss is found late and never lost.
 
 A frame sends two of these rays for each copy and lamp. They come out of `MovingRays` and take a
 fourth of it at most. Among 130 lamps one copy takes 260 rays a frame and 8 take 2,080. For 40 the
-fourth of the default is less than they ask for, 4,096 rays in place of 10,400, so each lamp is
-asked again after some ten frames in place of four. The buffer `lists` has room for 64 copies. A
+fourth of the default is less than they ask for, 8,192 rays in place of 10,400, so each lamp is
+asked again after some five frames in place of four. The buffer `lists` has room for 64 copies. A
 copy whose number comes to the place of another that goes on has its cells' own rays alone.
 
 `VoxelPixelLight` names the two lamps that give the pixel the most, each with the part of it that is
@@ -1551,12 +1555,12 @@ gaps if at all, and the cell asks in one turn of eight. A cell of the picture dr
 a way is one of its own draws. Past eight boxes in a turn, and for a copy whose place of the 64
 another one has, the box of the turn decides.
 
-While copies go on and nothing else changes, what waits takes `MovingRays` a frame at most, 24,576
-by default. The links of the copies' cells have a third of them, since each turn sends all of them
-again. The next parts of asks under way have up to three fourths of the rest. Of what is left the
-links of all cells off the copies keep three eighths, and half of the others go to the cells of the
-picture that wait for a lamp they name. All other asks have what remains, which are those for draws,
-those of the ends and those of the cells on the copies, whose lamps each turn names without a ray.
+While copies go on and nothing else changes, what waits takes `MovingRays` a frame at most, 32,768
+by default. The next parts of asks under way have up to three fourths of them. Of what is left all
+links keep three eighths, half of it for those of the copies' cells, since each turn sends all of
+them again. Half of the others go to the cells of the picture that wait for a lamp they name. All
+other asks have what remains, which are those for draws, those of the ends and those of the cells on
+the copies, whose lamps each turn names without a ray.
 Once the copies stood for a turn those cells ask with the names. Each has more where the others
 leave it, and each goes round its cells, so nearly all of them wait for one round at most. An ask
 under way sends its next part in each frame and goes on where it was when a turn marks its cell

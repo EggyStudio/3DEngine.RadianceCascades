@@ -15,7 +15,7 @@ RWStructuredBuffer<uint> setup;
 // The eye with a pixel's width, the picture's corner and its two steps, the way to the sun with its
 // light, the sky's light, the widths of the two kinds of cell, the band, the part kept and the
 // noises, then the lamps, a place, a light and whether it stands, 7 floats each, and the turn's
-// boxes, two corners and the margin, 7 floats each.
+// boxes and the one about them, two corners and the margin, 7 floats each.
 RWStructuredBuffer<float> sent;
 RWStructuredBuffer<uint> tops;
 RWStructuredBuffer<uint> blocks;
@@ -99,7 +99,7 @@ struct Lamps : IVoxelLamps
 {
     VoxelLamp lampAt(uint index)
     {
-        uint at = 83u + 8u * index;
+        uint at = 90u + 8u * index;
         return voxelLampOf(float4(sentAt(at), sent[at + 3u]), float4(sentAt(at + 4u), sent[at + 7u]));
     }
 };
@@ -125,6 +125,14 @@ struct Boxes : IVoxelLightBoxes
         box.high = sentAt(30u + 7u * index);
         box.margin = sent[33u + 7u * index];
         box.copy = setup[31u + index];
+        return box;
+    }
+
+    // The box about all of them stands behind the boxes.
+    VoxelLightBox about()
+    {
+        VoxelLightBox box = boxAt(VoxelLightBoxes);
+        box.copy = 0u;
         return box;
     }
 };
@@ -265,7 +273,7 @@ void readPixels(VoxelLightShape shape, VoxelLightFrame frame, uint2 group)
 void test(uint3 id : SV_DispatchThreadID, uint3 group : SV_GroupID, uint3 local : SV_GroupThreadID)
 {
     uint pass = setup[0], threads = setup[1], i = id.x;
-    bool pixels = pass == 18u || pass == 20u;
+    bool pixels = pass == 20u || pass == 22u;
     if (i >= threads && !pixels)
         return;
     i = setup[2] == 0u || pixels ? i : setup[2] == 1u ? threads - 1u - i : uint(i * setup[3]) % threads;
@@ -284,18 +292,20 @@ void test(uint3 id : SV_DispatchThreadID, uint3 group : SV_GroupID, uint3 local 
     case 5: wantVoxelLinks(shape, frame, over(cells), over(links), over(lists), i); break;
     case 6: cutVoxelLinks(shape, over(lists)); break;
     case 7: sendVoxelLinks(shape, frame, over(cells), over(links), over(lists), i); break;
-    case 8: castVoxelLinks(shape, frame, places, rays, Lamps(), over(cells), over(links), over(light), over(lists), i); break;
-    case 9: shadeVoxelEnds(shape, frame, places, rays, Lamps(), over(cells), over(links), over(light), over(lists), i); break;
-    case 10: listVoxelEnds(shape, frame, over(cells), over(light), over(lists), i); break;
-    case 11: lightVoxelEnds(shape, frame, places, Lamps(), Sky(), over(cells), over(links), over(light), over(lists), false, i); break;
-    case 12: lightVoxelEnds(shape, frame, places, Lamps(), Sky(), over(cells), over(links), over(light), over(lists), true, i); break;
-    case 13: listVoxelViews(shape, frame, over(cells), over(lists), i); break;
-    case 14: gatherVoxelViews(shape, frame, places, Sky(), over(cells), over(links), over(light), over(lists), i); break;
-    case 15: pickVoxelViews(shape, frame, over(cells), over(light), over(lists), i); break;
-    case 16: mixVoxelViews(shape, frame, places, rays, over(cells), over(light), over(table), over(lists), false, i); break;
-    case 17: mixVoxelViews(shape, frame, places, rays, over(cells), over(light), over(table), over(lists), true, i); break;
-    case 19: sweepVoxelLights(shape, frame, places, over(cells), over(links), over(table), over(lists), i); break;
-    case 20: see(frame, 8u * group.xy + uint2(local.x & 7u, local.x >> 3)); break;
+    case 8: chooseVoxelLamps(shape, frame, places, Lamps(), over(cells), over(links), over(light), over(lists), i); break;
+    case 9: castVoxelLinks(shape, frame, places, rays, Lamps(), over(cells), over(links), over(light), over(lists), i); break;
+    case 10: takeVoxelAsks(shape, frame, places, Lamps(), over(cells), over(links), over(light), over(lists), i); break;
+    case 11: shadeVoxelEnds(shape, frame, places, rays, Lamps(), over(cells), over(links), over(light), over(lists), i); break;
+    case 12: listVoxelEnds(shape, frame, over(cells), over(light), over(lists), i); break;
+    case 13: lightVoxelEnds(shape, frame, places, Lamps(), Sky(), over(cells), over(links), over(light), over(lists), false, i); break;
+    case 14: lightVoxelEnds(shape, frame, places, Lamps(), Sky(), over(cells), over(links), over(light), over(lists), true, i); break;
+    case 15: listVoxelViews(shape, frame, over(cells), over(lists), i); break;
+    case 16: gatherVoxelViews(shape, frame, places, Sky(), over(cells), over(links), over(light), over(lists), i); break;
+    case 17: pickVoxelViews(shape, frame, over(cells), over(light), over(lists), i); break;
+    case 18: mixVoxelViews(shape, frame, places, rays, over(cells), over(light), over(table), over(lists), false, i); break;
+    case 19: mixVoxelViews(shape, frame, places, rays, over(cells), over(light), over(table), over(lists), true, i); break;
+    case 21: sweepVoxelLights(shape, frame, places, over(cells), over(links), over(table), over(lists), i); break;
+    case 22: see(frame, 8u * group.xy + uint2(local.x & 7u, local.x >> 3)); break;
     default:
         if (local.x == 0u)
             readPixels(shape, frame, group.xy);

@@ -12,7 +12,7 @@ internal sealed class VoxelLightOnCpu
 {
     internal readonly record struct Lamp(Vector3 Place, Vector3 Light, float Size = 0);
 
-    private const int See = 20;
+    private const int See = 22;
 
     private readonly float[] levels, lamps = new float[VoxelLightShape.LampBytes / 4];
     private readonly uint[] cells, links, light, table, lists, ways, image, looks;
@@ -72,6 +72,10 @@ internal sealed class VoxelLightOnCpu
 
     // Whether the pixels take the lamps' own light.
     internal bool PixelLamps { get; init; }
+
+    // Whether the box about all boxes of a turn is the whole world, by which no cell is told to lie
+    // far from them.
+    internal bool AllAbout { get; init; }
 
     // The rays each pass of the last frame walked.
     internal uint[] Walked { get; } = new uint[See + 1];
@@ -158,6 +162,9 @@ internal sealed class VoxelLightOnCpu
             }
             Run((int)step.Pass, step.GroupsX, step.GroupsY, changed, order, turn);
             Both?.Invoke(step.Pass, turn?.Part ?? 0, kept.Zip(falling).Sum(two => two.First.AsSpan().SequenceEqual(two.Second) ? 0 : two.First.Zip(two.Second).Count(pair => pair.First != pair.Second)));
+            // The rays of the links, of the asks and of the copies share one list.
+            if (step.Pass == VoxelLightPass.Send)
+                Assert.True(lists[29] + lists[31] + 2 * lists[348] <= Shape.Rays, $"Frame {Number} lists more rays than there is room for.");
             after?.Invoke(step);
         }
         foreach (var (name, uints) in new[] { ("cells", cells), ("links", links), ("light", light), ("table", table), ("lists", lists) })
@@ -181,11 +188,13 @@ internal sealed class VoxelLightOnCpu
         ];
         var sun = Sun ?? default;
         float[] Three(Vector3 v) => [v.X, v.Y, v.Z];
+        var about = AllAbout ? new(new(-1e6f), new(1e6f), 1e6f) : turn?.About ?? default;
         float[] sent =
         [
             .. Three(eye), 2 * MathF.Tan(MathF.PI / 6) / 720, .. Three(corner), .. Three(right), .. Three(down), .. Three(sun.Way), .. Three(sun.Light), .. Three(Sky),
             Settings.CellPixels, Settings.EndPixels, Settings.Band, Settings.Kept, Settings.Noises,
             .. Enumerable.Range(0, VoxelLightChanges.MostBoxes).SelectMany(b => turn?.Boxes is { } boxes && b < boxes.Count ? [.. Three(boxes[b].Low), .. Three(boxes[b].High), boxes[b].Margin] : new float[7]),
+            .. Three(about.Low), .. Three(about.High), about.Margin,
             .. lamps,
         ];
         CpuKernel.Run("voxel_light_cpu.slang", ((uint)groupsX, (uint)groupsY, 1), setup, sent, Store.Tops, Store.Blocks, Store.Bricks, Store.Records, levels,

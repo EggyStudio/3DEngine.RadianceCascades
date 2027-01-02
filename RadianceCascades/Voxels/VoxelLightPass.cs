@@ -38,8 +38,14 @@ public enum VoxelLightPass
     /// <summary><c>sendVoxelLinks</c>, over the pool.</summary>
     Send,
 
+    /// <summary><c>chooseVoxelLamps</c>, over the asks of the lights.</summary>
+    Choose,
+
     /// <summary><c>castVoxelLinks</c>, over the frame's rays.</summary>
     Cast,
+
+    /// <summary><c>takeVoxelAsks</c>, over the asks of the lights.</summary>
+    Take,
 
     /// <summary><c>shadeVoxelEnds</c>, over the places the lamps are asked from.</summary>
     Shade,

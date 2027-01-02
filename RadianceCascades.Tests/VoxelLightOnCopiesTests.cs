@@ -18,7 +18,10 @@ public sealed class VoxelLightOnCopiesTests(ITestOutputHelper output)
     internal static readonly Scene room = Closed(VoxelLightTests.Half) with { Way = new(0.7f, -0.15f, 0.7f) };
 
     // Fills a thing into a light's store and stands a copy of it.
-    internal static int Stand(VoxelLightOnCpu light, VoxelScene faces, Matrix4x4 world)
+    internal static int Stand(VoxelLightOnCpu light, VoxelScene faces, Matrix4x4 world) => Stand(light, faces, [world])[0];
+
+    // And as many of them as there are worlds.
+    internal static int[] Stand(VoxelLightOnCpu light, VoxelScene faces, Matrix4x4[] worlds)
     {
         light.Copies ??= new(light.Store.Shape, new() { Copies = 64, Things = 4, Entries = 1024 });
         var places = faces.Triangles.SelectMany(t => new[] { t.A, t.B, t.C }).ToList();
@@ -28,7 +31,7 @@ public sealed class VoxelLightOnCopiesTests(ITestOutputHelper output)
         for (int row = first; row < first + count; row++)
             faces.AddTo(batch, row);
         Assert.Empty(VoxelBatch.Refused(light.Store.Fill(batch, faces)));
-        return light.Copies.AddCopy(thing, world)!.Value;
+        return [.. worlds.Select(world => light.Copies.AddCopy(thing, world)!.Value)];
     }
 
     internal static Matrix4x4 At(Vector3 place, float turned = 0) => Matrix4x4.CreateRotationY(turned) * Matrix4x4.CreateRotationX(0.4f * turned) * Matrix4x4.CreateTranslation(Off + place);
@@ -306,7 +309,8 @@ public sealed class VoxelLightOnCopiesTests(ITestOutputHelper output)
     // sends as many as it is given and no more. The cells of the copy have their share first, then
     // what the lights are asked beside it and then the links there, and each has what those before
     // it leave. The cells go round, so where the rays do for all of them no names wait for long.
-    // An ask counts no ray to the lamp it takes for a hidden one, so a frame may send a few more.
+    // An ask is given a ray from each of its four places to each lamp it goes to, and sends none
+    // from a place that is out of sight or that the lamp lies behind.
     // The cells of the copy take their lamps in each turn and wait for no ray, so once the cube
     // stands as it stood they show the light they had.
     [CpuKernelTheory]
@@ -330,7 +334,7 @@ public sealed class VoxelLightOnCopiesTests(ITestOutputHelper output)
         float had = On();
         var (ages, old) = (new int[view + light.Shape.EndCells], new List<int>());
         var keys = new (uint, uint)[ages.Length];
-        var (sent, wanted, links, cells) = (new List<float>(), new List<float>(), new List<float>(), new List<float>());
+        var (sent, given, wanted, links, cells) = (new List<float>(), new List<float>(), new List<float>(), new List<float>(), new List<float>());
         var stood = light.Outward(copy);
         for (int frame = 1; frame <= Frames; frame++)
         {
@@ -341,6 +345,7 @@ public sealed class VoxelLightOnCopiesTests(ITestOutputHelper output)
             Assert.False(stood.SequenceEqual(stands), "The copy stands still in the light's passes.");
             stood = stands;
             sent.Add(light.Walked[(int)VoxelLightPass.Cast]);
+            given.Add(light.Lists[29] + light.Lists[31] + 2 * light.Lists[348]);
             wanted.Add(Math.Min(light.Lists[181], Rays));
             links.Add(light.Lists[29]);
             cells.Add(Enumerable.Range(0, ages.Length).Count(n => (light.Cells[8 * n + 3] >> 24 & 1) != 0 && (light.Cells[8 * n + 1] >> 25 & 7) == 7));
@@ -359,18 +364,18 @@ public sealed class VoxelLightOnCopiesTests(ITestOutputHelper output)
             }
         }
         old.Sort();
-        output.WriteLine($"A cube {2 * half} wide that turns among {many} lamps, {cells.Average():f0} cells on it: {sent.Average():f0} rays a frame of {wanted.Average():f0} it may send, {sent.Max():f0} at most, {links.Average():f0} of them links. Names wait for {(old.Count > 0 ? $"{old[old.Count * 9 / 10]} frames in 9 of 10 cells and {old[^1]}" : "none")} at most. The cube shows {On() / had:f3} of the lamps' light it had");
+        output.WriteLine($"A cube {2 * half} wide that turns among {many} lamps, {cells.Average():f0} cells on it: {given.Average():f0} rays a frame are given of {wanted.Average():f0} it may send, {given.Max():f0} at most, {sent.Average():f0} are sent, {links.Average():f0} of them links. Names wait for {(old.Count > 0 ? $"{old[old.Count * 9 / 10]} frames in 9 of 10 cells and {old[^1]}" : "none")} at most. The cube shows {On() / had:f3} of the lamps' light it had");
         Assert.InRange(On() / had, 0.95f, 1.05f);
-        Assert.InRange(sent.Max(), 0, 1.02f * Rays);
-        Assert.InRange(sent.Average() / wanted.Average(), 0.85f, 1.02f);
+        Assert.InRange(given.Max(), 0, Rays);
+        Assert.InRange(given.Average() / wanted.Average(), 0.97f, 1.02f);
+        Assert.InRange(sent.Average() / given.Average(), 0.75f, 1);
         if (many < 10)
             Assert.InRange(old[old.Count * 9 / 10], 0, 25);
     }
 
     // An ask of the lamps goes over some frames while a cube turns, and a turn may mark its cell
     // again before it is through. The ask goes on where it was, so one whose cell is marked in
-    // every frame ends as soon as one beside a turn's own marks. A thread sends at most three rays
-    // to the places beside its cell's own and four for each of three lamps.
+    // every frame ends as soon as one beside a turn's own marks. A thread sends one ray at most.
     [CpuKernelFact]
     public void An_Ask_Goes_On_While_Its_Cell_Is_Marked_Again()
     {
@@ -391,7 +396,7 @@ public sealed class VoxelLightOnCopiesTests(ITestOutputHelper output)
                 light.Copies!.MoveCopy(copy, Pose(frame));
                 light.Look(scene.Eye, scene.Way);
                 light.Frame();
-                Assert.True(light.Walked[(int)VoxelLightPass.Cast] <= light.Lists[29] + 15 * light.Lists[30], "A thread sent more than a part of its ask.");
+                Assert.True(light.Walked[(int)VoxelLightPass.Cast] <= light.Lists[29] + light.Lists[31] + 2 * light.Lists[348], "A thread sent more than one ray.");
                 // A view's cell no pixel reads and an end no link finds send nothing.
                 uint clock = Enumerable.Range(0, view).Where(n => (light.Cells[8 * n + 3] & 3 << 23) == 1 << 24).Max(n => light.Cells[8 * n + 4]);
                 bool Sends(int n) => (light.Cells[8 * n + 3] >> 24 & 1) != 0 && (n < view ? (light.Cells[8 * n + 3] >> 23 & 1) != 0 || light.Cells[8 * n + 4] + 2 >= clock : (light.Cells[8 * n + 4] & 255) < 3);

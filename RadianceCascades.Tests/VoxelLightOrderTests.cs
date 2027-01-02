@@ -24,8 +24,9 @@ public sealed class VoxelLightOrderTests(ITestOutputHelper output)
     {
         VoxelLightPass[] apart =
         [
-            VoxelLightPass.Turn, VoxelLightPass.Renew, VoxelLightPass.Want, VoxelLightPass.Cut, VoxelLightPass.Cast,
-            VoxelLightPass.LightEnds, VoxelLightPass.LightEndsAgain, VoxelLightPass.Gather, VoxelLightPass.MixWide,
+            VoxelLightPass.Turn, VoxelLightPass.Renew, VoxelLightPass.Want, VoxelLightPass.Cut, VoxelLightPass.Choose,
+            VoxelLightPass.Cast, VoxelLightPass.Take, VoxelLightPass.LightEnds, VoxelLightPass.LightEndsAgain,
+            VoxelLightPass.Gather, VoxelLightPass.MixWide,
         ];
         static Matrix4x4 Pose(int frame) => Matrix4x4.CreateRotationY(0.02f * frame) * Matrix4x4.CreateTranslation(Off + new Vector3(-4.8f + 0.05f * frame, 0.95f, 2));
         var scene = Street(false);

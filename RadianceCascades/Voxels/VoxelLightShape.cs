@@ -26,11 +26,11 @@ public sealed record VoxelLightShape
     public int EndCells { get; init; } = 196_608;
 
     /// <summary>
-    /// The most rays a frame sends, 24,576 by default, in the frames after the eye jumped. The
+    /// The most rays a frame sends, 32,768 by default, in the frames after the eye jumped. The
     /// others send a fourth of them at most, or beside copies that move as many as <see
     /// cref="VoxelLightSettings.MovingRays"/>, and one that stands still in a scene at rest none.
     /// </summary>
-    public int Rays { get; init; } = 24_576;
+    public int Rays { get; init; } = 32_768;
 
     /// <summary>
     /// The most cells a frame's pixels ask for, 65,536 by default, an even count no less than <see
@@ -100,7 +100,7 @@ public sealed record VoxelLightShape
         ["light"] = 4L * (5L * EndCells + 9L * ViewCells),
         ["table"] = 4L * TableSlots,
         ["lists"] = 4L * (ListHeads + ViewCells + EndCells + (1L + ShareUints) * Rays + (long)AskUints * Asks + SeenSlots + StampSlots + Math.Max(ViewCells, EndCells)
-            + CopyPlaces * (4L + Lamps + WentUints)),
+            + CopyPlaces * (4L + Lamps + WentUints) + 2L * (Rays / 4)),
     };
 
     /// <summary>
@@ -111,6 +111,7 @@ public sealed record VoxelLightShape
         : ViewCells + EndCells > 1 << 20 ? "A slot of the table keeps a cell's number in 20 bits, so the pool holds 1,048,576 cells at most."
         : EndCells >= 0xFFFFD ? "A link keeps its end in 20 bits, three of whose numbers name no end."
         : Rays > Asks || Asks % 2 != 0 ? "The asks are an even count no less than the rays, since each ray asks for its end in their list."
+        : Rays > 1 << 19 ? "A frame sends 524,288 rays at most, since an ask keeps where its own begin in 17 bits."
         : Asks > 64 * MostGroups ? "A pass goes over 4,194,240 asks at most, 65,535 groups of 64."
         : null;
 
@@ -150,7 +151,10 @@ public sealed record VoxelLightShape
         Over(VoxelLightPass.Want, ViewCells + EndCells);
         Over(VoxelLightPass.Cut, 1);
         Over(VoxelLightPass.Send, ViewCells + EndCells);
+        // An ask has four rays at least and a copy's for a lamp two.
+        Over(VoxelLightPass.Choose, Rays / 4);
         Over(VoxelLightPass.Cast, Rays);
+        Over(VoxelLightPass.Take, Rays / 2);
         Round(Rays);
         Over(VoxelLightPass.Shade, Rays);
         Over(VoxelLightPass.ListEnds, EndCells);
@@ -225,7 +229,7 @@ public sealed record VoxelLightSettings
     public int JumpFrames { get; init; } = 8;
 
     /// <summary>
-    /// The most rays a frame sends again while copies go on and nothing else changes, 24,576 by
+    /// The most rays a frame sends again while copies go on and nothing else changes, 32,768 by
     /// default. More of them have the light about a copy follow it sooner, and fewer make each of
     /// those frames cheaper.
     /// </summary>
@@ -233,5 +237,5 @@ public sealed record VoxelLightSettings
     /// Past <see cref="VoxelLightShape.Rays"/> more of them have no effect, since that is all a
     /// frame has room for.
     /// </remarks>
-    public int MovingRays { get; init; } = 24_576;
+    public int MovingRays { get; init; } = 32_768;
 }

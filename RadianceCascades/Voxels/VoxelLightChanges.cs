@@ -65,7 +65,25 @@ public readonly record struct VoxelLamp(Vector3 Place, Vector3 Light, float Size
 /// after it send all the rays.
 /// </param>
 /// <param name="Moves">Whether nothing changed but the places of copies that stood before.</param>
-public readonly record struct VoxelLightTurn(int Part, IReadOnlyList<VoxelLightBox> Boxes, bool Sun, bool SunBack, bool Lamps, bool Opens, bool Moves);
+public readonly record struct VoxelLightTurn(int Part, IReadOnlyList<VoxelLightBox> Boxes, bool Sun, bool SunBack, bool Lamps, bool Opens, bool Moves)
+{
+    /// <summary>
+    /// The box about all <see cref="Boxes"/> with the widest of their margins, as the Slang
+    /// <c>IVoxelLightBoxes</c> gives it. What lies far from it lies far from each.
+    /// </summary>
+    public VoxelLightBox About
+    {
+        get
+        {
+            if (Boxes.Count == 0)
+                return default;
+            var about = Boxes[0];
+            for (int b = 1; b < Boxes.Count; b++)
+                about = new(Vector3.Min(about.Low, Boxes[b].Low), Vector3.Max(about.High, Boxes[b].High), MathF.Max(about.Margin, Boxes[b].Margin));
+            return about with { Copy = 0 };
+        }
+    }
+}
 
 /// <summary>
 /// Gathers what changed in the voxel store and among the lights into turns of four frames, by which

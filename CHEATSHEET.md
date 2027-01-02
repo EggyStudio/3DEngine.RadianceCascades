@@ -398,7 +398,7 @@ int LookNotes = 1856;                                    // The uints a group of
 VoxelLightShape();
 int ViewCells { get; init; }                             // The cells the pixels read, 98,304 by default
 int EndCells { get; init; }                              // The cells the links end in, 196,608 by default
-int Rays { get; init; }                                  // The most rays a frame sends, 24,576 by default, in the frames after the eye jumped
+int Rays { get; init; }                                  // The most rays a frame sends, 32,768 by default, in the frames after the eye jumped
 int Asks { get; init; }                                  // The most cells a frame's pixels ask for, 65,536 by default, an even count no less than Rays
 int TableSlots { get; }                                  // The slots of the table that finds a cell, the least power of two that leaves half of them free with the pool full
 IReadOnlyDictionary<string, long> Bytes { get; }         // The bytes of each buffer, by the name the passes give it
@@ -415,7 +415,7 @@ float Kept { get; init; }                                // The part of the ends
 float Noises { get; init; }                              // How many times what chance explains two cells beside one another may differ and still mix, 2 by default
 int JumpAsks { get; init; }                              // The asks of a frame past which the eye counts as having jumped, 16,384 by default
 int JumpFrames { get; init; }                            // The frames after a jump that send all of Rays, 8 by default
-int MovingRays { get; init; }                            // The most rays a frame sends again while copies go on and nothing else changes, 24,576 by default
+int MovingRays { get; init; }                            // The most rays a frame sends again while copies go on and nothing else changes, 32,768 by default
 
 enum VoxelLightPass                                      // The passes of the light kept in the voxel store's cells, in the order of a frame, each a function of rc_voxel_light.slang
 Turn = 0,                                                // turnVoxelLight, one thread
@@ -426,18 +426,20 @@ Renew = 4,                                               // renewVoxelLights, in
 Want = 5,                                                // wantVoxelLinks, over the pool
 Cut = 6,                                                 // cutVoxelLinks, one thread
 Send = 7,                                                // sendVoxelLinks, over the pool
-Cast = 8,                                                // castVoxelLinks, over the frame's rays
-Shade = 9,                                               // shadeVoxelEnds, over the places the lamps are asked from
-ListEnds = 10,                                           // listVoxelEnds, over the ends
-LightEnds = 11,                                          // lightVoxelEnds with second false, over the ends listed
-LightEndsAgain = 12,                                     // lightVoxelEnds with second true, over the ends listed
-ListViews = 13,                                          // listVoxelViews, over the view's cells
-Gather = 14,                                             // gatherVoxelViews, over the view's cells listed
-Pick = 15,                                               // pickVoxelViews, over the view's cells
-MixWide = 16,                                            // mixVoxelViews with fine false, over the wide cells picked
-MixFine = 17,                                            // mixVoxelViews with fine true, over the fine cells picked
-Pixels = 18,                                             // clearVoxelLooks, noteVoxelPixel, loadVoxelLooks and lightVoxelPixel with a barrier on the group's memory after each, over the picture in groups of 8 by 8 pixels
-Sweep = 19,                                              // sweepVoxelLights, over a fourth of the pool and the table
+Choose = 8,                                              // chooseVoxelLamps, over the asks of the lights
+Cast = 9,                                                // castVoxelLinks, over the frame's rays
+Take = 10,                                               // takeVoxelAsks, over the asks of the lights
+Shade = 11,                                              // shadeVoxelEnds, over the places the lamps are asked from
+ListEnds = 12,                                           // listVoxelEnds, over the ends
+LightEnds = 13,                                          // lightVoxelEnds with second false, over the ends listed
+LightEndsAgain = 14,                                     // lightVoxelEnds with second true, over the ends listed
+ListViews = 15,                                          // listVoxelViews, over the view's cells
+Gather = 16,                                             // gatherVoxelViews, over the view's cells listed
+Pick = 17,                                               // pickVoxelViews, over the view's cells
+MixWide = 18,                                            // mixVoxelViews with fine false, over the wide cells picked
+MixFine = 19,                                            // mixVoxelViews with fine true, over the fine cells picked
+Pixels = 20,                                             // clearVoxelLooks, noteVoxelPixel, loadVoxelLooks and lightVoxelPixel with a barrier on the group's memory after each, over the picture in groups of 8 by 8 pixels
+Sweep = 21,                                              // sweepVoxelLights, over a fourth of the pool and the table
 
 record struct VoxelLightStep                             // A dispatch of a frame of the light
 VoxelLightStep(VoxelLightPass Pass, int GroupsX, int GroupsY);
@@ -473,6 +475,7 @@ bool SunBack { get; init; }                              // Whether the sun came
 bool Lamps { get; init; }                                // Whether a lamp did either, which WriteLamps says of each
 bool Opens { get; init; }                                // Whether more changed than in the turn that ran in the frame before, if one did, so the frames after it send all the rays
 bool Moves { get; init; }                                // Whether nothing changed but the places of copies that stood before
+VoxelLightBox About { get; }                             // The box about all Boxes with the widest of their margins, as the Slang IVoxelLightBoxes gives it
 
 record struct VoxelLightBox                              // A box of the world in which a walk through the store reads something else than before, as the Slang VoxelLightBox
 uint Several = 4294967295;                               // The Copy of a box in which several copies went on, as the Slang VoxelLightSeveral

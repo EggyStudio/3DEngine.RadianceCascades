@@ -32,7 +32,7 @@ struct Sent
     VoxelLightShape shape;
     VoxelLightFrame frame;
     VoxelLightTurn turn;
-    float4 boxes[2u * VoxelLightBoxes];
+    float4 boxes[2u * VoxelLightBoxes + 2u];
     VoxelCopyShape copies;
     uint copiesAt;
 };
@@ -130,6 +130,14 @@ struct Boxes : IVoxelLightBoxes
         box.copy = asuint(sent.boxes[2u * index + 1u].w);
         return box;
     }
+
+    // The box about all of them stands behind the boxes.
+    VoxelLightBox about()
+    {
+        VoxelLightBox box = boxAt(VoxelLightBoxes);
+        box.copy = 0u;
+        return box;
+    }
 };
 struct Sky : ISky
 {
@@ -169,20 +177,22 @@ void test(uint3 id : SV_DispatchThreadID, uint3 group : SV_GroupID, uint3 local 
             cutVoxelLinks(shape, shares(lists));
         break;
     case 7: sendVoxelLinks(shape, frame, shares(cells), shares(links), shares(lists), i); break;
-    case 8: castVoxelLinks(shape, frame, places, rays, Lamps(), shares(cells), shares(links), shares(light), shares(lists), i); break;
-    case 9: shadeVoxelEnds(shape, frame, places, rays, Lamps(), shares(cells), shares(links), shares(light), shares(lists), i); break;
-    case 10: listVoxelEnds(shape, frame, shares(cells), shares(light), shares(lists), i); break;
-    case 11: lightVoxelEnds(shape, frame, places, Lamps(), Sky(), shares(cells), shares(links), shares(light), shares(lists), false, i); break;
-    case 12: lightVoxelEnds(shape, frame, places, Lamps(), Sky(), shares(cells), shares(links), shares(light), shares(lists), true, i); break;
-    case 13: listVoxelViews(shape, frame, shares(cells), shares(lists), i); break;
-    case 14: gatherVoxelViews(shape, frame, places, Sky(), shares(cells), shares(links), shares(light), shares(lists), i); break;
-    case 15: pickVoxelViews(shape, frame, shares(cells), shares(light), shares(lists), i); break;
-    case 16: mixVoxelViews(shape, frame, places, rays, shares(cells), shares(light), shares(table), shares(lists), false, i); break;
-    case 17: mixVoxelViews(shape, frame, places, rays, shares(cells), shares(light), shares(table), shares(lists), true, i); break;
-    case 19: sweepVoxelLights(shape, frame, places, shares(cells), shares(links), shares(table), shares(lists), i); break;
+    case 8: chooseVoxelLamps(shape, frame, places, Lamps(), shares(cells), shares(links), shares(light), shares(lists), i); break;
+    case 9: castVoxelLinks(shape, frame, places, rays, Lamps(), shares(cells), shares(links), shares(light), shares(lists), i); break;
+    case 10: takeVoxelAsks(shape, frame, places, Lamps(), shares(cells), shares(links), shares(light), shares(lists), i); break;
+    case 11: shadeVoxelEnds(shape, frame, places, rays, Lamps(), shares(cells), shares(links), shares(light), shares(lists), i); break;
+    case 12: listVoxelEnds(shape, frame, shares(cells), shares(light), shares(lists), i); break;
+    case 13: lightVoxelEnds(shape, frame, places, Lamps(), Sky(), shares(cells), shares(links), shares(light), shares(lists), false, i); break;
+    case 14: lightVoxelEnds(shape, frame, places, Lamps(), Sky(), shares(cells), shares(links), shares(light), shares(lists), true, i); break;
+    case 15: listVoxelViews(shape, frame, shares(cells), shares(lists), i); break;
+    case 16: gatherVoxelViews(shape, frame, places, Sky(), shares(cells), shares(links), shares(light), shares(lists), i); break;
+    case 17: pickVoxelViews(shape, frame, shares(cells), shares(light), shares(lists), i); break;
+    case 18: mixVoxelViews(shape, frame, places, rays, shares(cells), shares(light), shares(table), shares(lists), false, i); break;
+    case 19: mixVoxelViews(shape, frame, places, rays, shares(cells), shares(light), shares(table), shares(lists), true, i); break;
+    case 21: sweepVoxelLights(shape, frame, places, shares(cells), shares(links), shares(table), shares(lists), i); break;
     }
     // The pixels' pass by itself, since a barrier stands where every thread of a group comes by.
-    if (sent.pass == 18u)
+    if (sent.pass == 20u)
     {
         uint2 at = 8u * group.xy + uint2(local.x & 7u, local.x >> 3);
         clearVoxelLooks(Looks(), Notes(), local.x);
