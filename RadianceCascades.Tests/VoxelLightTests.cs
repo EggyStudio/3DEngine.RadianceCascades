@@ -441,6 +441,52 @@ public sealed class VoxelLightTests(ITestOutputHelper output)
     }
 
     /// <summary>
+    /// A fine cell with few links shows the light of a wide one about it by that one's number. A
+    /// pool too small for a street the eye walks through lets wide cells go and gives their numbers
+    /// out again, so the cell each number names is held to be one about the fine cell's place.
+    /// </summary>
+    [CpuKernelFact]
+    public void A_Fine_Cell_Leans_On_A_Wide_One_About_Its_Own_Place()
+    {
+        var scene = Street(false);
+        var filled = Filled(scene);
+        var light = new VoxelLightOnCpu(filled.Store, filled.Levels, new() { ViewCells = 4_096, EndCells = 8_192 }, 80, 45);
+        light.Look(scene.Eye, scene.Way);
+        for (int frame = 0; frame < 40; frame++)
+            light.Frame();
+        var cells = light.Cells;
+        // A key's place in the cells of its level, its level and its side.
+        (int[] At, int Level, int Side) Key(int cell)
+        {
+            uint x = cells[8 * cell], y = cells[8 * cell + 1];
+            return ([.. new[] { x & 0x7FFFF, x >> 19 | (y & 63) << 13, y >> 6 & 0x7FFFF }.Select(a => (int)a - (1 << 18))], (int)(y >> 25 & 7), (int)(y >> 28 & 7));
+        }
+        var (leaned, apart) = (0, 0);
+        for (int frame = 1; frame <= 24; frame++)
+        {
+            light.Look(scene.Eye + new Vector3(0.1f * frame, 0, 0), scene.Way);
+            light.Frame();
+            for (int n = 0; n < light.Shape.ViewCells; n++)
+            {
+                int wide = (int)(cells[8 * n + 5] & 0xFFFFF) - 1;
+                if ((cells[8 * n + 3] >> 24 & 1) == 0 || wide < 0)
+                    continue;
+                leaned++;
+                var (own, its) = (Key(n), Key(wide));
+                int by = its.Level - own.Level;
+                // Across its face a fine cell lies in the wide one, and along it a pixel on the
+                // border of two may have asked from the other.
+                bool about = (cells[8 * wide + 3] >> 24 & 1) != 0 && its.Side == own.Side && by > 0
+                    && Enumerable.Range(0, 3).All(a => Math.Abs((own.At[a] >> by) - its.At[a]) <= (a == own.Side >> 1 ? 1 : 0));
+                apart += about ? 0 : 1;
+            }
+        }
+        output.WriteLine($"{leaned} times a fine cell names a wide one in 24 frames, {apart} of them one of another place");
+        Assert.InRange(leaned, 10_000, int.MaxValue);
+        Assert.Equal(0, apart);
+    }
+
+    /// <summary>
     /// A wall thinner than the store's cells far from the eye lets a few rays through, so what lies
     /// behind one is held to a thousandth of the light before it.
     /// </summary>

@@ -1308,8 +1308,14 @@ public void tieVoxelLights<L : IVoxelPlaces, C : IVoxelClaims, K : IVoxelWrites,
     uint n = cellOfAsk(shape, lists, at);
     if (kind == AskWide)
     {
-        if (n != ~0u && (cells.load(CellUints * n + CellState) & StateWide) == 0u)
+        if (n == ~0u)
+            return;
+        if ((cells.load(CellUints * n + CellState) & StateWide) == 0u)
             cells.join(CellUints * n + CellState, StateWide);
+        // The sweep keeps a wide cell for each fine one that leans on it, once in four frames.
+        // Until it first comes by a new one the wide cell stands by this, or its number would go to
+        // a cell of another place.
+        cells.store(CellUints * n + CellLife, clockOf(frame));
         return;
     }
     if (kind == AskFine)

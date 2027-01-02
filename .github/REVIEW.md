@@ -1075,5 +1075,6 @@ is one line in `tieVoxelLights`, and the mix needs no test of the key. In the st
 31 cells named the cell of another place and up to 19 of them showed its light. That moved what such
 a cell showed by 0.75 of it down to 0.93 of it up, and by more than a tenth in 141 of 204 readings.
 So it may have been seen, in some cells for some frames. With the line there are none at 16,384, and
-at 32,768 every bit of the light is the same with it and without it. It comes as its own commit
-after this one.
+at 32,768 every bit of the light is the same with it and without it. A row walks the same street
+with 4,096 cells at 80 by 45 pixels. Before the line 211 of 46,963 readings of a fine cell named a
+wide one of another place, and none do after it.

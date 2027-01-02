@@ -10,6 +10,8 @@ names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit 
 
 Commits that day
 
+- `6475428` Send each ray of an ask by a thread of its own, and tell the cells far from all that
+  moves by one box about it.
 - `40364fb` The ground behind a thing that goes has its light back sooner, and a quick thing leaves
   no cell with an old answer.
 
