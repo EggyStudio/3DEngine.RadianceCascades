@@ -121,27 +121,32 @@ public sealed class VoxelPixelLampsTests(ITestOutputHelper output)
         Assert.InRange(spread[spread.Count * 9 / 10], 0, 0.08f);
     }
 
-    // The inside of a house without a lamp, whose front the lamps of the street stand before. A
-    // cell on a wall beside the front has its place in the room and not in the front. The rest is
-    // what a full voxel in a corner lets by where the face the depth gives leans.
+    // The inside of a house without a lamp, whose front the lamps of the street stand before. At an
+    // edge a cell's way leans between two faces, so the plane its places lie in runs into a wall.
+    // Where the walls stand on the grid says how deep, so the houses stand at four places of it.
     [CpuKernelFact]
     public void No_Lamp_Lights_A_Pixel_Through_A_Thin_Wall()
     {
-        var scene = Street(false, houses: 2) with { Eye = Off + new Vector3(-2.5f, 1.7f, 8), Way = new(0, -0.3f, -1) };
-        var filled = Filled(scene);
+        var (street, runs) = (Street(false, houses: 2), Runs.ToArray());
         var (means, mosts) = (new List<float>(), new List<float>());
-        foreach (var (draw, order) in Runs)
+        foreach (var by in (Vector3[])[default, new(0.068f, 0.116f, 0.164f), new(0.102f, 0.174f, 0.246f), new(0.187f, 0.069f, 0.201f)])
         {
-            var light = Lit(scene, filled, draw, pixelLamps: true);
+            var scene = street with
+            {
+                Triangles = new VoxelScene().Add(street.Triangles.Triangles.Select(t => t with { A = t.A + by, B = t.B + by, C = t.C + by })),
+                Lamps = [.. street.Lamps.Select(l => l with { Place = l.Place + by })],
+                Eye = Off + by + new Vector3(-2.5f, 1.7f, 8), Way = new(0, -0.3f, -1),
+            };
+            var (draw, order) = runs[means.Count % runs.Length];
+            var light = Lit(scene, Filled(scene), draw, pixelLamps: true);
             Settle(light, order);
-            if (means.Count == 0)
-                Assert.All(Given(light, scene.Eye), g => Assert.Equal(0, g));
+            Assert.All(Given(light, scene.Eye), g => Assert.Equal(0, g));
             var shown = Shown(light);
             means.Add(shown.Average());
             mosts.Add(shown.Max());
         }
         Holds("the mean of a house without a lamp", means, 0, 1e-5f);
-        Holds("its brightest pixel", mosts, 0, 0.01f);
+        Holds("its brightest pixel", mosts, 0, 0.001f);
     }
 
     [CpuKernelFact]

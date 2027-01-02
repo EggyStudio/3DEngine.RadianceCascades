@@ -440,6 +440,73 @@ public sealed class VoxelLightTests(ITestOutputHelper output)
         Assert.InRange(most, 0.9f, 1.4f);
     }
 
+    // A cell's place in the cells of its level, its level and its side.
+    private static (int[] At, int Level, int Side) KeyOf(uint[] cells, int cell)
+    {
+        uint x = cells[8 * cell], y = cells[8 * cell + 1];
+        return ([.. new[] { x & 0x7FFFF, x >> 19 | (y & 63) << 13, y >> 6 & 0x7FFFF }.Select(a => (int)a - (1 << 18))], (int)(y >> 25 & 7), (int)(y >> 28 & 7));
+    }
+
+    // A cell's place in the world. An end's height is kept at the place itself, and the height of a
+    // view's cell where its plane crosses the middle of the cell's column.
+    private static Vector3 PlaceOf(VoxelLightOnCpu light, int cell)
+    {
+        var (at, level, side) = KeyOf(light.Cells, cell);
+        uint point = light.Cells[8 * cell + 2], way = light.Cells[8 * cell + 3];
+        int m = side >> 1, a = (m + 1) % 3, b = (m + 2) % 3;
+        var over = new Vector3 { [a] = ((point & 1023) + 0.5f) / 1024, [b] = ((point >> 10 & 1023) + 0.5f) / 1024, [m] = (point >> 20) / 4095f * 1.25f - 0.125f };
+        if (cell < light.Shape.ViewCells)
+        {
+            var (u, v) = ((way & 255) / 127f - 1, (way >> 8 & 255) / 127f - 1);
+            float deep = 1 - MathF.Abs(u) - MathF.Abs(v), fold = MathF.Max(-deep, 0);
+            var up = new Vector3(u - MathF.CopySign(fold, u), v - MathF.CopySign(fold, v), deep);
+            over[m] -= ((over[a] - 0.5f) * up[a] + (over[b] - 0.5f) * up[b]) / up[m];
+        }
+        return (new Vector3(at[0], at[1], at[2]) + over) * light.Levels[level].Cell;
+    }
+
+    // A closed room of 8 by 4 by 8 about a place, in a store whose grid goes from a place.
+    private static (Scene Scene, (VoxelStoreOnCpu, IReadOnlyList<(Vector3, float)>) Filled) RoomAt(Vector3 middle, Vector3 grid)
+    {
+        var scene = new Scene(new VoxelScene().Add(VoxelScene.Room(middle, RoomHalf, 0.2f, Quaternion.Identity, Half)), middle + new Vector3(-3.03f, -0.28f, -2.91f), new(0.7f, 0, 0.7f))
+        {
+            Lamp = new(middle + new Vector3(1.53f, 1.31f, -1.07f), new(20)),
+        };
+        var (store, levels) = Empty();
+        var placed = levels.Select(l => (l.Corner + grid, l.Cell)).ToList();
+        for (int l = 0; l < placed.Count; l++)
+            Fill(store, placed, scene, l, 0, store.Shape.LevelRegions);
+        return (scene, (store, placed));
+    }
+
+    private static readonly Vector3 RoomHalf = new(4, 2, 4);
+
+    /// <summary>
+    /// At the edge of a room the depth gives a pixel a way that leans between two faces, and the
+    /// plane of that way runs into the wall beside. A cell such a pixel asks for keeps the pixel's
+    /// own place, so it stands in the room, and no link of it ends outside.
+    /// </summary>
+    [CpuKernelFact]
+    public void No_Cell_Of_A_Closed_Room_Stands_In_Its_Walls()
+    {
+        var middle = new Vector3(0.03f, 2.03f, 0.03f);
+        var (scene, filled) = RoomAt(middle, default);
+        var light = Lit(scene, filled, settings: VoxelLightChangesTests.Coarse);
+        VoxelLightChangesTests.Rested(light);
+        // How far the alive cells of a part of the pool stand out of the room.
+        List<float> Out(int first, int count) => [.. from n in Enumerable.Range(first, count)
+                                                     where (light.Cells[8 * n + 3] >> 24 & 1) != 0
+                                                     let past = Vector3.Abs(PlaceOf(light, n) - middle) - RoomHalf
+                                                     select MathF.Max(past.X, MathF.Max(past.Y, past.Z))];
+        var (views, ends) = (Out(0, light.Shape.ViewCells), Out(light.Shape.ViewCells, light.Shape.EndCells));
+        output.WriteLine($"{views.Count(o => o > 0.0015f)} of {views.Count} view's cells stand in a wall, {views.Max():f4} deep at most, and {ends.Count(o => o > 0.1f)} of {ends.Count} ends outside the room");
+        Assert.True(views.Count > 1_500 && ends.Count > 1_500);
+        // A place is kept to some hundredths of a cell, and an end in the thick of a wall 0.2 thick
+        // is a face beside an edge of the room.
+        Assert.DoesNotContain(views, o => o > 0.0015f);
+        Assert.DoesNotContain(ends, o => o > 0.1f);
+    }
+
     /// <summary>
     /// A fine cell with few links shows the light of a wide one about it by that one's number. A
     /// pool too small for a street the eye walks through lets wide cells go and gives their numbers
@@ -455,12 +522,6 @@ public sealed class VoxelLightTests(ITestOutputHelper output)
         for (int frame = 0; frame < 40; frame++)
             light.Frame();
         var cells = light.Cells;
-        // A key's place in the cells of its level, its level and its side.
-        (int[] At, int Level, int Side) Key(int cell)
-        {
-            uint x = cells[8 * cell], y = cells[8 * cell + 1];
-            return ([.. new[] { x & 0x7FFFF, x >> 19 | (y & 63) << 13, y >> 6 & 0x7FFFF }.Select(a => (int)a - (1 << 18))], (int)(y >> 25 & 7), (int)(y >> 28 & 7));
-        }
         var (leaned, apart) = (0, 0);
         for (int frame = 1; frame <= 24; frame++)
         {
@@ -472,7 +533,7 @@ public sealed class VoxelLightTests(ITestOutputHelper output)
                 if ((cells[8 * n + 3] >> 24 & 1) == 0 || wide < 0)
                     continue;
                 leaned++;
-                var (own, its) = (Key(n), Key(wide));
+                var (own, its) = (KeyOf(cells, n), KeyOf(cells, wide));
                 int by = its.Level - own.Level;
                 // Across its face a fine cell lies in the wide one, and along it a pixel on the
                 // border of two may have asked from the other.

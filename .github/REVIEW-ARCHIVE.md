@@ -5,6 +5,31 @@ under its size.
 
 ## Items done
 
+131. **The asks a mover owes are far more than a frame sends.** Done at `6475428`, pushed on
+    2027-01-02, its run green on every job, with its steps before at `bfde0d5`, `e718e11` and
+    `40364fb`. With the last each ray of an ask has a thread of its own and one box stands about all
+    boxes of a turn. Three changes among 18 lamps hold 0.991, 0.992 and 0.992 in the 8th frame for a
+    bar of 0.975, and 16 copies close together take a fourth of the time on the processor. Written
+    on 2026-12-31 from an engine's reading of a street corner by night, one cube turning among 130
+    lamps. Three of its four steps are done. At `bfde0d5` a frame with a copy sends up to
+    `MovingRays`, at `e718e11` the cells on a copy choose their lamps by what the copy sees of them,
+    and at `40364fb` a cell asks again by the thing's own box in its two poses, the names go before
+    the draws and the copies' links have a third of the rays. Behind a cube that walks 97 to 98 of
+    100 blocks of the ground hold 0.85 to 1.15 of the lamps' light, and 99 to 100 a quarter of a
+    second after it stops. The steps with their figures stand in REVIEW-ARCHIVE.md under Earlier
+    wordings.
+
+    What is left is the asks. Each ray of an ask gets a thread of its own, the lamps chosen in a
+    pass before, which writes a list of rays, and each ray writes what it saw into a place of its
+    own. An engine timed a trial of it beside the turning cube at 16,384 rays, 0.45 ms for the three
+    passes and 1.46 for the cast as it stood, so it is taken. The light after a lamp's change holds
+    0.975 in the 8th frame in all three rows, for which the rays may go to 32,768 while the three
+    passes stay under 1 ms.
+
+    With it comes one box about all boxes of a turn, which a host makes and gives by
+    `IVoxelLightBoxes`. A way that misses it misses them all, so the cells far from everything that
+    moves are done after one test. The bits stay the same with it and without it.
+
 127. **A part of the picture is twice as bright some frames after a jump.** Done at `a5686d3` and
     `5abba74`, both pushed on 2026-12-31, their runs green on every job. The brightest part of the
     street after a jump reads 1.05 of the larger of its trace and its rest in the mean of 20 draws
@@ -3075,6 +3100,54 @@ Done in `3f99457` on 2026-12-18, green in run 50369907097.
     whether that is grain or later light, and nothing is mended in the split for it.
 
 ## Replies archived
+
+**A thread a ray, and one box about all boxes.** Each ray of an ask has a thread of its own, in
+three passes as in the trial. `Rays` and `MovingRays` are 32,768 by default, the least of the counts
+read at which all three changes among 18 lamps hold 0.975 in the eighth frame. They read 0.991,
+0.992 and 0.992 there and 0.997 and more in the tenth. At 24,576 the doorway reads 0.934 and at
+16,384 the three read 0.874, 0.974 and 0.974.
+
+| Rays a frame for things that move | 24,576 | 32,768 | 24,576 | 32,768 |
+|---|---|---|---|---|
+| The copies' links have | a third | a third | half the links' part | half the links' part |
+| Links of a turning cube a frame | 6,591 | 8,854 | 4,477 | 6,772 |
+| Their age in frames, half and 99 of 100 | 27, 124 | 24, 122 | 32, 130 | 27, 125 |
+| Blocks on the cube in 0.85 to 1.15, the least | 98.6 | 100 | 98.6 | 100 |
+| Bounced light on it | 0.980 to 1.068 | 1.000 to 1.060 | 1.025 to 1.126 | 0.996 to 1.091 |
+| Ground as a cube walks, frame 120 | 92.3, 90.8 | 97.2, 95.1 | 97.9, 97.2 | 98.6, 97.2 |
+| Faces of an arch that walks, frame 120 | 73.2, 86.6 | 93.9, 87.8 | 93.9, 96.3 | 100, 98.8 |
+| A thin thing that goes fast, frame 48 | 94.5, 96.9 | 94.2, 93.1 | 92.4, 92.8 | 96.2, 97.3 |
+
+The plainer shares hold by themselves, so they are taken. What is under way goes first with three
+fourths, and the copies' links have no part before the others. Two figures in a place are two draws.
+
+`ListRays` counts the rays a frame gives out, one for each link and four for each lamp an ask goes
+to, which are the threads of the cast. The two a copy sends for each lamp are counted apart, by
+`ListCopyAsks`. At `e718e114` it counted links and asks, which were the threads then. So a host's
+counter will show more for the same frame, up to 32,768. It is the more by which a device's time
+goes, and what is walked is less, since a place that is out of sight or that the lamp lies behind
+sends no ray. Beside a small cube among four lamps 85 in 100 of what is given is walked. The row
+that held a mover to the rays it is given counted the walked ones and now counts the given ones, for
+which its bounds are narrower. The figures of rays in the README are from scenes without
+`pixelLamps`, where all three are the same.
+
+The box is `IVoxelLightBoxes.about`, which a host fills from `VoxelLightTurn.About`, and a host
+without it fails to compile. A row holds the light to the same bits with it and without it, with one
+copy, one that went back into the store, 16 close together and 16 apart. On the processor Renew
+takes these times a frame.
+
+| Copies | Without the box | With it |
+|---|---|---|
+| One | 94.8 ms | 98.1 ms |
+| One, and the store changed | 96.7 ms | 99.3 ms |
+| 16 close together | 383.5 ms | 97.9 ms |
+| 16 apart | 337.6 ms | 223.3 ms |
+
+A host need not sort its copies. Past eight boxes `VoxelLightChanges` joins the two whose common box
+adds the least face, so the boxes of a turn hold what stands close together as they are.
+
+What an engine should read at the pin is the three passes together against 1 ms, and the light at
+rest and as the eye walks against the 0.05 ms from before the fourth of `Rays` rose to 8,192.
 
 **Item 131, the trail of a thing that goes.** Done with the commit that carries this line. All
 figures are by readings not committed, in draws 0 and 1, against the mean of two lights begun after.
@@ -14776,6 +14849,16 @@ The order set on 2026-10-31 for the six modules, this one holding the cascades' 
     next, then item 98, item 92, item 68 and item 91.
 
 ## Earlier wordings
+
+The head up to 2027-01-02, before a thread a ray:
+
+Reviewed up to `40364fb`, pushed on 2027-01-02, its run green on every job. Since `e718e11` the
+ground behind a thing that goes has its lamps' light back sooner, a quick thing leaves no cell with
+an old answer, and a frame sends 24,576 rays at most and 6,144 beside none that moves. No thread of
+a pass reads what another of it writes, for which `turnVoxelLight` takes the turn, the levels and
+the boxes. A host writes a turn of zeros in a frame without one. `lists` grows by 0.2 MB, which a
+host that sizes it by `Bytes` has without a change, and no pass is added. The heads before this one
+stand in REVIEW-ARCHIVE.md under Earlier wordings.
 
 Item 131 up to 2027-01-02, before its last step:
 

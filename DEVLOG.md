@@ -8,8 +8,14 @@ names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit 
 
 ## 2027-01-02
 
+Done that day
+
+- Item 131 at `6475428`. The asks a mover owes are far more than a frame sends.
+
 Commits that day
 
+- `d377c2e` Keep the wide cell a new fine one leans on, so its number does not go to a cell of
+  another place.
 - `6475428` Send each ray of an ask by a thread of its own, and tell the cells far from all that
   moves by one box about it.
 - `40364fb` The ground behind a thing that goes has its light back sooner, and a quick thing leaves

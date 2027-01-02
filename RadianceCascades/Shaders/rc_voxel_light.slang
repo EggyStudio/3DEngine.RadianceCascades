@@ -410,13 +410,14 @@ static const uint AskWide = 1u;
 static const uint AskFine = 2u;
 static const uint AskNone = 3u;
 
-// An ask's uints, its place, its face's way with the level and the kind, a link and its length with
-// the color met, what the ask found, a cell, a slot of its own or the ask whose slot it shares,
-// with its cell, and the copy it lies on as a key holds it. Its place and way are those of the
-// space its cell is counted in, since a copy goes on between the frame that asks and the one that
-// answers.
+// An ask's uints, its place, its face's way with the level, the kind and one more than the rows its
+// cell lies over the place, a link and its length with the color met, what the ask found, a cell, a
+// slot of its own or the ask whose slot it shares, with its cell, and the copy it lies on as a key
+// holds it. Its place and way are those of the space its cell is counted in, since a copy goes on
+// between the frame that asks and the one that answers.
 static const uint AskUints = 9u;
 static const uint AskWay = 3u;
+static const uint AskRowsAt = 21u;
 static const uint AskLink = 4u;
 static const uint AskMet = 5u;
 static const uint AskGot = 6u;
@@ -730,14 +731,17 @@ Spot spotAt<L : IVoxelPlaces>(L levels, Space space, uint level, uint side, floa
 }
 
 // A point in 32 bits, its place along the cell's side in 10 bits an axis and its height over it in
-// 12, finer, since the height is read along the plane's way. The height is the plane's at the place
-// as it is kept, and may lie an eighth of a cell outside the cell.
-uint pointIn(float3 place, uint way, float width, uint side)
+// 12, finer, since the height is read along the plane's way. An end's height is its plane's at the
+// place as it is kept. A view's cell has the row in which the plane crosses the middle of its
+// column, so its height is the plane's there, while the place may lie in the row beside. Either may
+// be an eighth of a cell outside the cell.
+uint pointIn(float3 place, uint way, float width, uint2 key)
 {
-    float3 g = place / width, f = g - floor(g), n = voxelWayOf(way);
-    int m = int(side >> 1), a = (m + 1) % 3, b = (m + 2) % 3;
+    float3 f = place / width - float3(placeOfKey(key)), n = voxelWayOf(way);
+    int m = int(sideOfKey(key) >> 1), a = (m + 1) % 3, b = (m + 2) % 3;
     uint u = min(uint(f[a] * 1024.0), 1023u), v = min(uint(f[b] * 1024.0), 1023u);
-    float h = f[m] - (((float(u) + 0.5) / 1024.0 - f[a]) * n[a] + ((float(v) + 0.5) / 1024.0 - f[b]) * n[b]) / n[m];
+    float2 to = key.y >> 31 != 0u ? (float2(float(u), float(v)) + 0.5) / 1024.0 : float2(0.5);
+    float h = f[m] - ((to.x - f[a]) * n[a] + (to.y - f[b]) * n[b]) / n[m];
     return u | v << 10 | uint(round(saturate((h + 0.125) / 1.25) * 4095.0)) << 20;
 }
 uint2 keyAt<C : IVoxelReads>(C cells, uint cell)
@@ -750,11 +754,13 @@ Spot spotOf<L : IVoxelPlaces, C : IVoxelReads>(L levels, C cells, uint cell)
     uint at = cells.load(CellUints * cell + CellPoint), level = widthOfKey(key), side = sideOfKey(key);
     float3 up = voxelWayOf(cells.load(CellUints * cell + CellState) & 0xFFFFu);
     Space space = spaceOfKey(levels, key);
-    int m = int(side >> 1);
+    int m = int(side >> 1), a = (m + 1) % 3, b = (m + 2) % 3;
     float3 f = float3(0.0);
-    f[(m + 1) % 3] = (float(at & 1023u) + 0.5) / 1024.0;
-    f[(m + 2) % 3] = (float(at >> 10 & 1023u) + 0.5) / 1024.0;
+    f[a] = (float(at & 1023u) + 0.5) / 1024.0;
+    f[b] = (float(at >> 10 & 1023u) + 0.5) / 1024.0;
     f[m] = float(at >> 20) / 4095.0 * 1.25 - 0.125;
+    if (key.y >> 31 == 0u)
+        f[m] -= ((f[a] - 0.5) * up[a] + (f[b] - 0.5) * up[b]) / up[m];
     return spotAt(levels, space, level, side, (float3(placeOfKey(key)) + f) * cellIn(levels, space, level), up);
 }
 
@@ -885,8 +891,11 @@ uint levelOfAsk<I : IVoxelReads>(I lists, uint at)
 uint2 askedKey<L : IVoxelPlaces, I : IVoxelReads>(L levels, I lists, uint at)
 {
     uint w = lists.load(at + AskWay), l = levelOfAsk(lists, at);
+    uint side = sideOf(voxelWayOf(w & 0xFFFFu));
     Space space = askedSpace(levels, lists, at);
-    return keyIn(space, int3(floor(askedPlace(lists, at) / cellIn(levels, space, l))), l, sideOf(voxelWayOf(w & 0xFFFFu)), kindOfAsk(w) == AskEnd);
+    int3 own = int3(floor(askedPlace(lists, at) / cellIn(levels, space, l)));
+    own[side >> 1] += int(w >> AskRowsAt & 3u) - 1;
+    return keyIn(space, own, l, side, kindOfAsk(w) == AskEnd);
 }
 Spot askedSpot<L : IVoxelPlaces, I : IVoxelReads>(L levels, I lists, uint at)
 {
@@ -894,13 +903,14 @@ Spot askedSpot<L : IVoxelPlaces, I : IVoxelReads>(L levels, I lists, uint at)
     return spotAt(levels, askedSpace(levels, lists, at), levelOfAsk(lists, at), sideOf(up), askedPlace(lists, at), up);
 }
 
-// Writes the place, the way and the cell an ask is for, a level's or a width on a copy.
-void asksFor<I : IVoxelWrites>(I lists, uint at, Space space, uint level, float3 own, uint up, uint kind)
+// Writes the place, the way and the cell an ask is for, a level's or a width on a copy, which may
+// lie a row over the place or under it.
+void asksFor<I : IVoxelWrites>(I lists, uint at, Space space, uint level, float3 own, uint up, uint kind, int rows)
 {
     lists.store(at, asuint(own.x));
     lists.store(at + 1u, asuint(own.y));
     lists.store(at + 2u, asuint(own.z));
-    lists.store(at + AskWay, up | (space.moves ? OnCopy : level) << 16 | kind << 19);
+    lists.store(at + AskWay, up | (space.moves ? OnCopy : level) << 16 | kind << 19 | uint(rows + 1) << AskRowsAt);
     lists.store(at + AskCopy, space.moves ? space.copy | level : 0u);
 }
 
@@ -1090,10 +1100,14 @@ public void turnVoxelLight<L : IVoxelPlaces, B : IVoxelLightBoxes, I : IVoxelAto
 // gives it its point, and rays beside one another in the list end beside one another.
 uint shuffled(uint i, uint count) { return i * (count % 7919u != 0u ? 7919u : 7907u) % count; }
 
+// How far a place is lifted off its face for a ray to others of one cell, over what the store keeps
+// a plane off by.
+float liftOf(float cell) { return min(0.125 * cell, 0.1); }
+
 // Whether a short ray between two places of one cell meets nothing, each lifted off its face.
 bool sees<R : IVoxelRays>(R rays, Spot from, Spot to, uint seed)
 {
-    float lift = min(0.125 * from.cell, 0.1);
+    float lift = liftOf(from.cell);
     float3 a = from.place + from.way * lift, d = to.place + to.way * lift - a;
     float t = length(d);
     return t < 1e-3 || rays.met(a, d / t, t, from.way, seed).kind == VoxelMissed;
@@ -1254,7 +1268,7 @@ public void makeVoxelLights<L : IVoxelPlaces, R : IVoxelRays, C : IVoxelWrites, 
     Spot s = askedSpot(levels, lists, at);
     cells.store(c, key.x);
     cells.store(c + 1u, key.y);
-    cells.store(c + CellPoint, pointIn(s.own, w & 0xFFFFu, s.wide, sideOfKey(key)));
+    cells.store(c + CellPoint, pointIn(s.own, w & 0xFFFFu, s.wide, key));
     cells.store(c + CellState, (w & 0xFFFFu) | StateAlive | j << 25 | (kind == AskWide ? StateWide : 0u));
     cells.store(c + CellLife, end ? lifeOf(frame, ring) : clockOf(frame));
     cells.store(c + CellWide, end ? 0u : WaitsNew << ViewWaitsAt);
@@ -2089,10 +2103,14 @@ float3 placeBeside(Spot s, uint k)
     return placeAcross(s, frac(float2(f[(m + 1) % 3] + 0.5 * float(k & 1u), f[(m + 2) % 3] + 0.5 * float(k >> 1))));
 }
 bool isSeen(uint seen, uint k) { return k == 0u || (seen >> (k - 1u) & 1u) != 0u; }
+
+// Where the rays of an ask leave from. At the edge of a wall a cell's way leans between two faces,
+// so a place beside its own may lie behind one of them. It is asked from where it was looked for,
+// lifted, since what lies lower there was not seen.
 float3 askedFrom(Spot s, bool view, uint codes, uint k)
 {
     if (view)
-        return placeBeside(s, k) + s.way * 0.001;
+        return placeBeside(s, k) + s.way * (k == 0u ? 0.001 : liftOf(s.cell));
     return placeOnFace(s, codes >> (8u * k) & 255u) + s.way * 0.001;
 }
 
@@ -2763,9 +2781,8 @@ Ray rayOfAsk<P : IVoxelLamps, G : IVoxelReads>(VoxelLightShape shape, VoxelLight
     if (kind == RaySight)
     {
         // Whether one of the places beside the cell's own is in sight from there.
-        float lift = min(0.125 * s.cell, 0.1);
-        ray.from = s.place + s.way * lift;
-        float3 d = placeBeside(s, k) + s.way * lift - ray.from;
+        ray.from = s.place + s.way * liftOf(s.cell);
+        float3 d = askedFrom(s, true, 0u, k) - ray.from;
         float far = length(d);
         ray.to.far = far < 1e-3 ? 0.0 : far;
         ray.to.way = d / max(far, 1e-3);
@@ -2843,7 +2860,7 @@ public void castVoxelLinks<L : IVoxelPlaces, R : IVoxelRays, P : IVoxelLamps, C 
     while (l < widestOf(levels, space) && cellOut(levels, space, l) < least)
         l++;
     uint3 color = colorParts(met.color, packed);
-    asksFor(lists, at, space, l, placeIn(space, met.place), voxelWayBits(wayIn(space, met.face)), AskEnd);
+    asksFor(lists, at, space, l, placeIn(space, met.place), voxelWayBits(wayIn(space, met.face)), AskEnd, 0);
     lists.store(at + AskLink, link);
     lists.store(at + AskMet, lengthBits(t) | color.x << 12 | color.y << 18 | color.z << 24);
 }
@@ -3887,8 +3904,8 @@ public void sweepVoxelLights<L : IVoxelPlaces, C : IVoxelClaims, K : IVoxelWrite
             // The fuller the pool is, the sooner a cell no pixel reads is let go.
             uint used = lists.load(ListNewView) - lists.load(ListFreeView), age = clockOf(frame) - cells.load(c + CellLife);
             uint most = shape.view / 4u * 3u > used ? 32u : shape.view / 8u * 7u > used ? 12u : 1u;
-            // A cell stands up to two of its widths from the pixel that asked for it, so one is let
-            // go only that far past the reach, or it would be made again in the next frame.
+            // A cell stands up to two of its widths from a pixel that reads it, so one is let go
+            // only that far past the reach, or it would be made again in the next frame.
             Spot spot = spotOf(levels, cells, n);
             float past = distance(spot.place, frame.eye) - 2.0 * spot.cell;
             if (gone(spot.space) || age > most || (state & StateWide) == 0u && past > asfloat(lists.load(ListReach)))
@@ -4150,7 +4167,9 @@ void askLook<L : IVoxelPlaces, C : IVoxelWrites, T : IVoxelReads, I : IVoxelClai
     bool reached = asfloat(lists.load(ListReach)) >= away;
     float3 inside = placeIn(space, p), up = wayIn(space, n);
     uint wide = min(l + 2u, widestOf(levels, space));
-    uint leaned = reached ? 0u : findCell(shape, cells, table, keyIn(space, int3(floor(inside / cellIn(levels, space, wide))), wide, sideOf(up), false), 0u, slot);
+    float across = cellIn(levels, space, wide), weight;
+    int3 about = columnOf(inside, up, sideOf(up), across, ownColumn(inside, sideOf(up), across), weight);
+    uint leaned = reached ? 0u : findCell(shape, cells, table, keyIn(space, about, wide, sideOf(up), false), 0u, slot);
     if (leaned != 0u)
     {
         // The pixel may read fine cells beside it and never this one. It is kept all the same,
@@ -4168,19 +4187,13 @@ void askLook<L : IVoxelPlaces, C : IVoxelWrites, T : IVoxelReads, I : IVoxelClai
     uint a = lists.add(ListAsked, 2u);
     if (a + 2u > shape.asks)
         return;
-    // The place asked from is the pixel's, moved along its plane toward the column's middle until
-    // it stands in the cell. One that stands in it stays, since a place farther along may lie in a
-    // wall on the face, from which rays would come out behind it.
-    int3 column = placeOfKey(key);
-    int m = int(sideOfKey(key) >> 1), o1 = (m + 1) % 3, o2 = (m + 2) % 3;
-    float3 g = inside / cell, mid = float3(column) + 0.5, at = inside;
-    mid[m] = g[m] - (up[o1] * (mid[o1] - g[o1]) + up[o2] * (mid[o2] - g[o2])) / up[m];
-    float into = clamp(g[m], float(column[m]) + 0.002, float(column[m]) + 0.998) - g[m], whole = mid[m] - g[m];
-    if (int(floor(g[m])) != column[m])
-        at = (g + (mid - g) * saturate(abs(whole) > 1e-6 ? into / whole : 1.0)) * cell;
+    // The place asked from is the pixel's own, and the row its plane crosses the column's middle in
+    // may be the next one. A place moved along the plane into that row could lie in a wall on the
+    // face, since the face the depth gives leans at an edge, and rays would come out behind it.
+    int m = int(sideOf(up) >> 1);
     uint to = asksAt(shape) + AskUints * a, bits = space.moves ? voxelWayBits(up) : face;
-    asksFor(lists, to, space, wide, inside, bits, AskWide);
-    asksFor(lists, to + AskUints, space, l, at, bits, reached ? AskFine : AskNone);
+    asksFor(lists, to, space, wide, inside, bits, AskWide, about[m] - int(floor(inside[m] / across)));
+    asksFor(lists, to + AskUints, space, l, inside, bits, reached ? AskFine : AskNone, placeOfKey(key)[m] - int(floor(inside[m] / cell)));
 }
 
 // One more than the cell whose lamps a view's cell shows, its own once it has asked them and those
